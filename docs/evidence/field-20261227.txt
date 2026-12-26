@@ -1,0 +1,84 @@
+Pawko 0.3.0 (3) · 2026-12-27 Asia/Shanghai · 时间线为 Unix 毫秒
+本次客户端版本 2469a3681f76f4c32d73297c26120099d01e2679。复测更改限夹具与文档。
+以下摘录只保留断言、受控样例、任务短号、阶段与摘要。不保存设备号、端点、令牌、原始音画或用户资料。
+
+[独立 USB 真机 · Redmi K30 5G / Android 15 API 35 / arm64-v8a]
+唯一物理 USB transport 已授权。按该目标限定所有命令。
+local.pawko.travel 0.3.0 (3) 安装、首次冷启动 926 ms。麦克风权限未授予。
+apksigner verify --verbose · v3 PASS
+本机构建与手机 base.apk SHA-256 均为 40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4
+python3 tools/field.py --check · 退出 1
+USB 唯一授权实机 · 产品 APK 匹配 · 反向端口 0 · Wi-Fi 同网段
+手机锁屏或无法确认，未启动测试
+系统锁屏状态为真。未尝试解锁。未开启麦克风，未更改 VPN、网络或系统权限。
+
+[双真机与托管]
+Wi-Fi 有同网段地址，手机存在 VPN 路由。没有配对成功的 socket 或执行回执，不推断实际路由。
+两台物理设备相互发令次数 0，双机接力 0，真实插话 0，真实托管会合 0。
+未获得可用的指定托管配置入口。没有访问推测端点、切换蜂窝、断开家庭外网或停止已有服务。
+
+[Mac 单机 · M3 Max / 64 GiB / macOS 27.3 arm64]
+codesign --verify --deep --strict 通过。正式 JAR SHA-256 为 3cbb230121733de6e07e5c3abd2b10ba28b66b6212129ee25fea876811be585a
+python3 tools/field.py --mac · 退出 0
+打包 .app 隔离副本，随包启动器和运行时，测试入口调用原 JAR。脚本驱动控件和客户端接口。
+1798303898620 Mac 测试目录实际事件
+1798303900646 单图副本已导出
+1798303902244 目录替换即停
+A05 目录事件及重复通知写 1 · 删除和换插件分享均拒绝 · 原件不变 · 换源与撤权无后续动作
+1798303904659 本机选片推进
+1798303920750 手动恢复至导出前复核
+1798303921764 手动确认导出
+Mac UI · 加密保存，未外发
+12 份文件 API 读取，导出倒序 12/12 已核对，写入一次 MZbUagOwMBEeT_70VQRV7TiT6yCLEsmTAbyGi-RbKVs
+A07 接管时步骤 1，只教我后保持 5 秒，继续导出，真实预览 · A08 日期 + 一次倒序
+make window-test · 退出 0 · 仅本进程自建窗口
+A04 single use / changed / restored / revoked / off-screen rejected · PASS
+A04 AppKit owned content · pixels 216000 blue 216000 neighbor 0
+A04 ScreenCaptureKit owned window · pixels 54000 blue 54000 neighbor 0
+A04 single use · PASS
+
+[独立模拟回归]
+make test · 退出 0 · D01 D02 D03 D04 D05 D06 D07 D08 PASS
+make scoped · 退出 0 · Scoped PASS
+make network · 退出 0 · 回环 TCP 和临时 TLS，偏好同步、离线删除优先和撤销后新任务不可读
+sh tools/avd-test.sh · 退出 0 · Android 15 AVD，独立 MacPeer，ADB reverse，清单 16/16 写 1，相册 12/12，封面 2
+sh tools/avd-test.sh clients · 退出 0 · 打包 Mac 与同一隔离 AVD，ADB reverse 与本地 TLS
+Mac 相册退后台前后 0 → 3
+album=420bea cover=2 stop=1798303258191 step=6 list=6→7
+1798303260182 Mac path 连接中断
+Mac 离线申请暂停清单 · 尚未确认停止
+1798303263000 Mac path 托管中转（本地回环）
+Android 清单离线最后已知 7 → 停止 10 回执 1798303263111
+1798303265318 旧继续被 Android 拒绝
+1798303266861 Mac 全停，Android 未确认
+Android 全停回执 1798303269320，清单仍在 10
+1798303273894 Mac path 局域网直连（ADB reverse）
+Mac 清单 a42067 从 10 接力，16/16 只写 1 · ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+Mac 相册 420bea 写入 0 · 手机回执 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+Mac 撤销后拒绝旧绑定 · 清单 3 → 11 · 新相册仅本机
+AVD 新增副本 1，落盘回读 12/12，第二张封面，摘要一致
+另用临时 AVD 专用夹具副本经模拟器宿主别名回环排练两轮。第一轮通过，第二轮增加了撤销后旧端发令和逐任务计数。
+第二轮 1ce76a 在第 5 步停，清单 6 → 7。手机离线遗忘优先，重连旧令被拒，原绑定再发暂停未奏效，清单 3 → 7。
+下载区按当轮任务号查询 1 个文件，封面顺序正确，12/12 PNG 字节一致。此排练没有验证实机网卡判断或公网。
+
+[模拟器注入音频 · Mac MiniCPM-o 4.5 本地推理，非真实声学]
+原 10 个模型文件摘要复核通过。python3 tools/model.py "$MODEL_ROOT" --clients
+第 1 轮退出 1。已送第 1 段 PCM 9743 样本，未收到“仅本机预览”。Mac 未出现确认执行按钮，后八段未执行。
+调整 Mac 测试驱动，等待手机实际请求后才点确认，增加识别异常类型记录。首次无模型输出原因未定位。
+第 2 轮退出 0。Tingting 新合成 9 段，VAD 后送模型，9/9。第 1 轮失败不并入分母。
+音频 1 ADB reverse 直连 Mac MiniCPM-o pcm=6496 ms=5769 ASR=进度
+1798303872531 手机已发起组合，Mac 相册退后台前后 1 → 3
+其后 8 段均使用回环 TLS
+音频 2 pcm=16256 ms=2451 ASR=先别说话。
+音频 3 pcm=3542 ms=456 ASR=嗯
+音频 4 pcm=11096 ms=1609 ASR=好的，我停一下。
+音频 5 pcm=51955 ms=675 ASR=好的，相册停一下换第二张做封面。
+Mac 相册 995697 step=14 ack=1798303887526 cover=2 · 清单执行中
+相册 14/60 暂停不变，手机清单 15 → 16
+音频 6 pcm=28896 ms=794 ASR=好的，我会用第一张照片作为封面。
+音频 7 pcm=26003 ms=692 ASR=好的，换第二张做封面。
+音频 8 pcm=21959 ms=580 ASR=交给手机继续
+1798303990812 手机相册完成
+音频 9 pcm=33335 ms=626 ASR=给我看一下先别发
+Mac 两项写入均 0，Android AVD 本地写入。相册 817IBZ7vSkcfle6i_c3yYYgy31RHjKnB5poU-ksUzwA 清单 pC3qPZ5AECyFomZEEvNPSPyxevh9F88qBtc--ka0_R4
+AVD 仅预览，Download/Pawko 新增副本 0。已确认独立 AVD 路径和名称，关机并移除本轮 AVD。

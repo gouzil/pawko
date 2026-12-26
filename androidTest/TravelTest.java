@@ -9,13 +9,13 @@ import android.widget.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public final class TravelTest extends Instrumentation {
+public class TravelTest extends Instrumentation {
     private String invite,token;
     private boolean clients,speech;
     private Object listener;
-    private final StringBuilder log=new StringBuilder();
-    private String phase="启动";
-    private Activity screen;
+    final StringBuilder log=new StringBuilder();
+    String phase="启动";
+    Activity screen;
     public void onCreate(Bundle args){super.onCreate(args);invite=args.getString("invite");clients=args.containsKey("clients");speech="speech".equals(args.getString("clients"));start();}
     private void trustLocalFixture() throws Exception {
         // Only the independent instrumentation process trusts the disposable localhost certificate.
@@ -88,8 +88,8 @@ public final class TravelTest extends Instrumentation {
         tap("配置中转");type("主机:端口","127.0.0.1:42617");type("独立接入令牌",token);tap("确认");
         see("托管中转 · 已允许");
     }
-    private void route(String expected) throws Exception {see("·   "+expected+"   ·");}
-    private List<View> views(View root){
+    void route(String expected) throws Exception {see("·   "+expected+"   ·");}
+    List<View> views(View root){
         List<View> all=new ArrayList<>();
         if(root.getVisibility()!=View.VISIBLE)return all;
         all.add(root);
@@ -99,14 +99,14 @@ public final class TravelTest extends Instrumentation {
         }
         return all;
     }
-    private List<View> all(){
+    List<View> all(){
         List<View> found=new ArrayList<>();
         for(View root:WindowInspector.getGlobalWindowViews())if(root.isShown())found.addAll(views(root));
         return found;
     }
-    private String value(View v){return v instanceof TextView?((TextView)v).getText().toString():"";}
+    String value(View v){return v instanceof TextView?((TextView)v).getText().toString():"";}
     interface Probe{boolean run();}
-    private void waitFor(String label,Probe probe) throws Exception {
+    void waitFor(String label,Probe probe) throws Exception {
         phase=label;
         long start=SystemClock.elapsedRealtime();
         while(SystemClock.elapsedRealtime()-start<(speech?68000:25000)){
@@ -121,9 +121,9 @@ public final class TravelTest extends Instrumentation {
         }
         throw new AssertionError(label);
     }
-    private void see(String text) throws Exception {waitFor(text,()->all().stream().anyMatch(v->value(v).contains(text)));}
-    private void tap(String name) throws Exception {tap("",name);}
-    private void tap(String kind,String name) throws Exception {
+    void see(String text) throws Exception {waitFor(text,()->all().stream().anyMatch(v->value(v).contains(text)));}
+    void tap(String name) throws Exception {tap("",name);}
+    void tap(String kind,String name) throws Exception {
         waitFor(kind+" "+name,()->{
             for(View v:all()) if(v instanceof Button&&value(v).equals(name)){
                 if(!kind.isEmpty()){
@@ -135,7 +135,7 @@ public final class TravelTest extends Instrumentation {
             return false;
         });
     }
-    private void type(String hint,String text) throws Exception {
+    void type(String hint,String text) throws Exception {
         waitFor("填写 "+hint,()->{
             for(View v:all()) if(v instanceof EditText && String.valueOf(((EditText)v).getHint()).contains(hint)){
                 ((EditText)v).setText(text);return true;
@@ -143,14 +143,14 @@ public final class TravelTest extends Instrumentation {
             return false;
         });
     }
-    private int albumProgress(){
+    int albumProgress(){
         for(View v:all())if(value(v).contains("执行 Mac")){
             java.util.regex.Matcher m=java.util.regex.Pattern.compile("\\n([0-9]+)/"+(speech?60:12)+" ·").matcher(value(v));
             if(m.find())return Integer.parseInt(m.group(1));
         }
         return -1;
     }
-    private void identity() throws Exception {
+    void identity() throws Exception {
         type("身份名称","test"+UUID.randomUUID().toString().substring(0,8));
         type("口令至少",UUID.randomUUID().toString());
         tap("创建本地身份");see("旅行工作台");

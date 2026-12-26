@@ -1,15 +1,11 @@
 #!/bin/sh
 set -eu
 umask 077
-sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}
-bt="$sdk/build-tools/35.0.0"
-api="$sdk/platforms/android-35/android.jar"
 avd() { adb -s emulator-5596 "$@"; }
 avd emu avd name | tr -d '\r' | grep -qx Pawko_local_test
 avd emu avd path | tr -d '\r' | grep -Fqx "$PWD/build/avd/Pawko_local_test.avd"
 work=$(mktemp -d "$PWD/build/peer.XXXXXX")
 out=build/android
-mkdir "$work/classes"
 mode=${1:-direct}
 peer= direct= tls= installed=
 cleanup() {
@@ -38,14 +34,7 @@ if [ "$mode" != direct ]; then
   keytool -exportcert -alias local -keystore "$work/tls.p12" -storepass:env PAWKO_STORE_PASSWORD -file "$work/assets/test.crt"
   keytool -importcert -alias local -keystore "$work/trust.p12" -storepass:env PAWKO_STORE_PASSWORD -file "$work/assets/test.crt" -noprompt
 fi
-javac --release 11 -encoding UTF-8 -cp "$api" -d "$work/classes" androidTest/*.java
-jar --create --file "$work/test.jar" -C "$work/classes" .
-"$bt/d8" --lib "$api" --min-api 30 --output "$work" "$work/test.jar"
-"$bt/aapt2" link -I "$api" --manifest androidTest/AndroidManifest.xml -o "$work/base.apk"
-(cd "$work" && zip -q -0 base.apk classes.dex)
-if [ "$mode" != direct ]; then (cd "$work" && zip -qr -0 base.apk assets); fi
-"$bt/zipalign" -f -p 4 "$work/base.apk" "$work/unsigned.apk"
-"$bt/apksigner" sign --ks "$out/test.jks" --ks-pass "file:$out/test.pass" --out "$work/test.apk" "$work/unsigned.apk"
+sh tools/test-clients.sh "$mode" "$work"
 avd install --no-incremental -r "$out/Pawko.apk"
 avd install --no-incremental -r "$work/test.apk"
 installed=yes
@@ -54,18 +43,6 @@ direct=yes
 if [ "$mode" != direct ]; then
   avd reverse --no-rebind tcp:42617 tcp:42617
   tls=yes
-  # Only the private copy gains a test entry point. The shipped jar and runtime stay unchanged.
-  ditto build/mac/Pawko.app "$work/Pawko.app"
-  app="$work/Pawko.app/Contents/app"
-  mkdir "$work/mac-classes"
-  javac --release 11 -encoding UTF-8 -cp "$app/Pawko.jar" -d "$work/mac-classes" \
-    relay/Relay.java test/Regression.java test/MacUiTest.java test/ClientPeer.java
-  jar --create --file "$app/test.jar" -C "$work/mac-classes" .
-  sed -i '' 's|app.mainclass=pawko.Pawko|app.classpath=$APPDIR/test.jar\
-app.mainclass=pawko.ClientPeer|' "$app/Pawko.cfg"
-  codesign --force --sign - "$work/Pawko.app"
-  codesign --verify --deep --strict "$work/Pawko.app"
-  cmp build/mac/Pawko.app/Contents/app/Pawko.jar "$app/Pawko.jar"
   "$work/Pawko.app/Contents/MacOS/Pawko" "$work" "$mode" > "$work/mac.log" 2>&1 &
   peer=$!
   set -- -e clients "$mode"

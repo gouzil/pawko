@@ -9,7 +9,7 @@
 | 端 | 本轮环境 | 边界 |
 | --- | --- | --- |
 | Mac | Apple Silicon M3 Max、64 GiB、macOS 27.3，Homebrew OpenJDK 21 arm64 | 本地 ad hoc 签名的 .app，自带 Java 运行时。未公证，未测 Intel 与其他系统版本 |
-| Android | SDK 35、Build Tools 35.0.0，APK 声明 Android 11 以上，target 35 | Android 15 API 35 arm64 隔离 AVD 安装和任务验证。真机、最低版本与厂商后台限制待测 |
+| Android | SDK 35、Build Tools 35.0.0，APK 声明 Android 11 以上，target 35 | Android 15 API 35 arm64 隔离 AVD 任务验证。Redmi K30 5G 真机安装、冷启动和包校验通过，双机任务、最低版本与厂商后台限制待测 |
 | 模型 | Mac 上独立启动 MiniCPM-o 4.5 Q4_0，手机可按次传给自己的 Mac | 仅中文有限口令，无云推理实现。未装模型仍能打字、点按钮或用快捷键 |
 | 网络 | 配对后有双向局域网 TCP，另有可选的 TLS 托管中转协议和服务源码 | 本机 TCP、TLS 回环及 ADB 反向端口已测。真实局域网、蜂窝与 Pawko 托管运营环境待验 |
 
@@ -25,7 +25,7 @@ make android
 ```
 
 - 在本机打开 `build/mac/Pawko.app`，也可自行复制到应用程序目录的空位置。使用 `make run` 可从源码启动。若系统不信任签名，请在自己的 Mac 上重建并检查来源，勿全局关闭防护。
-- 在获授权的测试手机上，核对 USB 调试目标和现有安装后，使用 `adb -s "$TEST_PHONE" install build/android/Pawko.apk`。不指定覆盖安装。测试签名只保存在本机的 `build/android`，从同一密钥升级前先导出本人副本。
+- 在获授权的空白测试手机上，按[现场步骤](docs/FIELD.md)核对目标、旧包和签名。确认无旧包后用 `adb -t "$PAWKO_USB_TRANSPORT" install -R build/android/Pawko.apk` 明确禁止替换。测试签名只保存在本机的 `build/android`，从同一密钥升级前先导出本人副本。
 - 退出前暂停或取消活动任务，核实提交结果，关闭中转并撤销配对。隐私页可导出本人记录、删除本机记录和遗忘偏好。Mac 退出后移除 .app，私有存档在当前系统用户的 `~/Library/Application Support/Pawko`，多身份共用该目录，避免整目录误删。Android 在设置中卸载或用 `adb -s "$TEST_PHONE" uninstall local.pawko.travel`，这会移除该应用全部本地身份。已另存文件、另一端副本和独立模型须分别处理。
 
 ## 第一次使用

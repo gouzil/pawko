@@ -84,7 +84,12 @@ public final class ClientPeer {
                 public void cancel(){local.cancel();}
                 public String recognize(byte[] pcm) throws Exception {
                     long start=System.currentTimeMillis();
-                    String text=local.recognize(pcm);
+                    String text;
+                    try{ text=local.recognize(pcm); }
+                    catch(Exception failure){
+                        System.out.println("模型未完成 · "+failure.getClass().getSimpleName()+" ms="+(System.currentTimeMillis()-start));
+                        throw failure;
+                    }
                     System.out.println("音频 "+turns.incrementAndGet()+" "+mac.route()+" Mac MiniCPM-o pcm="+pcm.length/2+
                         " ms="+(System.currentTimeMillis()-start)+" ASR="+text.replaceAll("\\s+"," "));
                     return text;
@@ -92,6 +97,7 @@ public final class ClientPeer {
             };
             tap("设备");tap("切换配对端语音授权");
         }
+        if(speech)waitFor("手机已发起组合",()->!mac.rows("request").isEmpty());
         tap("任务");tap("确认执行");
         waitFor("Mac 已受理",()->mac.rows("job").size()==2);
         String album=mac.rows("job").stream().filter(j->j.is("kind",ALBUM)).findFirst().orElseThrow().s("id");
