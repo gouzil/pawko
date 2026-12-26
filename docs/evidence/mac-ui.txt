@@ -1,0 +1,26 @@
+Mac UI · 本地身份
+Mac UI · 创建本地身份
+Mac UI · 从这里开始
+Mac UI · 发出指令
+Mac UI · 任务
+Mac UI · 执行中
+Mac UI · 暂停换第二张
+Mac UI · 继续时用第二张
+Mac UI · 接管
+Mac UI · 已交还控制
+Mac UI · 继续
+Mac UI · 待确认导出
+Mac UI · 继续
+Mac UI · 已完成
+Mac UI · 预览
+Mac UI · 第 2 张
+Mac UI · 仅感知此预览一次 · 本机处理
+Mac UI · 是(Y)
+Mac UI · 已读取指定预览
+Mac UI · 锁定 / 切换
+Mac UI · 本地身份
+Mac UI · 创建本地身份
+Mac UI · 从这里开始
+Mac UI · 任务
+Mac UI · 还没有任务
+Mac UI PASS

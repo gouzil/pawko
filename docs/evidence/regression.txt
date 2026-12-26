@@ -1,0 +1,182 @@
+模拟 · JVM 内存传输 · 两端与身份为临时实例 · 脚本输入/模拟音频与模型 · 文件真实写入 · 每例独立复位
+D01 PASS
+D02 1798292805457 A Mac 3e1c47 term=1 step=0 执行中 · 已导入受控副本
+D02 1798292805465 A Mac 3e1c47 term=1 step=1 执行中 · 选片
+D02 1798292805468 A Mac 3e1c47 term=1 step=2 执行中 · 选片
+D02 1798292805476 A Mac 3e1c47 term=1 step=3 执行中 · 选片
+D02 1798292805479 A Mac 3e1c47 term=1 step=4 执行中 · 选片
+D02 1798292805482 A Mac 3e1c47 term=1 step=5 执行中 · 选片
+D02 1798292805485 A Mac 3e1c47 term=1 step=6 执行中 · 选片
+D02 1798292805488 A Mac 3e1c47 term=1 step=7 执行中 · 选片
+D02 1798292805490 A Mac 3e1c47 term=1 step=8 执行中 · 选片
+D02 1798292805493 A Mac 3e1c47 term=1 step=9 执行中 · 选片
+D02 1798292805495 A Mac 3e1c47 term=1 step=10 执行中 · 选片
+D02 1798292805498 A Mac 3e1c47 term=1 step=11 执行中 · 选片
+D02 1798292805500 A Mac 3e1c47 term=1 step=12 待确认导出 · 已整理，可交接或继续导出
+D02 Mac 相册 待确认导出 cover=1 writes=0
+D02 1798292805458 A Android e62e33 term=1 step=0 执行中 · 已导入受控副本
+D02 1798292805470 A Android e62e33 term=1 step=1 执行中 · 整理条目
+D02 1798292805471 A Android e62e33 term=1 step=2 执行中 · 整理条目
+D02 1798292805501 A Android e62e33 term=1 step=3 执行中 · 整理条目
+D02 1798292805502 A Android e62e33 term=1 step=4 执行中 · 整理条目
+D02 1798292805503 A Android e62e33 term=1 step=5 执行中 · 整理条目
+D02 1798292805504 A Android e62e33 term=1 step=6 执行中 · 整理条目
+D02 1798292805505 A Android e62e33 term=1 step=7 执行中 · 整理条目
+D02 1798292805505 A Android e62e33 term=1 step=8 执行中 · 整理条目
+D02 1798292805506 A Android e62e33 term=1 step=9 执行中 · 整理条目
+D02 1798292805507 A Android e62e33 term=1 step=10 执行中 · 整理条目
+D02 1798292805508 A Android e62e33 term=1 step=11 执行中 · 整理条目
+D02 1798292805509 A Android e62e33 term=1 step=12 执行中 · 整理条目
+D02 1798292805510 A Android e62e33 term=1 step=13 执行中 · 整理条目
+D02 1798292805511 A Android e62e33 term=1 step=14 执行中 · 整理条目
+D02 1798292805512 A Android e62e33 term=1 step=15 执行中 · 整理条目
+D02 1798292805513 A Android e62e33 term=1 step=16 执行中 · 整理条目
+D02 1798292805514 A Android e62e33 term=1 step=16 结果待核实 · 已记录提交意图，暂未重发 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+D02 1798292805515 A Android e62e33 term=1 step=16 本机写入一次 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+D02 1798292805516 A Android e62e33 term=1 step=16 已完成 · 本机回读 SHA-256 一致 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+D02 Android 清单 已完成 cover=1 writes=1
+D02 PASS
+D03 1798292805750 A Mac 78466e term=1 step=0 执行中 · 已导入受控副本
+D03 Mac 相册 执行中 cover=1 writes=0
+D03 1798292805751 B Mac 113672 term=1 step=0 执行中 · 已导入受控副本
+D03 Mac 清单 执行中 cover=1 writes=0
+D03 PASS
+D04 1798292805977 A Mac b38a6d term=1 step=0 执行中 · 已导入受控副本
+D04 1798292805978 A Mac c526b3 term=1 step=0 执行中 · 已导入受控副本
+D04 1798292805981 A Mac b38a6d term=1 step=1 执行中 · 选片
+D04 1798292805982 A Mac c526b3 term=1 step=1 执行中 · 整理条目
+D04 1798292805985 A Mac b38a6d term=1 step=2 执行中 · 选片
+D04 1798292805986 A Mac c526b3 term=1 step=2 执行中 · 整理条目
+D04 1798292805987 A Mac b38a6d term=1 step=2 已暂停 · 已停止新动作
+D04 1798292805988 A Mac c526b3 term=1 step=3 执行中 · 整理条目
+D04 1798292805988 A Mac c526b3 term=1 step=4 执行中 · 整理条目
+D04 1798292805989 A Mac b38a6d term=1 step=2 执行中 · 按已有进度继续
+D04 1798292805992 A Mac b38a6d term=1 step=3 执行中 · 选片
+D04 1798292805993 A Mac c526b3 term=1 step=5 执行中 · 整理条目
+D04 Mac 相册 执行中 cover=1 writes=0
+D04 Mac 清单 执行中 cover=1 writes=0
+D04 PASS
+D05 1798292806215 A Mac d0e41f term=1 step=0 执行中 · 已导入受控副本
+D05 1798292806219 A Mac d0e41f term=1 step=1 执行中 · 选片
+D05 1798292806221 A Mac d0e41f term=1 step=2 执行中 · 选片
+D05 1798292806223 A Mac d0e41f term=1 step=3 执行中 · 选片
+D05 1798292806226 A Mac d0e41f term=1 step=3 已暂停 · 继续时用第二张
+D05 1798292806228 A Mac d0e41f term=1 step=3 已暂停 · 对端请求接手，请确认传副本
+D05 1798292806229 A Mac d0e41f term=1 step=3 执行中 · 按已有进度继续
+D05 1798292806231 A Mac d0e41f term=1 step=4 执行中 · 选片
+D05 1798292806232 A Mac d0e41f term=1 step=4 已暂停 · 继续时用第二张
+D05 1798292806233 A Mac d0e41f term=1 step=4 等待接手 · 原端已暂停，等待对端检查副本
+D05 1798292806239 A Mac d0e41f term=2 step=4 写入权已交出
+D05 1798292806217 A Android 58763c term=1 step=0 执行中 · 已导入受控副本
+D05 1798292806225 A Android d0e41f term=1 step=3 发令 · 暂停换封面 · 尚未确认
+D05 1798292806227 A Android d0e41f term=1 step=3 回执 · 已暂停
+D05 1798292806228 A Android d0e41f term=1 step=3 发令 · 请求交接 · 尚未确认
+D05 1798292806229 A Android d0e41f term=1 step=3 回执 · 已暂停
+D05 1798292806234 A Android d0e41f term=1 step=4 同意接收副本和本机执行一小时
+D05 1798292806240 A Android d0e41f term=2 step=4 执行中 · 接手确认 · 复用已选副本
+D05 1798292806241 A Android 58763c term=1 step=1 执行中 · 整理条目
+D05 1798292806244 A Android d0e41f term=2 step=5 执行中 · 选片
+D05 1798292806245 A Android 58763c term=1 step=2 执行中 · 整理条目
+D05 1798292806247 A Android d0e41f term=2 step=6 执行中 · 选片
+D05 1798292806248 A Android 58763c term=1 step=3 执行中 · 整理条目
+D05 1798292806250 A Android d0e41f term=2 step=7 执行中 · 选片
+D05 1798292806251 A Android 58763c term=1 step=4 执行中 · 整理条目
+D05 1798292806253 A Android d0e41f term=2 step=8 执行中 · 选片
+D05 1798292806254 A Android 58763c term=1 step=5 执行中 · 整理条目
+D05 1798292806256 A Android d0e41f term=2 step=9 执行中 · 选片
+D05 1798292806257 A Android 58763c term=1 step=6 执行中 · 整理条目
+D05 1798292806259 A Android d0e41f term=2 step=10 执行中 · 选片
+D05 1798292806260 A Android 58763c term=1 step=7 执行中 · 整理条目
+D05 1798292806262 A Android d0e41f term=2 step=11 执行中 · 选片
+D05 1798292806263 A Android 58763c term=1 step=8 执行中 · 整理条目
+D05 1798292806265 A Android d0e41f term=2 step=12 执行中 · 选片
+D05 1798292806266 A Android 58763c term=1 step=9 执行中 · 整理条目
+D05 1798292806270 A Android d0e41f term=2 step=12 结果待核实 · 已记录提交意图，暂未重发 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+D05 1798292806272 A Android d0e41f term=2 step=12 本机写入一次 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+D05 1798292806274 A Android d0e41f term=2 step=12 已完成 · 本机回读 SHA-256 一致 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+D05 1798292806275 A Android 58763c term=1 step=10 执行中 · 整理条目
+D05 1798292806275 A Android 58763c term=1 step=11 执行中 · 整理条目
+D05 1798292806276 A Android 58763c term=1 step=12 执行中 · 整理条目
+D05 1798292806277 A Android 58763c term=1 step=13 执行中 · 整理条目
+D05 1798292806278 A Android 58763c term=1 step=14 执行中 · 整理条目
+D05 1798292806278 A Android 58763c term=1 step=15 执行中 · 整理条目
+D05 1798292806287 A Android d0e41f term=2 step=12 本人导出 HTML · 回读一致，外部副本无法收回 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+D05 Android 清单 执行中 cover=1 writes=0
+D05 Android 相册 已完成 cover=2 writes=1
+D05 PASS
+D06 1798292806510 A Mac 09e2e4 term=1 step=0 执行中 · 已导入受控副本
+D06 1798292806512 A Mac 09e2e4 term=1 step=1 执行中 · 选片
+D06 1798292806514 A Mac 09e2e4 term=1 step=2 执行中 · 选片
+D06 1798292806516 A Mac 09e2e4 term=1 step=2 待授权 · 缺少导出能力，请在技能中重新绑定
+D06 1798292806517 A Mac 09e2e4 term=1 step=2 执行中 · 按已有进度继续
+D06 1798292806519 A Mac 09e2e4 term=1 step=3 执行中 · 选片
+D06 1798292806521 A Mac 09e2e4 term=1 step=4 执行中 · 选片
+D06 1798292806523 A Mac 09e2e4 term=1 step=5 执行中 · 选片
+D06 1798292806525 A Mac 09e2e4 term=1 step=6 执行中 · 选片
+D06 1798292806527 A Mac 09e2e4 term=1 step=7 执行中 · 选片
+D06 1798292806530 A Mac 09e2e4 term=1 step=8 执行中 · 选片
+D06 1798292806532 A Mac 09e2e4 term=1 step=9 执行中 · 选片
+D06 1798292806534 A Mac 09e2e4 term=1 step=10 执行中 · 选片
+D06 1798292806536 A Mac 09e2e4 term=1 step=11 执行中 · 选片
+D06 1798292806539 A Mac 09e2e4 term=1 step=12 执行中 · 选片
+D06 1798292806542 A Mac 09e2e4 term=1 step=12 结果待核实 · 已记录提交意图，暂未重发 2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k
+D06 1798292806544 A Mac 09e2e4 term=1 step=12 本机写入一次 2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k
+D06 1798292806546 A Mac 09e2e4 term=1 step=12 已完成 · 本机回读 SHA-256 一致 2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k
+D06 Mac 相册 已完成 cover=1 writes=1
+D06 PASS
+D07 1798292806769 A Mac 5730cc term=1 step=0 执行中 · 已导入受控副本
+D07 1798292806771 A Mac 5730cc term=1 step=1 执行中 · 选片
+D07 1798292806773 A Mac 5730cc term=1 step=2 执行中 · 选片
+D07 1798292806775 A Mac 5730cc term=1 step=3 执行中 · 选片
+D07 1798292806777 A Mac 5730cc term=1 step=4 执行中 · 选片
+D07 1798292806779 A Mac 5730cc term=1 step=5 执行中 · 选片
+D07 1798292806781 A Mac 5730cc term=1 step=6 执行中 · 选片
+D07 1798292806783 A Mac 5730cc term=1 step=7 执行中 · 选片
+D07 1798292806785 A Mac 5730cc term=1 step=8 执行中 · 选片
+D07 1798292806787 A Mac 5730cc term=1 step=9 执行中 · 选片
+D07 1798292806790 A Mac 5730cc term=1 step=10 执行中 · 选片
+D07 1798292806792 A Mac 5730cc term=1 step=11 执行中 · 选片
+D07 1798292806795 A Mac 5730cc term=1 step=12 执行中 · 选片
+D07 1798292806797 A Mac 5730cc term=1 step=12 结果待核实 · 已记录提交意图，暂未重发 cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw
+D07 1798292806799 A Mac 5730cc term=1 step=12 本机写入一次 cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw
+D07 1798292806873 A Mac 5730cc term=1 step=12 已完成 · 本机回读 SHA-256 一致 cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw
+D07 1798292806874 A Mac 0f3e92 term=1 step=0 执行中 · 已导入受控副本
+D07 1798292806874 A Mac 0f3e92 term=1 step=1 执行中 · 整理条目
+D07 1798292806875 A Mac 0f3e92 term=1 step=2 执行中 · 整理条目
+D07 1798292806875 A Mac 0f3e92 term=1 step=3 执行中 · 整理条目
+D07 1798292806876 A Mac 0f3e92 term=1 step=4 执行中 · 整理条目
+D07 1798292806877 A Mac 0f3e92 term=1 step=5 执行中 · 整理条目
+D07 1798292806877 A Mac 0f3e92 term=1 step=6 执行中 · 整理条目
+D07 1798292806878 A Mac 0f3e92 term=1 step=7 执行中 · 整理条目
+D07 1798292806879 A Mac 0f3e92 term=1 step=8 执行中 · 整理条目
+D07 1798292806879 A Mac 0f3e92 term=1 step=9 执行中 · 整理条目
+D07 1798292806880 A Mac 0f3e92 term=1 step=10 执行中 · 整理条目
+D07 1798292806880 A Mac 0f3e92 term=1 step=11 执行中 · 整理条目
+D07 1798292806881 A Mac 0f3e92 term=1 step=12 执行中 · 整理条目
+D07 1798292806881 A Mac 0f3e92 term=1 step=13 执行中 · 整理条目
+D07 1798292806882 A Mac 0f3e92 term=1 step=14 执行中 · 整理条目
+D07 1798292806883 A Mac 0f3e92 term=1 step=15 执行中 · 整理条目
+D07 1798292806883 A Mac 0f3e92 term=1 step=16 执行中 · 整理条目
+D07 1798292806884 A Mac 0f3e92 term=1 step=16 结果待核实 · 已记录提交意图，暂未重发 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+D07 1798292806885 A Mac 0f3e92 term=1 step=16 本机写入一次 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+D07 Mac 相册 已完成 cover=1 writes=1
+D07 Mac 清单 结果待核实 cover=1 writes=1
+D07 PASS
+Mac 已停止新动作 · Android 已回执 1798292807109
+相册 78385b 已暂停
+清单 984e10 已暂停
+D08 1798292807103 A Mac 78385b term=1 step=0 执行中 · 已导入受控副本
+D08 1798292807106 A Mac 984e10 term=1 step=0 发令 · 继续 · 尚未确认
+D08 1798292807107 A Mac 78385b term=1 step=0 已暂停 · 全停回执 · 已禁止新步骤
+D08 Mac 相册 已暂停 cover=1 writes=0
+D08 1798292807104 A Android 984e10 term=1 step=0 执行中 · 已导入受控副本
+D08 1798292807105 A Android 984e10 term=1 step=0 已暂停 · 已停止新动作
+D08 1798292807106 A Android 984e10 term=1 step=0 执行中 · 按已有进度继续
+D08 1798292807109 A Android 984e10 term=1 step=0 已暂停 · 全停回执 · 已禁止新步骤
+D08 Android 清单 已暂停 cover=1 writes=0
+D08 1798292807105 B Mac ccc0b0 term=1 step=0 执行中 · 已导入受控副本
+D08 1798292807108 B Mac ccc0b0 term=1 step=1 执行中 · 整理条目
+D08 1798292807108 B Mac ccc0b0 term=1 step=2 执行中 · 整理条目
+D08 1798292807109 B Mac ccc0b0 term=1 step=3 执行中 · 整理条目
+D08 Mac 清单 执行中 cover=1 writes=0
+D08 PASS

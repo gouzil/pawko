@@ -1,0 +1,25 @@
+本机回环 · 临时 TLS 证书 · 两个 JVM 客户端实例 · 非双真机
+双端拒绝 48 ms
+path 局域网直连 120 ms
+手机发起 Mac 待确认 5452 ms
+两端进度 268 ms
+path 托管中转 331 ms
+中转暂停回执 325 ms
+path 局域网直连 48 ms
+Mac 停写 320 ms
+Android 获写权 731 ms
+Android 停写 376 ms
+Mac 获写权 1038 ms
+两项完成 358 ms
+同一相册 90791d Android cover=2 写入 0/1 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+同一清单 a2703f Mac 写入 1/0 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+相册同步 361 ms
+断线全停 · 尚未确认停止
+path 托管中转 45 ms
+重连全停回执 0 ms
+path 连接中断 0 ms
+path 局域网直连 50 ms
+偏好同步 676 ms
+离线删除优先 44 ms
+path 托管中转 278 ms
+撤销配对 · 新任务不可读 PASS

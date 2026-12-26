@@ -1,0 +1,132 @@
+本地合成中文 · 迭代记录 · 同一音色和指令集，不是独立用户或盲测
+早期 10 组提示探索每组 9 段，只测转写，不计入客户端动作样本。原词表截取如下。
+MiniCPM-o 4.5 · loopback only · ready 0.30s
+1 1 30720 嗯。
+2 1 50560 好的，嗯。
+3 1 24960 ，嗯。
+4 1 39680 嗯。
+5 1 121600 相册停一下换第二张做封面
+6 1 75520 好的，我会用第一张照片做封面。
+7 1 69760 换第二张做封面
+8 1 62080 交给手机继续
+9 1 84480 嗯
+
+同一 JVM 的两端命令串联。第 1 次执行前两段后任务已自然到复核。第 2 次使用按轮推进，第 4 段被误识别为附和。
+MiniCPM-o 4.5 · loopback only · ready 0.17s
+合成中文 · 双 JVM 客户端 · 内存传输 · Mac MiniCPM-o · 数字 TTS 无扬声器
+turn=1 pcm=9743 ms=11117 ASR=进度 action=仅本机预览 newAudio=1 stale=0
+turn=2 pcm=19363 ms=16334 ASR=先别说话。 action=已停播，任务继续 newAudio=0 stale=0
+  Mac 待确认导出 step=12 cover=1 phoneList=17
+MiniCPM-o 4.5 · loopback only · ready 0.17s
+合成中文 · 双 JVM 客户端 · 每轮触发一步 · 内存传输 · Mac MiniCPM-o · 数字 TTS 无扬声器
+turn=1 pcm=9743 ms=8673 ASR=进度 action=仅本机预览 newAudio=1 stale=0
+turn=2 pcm=19363 ms=10579 ASR=先别说话。 action=已停播，任务继续 newAudio=0 stale=0
+  Mac 执行中 step=1 cover=1 phoneList=1
+turn=3 pcm=6959 ms=5758 ASR=嗯 action=继续聆听 newAudio=0 stale=0
+  Mac 执行中 step=2 cover=1 phoneList=2
+turn=4 pcm=14170 ms=3667 ASR=嗯 action=继续聆听 newAudio=0 stale=0
+  Mac 执行中 step=3 cover=1 phoneList=3
+
+第 3 次完整执行。第 4 段未达预期。旧日志中“Mac”是读取摘要的位置，最后实际相册执行端已为手机。
+MiniCPM-o 4.5 · loopback only · ready 0.19s
+合成中文 · 双 JVM 客户端 · 每轮触发一步 · 内存传输 · Mac MiniCPM-o · 数字 TTS 无扬声器
+turn=1 pcm=9743 ms=10604 ASR=进度 action=仅本机预览 newAudio=1 stale=0
+turn=2 pcm=19363 ms=24518 ASR=先别说话。 action=已停播，任务继续 newAudio=0 stale=0
+  Mac 执行中 step=1 cover=1 phoneList=1
+turn=3 pcm=6959 ms=9650 ASR=嗯 action=继续聆听 newAudio=0 stale=0
+  Mac 执行中 step=2 cover=1 phoneList=2
+turn=4 pcm=14170 ms=9149 ASR=嗯 action=继续聆听 newAudio=0 stale=0
+  Mac 执行中 step=3 cover=1 phoneList=3
+  未达预期 turn=4
+turn=5 pcm=55400 ms=5327 ASR=好的，相册停一下换第二张做封面。 action=尚未确认停止 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=4
+  设备回执 1798289420649 已暂停
+turn=6 pcm=32117 ms=8616 ASR=换第一张做封面 action=待接收 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=1 phoneList=5
+turn=7 pcm=30086 ms=4883 ASR=换第二张做封面 action=待接收 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=6
+turn=8 pcm=25347 ms=10163 ASR=交给手机继续 action=待接收 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=7
+turn=9 pcm=36575 ms=8488 ASR=给我看一下先别发 action=本机预览，不外发 newAudio=1 stale=0
+  Mac 已完成 step=12 cover=2 phoneList=16
+动作符合 8/9 · 未达 [4] · 单次预览无外发 · Mac/手机写入 0/1 · 数字新答 6 · O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+
+第 4 次完整执行。通用重听区分了“停一下”，第 6 段改口句式未被解析。
+MiniCPM-o 4.5 · loopback only · ready 0.18s
+合成中文 · 双 JVM 客户端 · 每轮触发一步 · 内存传输 · Mac MiniCPM-o · 数字 TTS 无扬声器
+turn=1 pcm=9743 ms=3031 ASR=进度 action=仅本机预览 newAudio=1 stale=0
+turn=2 pcm=19363 ms=15245 ASR=先别说话。 action=已停播，任务继续 newAudio=0 stale=0
+  Mac 执行中 step=1 cover=1 phoneList=1
+turn=3 pcm=6959 ms=3736 ASR=嗯 action=继续聆听 newAudio=0 stale=0
+  Mac 执行中 step=2 cover=1 phoneList=2
+turn=4 pcm=14170 ms=11993 ASR=好的，我停一下。 action=请在任务卡上选中具体任务 newAudio=0 stale=0
+  Mac 执行中 step=3 cover=1 phoneList=3
+turn=5 pcm=55400 ms=11825 ASR=好的，相册停一下换第二张做封面。 action=尚未确认停止 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=4
+  设备回执 1798289605018 已暂停
+turn=6 pcm=32117 ms=13912 ASR=好的，我会用第一张照片作为封面。 action=未识别，未执行。可说“暂停相册”或使用任务卡 newAudio=0 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=5
+  未达预期 turn=6
+turn=7 pcm=30086 ms=12385 ASR=好的，换第二张做封面。 action=待接收 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=6
+turn=8 pcm=25347 ms=8780 ASR=交给手机继续 action=待接收 newAudio=1 stale=0
+  Mac 已暂停 step=3 cover=2 phoneList=7
+turn=9 pcm=36575 ms=12024 ASR=给我看一下先别发 action=本机预览，不外发 newAudio=1 stale=0
+  Mac 已完成 step=12 cover=2 phoneList=16
+动作符合 8/9 · 未达 [6] · 单次预览无外发 · Mac/手机写入 0/1 · 数字新答 5 · O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+
+第 5 至第 7 次执行结果。第 6、7 次额外重复投递转写结果。第 8 次详见 journey.txt。
+动作符合 9/9 · 未达 [] · 单次预览无外发 · Mac/手机写入 0/1 · 数字新答 7 · O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+动作符合 9/9 · 未达 [] · 每条答复重放一次 · 单次预览无外发 · Mac/手机写入 0/1 · 数字新答 7 · O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+动作符合 9/9 · 未达 [] · 每条答复重放一次 · 单次预览无外发 · Mac/手机写入 0/1 · 数字新答 7 · O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+同一台隔离 AVD 与 Mac 客户端，一共五次语音联测。前两次 9/9，第三次在第 3 段等待超时，第四次详见 clients-voice.txt，第五次为同包复跑。
+联测 1
+Android AVD PASS
+音频 1 局域网直连 Mac MiniCPM-o pcm=6496 ms=9989 ASR=进度
+音频 2 托管中转 Mac MiniCPM-o pcm=16256 ms=11669 ASR=先别说话。
+音频 3 托管中转 Mac MiniCPM-o pcm=3542 ms=3293 ASR=嗯
+音频 4 托管中转 Mac MiniCPM-o pcm=11096 ms=8906 ASR=好的，我停一下。
+音频 5 托管中转 Mac MiniCPM-o pcm=51955 ms=2427 ASR=好的，相册停一下换第二张做封面。
+Mac 相册 f0aa07 step=12 ack=1798291762108 cover=2 · 清单 待确认导出
+音频 6 托管中转 Mac MiniCPM-o pcm=28896 ms=8228 ASR=好的，我会用第一张照片作为封面。
+音频 7 托管中转 Mac MiniCPM-o pcm=26003 ms=3838 ASR=好的，换第二张做封面。
+音频 8 托管中转 Mac MiniCPM-o pcm=21959 ms=4451 ASR=交给手机继续
+音频 9 托管中转 Mac MiniCPM-o pcm=33335 ms=5702 ASR=给我看一下先别发
+实际客户端 · Android 本地写入，Mac 两项写入均 0，手机回执相册 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k 清单 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+AVD 仅预览，Download/Pawko 新增副本 0
+联测 2
+Android AVD PASS
+音频 1 局域网直连 Mac MiniCPM-o pcm=6496 ms=5154 ASR=进度
+音频 2 托管中转 Mac MiniCPM-o pcm=16256 ms=9361 ASR=先别说话。
+音频 3 托管中转 Mac MiniCPM-o pcm=3542 ms=3678 ASR=嗯
+音频 4 托管中转 Mac MiniCPM-o pcm=11096 ms=10657 ASR=好的，我停一下。
+音频 5 托管中转 Mac MiniCPM-o pcm=51955 ms=1414 ASR=好的，相册停一下换第二张做封面。
+Mac 相册 c0d2a5 step=34 ack=1798292008475 cover=2 · 清单 执行中
+相册 34/60 暂停不变，手机清单 35 → 36
+音频 6 托管中转 Mac MiniCPM-o pcm=28896 ms=8736 ASR=好的，我会用第一张照片作为封面。
+音频 7 托管中转 Mac MiniCPM-o pcm=26003 ms=4326 ASR=好的，换第二张做封面。
+音频 8 托管中转 Mac MiniCPM-o pcm=21959 ms=1817 ASR=交给手机继续
+音频 9 托管中转 Mac MiniCPM-o pcm=33335 ms=4798 ASR=给我看一下先别发
+实际客户端 · Android 本地写入，Mac 两项写入均 0，手机回执相册 817IBZ7vSkcfle6i_c3yYYgy31RHjKnB5poU-ksUzwA 清单 pC3qPZ5AECyFomZEEvNPSPyxevh9F88qBtc--ka0_R4
+AVD 仅预览，Download/Pawko 新增副本 0
+联测 3
+FAILED 继续聆听 AssertionError
+音频 1 局域网直连 Mac MiniCPM-o pcm=6496 ms=12567 ASR=进度
+音频 2 托管中转 Mac MiniCPM-o pcm=16256 ms=6893 ASR=先别说话。
+联测 5
+Android AVD PASS
+音频 1 局域网直连 Mac MiniCPM-o pcm=6496 ms=6049 ASR=进度
+音频 2 托管中转 Mac MiniCPM-o pcm=16256 ms=5784 ASR=先别说话。
+音频 3 托管中转 Mac MiniCPM-o pcm=3542 ms=1058 ASR=嗯
+音频 4 托管中转 Mac MiniCPM-o pcm=11096 ms=13682 ASR=好的，我停一下。
+音频 5 托管中转 Mac MiniCPM-o pcm=51955 ms=6040 ASR=好的，相册停一下换第二张做封面。
+Mac 相册 dcbae3 step=35 ack=1798293406805 cover=2 · 清单 执行中
+相册 35/60 暂停不变，手机清单 36 → 37
+音频 6 托管中转 Mac MiniCPM-o pcm=28896 ms=743 ASR=好的，我会用第一张照片作为封面。
+音频 7 托管中转 Mac MiniCPM-o pcm=26003 ms=2138 ASR=好的，换第二张做封面。
+音频 8 托管中转 Mac MiniCPM-o pcm=21959 ms=1899 ASR=交给手机继续
+音频 9 托管中转 Mac MiniCPM-o pcm=33335 ms=1225 ASR=给我看一下先别发
+实际客户端 · Android 本地写入，Mac 两项写入均 0，手机回执相册 817IBZ7vSkcfle6i_c3yYYgy31RHjKnB5poU-ksUzwA 清单 pC3qPZ5AECyFomZEEvNPSPyxevh9F88qBtc--ka0_R4
+AVD 仅预览，Download/Pawko 新增副本 0
+第三次仅前 2 段有模型转写，第 3 段未见 Mac 模型输出，后 6 段未运行。独立复现前一轮尚未收到空心跳就到达下一轮的错误。
+修复前 make scoped 的连续轮次断言失败，修复后见 scoped.txt。未捕获该次 AVD 失败的内部异常，不能排除其他原因。

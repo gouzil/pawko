@@ -1,0 +1,30 @@
+MiniCPM-o 4.5 · loopback only · ready 0.29s
+合成中文 · 同一 JVM 内两端 · 每轮触发一步 · 内存传输 · Mac MiniCPM-o · 数字 TTS 无扬声器
+  turn=1 帧检测位置=80ms 数字停播=无在播缓冲
+turn=1 pcm=9743 ms=10625 ASR=进度 action=仅本机预览 newAudio=1 stale=0
+  turn=2 帧检测位置=60ms 数字停播=1798293140213
+turn=2 pcm=19363 ms=9065 ASR=先别说话。 action=已停播，任务继续 newAudio=0 stale=0
+  执行=Mac 执行中 step=1 cover=1 phoneList=1
+  turn=3 帧检测位置=60ms 数字停播=无在播缓冲
+turn=3 pcm=6959 ms=2836 ASR=嗯 action=继续聆听 newAudio=0 stale=0
+  执行=Mac 执行中 step=2 cover=1 phoneList=2
+  turn=4 帧检测位置=60ms 数字停播=无在播缓冲
+turn=4 pcm=14170 ms=8507 ASR=好的，我停一下。 action=请在任务卡上选中具体任务 newAudio=1 stale=0
+  执行=Mac 执行中 step=3 cover=1 phoneList=3
+  turn=5 帧检测位置=60ms 数字停播=1798293162587
+turn=5 pcm=55400 ms=1874 ASR=好的，相册停一下换第二张做封面。 action=Mac 回执 · 已暂停 · 12-26 21:52:44 newAudio=1 stale=0
+  执行=Mac 已暂停 step=3 cover=2 phoneList=4
+  设备回执 1798293164457 已暂停
+  turn=6 帧检测位置=60ms 数字停播=1798293165128
+turn=6 pcm=32117 ms=1930 ASR=好的，我会用第一张照片作为封面。 action=Mac 回执 · 已暂停 · 12-26 21:52:47 newAudio=1 stale=0
+  执行=Mac 已暂停 step=3 cover=1 phoneList=5
+  turn=7 帧检测位置=100ms 数字停播=1798293167716
+turn=7 pcm=30086 ms=2718 ASR=好的，换第二张做封面。 action=Mac 回执 · 已暂停 · 12-26 21:52:50 newAudio=1 stale=0
+  执行=Mac 已暂停 step=3 cover=2 phoneList=6
+  turn=8 帧检测位置=80ms 数字停播=1798293171096
+turn=8 pcm=25347 ms=1541 ASR=交给手机继续 action=Mac 回执 · 已暂停 · 12-26 21:52:52 newAudio=1 stale=0
+  执行=Mac 已暂停 step=3 cover=2 phoneList=7
+  turn=9 帧检测位置=60ms 数字停播=1798293173391
+turn=9 pcm=36575 ms=2125 ASR=给我看一下先别发 action=本机预览，不外发 newAudio=1 stale=0
+  执行=Android 已完成 step=12 cover=2 phoneList=16
+动作符合 9/9 · 未达 [] · 每条答复重放一次 · 单次预览无外发 · Mac/手机写入 0/1 · 数字新答 7 · O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k

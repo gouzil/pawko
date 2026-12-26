@@ -1,0 +1,13 @@
+A04 · macOS 自建测试窗 · 仅本进程 · 预检为允许，系统会话锁屏，显示器休眠
+先前受控窗口实帧探针返回 SCStreamErrorInternalError -3811，未获得可验帧。
+补充会话保护后 make window-test 的结果如下，该轮因会话状态跳过系统取帧。
+A04 single use / changed / restored / revoked / off-screen rejected · PASS
+A04 AppKit owned content · pixels 216000 blue 216000 neighbor 0
+A04 ScreenCaptureKit SKIP · session unavailable or screen asleep · read blocked
+make: *** [window-test] Error 3
+
+再次预检时会话已活跃，显示器未休眠。未申请新许可。相同源码重跑 make window-test，退出 0。
+A04 single use / changed / restored / revoked / off-screen rejected · PASS
+A04 AppKit owned content · pixels 216000 blue 216000 neighbor 0
+A04 ScreenCaptureKit owned window · pixels 54000 blue 54000 neighbor 0
+A04 single use · PASS

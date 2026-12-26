@@ -1,0 +1,13 @@
+MiniCPM-o 4.5 · loopback only · ready 0.27s
+合成口令模型原始输出 制作旅行相册
+Mac / MiniCPM-o 4.5 / 合成中文 1 5178 ms 制作旅行相册 => 本机相册已开始
+合成口令模型原始输出 暂停相册
+Mac / MiniCPM-o 4.5 / 合成中文 2 669 ms 暂停相册 => 已暂停 · 已停止新动作
+合成口令模型原始输出 换第二张做封面。
+Mac / MiniCPM-o 4.5 / 合成中文 3 722 ms 换第二张做封面。 => 已暂停 · 继续时用第二张
+本机已回读 · 相册 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k 清单 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo · 新答 3 旧音 0（数字事件）
+Tingting 离线新答音频 · 3/3 非空 · 未连接扬声器
+合成口令模型原始输出 好的，暂停相册。
+JVM 模拟手机发 PCM → Mac 真模型 → 模拟手机执行暂停并回执
+合成口令模型原始输出 暂停相册
+同一 JVM 内两端同时提交同一段暂停 PCM，交互中 Mac 真模型回应 1，暂停 1 次，模拟手机收到忙碌

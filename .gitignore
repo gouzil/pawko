@@ -1,0 +1,16 @@
+/build/
+*.class
+*.apk
+*.jks
+*.p12
+*.key
+*.pem
+*.gguf
+*.log
+.env*
+.DS_Store
+.idea/
+local.properties
+*.wav
+*.f32
+.codegraph/

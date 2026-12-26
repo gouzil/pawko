@@ -1,0 +1,57 @@
+独立 AVD APK + MacPeer 测试宿主，经 ADB reverse 到本机直连端口，未配置中转。
+93 ms 填写 身份名称
+42 ms 填写 口令至少
+527 ms  创建本地身份
+0 ms 旅行工作台
+2 ms  设备
+9 ms  配对
+30 ms 填写 IPv4
+0 ms 填写 临时配对码
+1 ms  确认
+109 ms  确认配对
+381 ms 已确认 · 局域网直连
+2 ms  对话
+4 ms  Mac 相册 + 手机清单
+60 ms  确认
+1676 ms 相册
+0 ms 清单
+0 ms 收到 Mac 相册进度
+220 ms 相册
+0 ms 从后台返回后同步 Mac 进度
+Mac 相册退后台前后 1 → 5
+7 ms  暂停换第二张
+544 ms 第 2 张封面
+7 ms  接手
+22 ms  确认
+594 ms Android 本机接手
+6 ms 清单 交接
+40 ms  确认
+4984 ms 待确认导出
+8 ms 相册 继续
+933 ms 相册 预览
+50 ms 第 2 张
+2 ms 加密保存，未外发
+0 ms 清单
+19 ms  仅感知本窗口一次
+0 ms  关闭
+56 ms 相册 另存副本
+92 ms  确认
+32 ms 已校验 Download/Pawko/
+33 ms 相册 另存副本
+103 ms  确认
+0 ms 已有相同副本
+2 ms  锁定
+2 ms 填写 身份名称
+0 ms 填写 口令至少
+350 ms  创建本地身份
+0 ms 旅行工作台
+1 ms  任务
+0 ms 还没有任务
+Android AVD PASS
+
+Mac 确认相册 3caf2a
+Mac 暂停回执 1798293143065 已选=6 cover=2
+Mac 检查清单 步骤=8
+Mac 清单 16/16 写入 1 · ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+Android 相册回执 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k · Mac 写入 0
+AVD 新增副本 1，落盘回读 12/12，第二张封面，摘要一致 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k

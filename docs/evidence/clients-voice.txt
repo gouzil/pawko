@@ -1,0 +1,110 @@
+Mac 隔离打包副本 + 已安装 Android APK · 受控 AVD，麦克风授权关闭 · 客户端正常时钟
+60 图（12 张编号素材各 5 份）与 60 项清单。新合成中文 PCM 经应用 VAD，首段经 ADB reverse 直连，余下经本地 TLS 1.3。
+仅测试 APK 注入 PCM，真实模型每轮用户输入为音频。以下先是 Android 控件和等待耗时，再是 Mac 执行记录和模型耗时。
+MiniCPM-o 4.5 · loopback only · ready 0.27s
+9 ms 填写 身份名称
+1 ms 填写 口令至少
+477 ms  创建本地身份
+0 ms 旅行工作台
+2 ms  设备
+15 ms  配对
+54 ms 填写 IPv4
+4 ms 填写 临时配对码
+1 ms  确认
+57 ms  确认配对
+388 ms 已确认 · 局域网直连
+5 ms  配置中转
+45 ms 填写 主机:端口
+1 ms 填写 独立接入令牌
+1 ms  确认
+16 ms 托管中转 · 已允许
+1 ms Mac 推理授权 是
+AVD PCM 1 samples=9743
+9857 ms 仅本机预览
+6 ms  对话
+18 ms  Mac 相册 + 手机清单
+17 ms  确认
+1108 ms 相册
+0 ms 清单
+0 ms 收到 Mac 相册进度
+222 ms 相册
+2 ms 从后台返回后同步 Mac 进度
+Mac 相册退后台前后 1 → 4
+726 ms ·   托管中转   ·
+3 ms  对话
+5 ms  解除选中
+16 ms  任务
+AVD PCM 2 samples=19363
+8727 ms 已停播，任务继续
+AVD PCM 3 samples=6959
+927 ms 继续聆听
+AVD PCM 4 samples=14170
+9283 ms 选中具体任务
+AVD PCM 5 samples=55400
+8241 ms 第 2 张封面
+1 ms 回执 · 已暂停
+26362 ms 待确认导出
+25 ms 清单 继续
+732 ms 已完成
+AVD PCM 6 samples=32117
+4723 ms 第 1 张封面
+1 ms 回执 · 已暂停
+AVD PCM 7 samples=30086
+6903 ms 第 2 张封面
+0 ms 回执 · 已暂停
+AVD PCM 8 samples=25347
+4541 ms  确认
+1263 ms  接手
+45 ms  确认
+28500 ms 待确认导出
+18 ms 相册 继续
+724 ms 相册本机可预览
+AVD PCM 9 samples=36575
+1886 ms 加密保存，未外发
+75 ms 第 2 张
+3 ms 清单
+1 ms  关闭
+48 ms  隐私
+11 ms  本人记录
+72 ms 手机共两次写入，语音无记录
+1 ms  关闭
+35 ms  锁定
+Android AVD PASS
+
+Mac jpackage 启动器和随包运行时 · 测试副本 · 正式客户端 JAR
+Mac UI · 本地身份
+Mac UI · 创建本地身份
+Mac UI · 从这里开始
+Mac UI · 是(Y)
+1798292845472 Mac path 局域网直连
+Mac UI · 设备
+Mac UI · 切换配对端语音授权
+Mac UI · 任务
+音频 1 局域网直连 Mac MiniCPM-o pcm=6496 ms=9424 ASR=进度
+Mac UI · 确认执行
+1798292857912 Mac 已受理
+1798292861887 后台推进
+1798292862483 Mac path 托管中转
+音频 2 托管中转 Mac MiniCPM-o pcm=16256 ms=7715 ASR=先别说话。
+音频 3 托管中转 Mac MiniCPM-o pcm=3542 ms=473 ASR=嗯
+音频 4 托管中转 Mac MiniCPM-o pcm=11096 ms=8361 ASR=好的，我停一下。
+音频 5 托管中转 Mac MiniCPM-o pcm=51955 ms=7315 ASR=好的，相册停一下换第二张做封面。
+1798292891082 语音定向停止
+Mac 相册 1a234e step=33 ack=1798292891014 cover=2 · 清单 执行中
+1798292891430 清单持续推进
+相册 33/60 暂停不变，手机清单 33 → 34
+1798292918558 手机清单独立完成
+音频 6 托管中转 Mac MiniCPM-o pcm=28896 ms=3871 ASR=好的，我会用第一张照片作为封面。
+1798292923564 改口为第一张
+音频 7 托管中转 Mac MiniCPM-o pcm=26003 ms=5829 ASR=好的，换第二张做封面。
+1798292931028 再次选第二张
+音频 8 托管中转 Mac MiniCPM-o pcm=21959 ms=3780 ASR=交给手机继续
+1798292936348 语音请求接手
+Mac UI · 交接
+Mac UI · 是(Y)
+1798292967357 手机相册完成
+音频 9 托管中转 Mac MiniCPM-o pcm=33335 ms=1243 ASR=给我看一下先别发
+1798292968941 九段音频已处理
+1798292971031 Mac path 连接中断
+实际客户端 · Android 本地写入，Mac 两项写入均 0，手机回执相册 817IBZ7vSkcfle6i_c3yYYgy31RHjKnB5poU-ksUzwA 清单 pC3qPZ5AECyFomZEEvNPSPyxevh9F88qBtc--ka0_R4
+AVD 仅预览，Download/Pawko 新增副本 0
