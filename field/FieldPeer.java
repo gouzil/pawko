@@ -184,7 +184,7 @@ public final class FieldPeer {
         String album=id(e,ALBUM),list=id(e,LIST);
         check(get(e,album).is("exec",e.me)&&get(e,list).is("exec",e.setting("peer")));
         String albumSource=get(e,album).s("digest"),listSource=get(e,list).s("digest");
-        type("进度");see("仅本机预览");
+        type("进度");see("当前任务状态");
         waitFor("相册定向停步",()->get(e,album).is("state",PAUSE)&&get(e,album).n("cover")==2);
         Row stopped=get(e,album);
         long step=get(e,list).n("step");
@@ -281,7 +281,9 @@ public final class FieldPeer {
             check(System.getProperty("java.home","").contains("/Pawko.app/Contents/runtime/"));
             for(Class<?> c:new Class<?>[]{Pawko.class,Desk.class,Link.class,Engine.class})
                 check(c.getProtectionDomain().getCodeSource().getLocation().toString().endsWith("Pawko.app/Contents/app/Pawko.jar"));
-            if(args.length==2&&args[1].equals("local")){
+            if(args.length==2&&args[1].equals("live")){
+                launch();LiveSpeech.observe(desk);return;
+            }else if(args.length==2&&args[1].equals("local")){
                 launch();events(work);
             }else session(work,args.length==2&&args[1].equals("voice"));
             System.exit(0);

@@ -15,6 +15,8 @@ plutil -replace NSMicrophoneUsageDescription -string '仅在主动开启语音�
 plutil -replace NSLocalNetworkUsageDescription -string '与本人明确配对的 Android 设备加密直连。' "$app/Contents/Info.plist"
 swiftc -target "$(uname -m)-apple-macosx15.2" -swift-version 5 -O -parse-as-library mac/WindowGrant.swift -o "$app/Contents/MacOS/PawkoWindow"
 codesign --force --sign - "$app/Contents/MacOS/PawkoWindow"
+cp build/PawkoSpeech "$app/Contents/MacOS/PawkoSpeech"
+codesign --force --sign - "$app/Contents/MacOS/PawkoSpeech"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -d "$dest/Pawko.app" ]; then mv "$dest/Pawko.app" "$stage/previous.app"; fi

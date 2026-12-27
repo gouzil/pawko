@@ -45,6 +45,8 @@ final class Desk implements Closeable {
     private volatile String suggestion="";
     private String stopNotice="",waitingFor="";
     private Step onAccept;
+    private volatile Card speechApproval;
+    private long approvalTurn;
     private final Set<String> offered=new HashSet<>();
     int page;
     Desk(Engine e,UI ui,Link.Approval approval){
@@ -52,6 +54,7 @@ final class Desk implements Closeable {
         link=new Link(e,approval,Link.PORT);
         e.stopSensors=()->{
             mic=false;
+            speechApproval=null;
             e.voice.release();
             senseEnd=0;
             sensing="未授权";
@@ -64,9 +67,11 @@ final class Desk implements Closeable {
             if(closed||!mic||!e.voice.current(n)) return;
             execute(()->{
                 notice="听到「"+text+"」";
-                if(text.matches(".*(制作|开始|整理|创建|取消|做旅行|以后|交给).*")&&!text.contains("封面")){
-                    ui.confirm(notice+"\n"+scope(),()->{ if(e.voice.current(n)) respond(n,text); });
-                } else respond(n,text);
+                String s=Commands.normalized(text);
+                boolean preview=Commands.isPreview(s);
+                if(preview||s.matches(".*(制作|开始|整理|创建|取消|做旅行|做相册|做清单|以后|交给|转给).*")&&!s.contains("封面"))
+                    offerSpeech(n,text,preview);
+                else respond(n,text);
             });
         });
         clock.scheduleWithFixedDelay(()->{
@@ -76,6 +81,26 @@ final class Desk implements Closeable {
                 e.stepAll();
             }catch(Exception ex){notice="本机存档异常，停止执行，请重新解锁";}
         },1,1,TimeUnit.SECONDS);
+    }
+    // A modal prompt can outlive its turn while the microphone accepts another command.
+    private void offerSpeech(long n,String text,boolean preview) throws IOException {
+        String target=preview?c.previewId():"";
+        String focus=c.focus,originalScope=scope();
+        List<Row> photos=c.photos,items=c.items;
+        boolean reverse=c.reverse;
+        String info=preview?"仅打开本机副本 "+target.substring(0,6)+"，不外发。":originalScope;
+        Card card=new Card("语音待确认 · "+n,notice+"\n"+info+"\n新语音或暂停感知会取消本次确认。");
+        card.add("确认口令",()->{
+            if(speechApproval!=card||!mic||!e.voice.current(n))return;
+            speechApproval=null;
+            if(!focus.equals(c.focus)||photos!=c.photos||items!=c.items||reverse!=c.reverse||!originalScope.equals(scope())
+                ||preview&&!target.equals(c.previewId()))throw new IOException("目标或范围已变化，未执行");
+            respond(n,text);
+        }).add("忽略口令",()->{
+            if(speechApproval==card){speechApproval=null;notice="已忽略本次口令";}
+        });
+        approvalTurn=n;
+        speechApproval=card;
     }
     void execute(Step step){
         if(closed) return;
@@ -193,6 +218,11 @@ final class Desk implements Closeable {
     }
     List<Card> cards(){
         List<Card> cards=new ArrayList<>();
+        Card approval=speechApproval;
+        if(approval!=null){
+            if(mic&&e.voice.current(approvalTurn))cards.add(approval);
+            else speechApproval=null;
+        }
         if(!suggestion.isEmpty()&&onAccept!=null) cards.add(new Card("目录事件",suggestion)
             .add("仅这次",()->{Step a=onAccept;onAccept=null;suggestion="";if(a!=null)a.run();})
             .add("忽略",()->{onAccept=null;suggestion="";})

@@ -134,6 +134,10 @@ public final class Acceptance {
             String dimension="300 × 180";
             check(Pawko.windowResult(dimension).contains(dimension));
             check(!Pawko.windowResult(dimension+" "+marker).contains(marker));
+            String[] stages={"取消选窗","未授权","选窗器启动失败","屏幕不可用","系统已停止共享","超时","来源已变化","取帧失败"};
+            for(int i=0;i<stages.length;i++)check(Pawko.windowFailure(i+2).contains(stages[i]));
+            check(Pawko.windowFailure(99).contains("暂停"));
+            System.out.println("A04 取消、授权、选窗器、屏幕、系统停止、超时、来源及取帧错误可区分");
             for(boolean dictation:new boolean[]{false,true}){
                 String data=Row.b64(new byte[6400]);
                 String msg=Omni.message(data,dictation);

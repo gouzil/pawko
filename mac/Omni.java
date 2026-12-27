@@ -15,9 +15,15 @@ final class Omni implements Voice.Model {
         .proxy(HttpClient.Builder.NO_PROXY).build();
     private final int port;
     private WebSocket running;
+    private CompletableFuture<String> waiting;
     private long version;
     Omni(int port){this.port=port;}
-    public synchronized void cancel(){version++;if(running!=null) running.abort();running=null;}
+    public synchronized void cancel(){
+        version++;
+        if(waiting!=null)waiting.cancel(false);
+        if(running!=null)running.abort();
+        running=null;waiting=null;
+    }
     private static String field(String json,String key){
         Matcher m=Pattern.compile("\""+key+"\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         if(!m.find()) return "";
@@ -40,7 +46,7 @@ final class Omni implements Voice.Model {
         boolean uncertain=pcm.length>16000&&result.matches("[，,。.!！\\s]*嗯[，,。.!！\\s]*");
         if(result.contains("|")||uncertain){
             Thread.sleep(600);
-            synchronized(this){if(turn!=version)throw new IOException("已取消");}
+            synchronized(this){if(turn!=version)throw new CancellationException();}
             result=transcribe(data,true,turn).trim();
             if(uncertain&&!result.matches("(好的[，,]?)?(我)?(停一下|暂停一下|等一下|嗯)[。！!]?"))return "未知";
         }
@@ -72,14 +78,14 @@ final class Omni implements Voice.Model {
             public CompletionStage<?> onClose(WebSocket ws,int code,String reason){result.completeExceptionally(new IOException());return null;}
         }).get(5,TimeUnit.SECONDS);
         synchronized(this){
-            if(turn!=version){socket.abort();throw new IOException("已取消");}
-            running=socket;
+            if(turn!=version){socket.abort();throw new CancellationException();}
+            running=socket;waiting=result;
         }
         try{
             socket.sendText("{\"type\":\"session.init\",\"payload\":{\"mode\":\"turn_based\",\"use_tts\":false,\"config\":{\"temperature\":0.0}}}",true);
             return result.get(26,TimeUnit.SECONDS);
         } finally {
-            synchronized(this){if(running==socket) running=null;}
+            synchronized(this){if(running==socket){running=null;waiting=null;}}
             if(!socket.isOutputClosed()) socket.sendClose(1000,"");
         }
     }

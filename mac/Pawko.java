@@ -31,6 +31,7 @@ public final class Pawko implements Desk.UI {
     private volatile String shown="";
     private volatile TargetDataLine line;
     private volatile Process player;
+    private volatile Echo echo;
     private volatile Process windowRead;
     private javax.swing.Timer watcher;
     private JDialog preview;
@@ -254,6 +255,19 @@ public final class Pawko implements Desk.UI {
     static String windowResult(String size){
         return size.matches("[0-9]{1,4} × [0-9]{1,4}")?"本机单窗 "+size+" · 已释放，未传模型":"窗口结果无效，已暂停";
     }
+    static String windowFailure(int code){
+        switch(code){
+            case 2:return "已取消选窗，未读取画面";
+            case 3:return "系统未授权单窗读取，已暂停。可手选文件。";
+            case 4:return "系统选窗器启动失败，已暂停";
+            case 5:return "当前会话或屏幕不可用，单窗读取已暂停";
+            case 6:return "系统已停止共享，单窗读取已暂停";
+            case 7:return "选窗已超时，单窗读取已暂停";
+            case 8:return "单窗来源已变化或失效，已暂停";
+            case 9:return "已选窗口，系统取帧失败，已暂停";
+            default:return "选窗助手未返回有效结果，已暂停";
+        }
+    }
     private void pickWindow(Desk d) throws IOException {
         String app=System.getProperty("jpackage.app-path");
         if(app==null)throw new IOException("请在打包的 Mac 客户端使用系统单窗选择");
@@ -269,15 +283,13 @@ public final class Pawko implements Desk.UI {
             d.notice="请选择一个窗口，可按暂停感知撤销";
         }
         Link.background(()->{
-            String outcome="选窗取消、过期或来源失效，未读取其他窗口";
+            String outcome=windowFailure(-1);
             try{
                 int code=process.waitFor();
-                if(code==5)outcome="当前会话或屏幕不可用，单窗读取已暂停";
-                if(code==3)outcome="系统未授权单窗读取，已暂停。可手选文件。";
                 if(code==0){
                     String size=new String(read(process.getInputStream(),64),UTF_8).trim();
                     outcome=windowResult(size);
-                }
+                }else outcome=windowFailure(code);
             }catch(IOException ignored){}catch(InterruptedException ex){Thread.currentThread().interrupt();}
             finally{process.destroyForcibly();}
             String result=outcome;
@@ -374,16 +386,47 @@ public final class Pawko implements Desk.UI {
                 while(line==audio&&d.mic){
                     int n=audio.read(b,0,b.length);
                     if(n<=0) break;
-                    if(d.mic&&line==audio) listener.frame(b,n);
+                    Echo ref=echo;
+                    if(ref!=null)ref.filter(b,n,(int)((System.nanoTime()-ref.start)/62500));
+                    if(d.mic&&line==audio)listener.frame(b,n,ref!=null);
                 }
             }finally{audio.close();if(line==audio){line=null;d.mic=false;d.e.voice.release();}}
         });
     }
-    public void silence(){Process p=player; if(p!=null)p.destroyForcibly();player=null;}
+    public void silence(){Process p=player;player=null;echo=null;if(p!=null)p.destroyForcibly();}
     public void speak(String text){
         silence();
-        try{player=new ProcessBuilder("/usr/bin/say","-v","Tingting",text).start();}
-        catch(IOException ex){if(desk!=null)desk.notice="语音合成不可用，请查看文字回执";}
+        Desk owner=desk;
+        if(owner==null)return;
+        String app=System.getProperty("jpackage.app-path");
+        Path executable=app==null?Paths.get("build","PawkoSpeech"):Paths.get(app).resolveSibling("PawkoSpeech");
+        Process process;
+        try{
+            process=new ProcessBuilder(executable.toString(),"--play").redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            player=process;
+        }catch(IOException ex){owner.notice="语音合成不可用，请查看文字回执";return;}
+        Link.background(()->{
+            boolean complete=false;
+            try{
+                byte[] data=Echo.reference(process,text);
+                synchronized(owner.e.voice){
+                    if(player!=process)return;
+                    echo=new Echo(data);
+                    process.getOutputStream().write("ready\n".getBytes(UTF_8));
+                    process.getOutputStream().close();
+                }
+                complete=process.waitFor()==0;
+            }catch(IOException ignored){}catch(InterruptedException ex){Thread.currentThread().interrupt();}
+            finally{
+                process.destroyForcibly();
+                synchronized(owner.e.voice){
+                    if(player==process){
+                        echo=null;player=null;
+                        if(!complete)owner.notice="语音合成或播放失败，请查看文字回执";
+                    }
+                }
+            }
+        });
     }
     public void stopCapture(){
         Process capture=windowRead;windowRead=null;if(capture!=null)capture.destroyForcibly();

@@ -139,11 +139,11 @@ def run(work, host, phone, voice):
 
 
 def main():
-    require(sys.argv[1:] in (["--mac"], ["--phone"], ["--check"], ["--run"], ["--voice"]), "用法 --mac / --phone / --check / --run")
+    require(sys.argv[1:] in (["--mac"], ["--live-mac"], ["--phone"], ["--check"], ["--run"], ["--voice"]), "用法 --mac / --live-mac / --phone / --check / --run")
     mode = sys.argv[1]
     if mode == "--voice":
         require(os.environ.get("FIELD_AUDIO"), "请使用 tools/model.py 的 --field 入口")
-    if mode != "--mac":
+    if mode not in ("--mac", "--live-mac"):
         host, phone = preflight(mode)
     if mode == "--check":
         return
@@ -154,8 +154,8 @@ def main():
             for name in ("0.raw", "1.raw", "2.raw"):
                 (work / "assets" / name).write_bytes((Path(os.environ["FIELD_AUDIO"]) / name).read_bytes())
         sp.run(["sh", "tools/test-clients.sh", "phone" if mode == "--phone" else "field", work], check=True)
-        if mode == "--mac":
-            sp.run([work / "Pawko.app/Contents/MacOS/Pawko", work, "local"], check=True)
+        if mode in ("--mac", "--live-mac"):
+            sp.run([work / "Pawko.app/Contents/MacOS/Pawko", work, "local" if mode == "--mac" else "live"], check=True)
             return
         test = work / "test.apk"
         require(signer(APK, PRODUCT) == signer(test, FIXTURE), "签名不一致")

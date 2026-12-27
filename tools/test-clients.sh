@@ -27,7 +27,7 @@ if [ -d "$work/assets" ]; then (cd "$work" && zip -qr -0 base.apk assets); fi
 
 [ "$mode" != direct ] && [ "$mode" != phone ] || exit 0
 set --
-if [ "$mode" = field ]; then set -- field/FieldPeer.java; fi
+if [ "$mode" = field ]; then set -- field/FieldPeer.java field/LiveSpeech.java; fi
 # Only the private copy gains a test entry point. The shipped jar and runtime stay unchanged.
 ditto build/mac/Pawko.app "$work/Pawko.app"
 app="$work/Pawko.app/Contents/app"

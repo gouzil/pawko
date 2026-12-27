@@ -81,6 +81,7 @@ public final class VoiceJourney implements Desk.UI {
             Thread.sleep(95);
         }
         exchange(mac,owner);
+        for(Desk.Card card:d.cards())if(card.actions.containsKey("确认口令"))card.actions.get("确认口令").run();
         mac.stepAll();owner.stepAll();exchange(mac,owner);
         String decoded=inputs.size()>=turn?inputs.get(turn-1):"缺失";
         System.out.printf("turn=%d pcm=%d ms=%d ASR=%s action=%s newAudio=%d stale=0%n",

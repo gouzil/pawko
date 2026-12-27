@@ -75,11 +75,11 @@ public class TravelTest extends Instrumentation {
         see("待确认导出");tap("清单","继续");see("已完成");
         audio(6);see("第 1 张封面");see("回执 · 已暂停");
         audio(7);see("第 2 张封面");see("回执 · 已暂停");
-        audio(8);tap("确认");tap("接手");tap("确认");
+        audio(8);tap("确认口令");tap("接手");tap("确认");
         see("待确认导出");tap("相册","继续");
         waitFor("相册本机可预览",()->all().stream().anyMatch(v->value(v).equals("预览")&&
             views((View)v.getParent().getParent()).stream().anyMatch(item->value(item).contains("相册  "))));
-        audio(9);see("加密保存，未外发");see("第 2 张");see("清单 ");tap("关闭");
+        audio(9);tap("确认口令");see("加密保存，未外发");see("第 2 张");see("清单 ");tap("关闭");
         tap("隐私");tap("本人记录");
         waitFor("手机共两次写入，语音无记录",()->all().stream().anyMatch(v->value(v).split("本机写入一次",-1).length==3
             &&!value(v).contains("先别说话")&&!value(v).contains("先别发")));
@@ -167,7 +167,7 @@ public class TravelTest extends Instrumentation {
             type("IPv4","127.0.0.1");type("临时配对码",invite);tap("确认");tap("确认配对");
             see("已确认 · 局域网直连");
             if(clients)relay();
-            if(speech){see("Mac 推理授权 是");audio(1);see("仅本机预览");longChecklist();}
+            if(speech){see("Mac 推理授权 是");audio(1);see("当前没有任务");longChecklist();}
             tap("对话");tap("Mac 相册 + 手机清单");tap("确认");
             see("相册  "); see("清单  ");
             waitFor("收到 Mac 相册进度",()->albumProgress()>=0);

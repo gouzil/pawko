@@ -82,12 +82,16 @@ import ScreenCaptureKit
         Task { @MainActor in
             guard self.grant == nil, stream == nil, let single = WindowGrant(filter) else {
                 self.grant?.stop()
-                exit(2)
+                exit(8)
             }
             self.grant = single
-            guard let image = try? await single.read(filter) else { exit(4) }
-            print("\(image.width) × \(image.height)")
-            exit(0)
+            do {
+                guard let image = try await single.read(filter) else { exit(8) }
+                print("\(image.width) × \(image.height)")
+                exit(0)
+            } catch {
+                exit((error as NSError).code == -3817 ? 6 : 9)
+            }
         }
     }
 }
@@ -98,7 +102,7 @@ import ScreenCaptureKit
         app.setActivationPolicy(.accessory)
         let picker = Picker()
         DispatchQueue.main.async { picker.present() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { exit(2) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { exit(7) }
         withExtendedLifetime(picker) { app.run() }
     }
 }

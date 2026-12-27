@@ -169,7 +169,7 @@ public final class FieldTest extends TravelTest {
         tap("隐私");tap("免打扰 · ");see("免打扰 · 是");
         tap("对话");see("云推理关闭");see("推理 授权后由配对 Mac");
         if(readField(screen,"recorder")!=null||readField(screen,"tts")!=null)throw new AssertionError();
-        audio(1);tap("确认");see("配对 Mac 已转写");see("本机相册已开始");
+        audio(1);tap("确认口令");see("配对 Mac 已转写");see("本机相册已开始");
         tap("任务");see("执行 Android");
         waitFor("相册已推进",()->progress(12)>0);
         audio(2);see("已暂停 · 已停止新动作");
@@ -225,7 +225,7 @@ public final class FieldTest extends TravelTest {
         waitFor("Pawko 后台",()->!screen.hasWindowFocus());
         waitFor("Pawko 恢复同步",()->screen.hasWindowFocus()&&(progress[1]=albumProgress())>progress[0]);
         log.append("Mac 相册 ").append(progress[0]).append(" → ").append(progress[1]).append('\n');
-        type("例如","进度");tap("发令");see("仅本机预览");
+        type("例如","进度");tap("发令");see("当前任务状态");
         tap("暂停换第二张");see("第 2 张封面");see("回执 · 已暂停");
         route("连接中断");route("局域网直连");
         route("连接中断");tap("隐私");tap("遗忘");see("已遗忘");

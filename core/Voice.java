@@ -61,20 +61,41 @@ final class Voice {
             status="推理中 · 配对 Mac · "+via;
         }
     }
+    static String failure(Throwable cause){
+        for(Throwable t=cause;t!=null;t=t.getCause()){
+            if(t instanceof java.net.ConnectException)return "offline";
+            if(t instanceof java.util.concurrent.TimeoutException||t instanceof java.net.SocketTimeoutException)return "timeout";
+            if(t instanceof java.util.concurrent.CancellationException)return "cancelled";
+        }
+        return "error";
+    }
+    private static String problem(String reason,boolean local){
+        String where=local?"本机 Mac":"配对 Mac";
+        switch(reason){
+            case "empty":return where+" 未返回转写，未执行";
+            case "long":return where+" 转写过长，未执行";
+            case "timeout":return where+" 推理超时，未重发";
+            case "cancelled":return where+" 推理已取消，未执行";
+            case "error":return where+" 推理请求失败，未执行";
+            default:return local?"本地模型不可用，请检查服务或打字":"配对 Mac 模型不可用，请打字";
+        }
+    }
     private void runModel(byte[] pcm,String remote,long n){
         status="推理中 · 本机 Mac · MiniCPM-o 4.5";
         Thread thread=new Thread(()->{
-            String result;
+            String result="",reason="offline";
             try{
-                if(model==null) throw new IOException();
-                result=model.recognize(pcm).trim();
-                if(result.length()>160) throw new IOException();
-            } catch(Exception e){ result=""; }
+                if(model!=null){
+                    result=model.recognize(pcm).trim();
+                    if(result.length()>160){result="";reason="long";}
+                    else reason=result.isEmpty()?"empty":"";
+                }
+            } catch(Exception e){ reason=failure(e); }
             synchronized(this){
                 if(!current(n)) return;
-                status=result.isEmpty()?"本地模型不可用或识别失败，请检查服务或打字":"本机 Mac 已转写";
+                status=result.isEmpty()?problem(reason,true):"本机 Mac 已转写";
                 if(!remote.isEmpty()){
-                    if(remote.equals(serving)) answer=new Row("t","speech","id",remote,"reply",result);
+                    if(remote.equals(serving)) answer=new Row("t","speech","id",remote,"reply",result,"reason",reason);
                     return;
                 }
             }
@@ -120,13 +141,13 @@ final class Voice {
             if(m.is("t","speech")&&!flight.isEmpty()&&m.is("id",flight)&&path.equals(via)){
                 flight="";
                 String text=m.s("reply");
-                status=m.is("busy","true")?"Mac 正在交互，请指定一端说话":text.isEmpty()?"配对 Mac 模型不可用，请打字":"配对 Mac 已转写";
+                status=m.is("busy","true")?"Mac 正在交互，请指定一端说话":text.isEmpty()?problem(m.s("reason"),false):"配对 Mac 已转写";
                 if(!text.isEmpty()&&text.length()<=160) heard.accept(generation,text);
             }
         }
     }
 
-    /** Keep the first syllable while two loud frames yield playback. */
+    /** Keep the first syllable, including the extra noise check during Mac playback. */
     static final class Listener {
         private final Voice voice;
         private final BiConsumer<Long,byte[]> ready;
@@ -136,12 +157,15 @@ final class Voice {
         private long turn;
         Listener(Voice voice,BiConsumer<Long,byte[]> ready){ this.voice=voice; this.ready=ready; }
         void frame(byte[] pcm,int length){
+            frame(pcm,length,false);
+        }
+        void frame(byte[] pcm,int length,boolean playback){
             double energy=0;
             for(int i=1;i<length;i+=2){int x=(short)((pcm[i]<<8)|(pcm[i-1]&255)); energy+=(double)x*x;}
             boolean speech=energy>length/2.0*650*650;
             loud=speech?loud+1:0;
             if(turn==0){
-                if(loud<2){
+                if(loud<(playback?5:2)){
                     int n=Math.min(length,lead.length);
                     int keep=Math.min(used,lead.length-n);
                     System.arraycopy(lead,used-keep,lead,0,keep);
@@ -160,7 +184,7 @@ final class Voice {
                 while(first+1<last&&Math.abs((short)((b[first+1]<<8)|(b[first]&255)))<328)first+=2;
                 while(last>first+1&&Math.abs((short)((b[last-1]<<8)|(b[last-2]&255)))<328)last-=2;
                 if(last-first>=3200)ready.accept(turn,Arrays.copyOfRange(b,first,last));
-                else voice.status="等待语音";
+                else if(voice.current(turn))voice.status="有效语音不足 0.1 秒，未执行";
                 turn=0; loud=0; buffer.reset();
             }
         }

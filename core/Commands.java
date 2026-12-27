@@ -33,7 +33,7 @@ final class Commands {
         if(found.isEmpty()||found.equals("多项")) throw new IOException("请在任务卡上选中具体任务");
         return found;
     }
-    private String preview() throws IOException {
+    String previewId() throws IOException {
         String id="";
         for(Row job:engine.rows("job")){
             if(!job.is("state",Engine.DONE)||!job.is("exec",engine.me)) continue;
@@ -41,19 +41,26 @@ final class Commands {
             if(focus.isEmpty())id=id.isEmpty()?job.s("id"):"多项";
         }
         if(id.isEmpty()||id.equals("多项"))throw new IOException("请在任务卡选择已完成的本机副本预览");
-        preview=id;
-        return "本机预览，不外发";
+        return id;
     }
+    static String normalized(String text){
+        return text.toLowerCase(Locale.ROOT).replaceAll("[\\p{P}\\s]","").replaceFirst("^(你好|好的|请|帮我|我|已)+","");
+    }
+    static boolean isPreview(String s){return s.matches("给我看(一下|看)(先别发)?|预览(先别发)?");}
     String issue(String text) throws IOException {
-        String s=text.toLowerCase(Locale.ROOT).replaceAll("[\\p{P}\\s]","").replaceFirst("^(你好|好的|请|帮我|我|已)+","");
+        String s=normalized(text);
         if(s.matches("嗯+|啊|哦|好")) return "继续聆听";
         if(s.matches("(先)?(别说了|别说话|停止播报|安静)")) { engine.voice.interrupt(); return "已停播，任务继续"; }
         if(s.matches("全部停(下|止)?|全停|停止全部任务")) return engine.stopAll();
         if(s.contains("只教我")||s.startsWith("教我")) return "在任务卡点暂停，再选第二张，检查后点继续。";
         if(s.matches(".*(删除|分享|发送|覆盖|发群|外发).*")) throw new IOException("未授权删除、覆盖或外发");
-        if(s.matches("给我看(一下|看)(先别发)?|预览(先别发)?"))return preview();
+        if(isPreview(s)){
+            preview=previewId();
+            return "本机预览，不外发";
+        }
         if(s.matches("进度|问进度|现在进度怎么样")){
-            StringBuilder b=new StringBuilder("仅本机预览");
+            StringBuilder b=new StringBuilder("当前任务状态");
+            if(engine.rows("job").isEmpty())return "当前没有任务。你可以在任务页查看执行记录。";
             for(Row j:engine.rows("job")) b.append(" · ").append(j.s("kind")).append(" ").append(engine.status(j)).append(" ").append(j.s("step")).append("/").append(j.s("count"));
             return b.toString();
         }

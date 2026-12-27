@@ -1,0 +1,93 @@
+Pawko 0.3.0 · Mac M3 Max · macOS 27.3 arm64 · A04 · 2026-12-27 Asia/Shanghai
+基线 437353ffe0d01e223779718e6c65c1ea2ee8a45c。局部构建和复测，不含 Android 重新安装或真人录放。
+只记录测试阶段、颜色计数、回调和退出码。未存储画面，未传入模型。未改动系统权限。
+受控蓝窗和洋红邻窗由测试程序创建。本人从系统选择器选择，助手在读帧前校验单窗、窗口编号和创建进程。
+程序使用正式 WindowGrant 的一次性读取。像素计数和单独的停止共享测试流只在夹具中启用。
+
+[首轮 · 17:33 至 17:36]
+本人反馈蓝窗已释放。进程退出 0，仅有 windows ready。旧版未单独记录按钮触发或主动结束。
+未获得选择回调、帧统计或退出原因。无法从窗口进程退出码判断一次授权、像素或释放是否通过。
+
+[修复前 · 17:38 至 17:52 · 日志按顺序保留]
+按钮 0 为单次选窗，1 为验证停止共享。共 7 次按钮 0，按钮 1 为 0 次。
+5 次在目标校验后成功取帧，授权再次使用被阻止，但颜色断言失败并退出 4。不能据此记为取帧失败或撤权。
+另 2 次退出 2。该版本把取消与选错或来源失效合并，不能单列主动取消次数。
+A04 windows ready
+A04 picker launched 0
+A04 manual system picker · target verified
+A04 one frame 111340 blue 8716 neighbor 0
+A04 selector exit 4
+A04 picker launched 0
+A04 manual system picker · target verified
+A04 one frame 111340 blue 8716 neighbor 0
+A04 selector exit 4
+A04 picker launched 0
+A04 manual system picker · target verified
+A04 one frame 111340 blue 8716 neighbor 0
+A04 selector exit 4
+A04 picker launched 0
+A04 selector exit 2
+A04 picker launched 0
+A04 manual system picker · target verified
+A04 one frame 111340 blue 8716 neighbor 0
+A04 selector exit 4
+A04 picker launched 0
+A04 selector exit 2
+A04 picker launched 0
+A04 manual system picker · target verified
+A04 one frame 111340 blue 8716 neighbor 0
+A04 selector exit 4
+
+[本机独立对照 · 全部为夹具自有窗口]
+旧判据要求蓝色像素的红通道严格小于 0.30，蓝色数量必须超过像素总数的一半。色偏使合格目标跌破计数门槛。
+使用同尺寸真实受控窗重现。无附加着色时旧判据通过，添加着色后旧判据失败。没有依据将色偏归因于特定系统设置。
+改按蓝通道相对红绿的优势辨认目标色，另行检测洋红。只有蓝色占多数且洋红为零才通过。窗口、进程和权限检查未放宽。
+以下为三组各 111340 像素的独立观察，第三组故意在蓝窗本身添加了洋红标记，未读取相邻窗口。
+原色  旧蓝 95083  新蓝 95809  新洋红 0   通过
+着色  旧蓝 16     新蓝 95300  新洋红 0   通过
+污染  旧蓝 7      新蓝 93666  新洋红 94  拒绝
+
+[可重复的定向回归]
+make window-test · 退出 0。当前进程自建窗口，窗口切换、切回、隐藏和手动调用停止均为程序控制。
+A04 single use / changed / restored / revoked / off-screen rejected · PASS
+A04 AppKit owned content · pixels 216000 blue 216000 neighbor 0
+A04 ScreenCaptureKit owned window · pixels 54000 blue 54000 neighbor 0
+A04 single use · PASS
+A04 tinted target · blue 54000 neighbor 0 accepted true
+A04 tinted target · blue 53328 neighbor 75 accepted false
+make scoped · 退出 0。错误映射及日志边界的相关断言如下。
+A04 取消、授权、选窗器、屏幕、系统停止、超时、来源及取帧错误可区分
+A04 模型两种请求均仅含音频输入，尺寸外输出被拒，记录无测试标记
+A04 部分 · 指定预览 9000 像素，邻区唯一色 0，全端暂停后收到回执
+make mac · 退出 0。开发包 codesign --verify --deep --strict 通过。
+Pawko.jar SHA-256 213e406ee7d96ff5b56cdfec99952681f87ce675f75ede8cc7d8707f7a759d5d
+PawkoWindow SHA-256 9d1abf819aec86c897994813b962c2163cd6f68824bfaa36a9143835f8898ecd
+
+[修复后 · 本人单次选窗]
+本人回报“单窗读取通过 · 已释放”。保持原受控窗口，替换未运行的选窗助手后核对以下记录。
+A04 picker launched 0
+A04 manual system picker · target verified
+A04 one frame 111340 blue 94954 neighbor 0
+A04 reuse blocked
+A04 selector exit 0
+系统选择目标一致，首帧目标色占多数、邻窗标记 0。再次使用同一授权被拒，读取助手退出 0。
+
+[区分待机结束与系统停止]
+上一轮最后记录在 18:01:03，为单次选窗通过。至原窗口 30 分钟待机结束未产生按钮 1 事件，退出 0 不算撤权。
+
+[本人从系统菜单栏停止共享]
+确认旧实例已退出后打开仅启用验证停止共享的新窗。待机 90 分钟，用户发起后的选窗与共享合计限时 120 秒。
+本人反馈“系统已停止共享”。系统选择器只允许一个窗口，目标由测试进程和已知窗口标识再次核对。
+A04 windows ready
+A04 picker launched 1
+A04 manual system picker · target verified
+A04 one frame 111340 blue 94446 neighbor 0
+A04 system stop test active
+A04 reuse blocked
+A04 stream stopped -3817 callbacks 87 after 0
+A04 selector exit 6
+18:11:31 收到完整记录。首帧 111340 像素，目标蓝色 94446、洋红邻窗 0。首帧后只计回调。
+macOS 报 SCStreamErrorUserStopped (-3817)，停止时 87 次回调。按程序设定再观察 1.5 秒，新增 0 次。
+87 是回调次数，不代表处理了 87 张画面。观察时长为代码设定，未单独测量系统实际调度间隔。
+本次停止共享、授权复用拒绝与选择助手结束均通过。退出 6 表示系统停止测试达标，不是用户取消选窗。
+这是单独的受控系统流。产品只做一次单窗快照，未启动持续共享。未修改或测试系统设置里的全局录屏权限。

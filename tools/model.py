@@ -14,6 +14,7 @@ parser.add_argument("root", type=Path, help="directory containing build, runtime
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--test", action="store_true")
 mode.add_argument("--journey", action="store_true")
+mode.add_argument("--progress", action="store_true", help="isolated Mac query and speech failure checks")
 mode.add_argument("--clients", action="store_true")
 mode.add_argument("--field", action="store_true", help="authorized physical phone, direct Wi-Fi only")
 args = parser.parse_args()
@@ -23,13 +24,13 @@ if 'svr.listen("127.0.0.1", params.port);' not in source or 'svr.listen("0.0.0.0
     raise SystemExit("Rebuild llama-omni-server with the listener bound to 127.0.0.1 first")
 port = 42616
 with socket.socket() as check:
-    check.bind(("127.0.0.1", 0 if args.test or args.journey else port))
+    check.bind(("127.0.0.1", 0 if args.test or args.journey or args.progress else port))
     port = check.getsockname()[1]
 with tempfile.TemporaryDirectory(prefix="pawko-omni-") as temp:
     work = Path(temp)
     inputs = []
-    if args.test or args.journey or args.clients or args.field:
-        commands = ["制作旅行相册", "暂停相册", "换第二张做封面"]
+    if args.test or args.journey or args.progress or args.clients or args.field:
+        commands = ["进度"] if args.progress else ["制作旅行相册", "暂停相册", "换第二张做封面"]
         if args.journey or args.clients:
             commands = ["进度", "先别说话", "嗯", "停一下", "相册停一下，换第二张做封面",
                         "改用第一张做封面", "换第二张做封面", "交给手机继续", "给我看一下，先别发"]
@@ -93,8 +94,8 @@ with tempfile.TemporaryDirectory(prefix="pawko-omni-") as temp:
                     raise SystemExit("Field audio check incomplete")
         elif args.clients:
             subprocess.run(["sh","tools/avd-test.sh","speech",str(work)],check=True)
-        elif args.test or args.journey:
-            harness = "pawko.VoiceJourney" if args.journey else "pawko.SpeechTest"
+        elif args.test or args.journey or args.progress:
+            harness = "pawko.VoiceProbe" if args.progress else "pawko.VoiceJourney" if args.journey else "pawko.SpeechTest"
             subprocess.run(["java", "-cp", "build/classes:build/resources", harness,
                             str(port), *inputs], timeout=360, check=True)
         else:

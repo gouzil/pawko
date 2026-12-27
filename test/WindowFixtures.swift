@@ -3,9 +3,14 @@ import ScreenCaptureKit
 
 private final class Fill: NSView {
     var color = NSColor.clear
+    var sentinel = false
     override func draw(_ rect: NSRect) {
         color.setFill()
         rect.fill()
+        if sentinel {
+            NSColor.magenta.setFill()
+            NSRect(x:20,y:20,width:24,height:24).fill()
+        }
     }
 }
 
@@ -112,5 +117,17 @@ private final class Fill: NSView {
         let repeated = try await grant.read(a)
         precondition(repeated == nil)
         print("A04 single use · PASS")
+        // Simulate tint on our own target, then deliberately draw a forbidden marker on that target.
+        let fill = view as! Fill
+        fill.color = NSColor(srgbRed:77/255,green:62/255,blue:245/255,alpha:1)
+        for bad in [false,true] {
+            fill.sentinel = bad
+            fill.display()
+            try await Task.sleep(nanoseconds:300_000_000)
+            guard let fresh = WindowGrant(a), let image = try await fresh.read(a),
+                  fresh.take(a) == nil, let result = WindowColors(image),
+                  result.valid == !bad, (result.neighbor > 0) == bad else { exit(5) }
+            print("A04 tinted target · blue",result.blue,"neighbor",result.neighbor,"accepted",result.valid)
+        }
     }
 }
