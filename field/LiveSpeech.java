@@ -69,10 +69,10 @@ final class LiveSpeech {
             }catch(IllegalAccessException ex){event("player unknown");}
         };
         SwingUtilities.invokeAndWait(()->{
-            window.setTitle("Pawko · 回声过滤复验");
-            d.notice="隔离身份，任务为空。仅本人点「语音会话」开始，点「暂停感知」结束。每次最多 45 秒。";
+            window.setTitle("Pawko · 本机语音复验");
+            d.notice="隔离身份，任务为空。本人点「语音会话」后先安静半秒，见「请说话」再开口。点「暂停感知」结束，最多 45 秒。";
             long[] opened={0};
-            boolean[] flags=new boolean[3];
+            boolean[] flags=new boolean[5];
             Echo[] last={null};
             HashMap<String,Long> versions=new HashMap<>();
             new Timer(100,ev->{
@@ -89,9 +89,10 @@ final class LiveSpeech {
                     }
                     JDialog visible=(JDialog)preview.get(d.ui);
                     boolean[] now={line.get(d.ui)!=null,visible!=null&&visible.isShowing(),
-                        d.cards().stream().anyMatch(card->card.actions.containsKey("确认口令"))};
+                        d.cards().stream().anyMatch(card->card.actions.containsKey("确认口令")),
+                        d.mic&&v.status.startsWith("请说话"),d.mic&&v.status.startsWith("持续收到声音")};
                     for(int i=0;i<now.length;i++)if(now[i]!=flags[i]){
-                        event((i==0?"input":i==1?"preview":"approval")+" active="+now[i]+" turn="+v.turn());
+                        event(new String[]{"input","preview","approval","calibrated","continuous"}[i]+" active="+now[i]+" turn="+v.turn());
                         flags[i]=now[i];
                     }
                 }catch(IllegalAccessException ex){event("observation failed");}

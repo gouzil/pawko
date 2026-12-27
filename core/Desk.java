@@ -189,9 +189,10 @@ final class Desk implements Closeable {
         return info.toString();
     }
     String header(){
-        return e.user+"  /  "+e.setting("name")+"   ·   "+e.route()+"   ·   推理 "+(e.side.equals(MAC)?"本机 Mac":"授权后由配对 Mac")+
+        return e.user+"  /  "+e.setting("name")+"   ·   "+deviceRoute()+"   ·   推理 "+(e.side.equals(MAC)?"本机 Mac":"授权后由配对 Mac")+
             "\n"+(mic?"● 麦克风开启  ":"麦克风关  ")+e.voice.status+"  ·  感知 "+sensing+(e.sensorPending()?" · 对端未确认":"");
     }
+    private String deviceRoute(){return e.setting("peer").isEmpty()?"未配对 · 仅本机":e.route();}
     String peer(){return e.setting("peerName").isEmpty()?"未配对":e.setting("peerName");}
     String time(String value){
         if(value.isEmpty()) return "—";
@@ -253,7 +254,7 @@ final class Desk implements Closeable {
             for(Row j:jobs) cards.add(jobCard(j));
             if(cards.isEmpty()) cards.add(new Card("还没有任务","在对话页选照片或直接使用编号示例。").add("去对话",()->page=0));
         } else if(page==2){
-            cards.add(new Card("我的设备 · "+e.setting("name"),e.side+" · "+link.note+"\n"+peer()+" · "+e.route()+
+            cards.add(new Card("我的设备 · "+e.setting("name"),e.side+" · "+link.note+"\n"+peer()+" · "+deviceRoute()+
                     " · 最近导出插件 "+e.setting("remoteExport")+" · Mac 推理授权 "+e.setting("remoteModel"))
                 .button(e.setting("peer").isEmpty()?"配对":"重连").button("改名")
                 .add("断开",link::close)
@@ -318,7 +319,7 @@ final class Desk implements Closeable {
             else control(id,op);
         });
         if(kind.equals(ALBUM)) card.add("暂停换第二张",()->control(id,"暂停换封面"));
-        String size=" · "+(j.n("size")+1023)/1024+" KiB · "+e.route();
+        String size=" · "+(j.n("size")+1023)/1024+" KiB · "+deviceRoute();
         if(mine){
             card.add(j.is("state",AUTH)?"补授权":"撤权",()->notice=e.control(id,j.is("state",AUTH)?"补授权":"撤权"));
             if(!e.setting("peer").isEmpty()) card.add(j.is("state",WAIT)?"重新交接":"交接",()->ui.confirm("暂停并授权将"+kind+

@@ -380,6 +380,7 @@ public final class Pawko implements Desk.UI {
         try{d.beginMic();audio.start();line=audio;}
         catch(Exception e){audio.close();d.mic=false;d.e.voice.release();throw e;}
         Voice.Listener listener=d.listener();
+        listener.calibrate();
         Link.background(()->{
             byte[] b=new byte[640];
             try{

@@ -12,7 +12,7 @@
 
 ## 测试环境和证据范围
 
-- 本轮更新了口令确认、播放、单窗诊断和测试夹具。[47 个源码、测试与构建文件](evidence/sources.sha256) 的清单 SHA-256 为 `19468816c6b91639fb8fe88de5500ea9b4204464aab6bed47e0287b7d2b3c54e`。在仓库根运行 `shasum -a 256 -c docs/evidence/sources.sha256`。
+- 本轮更新了口令确认、播放、单窗诊断和测试夹具。[47 个源码、测试与构建文件](evidence/sources.sha256) 的清单 SHA-256 为 `64e2277c8252efa638e9ebe4e0a6c71dc5796d567377e447054f879f234937a9`。在仓库根运行 `shasum -a 256 -c docs/evidence/sources.sha256`。
 - Mac 为 Apple M3 Max、64 GiB、macOS 27.3 arm64（26C62）、Xcode 27.3、Homebrew OpenJDK 21.0.13.1。约 74 MiB 的 app-image 和 Swift 单窗助手使用本地 ad hoc 签名，`codesign --verify --deep --strict` 通过。此前 Android 模拟器为 15 / API 35 arm64 Google APIs 的隔离 AVD，Pixel 5 配置、2 GiB，禁用模拟器音频，录音权限核验为关闭。应用 0.3.0，构建号 3，compile/target 35，min 30，Build Tools 35.0.0，本地 APK v3 签名校验通过。
 - 客户端联测在独立 .app 副本内增加测试启动类和夹具 JAR，重新签名，用 jpackage 启动器和随包运行时调用 Swing 入口。启动时核对运行时路径、核心类来源，逐字节比较正式客户端 JAR。Android 直接安装正式开发 APK，独立 instrumentation 驱动控件。脚本确认授权，部分网络切换与旧令重放直接调用客户端接口。这些自动确认仅用于测试资料。
 - 双真机和先前的模拟语音测试复用本机 OpenBMB MiniCPM-o 4.5 GGUF 快照 47eeee5、Q4_0，llama.cpp-omni a64932e，10 个文件按原清单复验一致。沿用本机 Metal 构建，offline、ngl 99、ctx 4096、6 线程、seed 45、分轮音频、temperature 0、最多 32 tokens。启动时核对仅监听回环。没有云模型客户端。未测实际 GPU 层分配、长期资源或真实录放延迟。
@@ -30,7 +30,8 @@
 - 后续查询出现过期的语音制作确认框和原相册预览。确认框可由调用栈定位，预览的触发者没有记录。未新增写入。修复后语音制作和预览须分别点「确认口令」，新输入或暂停会丢弃旧确认。连接不可用、超时、空转写、过长和请求失败分别提示。
 - 本人在空任务身份查询进度时，播报进程启动 1268 ms 后退出，新输入触发的数字中断早于退出 2 ms。会话超时在 8.3 秒后。声源无法确定，不能判定用户实际插话或回声。新版本使用同一合成波形比对回放并过滤短噪声。离线回声及噪声 6/6 未误停，混入合成口令 9/9 触发，不计现场成绩。
 - [系统选窗与停止共享](evidence/window-field-20261227.txt)由本人操作。单次试验首帧目标蓝色 94954/111340，邻窗标记 0，授权再次使用被拒。另一次受控系统流首帧蓝色 94446，邻窗 0，收到系统用户停止事件，87 次回调后设定观察 1.5 秒新增 0。保留早期无记录、测试颜色阈值误判和待机超时。产品只做一次性快照。
-- 当前构建签名验证通过。Mac JAR 为 `8770d09f0a2e1baa54a9086f4b85c32187a19bf5727ebec595963d8fc7154a4b`，PawkoWindow 为 `9d1abf819aec86c897994813b962c2163cd6f68824bfaa36a9143835f8898ecd`，PawkoSpeech 为 `263550a4eece59eb89818544b9e3a00e755a7545c74e9135c358bc607da2c08b`，仅构建的 APK 为 `58140f6f0365803bbd6c74b103256dadbd8be562790847fe70f55d3d73ef59bb`。复跑 `make test`、`make scoped`、`make window-test`、`make echo-test`、独立模型进度检查和九段合成用例通过。历史双机与 AVD 结论不外推到本次 APK。
+- 23:09 本人复验没有启动播报。唯一的模型请求在关麦时取消，未证实模型断线。原模型随后在隔离测试的 8 条合成输入中全部返回转写，其中 5 条答复符合预期。修复未配对状态提示和满段请求被连续声音取消的问题，Mac 开麦后先测半秒背景音。
+- 当前构建签名验证通过。Mac JAR 为 `d39dd1453da23262ee01fac58419abc778f99ca92858c22ee1630df8cd6e26ee`，PawkoWindow 为 `9d1abf819aec86c897994813b962c2163cd6f68824bfaa36a9143835f8898ecd`，PawkoSpeech 为 `263550a4eece59eb89818544b9e3a00e755a7545c74e9135c358bc607da2c08b`，仅构建的 APK 为 `85c0abe34c62c66f100ccca754d32be4ffda771bfc1c4e772c345ed94e12913b`。复跑 `make test`、`make scoped`、`make window-test`、`make echo-test`、独立模型进度检查和九段合成用例通过。历史双机与 AVD 结论不外推到本次 APK。
 
 
 ## 第 03 章 · 旅行相册与清单

@@ -25,6 +25,30 @@ public final class VoiceProbe implements Desk.UI {
         return d.cards().stream().filter(c->c.actions.containsKey("确认口令"))
             .map(c->c.actions.get("确认口令")).findFirst().orElse(null);
     }
+    static void endpoint(){
+        Voice v=new Voice();
+        List<Long> submitted=new ArrayList<>();
+        Voice.Listener listener=new Voice.Listener(v,(n,b)->submitted.add(n));
+        Random r=new Random(42);
+        byte[] noise=new byte[640];
+        for(int phase=0;phase<2;phase++){
+            if(phase==1)listener.calibrate();
+            for(int i=0;i<660;i++){
+                for(int j=0;j<640;j+=2){
+                    int x=r.nextInt(3401)-1700;
+                    noise[j]=(byte)x;noise[j+1]=(byte)(x>>8);
+                }
+                listener.frame(noise,640);
+            }
+            check(submitted.size()==1&&v.current(submitted.get(0)));
+            for(int i=0;i<32;i++)listener.frame(new byte[640],640);
+        }
+        byte[] spoken=new byte[640];Arrays.fill(spoken,(byte)13);
+        for(int i=0;i<15;i++)listener.frame(spoken,640);
+        for(int i=0;i<32;i++)listener.frame(noise,640);
+        check(submitted.size()==2&&v.current(submitted.get(1)));
+        System.out.println("连续 13.2 秒超过旧阈值 · 满段后不自取消，校准后背景单独提交 0，随后短句提交 1");
+    }
     static void failed(Desk d,byte[] audio,Voice.Model service,String expected) throws Exception {
         Voice v=d.e.voice;
         v.model=service;
@@ -34,11 +58,13 @@ public final class VoiceProbe implements Desk.UI {
         System.out.println(v.status);
     }
     public static void main(String[] args) throws Exception {
+        endpoint();
         VoiceProbe ui=new VoiceProbe();
         Path input=Paths.get(args[1]);
         byte[] audio=Files.readAllBytes(input);
         try(Desk d=new Desk(new Engine(input.getParent(),"probe",pass(),Engine.MAC,true),ui,m->false)){
             d.clock.shutdownNow();
+            check(d.header().contains("未配对 · 仅本机")&&!d.header().contains(Engine.OFF));
             Voice v=d.e.voice;
             d.beginMic();
             v.model=new Omni(Integer.parseInt(args[0]));

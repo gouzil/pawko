@@ -83,6 +83,7 @@ final class Voice {
     private void runModel(byte[] pcm,String remote,long n){
         status="推理中 · 本机 Mac · MiniCPM-o 4.5";
         Thread thread=new Thread(()->{
+            if(!current(n))return;
             String result="",reason="offline";
             try{
                 if(model!=null){
@@ -154,15 +155,41 @@ final class Voice {
         private final ByteArrayOutputStream buffer=new ByteArrayOutputStream();
         private final byte[] lead=new byte[3840];
         private int loud,quiet,used;
+        private double threshold=650*650;
+        private double[] background;
+        private int measured;
+        private boolean waitForGap;
         private long turn;
         Listener(Voice voice,BiConsumer<Long,byte[]> ready){ this.voice=voice; this.ready=ready; }
+        void calibrate(){
+            background=new double[25];
+            measured=0;
+            voice.status="测量背景音，请先安静半秒";
+        }
         void frame(byte[] pcm,int length){
             frame(pcm,length,false);
         }
         void frame(byte[] pcm,int length,boolean playback){
             double energy=0;
             for(int i=1;i<length;i+=2){int x=(short)((pcm[i]<<8)|(pcm[i-1]&255)); energy+=(double)x*x;}
-            boolean speech=energy>length/2.0*650*650;
+            if(length<2)return;
+            energy/=length/2.0;
+            if(background!=null){
+                background[measured++]=energy;
+                if(measured==background.length){
+                    Arrays.sort(background);
+                    threshold=Math.max(650*650,background[measured/2]*1.6*1.6);
+                    background=null;
+                    voice.status="请说话 · 说完停顿片刻";
+                }
+                return;
+            }
+            boolean speech=energy>threshold;
+            if(waitForGap){
+                quiet=speech?0:quiet+length;
+                if(quiet>=6400)waitForGap=false;
+                return;
+            }
             loud=speech?loud+1:0;
             if(turn==0){
                 if(loud<(playback?5:2)){
@@ -178,9 +205,12 @@ final class Voice {
             if(!voice.current(turn)){ turn=0; buffer.reset(); return; }
             buffer.write(pcm,0,length);
             quiet=speech?0:quiet+length;
+            if(buffer.size()>=64000&&quiet==0)voice.status="持续收到声音 · 请停顿 0.6 秒以转写";
             if(quiet>=19200 || buffer.size()>=MAX-1280){
+                // Do not let the same uninterrupted input cancel its own request at the clip limit.
+                waitForGap=quiet<19200;
                 byte[] b=buffer.toByteArray();
-                int first=0,last=b.length;
+                int first=0,last=b.length-(threshold>650*650?Math.max(0,quiet-3200):0);
                 while(first+1<last&&Math.abs((short)((b[first+1]<<8)|(b[first]&255)))<328)first+=2;
                 while(last>first+1&&Math.abs((short)((b[last-1]<<8)|(b[last-2]&255)))<328)last-=2;
                 if(last-first>=3200)ready.accept(turn,Arrays.copyOfRange(b,first,last));
