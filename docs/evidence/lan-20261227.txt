@@ -1,0 +1,215 @@
+Pawko 0.3.0 (3) · 2026-12-27 下午，Asia/Shanghai · 同网直连复测
+基线 4e42447806200c64bc5b9b53289b6658ef108f03，复用原包。变化限现场夹具、脚本与记录。
+Mac 为 M3 Max / 64 GiB / macOS 27.3 arm64。手机为 Redmi K30 5G / Android 15 API 35 / arm64-v8a。
+Mac Pawko.jar SHA-256 3cbb230121733de6e07e5c3abd2b10ba28b66b6212129ee25fea876811be585a
+Mac PawkoWindow SHA-256 24bcab15ee4b7019647370a78a867bdb84e3534c0efa873d1d958190732a1304
+Android APK SHA-256 40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4
+签名复核 codesign --verify --deep --strict 通过，apksigner verify --verbose v3 通过。手机 base.apk 摘要与原包一致。
+用户重新插线并确认 USB 调试后，唯一授权手机可用。解锁和系统许可由本人处理。Pawko 前台，仅测试窗口临时保持亮屏。
+没有覆盖安装、清空或卸载产品。只安装并移除本轮独立签名匹配的测试夹具。Mac 临时副本的应用 JAR 按字节比对。
+USB 仅用于启动、操控、取证。反向端口 0。直连以私有 IPv4 和真实双端 TCP 核对。未改网络或安全设置。
+中转关闭，无切蜂窝、无断家庭互联网、无公网中转。按键及文字驱动，夹具自动选择确认或拒绝。
+未接麦克风、扬声器或模型。真实 MiniCPM-o 4.5 的合成语音证据另见历史记录。
+13 位数字为设备本地 Unix 毫秒，按事件分组，非全局排序。Android 回执及记录使用手机时间，其余 Mac 等待点使用 Mac 时间。
+两轮各 5 次只读时钟采样中，往返最短分别为 34 ms 和 38 ms。手机比 Mac 快约 1.57 至 1.61 秒。
+不得用两端原始时间差推算停令耗时。标注 ms 的 UI 项为检查条件的等待时间。
+
+[切换 Wi-Fi 前 · 失败保留]
+python3 tools/field.py --run 发起 4 次。其中 3 次到达手机配对步骤，无一出现双方确认框。另一次中止于本机自检。
+1. 到达输入与确认，Android 等待拒绝按钮超时，Mac 等待同意按钮超时。手机 shell 至同一受控端口 TCP 被拒绝。
+2. 夹具只读未发起握手的自检曾在等待首帧时超时，未向手机交付邀请。改成先发送本机随机握手首帧，并将诊断失败与真实配对分开。
+3. 两端应用目标与监听均核对。以下 TCP 错误来自手机测试应用同一进程、同一目标的普通连接，无网络绑定。
+1798353265486 Mac Wi-Fi IPv4 listener · self TCP connected
+1798353265493 Mac self handshake start PASS
+1798353293498 Mac listener active=true
+1798353272075 Android target IPv4 + port match
+1798353273525 Android app direct unavailable
+1798353273545 Android TCP refused
+4. 重试同时做默认路由查询，应用 UDP 查询未发送数据，不能替代已认证 TCP 证据。
+1798353533491 Mac Wi-Fi IPv4 listener · self TCP connected
+1798353533502 Mac self handshake start PASS
+1798353561521 Mac listener active=true
+1798353539792 Android target IPv4 + port match
+1798353539795 Android default route Wi-Fi
+1798353541246 Android app direct unavailable
+1798353541264 Android TCP refused
+ADB shell 默认显示 tun。切换前后均观测到同样现象。自连仅证明 Mac 端能接受本机握手，不证明对端可达。
+本人后续报告切换 Wi-Fi 并允许本次 Pawko 连接。两项条件均有变化，未将失败单独归因于 VPN、防火墙或某一端。
+
+[切换 Wi-Fi 后 · 双真机同网直连]
+重新取得两端当前地址，两轮独立测试身份。每轮主动拒绝一次，再以新邀请双方确认。未借用旧邀请或历史连接。
+python3 tools/field.py --run · 第 1 轮退出 0。Mac 看到真实连接的本机与对端地址均匹配，Android 确认会话实际经 Wi-Fi。
+1798354286505 单边同意未配对
+Android rejection PASS
+1798354293570 Mac path 局域网直连
+1798354294734 手机日期偏好抵达 Mac
+1798354296631 Mac 相册和 Android 清单
+album=b5fe74 cover=2 stop=1798354301518 step=5 list=5→6
+1798354303829 仅断开 Mac 测试连接 · 尚未确认停止
+1798354306749 Mac path 局域网直连
+手机清单 dbfb89 离线最后进度 6 → 9 ack=1798354308261
+1798354307838 旧继续已明确拒绝
+1798354309201 全停 · 尚未确认停止
+1798354313902 Mac path 局域网直连
+Android 全停回执 1798354315469 清单 9
+1798354314524 手机离线遗忘优先
+1798354317064 手机接手相册
+1798354317814 清单反向交接
+1798354318974 Mac 接手清单
+1798354326327 两端完成
+Mac 16/16 清单写 1 另存回读 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo · 相册写 0 手机回执 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+Mac 撤销后旧密钥重连被拒 · 新相册仅本机 · 旧端暂停未生效 2 → 6
+Mac physical PASS
+1798354295760 Android authenticated TCP Wi-Fi
+Mac 相册 1 → 4
+本任务导出副本 1
+Android physical PASS
+Android 12/12 逐图回读一致，第二张封面 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+
+python3 tools/field.py --run · 第 2 轮退出 0。增加两端进度查询、交接前后输入摘要核对、按任务读取双方写入记录以及一次倒序后检查长期偏好。
+Mac 客户端关闭自己的连接两次，其他系统连接和服务保持不变。重排入队的是先前真实“继续”命令，匹配命令号后才接受拒绝结果。
+1798354427450 Mac Wi-Fi IPv4 listener · self TCP connected
+1798354427457 Mac self handshake start PASS
+1798354432438 Mac listener active=true
+1798354433704 单边同意未配对
+1798354433759 Mac Wi-Fi IPv4 listener · self TCP connected
+1798354433765 Mac self handshake start PASS
+1798354433778 Android target IPv4 + port match
+1798354433781 Android default route Wi-Fi
+Android rejection PASS
+1798354439414 Mac listener active=true
+1798354440755 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798354441836 手机日期偏好抵达 Mac
+1798354443878 Mac 相册和 Android 清单
+Mac UI · 仅本机预览
+1798354449147 相册定向停步
+1798354450319 清单单独推进
+album=5e9c9a cover=2 stop=1798354449106 step=5 list=6→7
+1798354451083 Android 暂停回执
+1798354451920 继续已回执
+1798354451923 仅断开 Mac 测试连接 · 尚未确认停止
+1798354454678 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798354455099 重连后暂停
+手机清单 9ecd33 离线最后进度 7 → 10 ack=1798354456250
+1798354455861 旧继续已明确拒绝
+Mac UI · 尚未确认停止
+1798354457228 全停 · 尚未确认停止
+1798354462188 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+Mac UI · 已回执
+Android 全停回执 1798354463768 清单 10
+1798354462654 手机离线遗忘优先
+1798354465394 手机接手相册
+1798354465727 清单反向交接
+1798354466896 Mac 接手清单
+1798354472569 Mac 清单复核
+1798354473577 两端完成
+1798354464947 Mac 5e9c9a step=5 term=2 写入权已交出
+1798354466859 Mac 9ecd33 step=10 term=2 执行中 · 接手确认 · 复用已选副本
+1798354473557 Mac 9ecd33 step=16 term=2 本机写入一次
+both inputs unchanged · Mac album writes=0 list writes=1 term=2
+Mac 16/16 清单写 1 另存回读 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo · 相册写 0 手机回执 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+1798354476412 手机再次更改偏好
+1798354477593 撤销前测试清单
+Mac 撤销后旧密钥重连被拒 · 新相册仅本机 · 旧端暂停未生效 2 → 6
+已同步日期保持 · 一次倒序已消费
+Mac UI · 还没有任务
+Mac UI · 原序 ·
+Mac physical PASS
+1798354440784 Android target IPv4 + port match
+1798354440787 Android default route Wi-Fi
+1 ms 托管中转 · 已关闭
+1798354442903 Android authenticated TCP Wi-Fi
+362 ms 对端已确认暂停感知
+225 ms Pawko 后台
+2752 ms Pawko 恢复同步
+Mac 相册 1 → 4
+1 ms 仅本机预览
+362 ms 第 2 张封面
+10 ms 回执 · 已暂停
+1 ms 已遗忘
+1 ms 已遗忘
+1 ms 全停回执
+919 ms 相册执行权已接收
+5742 ms 本机相册复核
+984 ms 相册 预览
+1 ms 第 2 张
+0 ms 加密保存，未外发
+0 ms 已有相同副本
+本任务导出副本 1
+1 ms 双任务完成
+1798354452249 Android 清单 7 已暂停 · 已停止新动作
+1798354456250 Android 清单 10 已暂停 · 已停止新动作
+1798354463767 Android 清单 10 已暂停 · 全停回执 · 已禁止新步骤
+1798354473559 Android 清单 9ecd33 writes=0 term=2
+1798354450693 Android 相册 5 回执 · 已暂停
+1798354473914 Android 相册 5e9c9a writes=1 term=2
+1798354476591 Android 相册 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+6 ms Android 仅写一次
+0 ms 尚未确认停止
+0 ms 撤销后无新相册
+0 ms 已撤销
+1 ms 托管中转 · 已关闭
+0 ms 还没有任务
+0 ms 原序 ·
+Android physical PASS
+Android 12/12 逐图回读一致，第二张封面 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+Android 的 writes 行前时间取任务最终状态时间。Mac 的本机写入行取实际提交审计时间。
+两轮均在 Mac 交出相册、手机交出清单后由接收方各写 1 份，原端各写 0。第 2 轮双方均查同一短号的写入代次 2。
+Mac 将 16 项清单按顺序逐一核对，另存回读一致。手机两次另存，按该新任务号查询只有 1 份。
+每轮只读取本次任务对应的 HTML。12 张 PNG 按 2、1、3 至 12 的顺序逐图还原，比对字节和执行端摘要一致。
+两轮共保留两份不同任务号的受控 HTML 和随机测试身份的私有密文。Mac 复测副本在验证后自动清理。
+两轮都由 Mac 发起本机撤销，手机旧绑定重试无新数据，控制仍未确认。手机随后也在本机撤销并切换测试身份。
+
+[Redmi 独立对照 · 非双机接力]
+python3 tools/field.py --phone · 3 轮退出 0。第 1 轮确认两份产物及记录总数。第 2 轮逐任务核验提交次数。
+第 3 轮增加对每张图片、封面顺序、16 项内容和两条本机全停记录的核对。不启用任何连接，结果仅存在本机私有区。
+1 ms 未配对
+1 ms 托管中转 · 已关闭
+578 ms 两项都在推进
+194 ms 本机进入后台
+2709 ms 前台恢复相册进度
+1099 ms 清单继续且相册停步
+1798354028652 Android album 2 -> 5 cover 2 list 5 -> 6
+1 ms 接管 5 秒未推进
+1 ms 撤权 2 秒未推进
+1 ms Android 已停止新动作
+797 ms 相册 预览
+43 ms  仅感知本窗口一次
+40 ms 清单 预览
+1798354026877 Android 相册 5 已暂停 · 继续时用第二张
+1798354028653 Android 相册 5 已暂停 · 已交还控制，需手动继续
+1798354036048 Android 相册 6 待授权 · 已撤权
+1798354038670 Android 相册 6 已暂停 · 本机副本一小时，待继续
+1798354039033 Android 相册 6 已暂停 · 全停回执 · 已禁止新步骤
+1798354046565 Android 相册 10f080 writes=1 term=1
+1798354049047 Android 相册 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+1798354039033 Android 清单 16 已暂停 · 全停回执 · 已禁止新步骤
+1798354040409 Android 清单 2ca503 writes=1 term=1
+1798354049048 Android 清单 ohyMqG37uz34g6Ne-2hZnqfd9QmfOfbsuVAW8bRAvbo
+3 ms 两项各一个提交
+0 ms 还没有任务
+0 ms 原序 ·
+Android standalone PASS
+
+[Mac 独立对照 · 非双机接力]
+python3 tools/field.py --mac · 退出 0。真实文件和测试目录，无个人资料。
+1798354106377 Mac 测试目录实际事件
+1798354107516 单图副本已导出
+1798354108197 目录替换即停
+A05 目录事件及重复通知写 1 · 删除和换插件分享均拒绝 · 原件不变 · 换源与撤权无后续动作
+1798354110607 本机选片推进
+1798354126832 手动恢复至导出前复核
+1798354127827 手动确认导出
+Mac UI · 加密保存，未外发
+12 份文件 API 读取，导出倒序 12/12 已核对，写入一次 MZbUagOwMBEeT_70VQRV7TiT6yCLEsmTAbyGi-RbKVs
+A07 接管时步骤 1，只教我后保持 5 秒，继续导出，真实预览 · A08 日期 + 一次倒序
+make window-test · 退出 0。仅本进程自建窗口，未手动操作系统选窗面板。
+A04 single use / changed / restored / revoked / off-screen rejected · PASS
+A04 AppKit owned content · pixels 216000 blue 216000 neighbor 0
+A04 ScreenCaptureKit owned window · pixels 54000 blue 54000 neighbor 0
+A04 single use · PASS
+make test · 退出 0，D01–D08 8/8。
+make scoped · 退出 0。两项仅作为受影响范围的回归对照，不计作双真机。

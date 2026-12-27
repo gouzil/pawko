@@ -7,7 +7,7 @@ out=build/android
 manifest=androidTest/AndroidManifest.xml
 entry=ClientPeer
 set -- androidTest/*.java
-if [ "$mode" = field ]; then
+if [ "$mode" = field ] || [ "$mode" = phone ]; then
   manifest=field/AndroidManifest.xml
   entry=FieldPeer
   set -- "$@" field/FieldTest.java field/Cover.java
@@ -25,7 +25,7 @@ if [ -d "$work/assets" ]; then (cd "$work" && zip -qr -0 base.apk assets); fi
 "$bt/zipalign" -f -p 4 "$work/base.apk" "$work/unsigned.apk"
 "$bt/apksigner" sign --ks "$out/test.jks" --ks-pass "file:$out/test.pass" --out "$work/test.apk" "$work/unsigned.apk"
 
-[ "$mode" != direct ] || exit 0
+[ "$mode" != direct ] && [ "$mode" != phone ] || exit 0
 set --
 if [ "$mode" = field ]; then set -- field/FieldPeer.java; fi
 # Only the private copy gains a test entry point. The shipped jar and runtime stay unchanged.

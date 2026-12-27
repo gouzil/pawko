@@ -89,16 +89,41 @@ public final class FieldPeer {
         System.out.println("12 份文件 API 读取，导出倒序 12/12 已核对，写入一次 "+Vault.hash(e.result(id)));
         System.out.println("A07 接管时步骤 "+before+"，只教我后保持 5 秒，继续导出，真实预览 · A08 日期 + 一次倒序");
     }
+    static void invite(Path work,String host) throws Exception {
+        String code=desk.link.start(host,"");
+        Field listener=Link.class.getDeclaredField("listener");listener.setAccessible(true);
+        java.net.ServerSocket server=null;
+        for(int i=0;i<50&&server==null;i++){
+            Thread.sleep(40);
+            server=(java.net.ServerSocket)listener.get(desk.link);
+        }
+        check(server!=null&&server.isBound()&&server.getInetAddress() instanceof java.net.Inet4Address
+            &&server.getInetAddress().equals(Link.local(host))&&server.getLocalPort()==Link.PORT);
+        try(Socket self=new Socket()){
+            self.connect(server.getLocalSocketAddress(),1300);
+            System.out.println(System.currentTimeMillis()+" Mac Wi-Fi IPv4 listener · self TCP connected");
+            self.getOutputStream().write(Vault.random(32));
+            self.setSoTimeout(2000);
+            check(self.getInputStream().readNBytes(32).length==32);
+            System.out.println(System.currentTimeMillis()+" Mac self handshake start PASS");
+        }catch(java.io.IOException ex){
+            System.out.println(System.currentTimeMillis()+" Mac self check "+ex.getClass().getSimpleName());
+            // A local diagnostic failure must not block testing the authorized phone.
+        }
+        Files.writeString(work.resolve("pair"),code,StandardOpenOption.WRITE);
+        try{tap(UIManager.getString("OptionPane.yesButtonText"));}
+        finally{
+            System.out.println(System.currentTimeMillis()+" Mac listener active="+(!server.isClosed()&&server==listener.get(desk.link)));
+        }
+    }
     static void session(Path work) throws Exception {
         String host=System.getenv("FIELD_MAC");
         check(Link.local(host).isSiteLocalAddress());
         launch();
         Engine e=desk.e;
-        Files.writeString(work.resolve("pair"),desk.link.start(host,""),StandardOpenOption.WRITE);
-        tap(UIManager.getString("OptionPane.yesButtonText"));
+        invite(work,host);
         waitFor("单边同意未配对",()->desk.link.note.contains("配对被拒绝")&&e.setting("key").isEmpty());
-        Files.writeString(work.resolve("pair"),desk.link.start(host,""),StandardOpenOption.WRITE);
-        tap(UIManager.getString("OptionPane.yesButtonText"));
+        invite(work,host);
         checkLan(host);
         e.configure("sync","是");
         waitFor("手机日期偏好抵达 Mac",()->e.setting("sort").equals("日期"));
@@ -106,6 +131,8 @@ public final class FieldPeer {
         waitFor("Mac 相册和 Android 清单",()->e.rows("job").size()==2);
         String album=id(e,ALBUM),list=id(e,LIST);
         check(get(e,album).is("exec",e.me)&&get(e,list).is("exec",e.setting("peer")));
+        String albumSource=get(e,album).s("digest"),listSource=get(e,list).s("digest");
+        type("进度");see("仅本机预览");
         waitFor("相册定向停步",()->get(e,album).is("state",PAUSE)&&get(e,album).n("cover")==2);
         Row stopped=get(e,album);
         long step=get(e,list).n("step");
@@ -154,6 +181,13 @@ public final class FieldPeer {
         if(get(e,list).is("state",REVIEW))e.control(list,"继续");
         waitFor("两端完成",()->get(e,list).is("state",DONE)&&get(e,album).is("state",DONE));
         check(get(e,list).n("term")==2&&get(e,album).n("term")==2&&writes(e,list)==1&&writes(e,album)==0);
+        check(get(e,list).is("exec",e.me)&&get(e,album).is("exec",e.setting("peer")));
+        check(get(e,list).is("digest",listSource)&&get(e,album).is("digest",albumSource));
+        for(Row row:e.rows("audit"))if(row.is("action","写入权已交出")||row.is("action","本机写入一次")
+                ||row.s("action").contains("接手确认 · 复用已选副本"))
+            System.out.println(row.s("time")+" Mac "+row.s("id").substring(0,6)+" step="+row.s("step")+
+                " term="+row.s("term")+" "+row.s("action"));
+        System.out.println("both inputs unchanged · Mac album writes=0 list writes=1 term=2");
         byte[] output=e.result(list);
         String html=new String(output,java.nio.charset.StandardCharsets.UTF_8);
         check(html.split("<li>",-1).length==ITEMS.length+1);
@@ -174,14 +208,18 @@ public final class FieldPeer {
         check(e.setting("key").isEmpty()&&e.setting("relay").isEmpty());
         long before=get(e,active).n("step");
         desk.link.start(host,"");
-        String after=add(e,ALBUM,true);
+        desk.type("这次倒序");
+        desk.c.start(ALBUM);
+        String after=desk.c.focus;
+        check(get(e,after).is("sort","倒序")&&!desk.c.reverse);
         Thread.sleep(4200);
         check(e.route().equals(OFF)&&get(e,after).n("step")>0);
         check(get(e,active).n("step")>before&&get(e,active).is("state",RUN)&&e.setting("peer").isEmpty());
         check(desk.link.note.contains("身份校验未通过"));
         System.out.println("Mac 撤销后旧密钥重连被拒 · 新相册仅本机 · 旧端暂停未生效 "+before+" → "+get(e,active).n("step"));
         check(e.setting("sort").equals("日期"));
-        tap("锁定 / 切换");identity();tap("任务");see("还没有任务");
+        System.out.println("已同步日期保持 · 一次倒序已消费");
+        tap("锁定 / 切换");identity();tap("任务");see("还没有任务");tap("隐私");see("原序 ·");
         System.out.println("Mac physical PASS");
     }
     public static void main(String[] args){

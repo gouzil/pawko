@@ -54,7 +54,7 @@ def unlocked():
     require(result.strip() == b"showing=false", "手机锁屏或无法确认，未启动测试")
 
 
-def network():
+def preflight(mode):
     ids = [re.search(rb"transport_id:(\d+)", line) for line in read("adb", "devices", "-l").splitlines()
            if b"usb:" in line]
     require(len(ids) == 1 and ids[0] and ids[0][1].decode() == os.getenv("PAWKO_USB_TRANSPORT"),
@@ -64,13 +64,16 @@ def network():
     require(not adb("reverse", "--list").strip(), "存在反向端口，未更改任何转发")
     require(installed(PRODUCT, APK), "产品 APK 不一致，禁止覆盖安装")
     require(not adb("shell", "pm", "list", "packages", "-u", FIXTURE).strip(), "已存在现场夹具，禁止覆盖")
+    unlocked()
+    if mode == "--phone":
+        print("USB 唯一授权实机 · 产品 APK 匹配 · 反向端口 0 · 手机单机", flush=True)
+        return "", ""
     mac = ipaddress.ip_address(read("ipconfig", "getifaddr", "en0").strip().decode())
     address = re.search(rb"inet ([0-9./]+)", adb("shell", "ip -4 addr show wlan0"))
     require(address, "手机 Wi-Fi 未连接")
     phone = ipaddress.ip_interface(address[1].decode())
     require(mac.is_private and not mac.is_loopback and mac in phone.network and mac != phone.ip, "不在同一私网")
     print("USB 唯一授权实机 · 产品 APK 匹配 · 反向端口 0 · Wi-Fi 同网段", flush=True)
-    unlocked()
     return str(mac), str(phone.ip)
 
 
@@ -88,6 +91,17 @@ def album(work):
     print("Android 12/12 逐图回读一致，第二张封面", digest)
 
 
+def instrument(host, code, mode, ok):
+    unlocked()
+    command = ('read -r host; read -r pair; am instrument -w -e host "$host" -e pair "$pair" '
+               + mode + " " + FIXTURE + "/verify.FieldTest")
+    result = adb("shell", "-T", command, data=host.encode() + b"\n" + code + b"\n", timeout=155).decode()
+    for line in result.splitlines():
+        if re.fullmatch(r"(\d+ ms |Mac 相册 |FAILED |\d+ Android ).{1,50}", line) or line in (ok, "本任务导出副本 1"):
+            print(line, flush=True)
+    require(ok in result.splitlines(), "Android 现场用例未完成")
+
+
 def run(work, host, phone):
     pipe = work / "pair"
     os.mkfifo(pipe, 0o600)
@@ -100,14 +114,7 @@ def run(work, host, phone):
             require(select([reader], [], [], 35)[0], "未收到 Mac 邀请")
             code = os.read(reader, 100)
             require(re.fullmatch(rb"[A-Za-z0-9_-]{43}", code), "邀请无效")
-            unlocked()
-            command = ('read -r host; read -r pair; am instrument -w -e host "$host" -e pair "$pair" '
-                       + mode + " " + FIXTURE + "/verify.FieldTest")
-            result = adb("shell", "-T", command, data=host.encode() + b"\n" + code + b"\n", timeout=155).decode()
-            for line in result.splitlines():
-                if re.fullmatch(r"(\d+ ms |Mac 相册 |FAILED ).{1,45}", line) or line in (ok, "本任务导出副本 1"):
-                    print(line, flush=True)
-            require(ok in result.splitlines(), "Android 现场用例未完成")
+            instrument(host, code, mode, ok)
         require(peer.wait(timeout=45) == 0, "Mac 现场用例未完成")
         album(work)
     finally:
@@ -118,25 +125,28 @@ def run(work, host, phone):
 
 
 def main():
-    require(sys.argv[1:] in (["--mac"], ["--check"], ["--run"]), "用法 --mac / --check / --run")
+    require(sys.argv[1:] in (["--mac"], ["--phone"], ["--check"], ["--run"]), "用法 --mac / --phone / --check / --run")
     mode = sys.argv[1]
     if mode != "--mac":
-        host, phone = network()
+        host, phone = preflight(mode)
     if mode == "--check":
         return
     with tempfile.TemporaryDirectory(dir=Path("build").resolve(), prefix="field.") as temp:
         work = Path(temp)
-        sp.run(["sh", "tools/test-clients.sh", "field", work], check=True)
+        sp.run(["sh", "tools/test-clients.sh", "phone" if mode == "--phone" else "field", work], check=True)
         if mode == "--mac":
             sp.run([work / "Pawko.app/Contents/MacOS/Pawko", work, "local"], check=True)
             return
         test = work / "test.apk"
         require(signer(APK, PRODUCT) == signer(test, FIXTURE), "签名不一致")
-        require(network() == (host, phone), "网络已变更")
+        require(preflight(mode) == (host, phone), "网络已变更")
         require(b"Success" in adb("install", "-R", "-t", "--no-incremental", test, timeout=55), "夹具安装未成功")
         try:
             require(installed(FIXTURE, test), "夹具校验失败")
-            run(work, host, phone)
+            if mode == "--phone":
+                instrument(host, b"", "-e local yes", "Android standalone PASS")
+            else:
+                run(work, host, phone)
         finally:
             if installed(FIXTURE, test):
                 require(b"Success" in adb("uninstall", FIXTURE), "本次夹具未清理")
