@@ -1,7 +1,7 @@
 SHELL := /bin/sh
 JAVA := javac --release 11 -encoding UTF-8
 CP := build/classes:build/resources
-.PHONY: all core test network model mac android run scoped avd mac-ui clients clients-voice journey window-test window-field echo-test
+.PHONY: all core test network model mac android run scoped avd mac-ui clients clients-voice journey window-test window-field echo-test output-test
 all: mac android
 
 build/resources/travel/12.png: tools/Fixtures.java
@@ -60,8 +60,11 @@ build/PawkoSpeech: mac/Speech.swift
 	mkdir -p build
 	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $< -o $@
 
-echo-test: core build/PawkoSpeech
-	java -Djava.awt.headless=true -cp $(CP) pawko.EchoTest
+echo-test: core mac
+	java -Djava.awt.headless=true -cp build/mac/Pawko.app/Contents/app/Pawko.jar:$(CP) pawko.EchoTest
+
+output-test: core mac
+	java -cp build/mac/Pawko.app/Contents/app/Pawko.jar:$(CP) pawko.OutputTest
 
 run: core build/PawkoSpeech
 	java -cp $(CP) pawko.Pawko

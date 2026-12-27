@@ -1,6 +1,6 @@
 # Pawko v0.3 验收记录
 
-**2026-12-27，Asia/Shanghai。Mac 与 Redmi 同网直连接力连续通过 2 轮。另用双真机验证合成中文口令 3/3 和本地模型停服对照。** 另测本人在 Mac 发起中文语音任务、系统选窗与停止共享。D01–D08 复测 8/8。第 14 章按双真机栏计，6 项通过、6 项部分通过、1 项未测。真人完整播报与插话、断外网局域网、蜂窝和真实公网托管没有通过记录，尚不能判定首版整体验收完成。
+**2026-12-27 至 28 日，Asia/Shanghai。Mac 与 Redmi 同网直连接力连续通过 2 轮。另用双真机验证合成中文口令 3/3 和本地模型停服对照。** 另测本人在 Mac 发起中文语音任务、系统选窗与停止共享。D01–D08 复测 8/8。第 14 章按双真机栏计，6 项通过、6 项部分通过、1 项未测。真人完整播报与插话、断外网局域网、蜂窝和真实公网托管没有通过记录，尚不能判定首版整体验收完成。
 
 [双真机直连、换网前失败与独立对照](evidence/lan-20261227.txt) · [此前锁屏及模拟复跑](evidence/field-20261227.txt) · [现场复测步骤](FIELD.md)。使用[首版产品代码](https://github.com/gouzil/pawko/commit/2469a3681f76f4c32d73297c26120099d01e2679)和[原测试基线](https://github.com/gouzil/pawko/commit/4e42447806200c64bc5b9b53289b6658ef108f03)。上述双机结果属于原构建。后续单机修复未重新安装到 Redmi。未发布或部署。
 
@@ -12,7 +12,7 @@
 
 ## 测试环境和证据范围
 
-- 本轮更新了口令确认、播放、单窗诊断和测试夹具。[47 个源码、测试与构建文件](evidence/sources.sha256) 的清单 SHA-256 为 `64e2277c8252efa638e9ebe4e0a6c71dc5796d567377e447054f879f234937a9`。在仓库根运行 `shasum -a 256 -c docs/evidence/sources.sha256`。
+- 本轮更新了口令确认、播放、单窗诊断和测试夹具。[48 个源码、测试与构建文件](evidence/sources.sha256) 的清单 SHA-256 为 `d46cc07fc0b739afa2dcf125e23831a11a1f7edf7ac8d4fa6d3a53bcc12ea311`。在仓库根运行 `shasum -a 256 -c docs/evidence/sources.sha256`。
 - Mac 为 Apple M3 Max、64 GiB、macOS 27.3 arm64（26C62）、Xcode 27.3、Homebrew OpenJDK 21.0.13.1。约 74 MiB 的 app-image 和 Swift 单窗助手使用本地 ad hoc 签名，`codesign --verify --deep --strict` 通过。此前 Android 模拟器为 15 / API 35 arm64 Google APIs 的隔离 AVD，Pixel 5 配置、2 GiB，禁用模拟器音频，录音权限核验为关闭。应用 0.3.0，构建号 3，compile/target 35，min 30，Build Tools 35.0.0，本地 APK v3 签名校验通过。
 - 客户端联测在独立 .app 副本内增加测试启动类和夹具 JAR，重新签名，用 jpackage 启动器和随包运行时调用 Swing 入口。启动时核对运行时路径、核心类来源，逐字节比较正式客户端 JAR。Android 直接安装正式开发 APK，独立 instrumentation 驱动控件。脚本确认授权，部分网络切换与旧令重放直接调用客户端接口。这些自动确认仅用于测试资料。
 - 双真机和先前的模拟语音测试复用本机 OpenBMB MiniCPM-o 4.5 GGUF 快照 47eeee5、Q4_0，llama.cpp-omni a64932e，10 个文件按原清单复验一致。沿用本机 Metal 构建，offline、ngl 99、ctx 4096、6 线程、seed 45、分轮音频、temperature 0、最多 32 tokens。启动时核对仅监听回环。没有云模型客户端。未测实际 GPU 层分配、长期资源或真实录放延迟。
@@ -31,7 +31,8 @@
 - 本人在空任务身份查询进度时，播报进程启动 1268 ms 后退出，新输入触发的数字中断早于退出 2 ms。会话超时在 8.3 秒后。声源无法确定，不能判定用户实际插话或回声。新版本使用同一合成波形比对回放并过滤短噪声。离线回声及噪声 6/6 未误停，混入合成口令 9/9 触发，不计现场成绩。
 - [系统选窗与停止共享](evidence/window-field-20261227.txt)由本人操作。单次试验首帧目标蓝色 94954/111340，邻窗标记 0，授权再次使用被拒。另一次受控系统流首帧蓝色 94446，邻窗 0，收到系统用户停止事件，87 次回调后设定观察 1.5 秒新增 0。保留早期无记录、测试颜色阈值误判和待机超时。产品只做一次性快照。
 - 23:09 本人复验没有启动播报。唯一的模型请求在关麦时取消，未证实模型断线。原模型随后在隔离测试的 8 条合成输入中全部返回转写，其中 5 条答复符合预期。修复未配对状态提示和满段请求被连续声音取消的问题，Mac 开麦后先测半秒背景音。
-- 当前构建签名验证通过。Mac JAR 为 `d39dd1453da23262ee01fac58419abc778f99ca92858c22ee1630df8cd6e26ee`，PawkoWindow 为 `9d1abf819aec86c897994813b962c2163cd6f68824bfaa36a9143835f8898ecd`，PawkoSpeech 为 `263550a4eece59eb89818544b9e3a00e755a7545c74e9135c358bc607da2c08b`，仅构建的 APK 为 `85c0abe34c62c66f100ccca754d32be4ffda771bfc1c4e772c345ed94e12913b`。复跑 `make test`、`make scoped`、`make window-test`、`make echo-test`、独立模型进度检查和九段合成用例通过。历史双机与 AVD 结论不外推到本次 APK。
+- 12 月 28 日 00:25，本人查询进度已转写，打包助手在合成前退出 1，真人播报未通过。在同机隔离复现出包内音色名本地化导致查找失败。按系统标识修复后，包内中文合成和完整离线渲染通过。实际默认输出仅验证 100 毫秒全零缓冲到达播放完成回调。空输入错误时保留文字，新答与旧轮取消通过。详见[原始分项记录](evidence/voice-live-20261227.txt)。
+- 当前构建签名验证通过。Mac JAR 为 `4a526bdc96c4ddc214ec7168c666b70601bf1ad5f015a760c165b1124ff7c991`，PawkoWindow 为 `9d1abf819aec86c897994813b962c2163cd6f68824bfaa36a9143835f8898ecd`，PawkoSpeech 为 `34e0ebd6b9d8b15a55c29164fe87bf31b6662821c2a3104d339aa9b3b561fb3d`，仅构建的 APK 为 `85c0abe34c62c66f100ccca754d32be4ffda771bfc1c4e772c345ed94e12913b`。复跑 `make test`、`make scoped`、`make window-test`、`make echo-test`、独立模型进度检查和九段合成用例通过。历史双机与 AVD 结论不外推到本次 APK。
 
 
 ## 第 03 章 · 旅行相册与清单

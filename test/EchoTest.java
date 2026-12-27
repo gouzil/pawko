@@ -7,7 +7,7 @@ import static pawko.Regression.check;
 /** Offline speaker-to-microphone mixtures. Neither a microphone nor a speaker is opened. */
 public final class EchoTest {
     static short[] render(String text)throws Exception{
-        Process p=new ProcessBuilder("build/PawkoSpeech","--offline").start();
+        Process p=new ProcessBuilder("build/mac/Pawko.app/Contents/MacOS/PawkoSpeech","--offline").start();
         try{
             byte[] data=Echo.reference(p,text);
             p.getOutputStream().write("ready\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));

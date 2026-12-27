@@ -395,7 +395,19 @@ public final class Pawko implements Desk.UI {
         });
     }
     public void silence(){Process p=player;player=null;echo=null;if(p!=null)p.destroyForcibly();}
-    public void speak(String text){
+    static String speechFailure(int code){
+        switch(code){
+            case 1:return "播报文字为空或过长";
+            case 2:case 3:return "未能合成有效音频";
+            case 4:return "播报准备未完成";
+            case 5:return "无法启动音频输出设备";
+            case 6:return "语音助手超时";
+            case 10:return "未找到本机中文音色 Tingting（婷婷）";
+            default:return "语音助手未完成播放";
+        }
+    }
+    public void speak(String text){play(text,"--play");}
+    void play(String text,String mode){
         silence();
         Desk owner=desk;
         if(owner==null)return;
@@ -403,27 +415,32 @@ public final class Pawko implements Desk.UI {
         Path executable=app==null?Paths.get("build","PawkoSpeech"):Paths.get(app).resolveSibling("PawkoSpeech");
         Process process;
         try{
-            process=new ProcessBuilder(executable.toString(),"--play").redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            process=new ProcessBuilder(executable.toString(),mode).redirectError(ProcessBuilder.Redirect.DISCARD).start();
             player=process;
-        }catch(IOException ex){owner.notice="语音合成不可用，请查看文字回执";return;}
+        }catch(IOException ex){owner.e.voice.status="无法启动语音助手，请查看文字回执";return;}
         Link.background(()->{
-            boolean complete=false;
+            int code=-1;
             try{
-                byte[] data=Echo.reference(process,text);
+                byte[] data;
+                try{data=Echo.reference(process,text);}
+                catch(IOException ex){
+                    if(process.waitFor(500,TimeUnit.MILLISECONDS)&&process.exitValue()!=0)code=process.exitValue();
+                    return;
+                }
                 synchronized(owner.e.voice){
                     if(player!=process)return;
                     echo=new Echo(data);
                     process.getOutputStream().write("ready\n".getBytes(UTF_8));
                     process.getOutputStream().close();
                 }
-                complete=process.waitFor()==0;
+                code=process.waitFor();
             }catch(IOException ignored){}catch(InterruptedException ex){Thread.currentThread().interrupt();}
             finally{
                 process.destroyForcibly();
                 synchronized(owner.e.voice){
                     if(player==process){
                         echo=null;player=null;
-                        if(!complete)owner.notice="语音合成或播放失败，请查看文字回执";
+                        if(code!=0)owner.e.voice.status=speechFailure(code)+"，请查看文字回执";
                     }
                 }
             }

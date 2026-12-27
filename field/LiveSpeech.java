@@ -60,6 +60,7 @@ final class LiveSpeech {
         };
         v.speak=text->{
             long turn=v.turn();
+            event("reply "+(text.startsWith("当前没有任务")||text.startsWith("当前任务状态")?"progress":"other")+" turn="+turn);
             speak.accept(text);
             try{
                 Process p=(Process)player.get(d.ui);
@@ -69,7 +70,7 @@ final class LiveSpeech {
             }catch(IllegalAccessException ex){event("player unknown");}
         };
         SwingUtilities.invokeAndWait(()->{
-            window.setTitle("Pawko · 本机语音复验");
+            window.setTitle("Pawko · 中文播报复验");
             d.notice="隔离身份，任务为空。本人点「语音会话」后先安静半秒，见「请说话」再开口。点「暂停感知」结束，最多 45 秒。";
             long[] opened={0};
             boolean[] flags=new boolean[5];

@@ -36,7 +36,9 @@ final class Output: NSObject, AVSpeechSynthesizerDelegate {
         out.closeFile()
         let mode = Array(CommandLine.arguments.dropFirst())
         let offline = mode == ["--offline"]
-        guard offline || mode == ["--play"] else { exit(0) }
+        let silentCheck = mode == ["--check-output"]
+        if mode == ["--render"] { exit(0) }
+        guard offline || silentCheck || mode == ["--play"] else { exit(12) }
         guard readLine() == "ready" else { exit(4) }
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)
@@ -59,14 +61,27 @@ final class Output: NSObject, AVSpeechSynthesizerDelegate {
             }
             exit(0)
         }
-        player.scheduleBuffer(pcm, completionCallbackType: .dataPlayedBack) { _ in exit(0) }
+        if silentCheck {
+            // Only a separate, verified zero buffer may reach the system output during this check.
+            let count = AVAudioFrameCount(rate / 10)
+            guard let zeros = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
+                  let channel = zeros.floatChannelData else { exit(11) }
+            zeros.frameLength = count
+            channel[0].update(repeating: 0, count: Int(count))
+            guard UnsafeBufferPointer(start: channel[0], count: Int(count)).allSatisfy({ $0 == 0 }) else { exit(11) }
+            player.scheduleBuffer(zeros, completionCallbackType: .dataPlayedBack) { _ in exit(0) }
+        } else {
+            player.scheduleBuffer(pcm, completionCallbackType: .dataPlayedBack) { _ in exit(0) }
+        }
         player.play()
     }
 }
 
-guard let message = readLine(), !message.isEmpty, message.utf8.count <= 32768,
-      let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name == "Tingting" && $0.language == "zh-CN" })
-else { exit(1) }
+guard let message = readLine(), !message.isEmpty, message.utf8.count <= 32768 else { exit(1) }
+// The system display name changes with the app locale (Tingting / 婷婷).
+guard let voice = AVSpeechSynthesisVoice.speechVoices().first(where: {
+    $0.language == "zh-CN" && $0.identifier.hasSuffix(".Tingting")
+}) else { exit(10) }
 let synth = AVSpeechSynthesizer()
 let output = Output()
 synth.delegate = output
