@@ -54,6 +54,11 @@ def unlocked():
     require(result.strip() == b"showing=false", "手机锁屏或无法确认，未启动测试")
 
 
+def foreground():
+    focused = adb("shell", "dumpsys window | grep -m1 'mCurrentFocus=' | grep -Fq 'local.pawko.travel/' && echo yes || true")
+    require(focused.strip() == b"yes", "Pawko 不在前台，未启动语音测试")
+
+
 def preflight(mode):
     ids = [re.search(rb"transport_id:(\d+)", line) for line in read("adb", "devices", "-l").splitlines()
            if b"usb:" in line]
@@ -65,6 +70,8 @@ def preflight(mode):
     require(installed(PRODUCT, APK), "产品 APK 不一致，禁止覆盖安装")
     require(not adb("shell", "pm", "list", "packages", "-u", FIXTURE).strip(), "已存在现场夹具，禁止覆盖")
     unlocked()
+    if mode == "--voice":
+        foreground()
     if mode == "--phone":
         print("USB 唯一授权实机 · 产品 APK 匹配 · 反向端口 0 · 手机单机", flush=True)
         return "", ""
@@ -93,6 +100,8 @@ def album(work):
 
 def instrument(host, code, mode, ok):
     unlocked()
+    if mode == "-e voice yes":
+        foreground()
     command = ('read -r host; read -r pair; am instrument -w -e host "$host" -e pair "$pair" '
                + mode + " " + FIXTURE + "/verify.FieldTest")
     result = adb("shell", "-T", command, data=host.encode() + b"\n" + code + b"\n", timeout=155).decode()
@@ -102,21 +111,26 @@ def instrument(host, code, mode, ok):
     require(ok in result.splitlines(), "Android 现场用例未完成")
 
 
-def run(work, host, phone):
+def run(work, host, phone, voice):
     pipe = work / "pair"
     os.mkfifo(pipe, 0o600)
     reader = os.open(pipe, os.O_RDWR | os.O_NONBLOCK)
     # Invitations are short-lived. Pass through pipes, never print them or write a regular file.
     env = dict(os.environ, FIELD_MAC=host, FIELD_PHONE=phone)
-    peer = sp.Popen([work / "Pawko.app/Contents/MacOS/Pawko", work], env=env, stderr=sp.DEVNULL)
+    cases = [("-e reject yes", "Android rejection PASS"), ("", "Android physical PASS")]
+    if voice:
+        cases = [("-e voice yes", "Android voice PASS")]
+    peer = sp.Popen([work / "Pawko.app/Contents/MacOS/Pawko", work, "voice" if voice else "lan"],
+                    env=env, stderr=sp.DEVNULL)
     try:
-        for mode, ok in [("-e reject yes", "Android rejection PASS"), ("", "Android physical PASS")]:
+        for mode, ok in cases:
             require(select([reader], [], [], 35)[0], "未收到 Mac 邀请")
             code = os.read(reader, 100)
             require(re.fullmatch(rb"[A-Za-z0-9_-]{43}", code), "邀请无效")
             instrument(host, code, mode, ok)
         require(peer.wait(timeout=45) == 0, "Mac 现场用例未完成")
-        album(work)
+        if not voice:
+            album(work)
     finally:
         os.close(reader)
         if peer.poll() is None:
@@ -125,14 +139,20 @@ def run(work, host, phone):
 
 
 def main():
-    require(sys.argv[1:] in (["--mac"], ["--phone"], ["--check"], ["--run"]), "用法 --mac / --phone / --check / --run")
+    require(sys.argv[1:] in (["--mac"], ["--phone"], ["--check"], ["--run"], ["--voice"]), "用法 --mac / --phone / --check / --run")
     mode = sys.argv[1]
+    if mode == "--voice":
+        require(os.environ.get("FIELD_AUDIO"), "请使用 tools/model.py 的 --field 入口")
     if mode != "--mac":
         host, phone = preflight(mode)
     if mode == "--check":
         return
     with tempfile.TemporaryDirectory(dir=Path("build").resolve(), prefix="field.") as temp:
         work = Path(temp)
+        if mode == "--voice":
+            (work / "assets").mkdir()
+            for name in ("0.raw", "1.raw", "2.raw"):
+                (work / "assets" / name).write_bytes((Path(os.environ["FIELD_AUDIO"]) / name).read_bytes())
         sp.run(["sh", "tools/test-clients.sh", "phone" if mode == "--phone" else "field", work], check=True)
         if mode == "--mac":
             sp.run([work / "Pawko.app/Contents/MacOS/Pawko", work, "local"], check=True)
@@ -146,7 +166,7 @@ def main():
             if mode == "--phone":
                 instrument(host, b"", "-e local yes", "Android standalone PASS")
             else:
-                run(work, host, phone)
+                run(work, host, phone, mode == "--voice")
         finally:
             if installed(FIXTURE, test):
                 require(b"Success" in adb("uninstall", FIXTURE), "本次夹具未清理")

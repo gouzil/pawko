@@ -1,0 +1,107 @@
+Pawko 0.3.0 (3) · 2026-12-27 Asia/Shanghai · A06/A09 合成音频跨双真机直连
+测试基线 9d84269d0f139d4777c608adc6135e5ba1885614，新增语音夹具与启动参数，产品二进制复用。
+Mac M3 Max / 64 GiB / macOS 27.3 arm64，Redmi K30 5G / Android 15 API 35 arm64-v8a。
+Pawko.apk SHA-256 40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4
+Pawko.jar SHA-256 3cbb230121733de6e07e5c3abd2b10ba28b66b6212129ee25fea876811be585a
+按 docs/FIELD.md 准备后执行 python3 tools/model.py "$MODEL_ROOT" --field，启动 1 次，退出 0。
+手机已授权、解锁、Pawko 前台。验证唯一 USB 实机、已装开发包字节与签名、无反向端口和 Wi-Fi 同网段。
+仅安装同签名的临时测试夹具。ADB 用于安装、测试控制及取证，配对邀请经控制管道传入。业务数据走 Wi-Fi。
+Tingting 从已有三句样本重新合成 16 kHz 单声道 s16le。临时测试 APK 自带 PCM，无指令文本注入。
+Redmi 以 20 ms 音频帧送入真实客户端的 VAD，含结尾静音。Mac 记录检测裁剪后的样本数与 SHA-256（Base64url）。
+Mac MiniCPM-o 4.5 Q4_0，权重 10/10 复核通过，离线模式、仅回环监听。双端认证 TCP 核对 Wi-Fi 源和目的。
+两端新建受控身份。Mac 允许配对端推理，手机开应用内免打扰。无录音、扬声器或云推理，未使用托管中转。
+三个有效输入全部识别成功。第四次重送第一个输入，作为停掉本次模型的失败对照。两次 PCM 摘要一致。
+Mac 记录中的 ms 为客户端模型调用用时。其余 ms 为等待 UI 条件的用时。13 位数为各设备自身 Unix 毫秒。
+手机和 Mac 的时钟独立，不跨端相减。stop、ack 为执行端时间，继续回执按相册标识和命令标识匹配。
+
+[Mac 客户端与模型 · 按事件摘录]
+MiniCPM-o 4.5 · loopback only · ready 0.28s
+Mac UI · 切换配对端语音授权
+1798355513388 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798355515369 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798355515370 Mac Omni 1 samples=23314 digest=ktK5a3PbFCBVL9_BDxKqiqNuBrlLIQALJXZijIDfM4g
+Mac MiniCPM-o 1 ms=5645 ASR=制作旅行相册
+1798355521712 Redmi 发起语音相册
+1798355522411 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798355522411 Mac Omni 2 samples=16569 digest=cfnmSAdHMgJZ-cDhI5uYIl7X3zmFiHbcLYtfenpHpTg
+Mac MiniCPM-o 2 ms=578 ASR=暂停相册
+1798355523610 手机执行端暂停
+1798355523993 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798355523994 Mac Omni 3 samples=26003 digest=R60HV7g3cW4Chd8lZBGAS90P5rzvf1NVN5r7YIQNHCE
+Mac MiniCPM-o 3 ms=637 ASR=换第二张做封面。
+1798355525200 第二张封面
+Redmi c36c3b stop=1798355524798 step=2 cover=2
+Test model stopped · local port unavailable
+1798355525372 仅本次模型已退出
+1798355525963 手机继续回执
+Redmi ack=1798355527154
+1798355536216 手机完成
+1798355538173 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+1798355538174 Mac Omni 4 samples=23314 digest=ktK5a3PbFCBVL9_BDxKqiqNuBrlLIQALJXZijIDfM4g
+Mac Omni 4 ExecutionException
+1798355538204 本机明确报错
+1798355538204 Mac path 局域网直连
+LAN verified · Mac interface and phone Wi-Fi address match · relay off
+本地模型不可用或识别失败，请检查服务或打字 · Mac writes=0 · Redmi sha=O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+1798355541886 手机结束直连
+Mac voice PASS
+
+[Redmi 客户端 · 按事件摘录]
+1798355513421 Android target IPv4 + port match
+1798355513424 Android default route Wi-Fi
+181 ms 已确认 · 局域网直连
+1 ms 托管中转 · 已关闭
+1798355515542 Android authenticated TCP Wi-Fi
+0 ms Mac 推理授权 是
+0 ms 免打扰 · 是
+0 ms 云推理关闭
+0 ms 推理 授权后由配对 Mac
+1798355516782 Android PCM 1 samples=26351
+1 ms 配对 Mac 已转写
+0 ms 本机相册已开始
+0 ms 执行 Android
+1 ms 相册已推进
+1798355523926 Android PCM 2 samples=19974
+1130 ms 已暂停 · 已停止新动作
+1798355525222 Android PCM 3 samples=30086
+1627 ms 继续时用第二张
+0 ms 第 2 张封面
+9792 ms 待确认导出
+25 ms 相册 继续
+724 ms 已完成
+62 ms 相册 预览
+1 ms 加密保存，未外发
+1798355524798 Android 相册 2 已暂停 · 已停止新动作
+1798355526368 Android 相册 2 已暂停 · 继续时用第二张
+1798355537454 Android 相册 c36c3b writes=1 term=1
+1798355538948 Android 相册 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+0 ms Mac 推理授权 是
+1 ms 托管中转 · 已关闭
+1798355539449 Android PCM 1 samples=26351
+725 ms 配对 Mac 模型不可用，请打字
+0 ms ·   局域网直连   ·
+1 ms 托管中转 · 已关闭
+1798355524798 Android 相册 2 已暂停 · 已停止新动作
+1798355526368 Android 相册 2 已暂停 · 继续时用第二张
+1798355537454 Android 相册 c36c3b writes=1 term=1
+1798355542478 Android 相册 O7ykc3ubcprp1MJcMhCwRr-ovOF-5goUmaTl-7qlq6k
+1798355542478 Android 12/12 PNG · 复核仍仅写 1 · 无录放
+1 ms 云推理关闭
+36 ms  退出语音
+27 ms  撤销配对
+0 ms 未配对
+18 ms  锁定
+Android voice PASS
+
+[核对]
+相册 c36c3b 由手机执行。第 2 步暂停后保持第 2 步并更换封面。Mac 发出继续，手机回执为执行中。
+手机夹具确认导出，预览后解密回读私有 HTML。12 张 PNG 按 2、1、3 至 12 顺序与 APK 素材逐字节一致。
+停服后在保持直连和推理授权的情况下请求识别，双端明确提示失败。复查仍仅有原任务、原摘要、手机写 1 次、Mac 写 0 次。
+两次核对会列出同一份审计记录。模型入口固定本机且不使用代理，未配置中转，未观察到应用切换云端。
+撤销本轮配对并锁定测试身份，移除本次夹具，原产品与既有数据保留。复核无反向端口、无夹具、测试监听已退出。
+未做外网隔离或系统抓包。不能据此确认真人录放、插话、断外网、蜂窝或公网路径。未将模型调用用时计为端到端延迟。

@@ -116,10 +116,62 @@ public final class FieldPeer {
             System.out.println(System.currentTimeMillis()+" Mac listener active="+(!server.isClosed()&&server==listener.get(desk.link)));
         }
     }
-    static void session(Path work) throws Exception {
+    static void voiceAlbum(Path work,String host) throws Exception {
+        Engine e=desk.e;
+        Path signals=Paths.get(System.getenv("FIELD_AUDIO"));
+        Voice.Model local=e.voice.model;
+        check(local instanceof Omni);
+        e.voice.model=new Voice.Model(){
+            String first;
+            public void cancel(){local.cancel();}
+            public String recognize(byte[] pcm) throws Exception {
+                int n=turns.incrementAndGet();
+                checkLan(host);
+                String hash=Vault.hash(pcm);
+                if(n==1)first=hash;
+                if(n==4)check(first.equals(hash)&&Files.exists(signals.resolve("stopped")));
+                System.out.println(System.currentTimeMillis()+" Mac Omni "+n+" samples="+pcm.length/2+" digest="+hash);
+                long start=System.nanoTime();
+                try{
+                    String text=local.recognize(pcm);
+                    System.out.println("Mac MiniCPM-o "+n+" ms="+(System.nanoTime()-start)/1000000+" ASR="+text.replaceAll("\\s+"," "));
+                    return text;
+                }catch(Exception ex){
+                    System.out.println("Mac Omni "+n+" "+ex.getClass().getSimpleName());
+                    throw ex;
+                }
+            }
+        };
+        tap("设备");tap("切换配对端语音授权");
+        invite(work,host);
+        checkLan(host);
+        waitFor("Redmi 发起语音相册",()->e.rows("job").size()==1);
+        String album=id(e,ALBUM);
+        waitFor("手机执行端暂停",()->get(e,album).is("state",PAUSE));
+        Row stop=get(e,album);
+        waitFor("第二张封面",()->get(e,album).n("cover")==2);
+        check(turns.get()==3&&stop.n("step")>0&&stop.n("step")==get(e,album).n("step"));
+        System.out.println("Redmi "+album.substring(0,6)+" stop="+stop.s("time")+" step="+stop.s("step")+" cover=2");
+        Files.createFile(signals.resolve("stop"));
+        waitFor("仅本次模型已退出",()->Files.exists(signals.resolve("stopped")));
+        e.control(album,"继续");
+        String command=e.lastSent();
+        waitFor("手机继续回执",()->e.rows("receipt").stream().anyMatch(r->r.is("id",album)&&r.is("cmd",command)&&r.is("result",RUN)));
+        System.out.println("Redmi ack="+e.rows("receipt").get(0).s("time"));
+        waitFor("手机完成",()->get(e,album).is("state",DONE));
+        waitFor("本机明确报错",()->e.voice.status.contains("本地模型不可用"));
+        checkLan(host);
+        Row job=get(e,album);
+        check(turns.get()==4&&job.is("exec",e.setting("peer"))&&job.n("term")==1&&writes(e,album)==0&&e.rows("job").size()==1);
+        System.out.println(e.voice.status+" · Mac writes=0 · Redmi sha="+job.s("sha"));
+        waitFor("手机结束直连",()->e.route().equals(OFF));
+        System.out.println("Mac voice PASS");
+    }
+    static void session(Path work,boolean voice) throws Exception {
         String host=System.getenv("FIELD_MAC");
         check(Link.local(host).isSiteLocalAddress());
         launch();
+        if(voice){voiceAlbum(work,host);return;}
         Engine e=desk.e;
         invite(work,host);
         waitFor("单边同意未配对",()->desk.link.note.contains("配对被拒绝")&&e.setting("key").isEmpty());
@@ -231,7 +283,7 @@ public final class FieldPeer {
                 check(c.getProtectionDomain().getCodeSource().getLocation().toString().endsWith("Pawko.app/Contents/app/Pawko.jar"));
             if(args.length==2&&args[1].equals("local")){
                 launch();events(work);
-            }else session(work);
+            }else session(work,args.length==2&&args[1].equals("voice"));
             System.exit(0);
         }catch(Throwable ex){
             System.out.println("FAILED "+ex.getClass().getSimpleName());

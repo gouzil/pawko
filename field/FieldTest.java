@@ -9,13 +9,14 @@ import android.database.Cursor;
 import java.net.InetAddress;
 import android.view.WindowManager;
 
-/** Separate same-signer APK. No synthetic sound or alternate trust store. */
+/** Separate same-signer APK. Only the voice case injects synthetic PCM. */
 public final class FieldTest extends TravelTest {
     private String host,code;
-    private boolean reject,local;
+    private boolean reject,local,voice;
     public void onCreate(Bundle args){
         reject=args.containsKey("reject");
         local=args.containsKey("local");
+        voice=args.containsKey("voice");
         host=args.getString("host","");
         code=args.getString("pair","");
         super.onCreate(args);
@@ -137,7 +138,7 @@ public final class FieldTest extends TravelTest {
         java.lang.reflect.Method result=engine.getClass().getDeclaredMethod("result",String.class);
         rows.setAccessible(true);result.setAccessible(true);
         java.util.List<?> jobs=(java.util.List<?>)rows.invoke(engine,"job");
-        if(jobs.size()!=2)throw new AssertionError();
+        if(jobs.size()!=(voice?1:2))throw new AssertionError();
         java.util.List<?> history=(java.util.List<?>)rows.invoke(engine,"audit");
         for(Object job:jobs){
             java.util.Map<?,?> item=(java.util.Map<?,?>)job;
@@ -151,8 +152,8 @@ public final class FieldTest extends TravelTest {
                         .append(row.get("step")).append(" ").append(row.get("action")).append('\n');
             }
             boolean mine=local||"相册".equals(item.get("kind"));
-            if(mine!=item.get("exec").equals(readField(engine,"me"))||writes!=(mine?1:0)
-                ||!(local?"1":"2").equals(item.get("term"))||!"已完成".equals(item.get("state")))throw new AssertionError();
+            if(voice&&!mine||mine!=item.get("exec").equals(readField(engine,"me"))||writes!=(mine?1:0)
+                ||!(local||voice?"1":"2").equals(item.get("term"))||!"已完成".equals(item.get("state")))throw new AssertionError();
             log.append(item.get("time")).append(" Android ").append(item.get("kind")).append(" ")
                 .append(item.get("id").toString(),0,6).append(" writes=").append(writes).append(" term=").append(item.get("term")).append('\n');
             if(!mine)continue;
@@ -162,6 +163,30 @@ public final class FieldTest extends TravelTest {
             verifyContents(item.get("kind").toString(),new String(html,java.nio.charset.StandardCharsets.UTF_8));
             log.append(System.currentTimeMillis()).append(" Android ").append(item.get("kind")).append(" ").append(sha).append('\n');
         }
+    }
+    private void voiceAlbum() throws Exception {
+        see("Mac 推理授权 是");
+        tap("隐私");tap("免打扰 · ");see("免打扰 · 是");
+        tap("对话");see("云推理关闭");see("推理 授权后由配对 Mac");
+        if(readField(screen,"recorder")!=null||readField(screen,"tts")!=null)throw new AssertionError();
+        audio(1);tap("确认");see("配对 Mac 已转写");see("本机相册已开始");
+        tap("任务");see("执行 Android");
+        waitFor("相册已推进",()->progress(12)>0);
+        audio(2);see("已暂停 · 已停止新动作");
+        audio(3);see("继续时用第二张");see("第 2 张封面");
+        // The paired Mac resumes this task after shutting down its own model.
+        see("待确认导出");tap("相册","继续");see("已完成");
+        tap("相册","预览");see("第 2 张");see("加密保存，未外发");tap("关闭");
+        verifyJobs();
+        tap("设备");see("Mac 推理授权 是");see("托管中转 · 已关闭");
+        audio(1);see("配对 Mac 模型不可用，请打字");
+        Thread.sleep(1800);
+        route("局域网直连");see("托管中转 · 已关闭");
+        if(readField(screen,"recorder")!=null||readField(screen,"tts")!=null)throw new AssertionError();
+        verifyJobs();
+        log.append(System.currentTimeMillis()).append(" Android 12/12 PNG · 复核仍仅写 1 · 无录放\n");
+        tap("对话");see("云推理关闭");tap("退出语音");
+        tap("设备");tap("撤销配对");tap("确认");see("未配对");tap("锁定");
     }
     private void session() throws Exception {
         if(!local&&(!host.matches("[0-9.]+")||!InetAddress.getByName(host).isSiteLocalAddress()
@@ -187,6 +212,7 @@ public final class FieldTest extends TravelTest {
             ||direct.getPort()!=42615||!java.net.NetworkInterface.getByInetAddress(direct.getLocalAddress()).getName().equals("wlan0"))
             throw new AssertionError();
         log.append(System.currentTimeMillis()).append(" Android authenticated TCP Wi-Fi\n");
+        if(voice){voiceAlbum();return;}
         tap("隐私");tap("偏好同步 · 否");tap("日期");see("双端同步已开");
         tap("全端暂停感知");see("对端已确认暂停感知");
         tap("对话");tap("Mac 相册 + 手机清单");tap("确认");
@@ -240,7 +266,7 @@ public final class FieldTest extends TravelTest {
     public void onStart(){
         Bundle result=new Bundle();
         try{
-            session();log.append(local?"Android standalone PASS\n":reject?"Android rejection PASS\n":"Android physical PASS\n");
+            session();log.append(voice?"Android voice PASS\n":local?"Android standalone PASS\n":reject?"Android rejection PASS\n":"Android physical PASS\n");
             result.putString("stream","\n"+log);
             finish(Activity.RESULT_OK,result);
         }catch(Throwable failure){

@@ -5,6 +5,7 @@ from pathlib import Path
 import array
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -14,6 +15,7 @@ mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--test", action="store_true")
 mode.add_argument("--journey", action="store_true")
 mode.add_argument("--clients", action="store_true")
+mode.add_argument("--field", action="store_true", help="authorized physical phone, direct Wi-Fi only")
 args = parser.parse_args()
 root = args.root.resolve()
 source = (root / "runtime/tools/server/server-omni.cpp").read_text()
@@ -26,7 +28,7 @@ with socket.socket() as check:
 with tempfile.TemporaryDirectory(prefix="pawko-omni-") as temp:
     work = Path(temp)
     inputs = []
-    if args.test or args.journey or args.clients:
+    if args.test or args.journey or args.clients or args.field:
         commands = ["制作旅行相册", "暂停相册", "换第二张做封面"]
         if args.journey or args.clients:
             commands = ["进度", "先别说话", "嗯", "停一下", "相册停一下，换第二张做封面",
@@ -49,6 +51,15 @@ with tempfile.TemporaryDirectory(prefix="pawko-omni-") as temp:
     start = time.monotonic()
     proc = subprocess.Popen(cmd, cwd=root/"runtime", env=env, stdout=subprocess.DEVNULL,
                             stderr=subprocess.STDOUT)
+    def stop():
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
     try:
         for _ in range(600):
             if proc.poll() is not None:
@@ -65,7 +76,22 @@ with tempfile.TemporaryDirectory(prefix="pawko-omni-") as temp:
         if [s for s in listeners.splitlines() if s.startswith("n")] != [f"n127.0.0.1:{port}"]:
             raise RuntimeError("unexpected listener")
         print(f"MiniCPM-o 4.5 · loopback only · ready {(time.monotonic()-start):.2f}s", flush=True)
-        if args.clients:
+        if args.field:
+            with subprocess.Popen([sys.executable, "tools/field.py", "--voice"],
+                                  env=dict(os.environ, FIELD_AUDIO=str(work))) as field:
+                while field.poll() is None and not (work / "stop").exists():
+                    time.sleep(.1)
+                if field.poll() is None:
+                    stop()
+                    with socket.socket() as check:
+                        check.settimeout(1)
+                        if check.connect_ex(("127.0.0.1", port)) == 0:
+                            raise RuntimeError("unexpected model listener")
+                    print("Test model stopped · local port unavailable", flush=True)
+                    (work / "stopped").touch()
+                if field.wait() != 0 or not (work / "stopped").exists():
+                    raise SystemExit("Field audio check incomplete")
+        elif args.clients:
             subprocess.run(["sh","tools/avd-test.sh","speech",str(work)],check=True)
         elif args.test or args.journey:
             harness = "pawko.VoiceJourney" if args.journey else "pawko.SpeechTest"
@@ -76,10 +102,4 @@ with tempfile.TemporaryDirectory(prefix="pawko-omni-") as temp:
     except KeyboardInterrupt:
         pass
     finally:
-        if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
+        stop()

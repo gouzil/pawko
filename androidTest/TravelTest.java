@@ -33,7 +33,7 @@ public class TravelTest extends Instrumentation {
         tls.init(null,trust.getTrustManagers(),null);javax.net.ssl.SSLContext.setDefault(tls);
     }
     // The test APK supplies raw PCM to the installed app's VAD. No AudioRecord, TTS device or text command.
-    private void audio(int n) throws Exception {
+    void audio(int n) throws Exception {
         phase="合成音频 "+n;
         if(n==1||n==2){
             java.lang.reflect.Field field=screen.getClass().getDeclaredField("desk");
@@ -50,7 +50,8 @@ public class TravelTest extends Instrumentation {
             byte[] data=raw.readAllBytes();
             for(int p=0;p<data.length;p+=640)send.invoke(listener,Arrays.copyOfRange(data,p,p+640),640);
             for(int i=0;i<32;i++)send.invoke(listener,new byte[640],640);
-            log.append("AVD PCM ").append(n).append(" samples=").append(data.length/2).append('\n');
+            log.append(speech?"AVD PCM ":System.currentTimeMillis()+" Android PCM ").append(n)
+                .append(" samples=").append(data.length/2).append('\n');
         }
     }
     private void longChecklist() throws Exception {

@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Mac | Apple Silicon M3 Max、64 GiB、macOS 27.3，Homebrew OpenJDK 21 arm64 | 本地 ad hoc 签名的 .app，自带 Java 运行时。未公证，未测 Intel 与其他系统版本 |
 | Android | SDK 35、Build Tools 35.0.0，APK 声明 Android 11 以上，target 35 | Android 15 API 35 arm64 隔离 AVD 任务验证。Redmi K30 5G 真机独立任务、短暂后台恢复、双向接力和文件回读通过，最低版本与长期后台策略待测 |
-| 模型 | Mac 上独立启动 MiniCPM-o 4.5 Q4_0，手机可按次传给自己的 Mac | 仅中文有限口令，无云推理实现。未装模型仍能打字、点按钮或用快捷键 |
+| 模型 | Mac 上独立启动 MiniCPM-o 4.5 Q4_0，手机可按次传给自己的 Mac | [双真机直连的合成中文口令 3/3 和停服对照通过](docs/evidence/lan-voice-20261227.txt)。限中文口令，真人录放待验。无云推理实现，未装模型仍可用文字、按钮或快捷键 |
 | 网络 | 配对后有双向局域网 TCP，另有可选的 TLS 托管中转协议和服务源码 | [真实 Wi-Fi 直连两轮通过](docs/evidence/lan-20261227.txt)。另测过本机 TLS 回环。断外网、蜂窝、真实托管待验 |
 
 ## 本地构建、安装与移除
