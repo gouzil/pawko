@@ -2,6 +2,7 @@
 //! service with revocation, session changes, and actual platform operations.
 #[path = "../../policy.rs"]
 pub mod policy;
+pub mod page;
 #[path = "../../split.rs"]
 mod split;
 use policy::{Permit, Policy, Scope};

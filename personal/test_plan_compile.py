@@ -51,3 +51,12 @@ class PlanCompilerTest(unittest.TestCase):
 
 
 if __name__=="__main__":unittest.main()
+
+class HostPlanTest(unittest.TestCase):
+    def test_host_controls_money_and_storage(self):
+        from plan_host_compile import compile_host_plan
+        source = compile_host_plan(sample(3))
+        self.assertIn('host.call("pawko.split.open"', source)
+        self.assertIn('host.call("pawko.split.update"', source)
+        self.assertNotIn('Storage.', source)
+        self.assertNotIn('split(total()', source)
