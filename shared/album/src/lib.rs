@@ -106,11 +106,31 @@ where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
     *lease=next;
     Ok(FencedWrite { write, token: token.clone(), task: state.task_id.clone(), operation: operation.into() })
 }
+/// A single-use write capability created only after the core has checkpointed and rechecked.
+/// It cannot be retained beyond the synchronous host callback in safe Rust.
+/// ```compile_fail
+/// use pawko_album::{AlbumWriteHost, WritePermit};
+/// use pawko_album::handoff::Lease;
+/// struct BadHost { saved: Option<WritePermit<'static>> }
+/// impl AlbumWriteHost for BadHost {
+///     fn checkpoint(&mut self, _: &Lease) -> Result<(), ()> { Ok(()) }
+///     fn recheck(&mut self) -> bool { true }
+///     fn write_and_readback(&mut self, _: &str, permit: WritePermit<'_>) -> Result<String, ()> {
+///         self.saved = Some(permit);
+///         Ok(String::new())
+///     }
+/// }
+/// ```
+pub struct WritePermit<'a> { task:String, operation:String, digest:String, _call:std::marker::PhantomData<&'a mut ()> }
+impl<'a> WritePermit<'a> {
+    fn issue(_call:&'a mut (),task:&str,operation:&str,digest:&str)->Self {Self{task:task.into(),operation:operation.into(),digest:digest.into(),_call:std::marker::PhantomData}}
+    pub fn matches(&self,task:&str,operation:&str,digest:&str)->bool {self.task==task && self.operation==operation && self.digest==digest}
+}
 /// Trusted, synchronous host callbacks. The host owns the task lock and the bound file.
 pub trait AlbumWriteHost {
     fn checkpoint(&mut self, lease: &handoff::Lease) -> Result<(), ()>;
     fn recheck(&mut self) -> bool;
-    fn write_and_readback(&mut self, operation: &str) -> Result<String, ()>;
+    fn write_and_readback(&mut self, operation: &str, permit:WritePermit<'_>) -> Result<String, ()>;
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum WriteOutcome { Written, Denied, Unknown }
@@ -123,7 +143,8 @@ pub fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, s
         Err(_)=>return WriteOutcome::Denied,
     };
     if !host.recheck() || permit.recheck(policy,state,lease).is_err() { lease.block(); return WriteOutcome::Unknown; }
-    let actual=match host.write_and_readback(operation) { Ok(actual)=>actual, Err(())=>{ lease.block(); return WriteOutcome::Unknown; } };
+    let mut call=();
+    let actual=match host.write_and_readback(operation,WritePermit::issue(&mut call,&state.task_id,operation,digest)) { Ok(actual)=>actual, Err(())=>{ lease.block(); return WriteOutcome::Unknown; } };
     if actual!=digest { lease.block(); return WriteOutcome::Unknown; }
     let mut next=lease.clone();
     if next.verified(token,operation,actual).is_err() || host.checkpoint(&next).is_err() { lease.block(); return WriteOutcome::Unknown; }
@@ -298,7 +319,7 @@ mod tests {
         impl AlbumWriteHost for Host {
             fn checkpoint(&mut self, lease:&handoff::Lease)->Result<(),()> { self.saved=serde_json::to_string(lease).map_err(|_|())?; Ok(()) }
             fn recheck(&mut self)->bool { true }
-            fn write_and_readback(&mut self, operation:&str)->Result<String,()> {
+            fn write_and_readback(&mut self, operation:&str, _permit:WritePermit<'_>)->Result<String,()> {
                 if operation!="op" {return Err(());}
                 let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&self.path).map_err(|_|())?;
                 file.write_all(b"synthetic album").map_err(|_|())?; file.sync_all().map_err(|_|())?;

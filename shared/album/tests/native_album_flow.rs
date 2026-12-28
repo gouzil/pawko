@@ -26,7 +26,7 @@ impl Host {
 impl AlbumWriteHost for Host {
     fn checkpoint(&mut self, lease:&Lease)->Result<(),()> {self.save(serde_json::to_vec(lease).map_err(|_|())?)}
     fn recheck(&mut self)->bool {true}
-    fn write_and_readback(&mut self,operation:&str)->Result<String,()> {
+    fn write_and_readback(&mut self,operation:&str,_permit:pawko_album::WritePermit<'_>)->Result<String,()> {
         if operation!="operation-1" {return Err(());}
         let path=self.dir.join("album.html");
         let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&path).map_err(|_|())?;
@@ -38,7 +38,7 @@ impl AlbumWriteHost for Host {
 impl AlbumTaskHost for Host {
     fn checkpoint(&mut self,task:&AlbumTask)->Result<(),()> {self.save(serde_json::to_vec(task).map_err(|_|())?)}
     fn recheck(&mut self)->bool {true}
-    fn write_and_readback(&mut self,operation:&str)->Result<String,()> {AlbumWriteHost::write_and_readback(self,operation)}
+    fn write_and_readback(&mut self,operation:&str,permit:pawko_album::WritePermit<'_>)->Result<String,()> {AlbumWriteHost::write_and_readback(self,operation,permit)}
     fn readback(&mut self,operation:&str)->Result<Option<String>,()> {
         if operation!="operation-1" {return Err(());}
         match std::fs::read(self.dir.join("album.html")) {Ok(bytes)=>Ok(Some(digest(&bytes))),Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(None),Err(_)=>Err(())}

@@ -1,6 +1,6 @@
 //! Task-local handoff state. Only a trusted host may restore or mutate this state.
 use serde::{Deserialize,Serialize};
-use crate::{authorize_write, decide, execute_fenced_write, AlbumWriteHost, Decision, Intent, Receipt, Snapshot, Status, WriteOutcome};
+use crate::{authorize_write, decide, execute_fenced_write, AlbumWriteHost, Decision, Intent, Receipt, Snapshot, Status, WriteOutcome, WritePermit};
 use crate::handoff::{Lease,Token};
 use crate::policy::{Policy,Scope};
 
@@ -22,7 +22,7 @@ pub struct AlbumTask {
 pub trait AlbumTaskHost {
     fn checkpoint(&mut self, task:&AlbumTask)->Result<(),()>;
     fn recheck(&mut self)->bool;
-    fn write_and_readback(&mut self, operation:&str)->Result<String,()>;
+    fn write_and_readback(&mut self, operation:&str, permit:WritePermit<'_>)->Result<String,()>;
     fn readback(&mut self, operation:&str)->Result<Option<String>,()>;
 }
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
@@ -113,7 +113,7 @@ impl AlbumTask {
                 self.host.checkpoint(&next)?;self.committed=Some(next);Ok(())
             }
             fn recheck(&mut self)->bool {self.host.recheck()}
-            fn write_and_readback(&mut self,operation:&str)->Result<String,()> {self.host.write_and_readback(operation)}
+            fn write_and_readback(&mut self,operation:&str,permit:WritePermit<'_>)->Result<String,()> {self.host.write_and_readback(operation,permit)}
         }
         let mut lease=self.lease.clone();
         let mut adapter=Adapter{base:self.clone(),host,committed:None};
