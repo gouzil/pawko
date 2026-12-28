@@ -68,3 +68,18 @@ native host view in that matrix. Keep the existing trusted Mac interface until
 both trusted loading and enforceable per-view permissions are demonstrated.
 No Android simulator, real device, disconnected-phone, cross-device test,
 actual model generation, real audio or independent phone build was run here.
+
+## Failed isolation probe
+
+A separate `sandbox-exec` probe ran the v0.11.1 `nsh build sample --offline`
+with a default-deny profile, explicit read access to the release, sample and
+system paths, write access only to the disposable output tree and `/dev/null`,
+and `network*` denied. It exited 134 without diagnostic output on the macOS
+version above. This is a failed fixed-sample probe, not a working sandbox or an
+attribution of the cause to NSH. Reproduce with a disposable copy and a
+`(version 1)` profile containing `(deny default)`, `(allow process*)`,
+`(allow sysctl-read)`, `(allow mach-lookup)`, `(allow file-read* ...)` for
+`/usr`, `/System`, `/Library/Apple`, `/dev`, the CLI and sample directories,
+`(allow file-write* ...)` for that disposable tree and `/dev/null`, and
+`(deny network*)`; set `HOME` to the disposable tree. This probe must not be
+used to run untrusted source, and production isolation remains unverified.
