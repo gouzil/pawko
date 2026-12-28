@@ -1116,3 +1116,28 @@ export PAWKO_FLOW_SHA1="$(shasum -a 256 "$PAWKO_FLOW_PACKAGES/plan-1.nshpkg" | c
 官方源码中的 `nsh_engine::HostChannel::handle` 和 Android 0.11.1 的 `NshView.handle` / `NshHostReply` 可接收和回复页面调用；官方命令行 `nsh test` 的测试处理器运行在独立测试 VM，现成工具未提供将其绑定到本工作区 `ExclusiveHost` 的通道。现有无网络 Linux 容器只有 Rust 1.90 镜像，而这份官方源码声明 Rust 最低 1.97；本机 Rust 1.99 可用，但尚无已证明可限制候选及子进程的 macOS 运行隔离，因此本轮没有在本机加载候选，也没有下载工具链或放宽限制。Android 可执行的最小对接顺序、官方 API 及断言见 `personal/evidence/task-3d6d9ef08245/ANDROID_HANDOFF.md`；其中 JNI ABI、会话和权限仍须平台实现及实际验证。
 
 N01–N08：N01 沿用旧模型输出，未做新模型推理；N02 本轮是官方引擎 UI 加内存替身；N03 真正用户、权限和跨端身份未验；N04 仅替身内存改版保留，非进程持久化；N05 替身拒绝非 Rust 或系统撤权；N06 本轮验签与能力比对，不证明宿主实际加载限制；N07 未验证视图运行时上限；N08 未验证两端或真机。不得合并这些证据为页面经 Rust 的同宿主验收，正式动态加载和个人数据传输保持关闭。
+
+### 2026-12-28：同起点拖动定位及串行提交修正（task_7c98347146e3）
+
+两个原签名包及公开根保持不变。使用先前已验签提取的 build 1 页面、官方 0.11.1 `Slider` 手写对照控件和同一 headless 真实指针手势，均从权重 10 开始；页面的 `HostCall` 由测试 VM 内存处理器回执而非 Rust。对照控件 `onChange` 实际事件、旧页面请求及最终值如下：
+
+| 手势 | 对照控件事件及最终值 | 旧页面请求及最终值 |
+| --- | --- | --- |
+| 左移 30 | 9；9 | 9；9 |
+| 左移 150 | 9、8、7、6、5；5 | 9；9 |
+| 左移 150 后右移 150 | 9、8、7、6、5、6、7、8、9、10；10 | 9、10；10 |
+| 连续两次左移 150 | 9、8、7、6、5、4、3、2、1；1 | 9、8；8 |
+
+原因在手写 `plan_host_compile.py`：每次更新把 `ready` 设为 false，既禁用了滑块，也丢弃等待回执时的后续 `onChange`。这不是官方控件只产生一档；本对照不是 Android 或 Mac 真机行为。`run-baseline.sh` 保留该失败对照及完整事件输出，原包从固定 SHA-256 验签并提取，且不被改动。
+
+修正将控件就绪状态与单个待确认请求分开：一次只发一个 `pawko.split.update`，正在等待时保留最新输入，后续回执不能覆盖较新的页面输入；错误时丢弃未发的输入、恢复最后一次确认回执、关闭交互并显示拒绝。该机制仅调度页面请求，宿主仍须串行复核权限、保证提交后再返回，待确认画面不是已持久化结果；真实撤权/切身份需要宿主终止视图。本地单测及官方 headless 验证错误处理，不能证明未接通的平台权限。
+
+新候选放在 `build/task-7c98347146e3-signed`，由旧模型原始结构经修改的手写转译生成，未重新运行模型。离线容器检查、构建、内存生成的临时测试密钥签名及官方 CLI 验签通过；验签提取源与本次构建 JS 逐字一致，错误根及错误 build 拒绝。应用 `com.example.pawko.planexperiment`、build 1 SHA-256 `e0defa33fa04a6d97e1e6f404a58f71d69053e83f0891e3c4a924ddc3f15b49b`，build 2 `f807ec6f3316821f4401d5f0fbfffc1629b002696c1bdeb2ddd07ba709436627`，公开测试根 `7d8d6e8ef1ff64d30b5281789712a12c9c8c6938bc2d8bee8310ad2515813b93`，精确能力仍仅 `pawko.split.open` / `pawko.split.update`。测试证书短期有效，密钥未保存；新根是全新独立测试信任，不能证明从旧根签名的安装升级或被用于生产。
+
+`run-fixed.sh` 的官方 headless 延迟处理器（测试 VM 中手写内存替身，30 ms）6/6 通过：短拖最后为 9，长拖请求 9、8、7、6、5 且渲染 60.00，反向恢复 10，连续拖到 1 且渲染 14.28，处理中并发数观测不超过 1。拒绝例实际收到一次调用，恢复已确认的 100 元并停用后续操作；三人各自拖动后模拟替身内存保存 `[5,5,7]`，同一测试进程内重开 build 2 保留。测试驱动会等待每一输入步骤，因此这不证明真实高频输入的所有队列交错。辅助 `cargo test` 用新包在独立合成安装验证 `page::dispatch`、验签升级及新的 Rust 子进程重开通过；这是手工构造请求的共享层测试，不是 headless 页面到 Rust 的联通。`test_plan_compile.py` 5/5 和 `test_prepare_host_plan.py` 1/1 通过。
+
+可复现：从本工作区根运行 `personal/evidence/task-7c98347146e3/run-baseline.sh` 和 `personal/evidence/task-7c98347146e3/run-fixed.sh`；脚本固定检查相应包及根摘要、官方签名和精确能力后在断网容器测试，依赖本机保留的短期测试包、官方工具及 `bbf0c3acf77c` 镜像。重新生成新测试包先执行 `PYTHONDONTWRITEBYTECODE=1 python3 personal/prepare_host_plan.py personal/evidence/plan-d8e6357c/travel-repair.json <新源码目录>`，然后按上一节相同的只读、断网、非 root 容器配方检查构建，两版交由 `personal/plan_signer` 在隔离外使用内存测试密钥签名；新摘要和根每次变化，须重新核对及交接，不能覆盖旧包。
+
+官方源码 `longbridge/nsh` 的只读快照为 tag `v0.11.1`、提交 `9b9260cd8ce04e797729e424c6188f79715bce85`，workspace `rust-version = "1.97"`、工具链声明为 stable。所核对本机 rustup 工具链是 macOS 或 Android 目标，现有 Rust 标签 Linux 镜像为 1.90，原 Ubuntu 构建镜像无 rustc；未找到可在该既有隔离环境直接复用的 Linux 1.97+ 工具链。官方 Rust `HostChannel::handle` 可注册真实回调，但 `nsh test` 的处理器只在测试 VM；当前没有经验证的 Linux 编译依赖和安全隔离路径将它与此工作区 Rust 宿主接线，所以未在 Mac 非隔离执行候选、未降版本或下载工具链。需要一个已授权且依赖完整、可离线构建官方 0.11.1 与共享 Rust 的 Linux 1.97+ 环境，并在受限容器设置每视图能力及资源后验证真实回调；Android 工作区仍可沿 `ANDROID_HANDOFF.md` 进行平台接线。
+
+N01/N02 目前只是旧模型结构加官方 headless 替身；N03/N05 不具备真实身份与系统撤权；N04/N06 的进程重开和包升级仅独立 Rust 测试，未与页面联通；N07 未证明正式宿主运行时限制；N08 未做双端或真机。旧页面与新候选均不得据此开启正式动态加载或跨设备个人输入传输。
