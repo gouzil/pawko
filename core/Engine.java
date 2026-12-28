@@ -453,6 +453,9 @@ final class Engine implements Closeable {
                 j.set("until",System.currentTimeMillis()+3600000); change(j,PAUSE,"本机副本一小时，待继续"); break;
             case "继续":
                 require(!j.is("state",WAIT)&&allowed(j)&&canExport(j.s("kind")),"待补授权、绑定导出或取消交接");
+                if(j.is("kind",ALBUM)&&!j.is("state",REVIEW)&&j.is("mode","复核")&&j.s("reviewConfirmed").isEmpty()&&j.n("step")==j.n("count")){
+                    change(j,REVIEW,"已恢复，等待确认导出");break;
+                }
                 if(j.is("kind",ALBUM)&&j.is("state",REVIEW))j.set("reviewConfirmed","yes");
                 if(j.n("step")==j.n("count")) j.set("mode","自动");
                 change(j,RUN,"按已有进度继续"); break;
@@ -619,6 +622,8 @@ final class Engine implements Closeable {
             remove("receive",id);
             if(!ready||!allowed(j)||!canExport(j.s("kind"))) change(j,AUTH,"接手后需重新授权或绑定导出");
             else if(stop||find("all","")!=null) change(j,PAUSE,"接手时全停");
+            else if(j.is("kind",ALBUM)&&j.is("mode","复核")&&j.s("reviewConfirmed").isEmpty()&&j.n("step")==j.n("count"))
+                change(j,REVIEW,"已接手，等待确认导出");
             else {
                 if(j.n("step")==j.n("count")) j.set("mode","自动");
                 change(j,RUN,"接手确认 · 复用已选副本");
