@@ -13,7 +13,7 @@ pub struct Lease {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Write { Ready, Submitted { operation: String }, Verified { operation: String, digest: String } }
+pub enum Write { Ready, Submitted { operation: String, agent_epoch: u64, scheduler_epoch: u64 }, Verified { operation: String, digest: String } }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Token { task: String, agent_epoch: u64, scheduler_epoch: u64 }
 #[derive(Debug, PartialEq, Eq)]
@@ -29,7 +29,7 @@ impl Lease {
     pub fn scheduler(&self) -> &str { &self.scheduler }
     pub fn write(&self) -> &Write { &self.write }
     pub fn token(&self) -> Token { Token { task: self.task.clone(), agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch } }
-    fn check(&self, token: &Token) -> Result<(), Error> { if *token == self.token() { Ok(()) } else { Err(Error::Stale) } }
+    pub fn check(&self, token: &Token) -> Result<(), Error> { if *token == self.token() { Ok(()) } else { Err(Error::Stale) } }
     pub fn switch_agent(&mut self, name: String) -> Result<(), Error> {
         if name.is_empty() { return Err(Error::Invalid); }
         let epoch = self.agent_epoch.checked_add(1).ok_or(Error::Invalid)?;
@@ -45,14 +45,23 @@ impl Lease {
         self.check(token)?;
         if operation.is_empty() { return Err(Error::Invalid); }
         match self.write { Write::Ready => {}, Write::Submitted { .. } => return Err(Error::Pending), Write::Verified { .. } => return Err(Error::Complete) }
-        self.write = Write::Submitted { operation }; Ok(())
+        self.write = Write::Submitted { operation, agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch }; Ok(())
+    }
+    /// An operation dispatched under a previous generation can only be reconciled.
+    pub fn check_dispatch(&self, token: &Token, operation: &str) -> Result<(), Error> {
+        self.check(token)?;
+        match &self.write {
+            Write::Submitted { operation: current, agent_epoch, scheduler_epoch }
+                if current == operation && *agent_epoch == token.agent_epoch && *scheduler_epoch == token.scheduler_epoch => Ok(()),
+            _ => Err(Error::Stale),
+        }
     }
     /// Only a trusted host's readback may provide the digest; stale callbacks are rejected.
     pub fn verified(&mut self, token: &Token, operation: &str, digest: String) -> Result<(), Error> {
         self.check(token)?;
         if digest.is_empty() { return Err(Error::Invalid); }
         match &self.write {
-            Write::Submitted { operation: current } if current == operation => {},
+            Write::Submitted { operation: current, .. } if current == operation => {},
             Write::Verified { .. } => return Err(Error::Complete),
             _ => return Err(Error::Invalid),
         }
@@ -75,6 +84,7 @@ mod tests {
         let mut restored: Lease = serde_json::from_str(&serialized).unwrap();
         let current = restored.token();
         assert_eq!(restored.submit(&current, "export".into()), Err(Error::Pending));
+        assert_eq!(restored.check_dispatch(&current, "export"), Err(Error::Stale));
         assert_eq!(restored.verified(&current, "wrong", "digest".into()), Err(Error::Invalid));
         restored.verified(&current, "export", "readback".into()).unwrap();
         assert_eq!(restored.submit(&current, "export".into()), Err(Error::Complete));
