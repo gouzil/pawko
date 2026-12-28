@@ -599,3 +599,52 @@ implements only `check`: its default `copy` returned `deny`. An unimplemented
 `Desk.UI.operationAt` threw `此平台尚未接入安全另存` with zero new files,
 and did not fall through to the unguarded `operation`; the extended probe
 passed with the same positive and negative results above.
+
+### Android signed split fixture report, f101a39
+
+Read-only review of Android worker commit `f101a39c7007bca45100cd8aabc044c49c196fcd`
+confirms its fixture hashes match the original two packages and test root in the
+c617821 handoff. The worker reports that on an isolated Android 15 API 35 arm64
+emulator, official NSH 0.11.1 `NshTrust.openPackage` verified each original
+package and `NshView.runPackage` loaded it directly, with `{}` granted
+capabilities and configured limits. Their reported test performed real
+simulator touch events: reset showed 120/120/60 for 300; adding ten showed
+124/124/62 for 310; upgrading to build 2 and force-stopping/restarting the test
+app retained those values in that app's private storage. Their test script and
+assertions are in that commit; this worker did not rerun Android.
+
+This is a separately installed synthetic test app, not the production personal
+app or a physical phone. Only its reset control was model-generated; page,
+calculation, and storage were manually authored. It does not prove complete
+on-demand page generation, account isolation, cross-device synchronization,
+production host integration or enforced runtime limits. Mac has CLI signature
+verification for these same packages, not a verified host load in this worker.
+
+### Draft, signed version, restart and rollback integration
+
+`personal/test_version_handoff.py` verifies the original public package/root
+hashes and exercises `Drafts`, `Versions` and the official Rust verifier together
+against those bytes. The local test passed: Alice's 300.00 synthetic draft and
+build 1 were saved and verified; a modified 310.00 draft survived rejection of
+both an unattested tampered package and (under deliberately permissive test
+attestation) its invalid signature. A denied build-2 activation kept build 1;
+Bob saw neither Alice's draft nor version and could save his own 90.00 draft.
+A new Python process reopened Alice's saved 310.00 input and verified build 1,
+then activated build 2 exactly once despite a repeated request. Attempting to
+activate the older signed build afterward was rejected and build 2 remained
+available. Two activation records remained.
+
+Reproduce against the unchanged original public local artifacts:
+
+```sh
+PAWKO_SPLIT_FIXTURE=/tmp/pawko-nsh-v08-exchange.2P0kbKov/split-interaction \
+PAWKO_TEST_VERIFIER=/path/to/personal-trust-verify \
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s personal -p test_version_handoff.py -v
+```
+
+The verifier is built with the locked `personal/trust` Cargo manifest. Test
+callbacks simulate authenticated users, grants and isolated-build attestation;
+the test's exact package-hash allowlist is not a production attestation
+service. The process restart is a local Python process, not a native app restart
+or cross-device test. Whole-database rollback remains dependent on a protected
+external monotonic anchor; neither the test nor SQLite supplies one.
