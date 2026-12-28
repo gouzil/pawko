@@ -511,3 +511,85 @@ new Rust test. This is Mac JVM/Engine + Rust child on synthetic local paths;
 identity, authorization and picker selection are test fixtures. No system
 permission or native directory picker was changed or exercised, and Android
 and real-device results remain separate.
+
+### Synthetic signed split packages and model-generated control
+
+For independent verification, the original test artifacts are in
+`/tmp/pawko-nsh-v08-exchange.2P0kbKov/split-interaction` (temporary local
+storage, do not overwrite):
+
+| File | SHA-256 | Identity |
+|---|---|---|
+| `1.nshpkg` | `8ad6c2945879189efc15970ac1f170b99175db250c288ef64ecc5f7bab63be51` | `com.example.pawko.splitfixture`, version 1.0.0, build 1 |
+| `2.nshpkg` | `909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7` | same app/version, build 2 |
+| `root.pub` | `8c1aeba473be9135e4a5e1ee9a3aea4cdd8ee7da862c4b3087a5f377ebcd40f1` | independent public **test** root only |
+
+Both require NSH runtime >= 0.11.1. The signed declaration has empty network
+hosts/HTTP and filesystem read/write, empty process execution/environment and
+false process exit, clipboard, picker, openUrl and statusBar. The page needs its
+own per-app `Storage`; it requests no host calls, external network or filesystem
+access. A host must explicitly set an empty/narrow per-view grant and resource
+limits; the signed declaration alone is not evidence that a host enforces them.
+The signing root and release secret were generated inside the test signer
+process and never written to disk or shared. The packages contain source, no
+QuickJS bytecode; the official CLI verifies them and the runtime uses source.
+
+The page, split calculation (a TS port of the Rust cents rule), storage and
+`resetHalf` callback were authored as test fixtures. Only the actual JSX button
+in `model-reset.generated.txt` came from the local model. It calls the existing
+callback, which changes the three weights and saves them; no amount is
+hardcoded in the generated fragment. The first model fragment and its repair
+used unavailable NSH imports. An independent inline generation then produced a
+button with raw text in a `View`; `nsh check` passed but isolated `nsh build`
+rejected that raw text. Feeding that specific compiler diagnostic back produced
+the exact fragment with SHA-256
+`5797b7971c0cfd737b90bf4f9c8d6e80865f81c98e8dcede2bfe5aabe0169fac`.
+Its request hash was
+`b7ba29f0164a0ad0f711b3ed9b284c2713c649e30cfca4cc9afeb88df9e5b393`;
+235 prompt and 31 output tokens, `stop`, zero reported cached tokens, 8.0 s.
+This was a small generated interaction and repair, not a generated full page.
+
+The exact model output was inserted unchanged into a disposable fixture copy;
+the known fixture callback and test were added separately. The candidate has no
+new imports or host/network/filesystem calls. Explicit dependency and declared
+capability inspection, NSH 0.11.1 `nsh check`, and separate builds for both
+entries passed in the documented no-network, read-only-root container. A
+separate host process using official `nsh-package` 0.11.1 created and signed
+source-only packages using ephemeral keys. `TrustStore.verify`, host profile
+compatibility and the official `nsh verify --root` passed; verified extracted
+source was byte-for-byte equal to each isolated build output. The extracted
+verified sources were then re-bundled and run by NSH's headless test runner in
+the no-network container: 3/3 tests passed, including pressing the generated
+reset control. These checks did **not** load `.nshpkg` through a Mac or Android
+host, establish real per-view limits, exercise a platform picker, or prove
+OS-backed persistence.
+
+For a fresh build 1 with 300.00 total, the initial equal-weight values are
+100.00 / 100.00 / 100.00. After the test drags all three sliders, they again
+happen to be 100.00 each; pressing `Reset half shares` sets weights `[2,2,1]`
+and gives 120.00 / 120.00 / 60.00. Pressing `Add ten` gives total 310.00 and
+124.00 / 124.00 / 62.00. The headless revision test passes a saved `Storage`
+snapshot to build 2 and checks those values and inputs; it is not an OS app
+restart or cross-device synchronization.
+
+To verify the **original** handoff artifacts without changing them:
+
+```sh
+cd /tmp/pawko-nsh-v08-exchange.2P0kbKov/split-interaction
+shasum -a 256 1.nshpkg 2.nshpkg root.pub
+/path/to/nsh-0.11.1 verify 1.nshpkg --root root.pub
+/path/to/nsh-0.11.1 verify 2.nshpkg --root root.pub
+```
+
+To reproduce source assembly and isolated testing, run
+`python3 personal/nsh_split_fixture/prepare_model_test.py /new/disposable/input`,
+then use the previously documented no-network container with that input and
+explicit `nsh check` followed by `nsh build` for both `App.tsx` and
+`Revised.tsx` to separate disposable outputs. Run `cargo run --offline --locked
+--manifest-path personal/nsh_split_fixture/signer/Cargo.toml -- <build1-dir>
+<build2-dir> <new-output-dir>` on the trusted host, outside the build container.
+The signer emits a fresh public root, packages and verified sources with new
+hashes; it does not retain private keys. Verify each with the CLI, compare each
+verified source with its build output, substitute `verified-1.js` and
+`verified-2.js` for the test's two `open` entries, and run `nsh test` inside the
+same isolated container. Do not use this test signer or root in production.

@@ -48,6 +48,33 @@ REPAIR = ('The previous generated page FAILED: it used two sliders for an adult 
           'Include the complete NSH TSX source only.')
 
 
+FRAGMENT_SYSTEM = ('You write a Native Shell 0.11.1 TSX component, not React or HTML. '
+                   'You may use any compatible NSH components. No external packages, '
+                   'network, host calls, or private data. Return source code only.')
+FRAGMENT = ('The host test page already calculates and persists three editable weights. '
+            'Create one real interactive button component for that page. Export a named '
+            'function ResetHalf taking props {onReset: () => void}; when pressed it must '
+            'call props.onReset exactly once. The host callback sets weights to [2,2,1] '
+            'and saves input; do not calculate, hardcode amounts, or replace the callback. '
+            'The button must have accessibilityLabel "Reset half shares" and visible '
+            'text "Reset half shares". Include all required NSH imports.')
+
+
+def classify_fragment(text, finish_reason):
+    if finish_reason != "stop": return "incomplete"
+    if not text or "<" not in text or "ResetHalf" not in text: return "not_tsx"
+    return "manual_semantic_and_isolation_checks_required"
+
+
+INLINE = ("Output one JSX expression to insert into an existing NSH page. The identifiers View, Text and the function resetHalf() are already in scope. The user must be able to press a control labeled Reset half shares and trigger resetHalf once. The host function already updates and saves the three weights. NSH View uses onPress and supports role and accessibilityLabel. Do not import anything or include markdown or a function declaration.")
+
+
+def classify_inline(text, finish_reason):
+    if finish_reason != "stop": return "incomplete"
+    if not text or "<" not in text or "resetHalf" not in text: return "not_tsx"
+    return "manual_semantic_and_isolation_checks_required"
+
+
 def classify_repair(text, finish_reason):
     # There is deliberately no component whitelist or inferred safety decision.
     if finish_reason != "stop": return "incomplete"
@@ -78,7 +105,7 @@ def classify(text, finish_reason):
     return "needs_independent_checks"
 
 
-def probe(binary, model, out, repair=None):
+def probe(binary, model, out, repair=None, fragment=False, fragment_repair=None, inline=False, inline_repair=None):
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
@@ -100,7 +127,24 @@ def probe(binary, model, out, repair=None):
                     time.sleep(1)
             else:
                 raise TimeoutError("local server startup")
-            if repair:
+            if inline_repair:
+                prior = json.loads(Path(inline_repair).read_text())
+                expected = [{"role": "system", "content": FRAGMENT_SYSTEM}, {"role": "user", "content": INLINE}]
+                if len(prior) != 1 or prior[0]["prompt_messages"] != expected or len(prior[0]["output"]) > 20000:
+                    raise ValueError("inline repair history mismatch")
+                messages = expected + [{"role": "assistant", "content": prior[0]["output"]}, {"role": "user", "content": "The official NSH compiler rejected the previous expression because raw text inside View is not displayed. Repair it so the visible label is rendered by a Text element, while preserving the press callback and accessibility. Return only the full JSX expression, no markdown or imports."}]
+            elif inline:
+                messages = [{"role": "system", "content": FRAGMENT_SYSTEM}, {"role": "user", "content": INLINE}]
+            elif fragment_repair:
+                prior = json.loads(Path(fragment_repair).read_text())
+                expected = [{"role": "system", "content": FRAGMENT_SYSTEM}, {"role": "user", "content": FRAGMENT}]
+                if len(prior) != 1 or prior[0]["prompt_messages"] != expected or len(prior[0]["output"]) > 20000:
+                    raise ValueError("fragment repair history mismatch")
+                messages = expected + [{"role": "assistant", "content": prior[0]["output"]},
+                    {"role": "user", "content": "Repair the previous fragment: its nsh/components/button and nsh/hooks/useAccessibilityLabel imports are unavailable in NSH 0.11.1, onClick is not the NSH press event, and a shebang/markdown is not TSX. NSH exports View and Text from nsh; View supports onPress, role and accessibilityLabel. Use supported NSH APIs and return source only; keep the same ResetHalf callback contract."}]
+            elif fragment:
+                messages = [{"role": "system", "content": FRAGMENT_SYSTEM}, {"role": "user", "content": FRAGMENT}]
+            elif repair:
                 prior = json.loads(Path(repair).read_text())
                 if len(prior) != 2 or prior[0]["prompt_messages"] != [{"role": "system", "content": SYSTEM}, {"role": "user", "content": FIRST}]:
                     raise ValueError("repair input is not this synthetic probe")
@@ -111,7 +155,7 @@ def probe(binary, model, out, repair=None):
             else:
                 messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": FIRST}]
             results = []
-            for turn in range(1 if repair else 2):
+            for turn in range(1 if repair or fragment or fragment_repair or inline or inline_repair else 2):
                 if turn:
                     messages.append({"role": "user", "content": SECOND})
                 payload = {"messages": messages, "max_tokens": 1100 if repair else 700, "temperature": 0,
@@ -129,7 +173,7 @@ def probe(binary, model, out, repair=None):
                                 "seconds": round(time.monotonic()-started, 2),
                                 "finish_reason": choice.get("finish_reason"),
                                 "usage": data.get("usage"), "output": text,
-                                "classification": (classify_repair if repair else classify)(text, choice.get("finish_reason"))})
+                                "classification": (classify_inline if inline or inline_repair else classify_fragment if fragment or fragment_repair else classify_repair if repair else classify)(text, choice.get("finish_reason"))})
                 messages.append({"role": "assistant", "content": text})
             (out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2))
             return [r["classification"] for r in results]
@@ -146,6 +190,11 @@ if __name__ == "__main__":
     parser.add_argument("--server", required=True, help="local llama-server executable")
     parser.add_argument("--model", required=True, help="existing local GGUF")
     parser.add_argument("--out", required=True, type=Path, help="new disposable directory")
-    parser.add_argument("--repair", help="results.json from the preceding synthetic probe")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--repair", help="results.json from the preceding synthetic probe")
+    mode.add_argument("--fragment", action="store_true", help="generate an independent interaction fragment")
+    mode.add_argument("--fragment-repair", help="results.json from an interaction fragment probe")
+    mode.add_argument("--fragment-inline", action="store_true", help="generate an in-scope JSX interaction")
+    mode.add_argument("--inline-repair", help="results.json from an inline JSX probe")
     args = parser.parse_args()
-    print(json.dumps(probe(args.server, args.model, args.out, args.repair)))
+    print(json.dumps(probe(args.server, args.model, args.out, args.repair, args.fragment, args.fragment_repair, args.fragment_inline, args.inline_repair)))

@@ -1,5 +1,5 @@
 import unittest
-from generate import classify, classify_repair, FIRST, SECOND
+from generate import classify, classify_repair, classify_fragment, classify_inline, FIRST, SECOND
 
 
 class GenerationTest(unittest.TestCase):
@@ -13,6 +13,9 @@ class GenerationTest(unittest.TestCase):
         self.assertEqual(classify_repair('<View/>; mount(App)', 'length'), 'incomplete')
         self.assertEqual(classify_repair('const [x, setX] = signal(1); <View/>; mount(App)', 'stop'), 'invalid_signal_api')
         self.assertEqual(classify_repair('Storage.getItem("total"); <View/>; mount(App)', 'stop'), 'missing_storage_import')
+        self.assertEqual(classify_fragment("plain text", "stop"), "not_tsx")
+        self.assertEqual(classify_inline("<View onPress={resetHalf}/>", "length"), "incomplete")
+        self.assertEqual(classify_inline("<View onPress={resetHalf}/>", "stop"), "manual_semantic_and_isolation_checks_required")
         self.assertNotEqual(FIRST, SECOND)
 
 
