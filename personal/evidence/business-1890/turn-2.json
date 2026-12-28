@@ -1,0 +1,33 @@
+{
+  "payload_sha256": "860f82ece734f0b403b7ccd405dceffe6fcd4d0d6928b2b8a1c5c5982fc7db1a",
+  "prompt_messages": [
+    {
+      "role": "system",
+      "content": "You create original Native Shell 0.11.1 TSX. The only inputs in this experiment are synthetic. Use any compatible NSH components and layout; do not use React, DOM, external services or secrets. An existing local module ./split exports split(totalCents: number, weights: number[]): number[]; it validates three integer weights, returns three integer-cent shares and preserves their sum. NSH exports signal, mount, View, Text and Storage from nsh. A signal is a function x() updated with x.set(value). Storage.getItem(key) and Storage.setItem(key, value) return promises. nsh/base has Slider with value, min, max, step, accessibilityLabel and onChange receiving {value}; Slider needs visible track and thumb styles. Return a complete TSX source file only, no markdown."
+    },
+    {
+      "role": "user",
+      "content": "Create a travel bill page for two adults and one child using three independent draggable weights, editable total and three live monetary amounts and proportional visual bars. Start total 300.00 and equal weights, store and restore total and weights under a stable per-app key. Use ./split for calculation; do not hardcode result values. Ensure each drag changes only its weight and all amounts sum to the current total."
+    },
+    {
+      "role": "assistant",
+      "content": "```tsx\nimport { signal, mount, View, Text, Storage, Slider } from 'nsh';\nimport split from './split';\n\nconst STORAGE_KEY = 'travelBill';\n\nconst useTotal = signal<number>(300);\n\nconst useWeights = signal<number[]>([100, 100, 100]);\n\nfunction BillPage() {\n  const total = useTotal();\n  const weights = useWeights();\n\n  const [shares, setShares] = signal<number[]>([]);\n\n  mount(() => {\n    const calc = split(total, weights);\n    setShares(calc);\n  }, [total, weights]);\n\n  mount(() => {\n    Storage.setItem(STORAGE_KEY, JSON.stringify({ total, weights }));\n  }, [total, weights]);\n\n  mount(() => {\n    const data = Storage.getItem(STORAGE_KEY);\n    if (data) {\n      const { total, weights } = JSON.parse(data);\n      useTotal.set(total);\n      useWeights.set(weights);\n    }\n  }, []);\n\n  return (\n    <View>\n      <Text>Total: ${total.toFixed(2)}</Text>\n      <View>\n        <Slider\n          value={weights[0]}\n          min={0}\n          max={total}\n          step={1}\n          accessibilityLabel=\"Adult 1 weight\"\n          onChange={({ value }) => {\n            const newWeights = [...weights];\n            newWeights[0] = value;\n            useWeights.set(newWeights);\n          }}\n        />\n        <Slider\n          value={weights[1]}\n          min={0}\n          max={total}\n          step={1}\n          accessibilityLabel=\"Adult 2 weight\"\n          onChange={({ value }) => {\n            const newWeights = [...weights];\n            newWeights[1] = value;\n            useWeights.set(newWeights);\n          }}\n        />\n        <Slider\n          value={weights[2]}\n          min={0}\n          max={total}\n          step={1}\n          accessibilityLabel=\"Child weight\"\n          onChange={({ value }) => {\n            const newWeights = [...weights];\n            newWeights[2] = value;\n            useWeights.set(newWeights);\n          }}\n        />\n      </View>\n      <View>\n        {shares.map((cents, i) => (\n          <View key={i}>\n            <Text>{i === 0 ? 'Adult 1' : i === 1 ? 'Adult 2' : 'Child'}: ${cents / 100}</Text>\n            <View style={{ height: 20, backgroundColor: 'lightgray' }}>\n              <View\n                style={{\n                  flex: weights[i] / total,\n                  backgroundColor: 'blue',\n                  height: 16,\n                }}\n              />\n            </View>\n          </View>\n        ))}\n      </View>\n    </View>\n  );\n}\n\nexport default BillPage;\n```"
+    },
+    {
+      "role": "user",
+      "content": "Modify the preceding generated page: a new installation defaults the child to half an adult weight. Preserve the same storage key and restore all previously entered total and weights unchanged on an upgrade or reopen; only use the new default if nothing was saved. Keep three draggable weights, amounts and bars. For 300.00 and weights [2,2,1], the calculated values are 120.00, 120.00, 60.00; after dragging the sum must remain 300.00. Return the entire revised TSX."
+    }
+  ],
+  "seconds": 82.95,
+  "finish_reason": "stop",
+  "usage": {
+    "completion_tokens": 624,
+    "prompt_tokens": 980,
+    "total_tokens": 1604,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "classification": "manual_semantic_and_isolation_checks_required",
+  "postcheck_classification": "invalid_signal_api"
+}

@@ -76,13 +76,13 @@ v=Versions(sys.argv[1],'alice',sys.argv[2],sys.argv[3],'0.11.1',lambda *a: True,
            lambda u,a,r,p: u=='alice' and a==app and hashlib.sha256(p).hexdigest() in allowed)
 cap=json.loads(sys.argv[4])
 assert v.open(app)[2]=={'total':31000,'weights':[3,2,1]}
-assert v.reopen(app,cap) is not None
+assert hashlib.sha256(v.reopen(app,cap)).hexdigest()==sys.argv[6]
 assert v.enable(app,'two',cap) is True
 assert v.enable(app,'two',cap) is False
 v.close()
 '''
             env = dict(os.environ, PYTHONPATH=os.path.dirname(__file__), PYTHONDONTWRITEBYTECODE="1")
-            subprocess.run([sys.executable,"-c",script,db,VERIFIER,root,json.dumps(approved),json.dumps(sorted(attested_hashes))],
+            subprocess.run([sys.executable,"-c",script,db,VERIFIER,root,json.dumps(approved),json.dumps(sorted(attested_hashes)),HASHES["1.nshpkg"]],
                            env=env,check=True,capture_output=True,text=True)
             alice = store()
             self.assertEqual(alice.reopen(app, approved), v2)

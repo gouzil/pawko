@@ -1,0 +1,25 @@
+{
+  "payload_sha256": "b91e873d3d00065b7fb70864ec0326e8f984f6a2c8aedba4cb9d30490f42bc6c",
+  "prompt_messages": [
+    {
+      "role": "system",
+      "content": "You create original Native Shell 0.11.1 TSX. The only inputs in this experiment are synthetic. Use any compatible NSH components and layout; do not use React, DOM, external services or secrets. An existing local module ./split exports split(totalCents: number, weights: number[]): number[]; it validates three integer weights, returns three integer-cent shares and preserves their sum. NSH exports signal, mount, View, Text and Storage from nsh. A signal is a function x() updated with x.set(value). Storage.getItem(key) and Storage.setItem(key, value) return promises. nsh/base has Slider with value, min, max, step, accessibilityLabel and onChange receiving {value}; Slider needs visible track and thumb styles. Return a complete TSX source file only, no markdown."
+    },
+    {
+      "role": "user",
+      "content": "Previous failed TSX:\n```tsx\nimport { signal, mount, View, Text, Storage, Slider } from 'nsh';\nimport split from './split';\n\nconst STORAGE_KEY = 'travelBill';\n\nconst useTotal = signal<number>(300);\n\nconst useWeights = signal<number[]>([100, 100, 100]);\n\nfunction BillPage() {\n  const total = useTotal();\n  const weights = useWeights();\n\n  const [shares, setShares] = signal<number[]>([]);\n\n  mount(() => {\n    const calc = split(total, weights);\n    setShares(calc);\n  }, [total, weights]);\n\n  mount(() => {\n    Storage.setItem(STORAGE_KEY, JSON.stringify({ total, weights }));\n  }, [total, weights]);\n\n  mount(() => {\n    const data = Storage.getItem(STORAGE_KEY);\n    if (data) {\n      const { total, weights } = JSON.parse(data);\n      useTotal.set(total);\n      useWeights.set(weights);\n    } else {\n      // New install: default child to half an adult\n      useTotal.set(300);\n      useWeights.set([100, 100, 50]);\n    }\n  }, []);\n\n  return (\n    <View>\n      <Text>Total: ${total.toFixed(2)}</Text>\n      <View>\n        <Slider\n          value={weights[0]}\n          min={0}\n          max={total}\n          step={1}\n          accessibilityLabel=\"Adult 1 weight\"\n          onChange={({ value }) => {\n            const newWeights = [...weights];\n            newWeights[0] = value;\n            useWeights.set(newWeights);\n          }}\n        />\n        <Slider\n          value={weights[1]}\n          min={0}\n          max={total}\n          step={1}\n          accessibilityLabel=\"Adult 2 weight\"\n          onChange={({ value }) => {\n            const newWeights = [...weights];\n            newWeights[1] = value;\n            useWeights.set(newWeights);\n          }}\n        />\n        <Slider\n          value={weights[2]}\n          min={0}\n          max={total}\n          step={1}\n          accessibilityLabel=\"Child weight\"\n          onChange={({ value }) => {\n            const newWeights = [...weights];\n            newWeights[2] = value;\n            useWeights.set(newWeights);\n          }}\n        />\n      </View>\n      <View>\n        {shares.map((cents, i) => (\n          <View key={i}>\n            <Text>{i === 0 ? 'Adult 1' : i === 1 ? 'Adult 2' : 'Child'}: ${cents / 100}</Text>\n            <View style={{ height: 20, backgroundColor: 'lightgray' }}>\n              <View\n                style={{\n                  flex: weights[i] / total,\n                  backgroundColor: 'blue',\n                  height: 16,\n                }}\n              />\n            </View>\n          </View>\n        ))}\n      </View>\n    </View>\n  );\n}\n\nexport default BillPage;\n```\nThe preceding page failed inspection. Correct ALL of these issues: ./split exports named split, not a default export, and expects integer cents plus three integer weights each between 1 and 10. Slider is exported from nsh/base, not nsh. NSH signal returns a getter with .set, not a destructurable [value,setter] pair. mount is not an effect hook: mount the root component once. Storage.getItem is asynchronous; await or use .then before JSON.parse, and do not overwrite saved data before restoration completes. Total must be editable, shares must react to each independent slider and sum to the current total, and all three bars must follow shares. Preserve the storage key and existing stored input while adding the half-child default for new data. Return complete valid TSX source only, no markdown."
+    }
+  ],
+  "seconds": 82.74,
+  "finish_reason": "stop",
+  "usage": {
+    "completion_tokens": 614,
+    "prompt_tokens": 979,
+    "total_tokens": 1593,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "classification": "invalid_signal_api",
+  "postcheck_classification": "invalid_signal_api"
+}

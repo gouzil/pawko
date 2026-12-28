@@ -648,3 +648,89 @@ the test's exact package-hash allowlist is not a production attestation
 service. The process restart is a local Python process, not a native app restart
 or cross-device test. Whole-database rollback remains dependent on a protected
 external monotonic anchor; neither the test nor SQLite supplies one.
+
+## Full business-page generation follow-up, 2026-12-28
+
+This follow-up did not replace either original signed package or the manually
+written fixture. The same independent local MiniCPM-o Q4_0 model and
+loopback-only server identified above received only synthetic natural-language
+requirements, the public NSH API description, and its own earlier output; no
+ledger, credential or signing material was sent. `personal/generate.py
+--business` requested a three-person editable travel page and then a child-half
+revision using the existing `split` contract and a stable input key. The two
+raw outputs and request metadata are preserved under
+`personal/evidence/business-1890/turn-{1,2}.{txt,json}`.
+
+The calls stopped normally, with 581/624 completion tokens, zero reported
+cached prompt tokens, and 59.76/82.95 seconds. Request SHA-256 values were
+`ef146001c3e9b2d7eb31a1f53335b9f34cba07bd91eb665d805492174085b187` and
+`860f82ece734f0b403b7ccd405dceffe6fcd4d0d6928b2b8a1c5c5982fc7db1a`;
+output SHA-256 values were
+`0ed4e86cfeb2d6eac68eddda94092193862a93abacfcec46f745c0504159ce56` and
+`74598fe5df2a8d29f70278ec5cc69f68359a935b3753f16a10fcd51d3d1b050b`.
+They included fenced text, imported the named `split` export as a default,
+imported `Slider` from the wrong module, destructured NSH signals as React
+hooks, misused `mount` as an effect, read async storage synchronously, used
+invalid 100/100/50 weights and did not expose an editable total. The second
+added a half-weight default but did not establish restoration or actual UI
+behavior.
+
+`--business-repair` fed the concrete check failures and the second synthetic
+output back once. The 614-token response stopped normally in 82.74 seconds,
+with zero cached prompt tokens; request SHA-256
+`b91e873d3d00065b7fb70864ec0326e8f984f6a2c8aedba4cb9d30490f42bc6c`,
+output SHA-256 `66ff279b02c88d5e99ccc2a27595386614e0c55817c3f88d6c1852d451db1ec7`.
+It awaited one storage read but still imported core components from the wrong
+module, imported `split` incorrectly, destructured signals, misused `mount`,
+used out-of-range weights and lacked editable total. The unmodified raw answer
+and request metadata are `repair.txt` and `repair.json` in that evidence
+directory. All three were rejected by a conservative post-check as
+`invalid_signal_api`, before build or load. The small diagnostics do not certify
+any candidate that passes them.
+
+A separate two-turn `--business-view` experiment asked the model to generate
+only the full business UI while a trusted host owns calculation and persisted
+state, leaving component/layout choice open. Its raw answers are `view-1` and
+`view-2` in the same evidence directory. They took 65.40/128.08 seconds and
+773/955 completion tokens; both stopped normally and reported zero cached
+prompt tokens. Their output SHA-256 values are
+`5449261e39a7703d76631fc38e10e334b70670805d71473da48b97119a09e021` and
+`ebd4a696908a0687406433dc3a4b7166fee952406d248be14341fb8d3f4be14a`.
+Both mixed React/HTML event types and unsupported NSH imports, duplicated the
+child by rendering all three amounts as adults and then a child again, and did
+not supply the requested proportional graphs. The revision used a hardcoded
+weight and bypassed the host's half-rule callback. Post-check rejects them as
+`incompatible_nsh_api`; `classification` in the captured metadata reflects an
+earlier diagnostic that was subsequently corrected, while
+`postcheck_classification` records the current check. Neither module was built,
+signed or loaded. A passing static check would still require dependency,
+capability, compatibility, isolated build, signature and runtime verification.
+
+Reproduce with the existing local model and server paths specified earlier:
+run `personal/generate.py --business --out /new/empty/path`, then
+`--business-repair /that/path/results.json --out /another/new/path`; the separate
+`--business-view --out /third/new/path` performs the host-owned-state
+experiment. Each command also needs `--server` and `--model`, starts its own
+loopback process and shuts it down. The test
+`python3 -m unittest discover -s personal -p test_generate.py -v` checks that
+the recorded failure samples remain rejected. Full business-page generation,
+real model-generated drag behavior, 300-to-120/120/60 calculation, live graphs,
+and preservation after model-generated revision remain **unverified**, not
+passed by the separately hand-authored control fixture or reset button.
+
+### Current N01–N08 evidence boundary
+
+| Case | Current relevant evidence | Still required |
+|---|---|---|
+| N01 | Local two-turn model outputs and failures above; Android f101a39 loaded fixed original signed packages | Working generated business page from main conversation, two production hosts and unchanged host-package hashes |
+| N02 | Handwritten rule/UI fixture and Android simulator measured three drags, 300 conservation and 120/120/60 | The same behavior in an independently checked model-generated business page and actual product flow |
+| N03 | Local SQLite signed-version/draft process restart and user isolation; Android fixed fixture survives emulator force-stop in private test storage | Authenticated product users, old links/caches, paired devices and actual synchronization |
+| N04 | Sample signed capability declarations, simulator configured ceiling; scoped Rust primitives tested | Effective denial of network/file/native operations and configuration-failure behavior in actual hosts |
+| N05 | c41 failure and 71 one-shot synthetic Engine/Rust/adapter regressions, Android legacy denial report | Real picker/system authorization, actual old-page operations, true-device and in-flight outcomes |
+| N06 | Official package verifier negative samples and local monotonic-version test | Protected platform trust anchor, actual host denied upgrade and trustworthy recovery without resetting floor |
+| N07 | No new result | View limits, audio interruption and unrelated task on actual hosts |
+| N08 | Local draft queue and idempotent signed-version retry after process restart | Real disconnected phone, preserved generated draft, reconnect activation once and independent phone build |
+
+The local build-attestation and authorization callbacks in the version test are
+simulations; no new model-produced signed package exists. The previous two
+signed test artifacts and user input were not changed.
