@@ -25,6 +25,6 @@ PAWKO_TEST_PEER_SAS_FIFO="$TEST_CHANNEL_DIR/peer-sas" \
 "$TEST_APP/Contents/MacOS/Pawko"
 ```
 
-按顺序等待脱敏信号：`LOGIN_READY` 表示登录页控件就绪，`MAIN_READY` 表示创建测试身份后原生主窗已报告就绪；`PAIR_CONFIRMED` 表示双方校验值一致、正常对话框确认且连接建立，失败为 `PAIR_REJECTED`。Mac 选择第二张合成图后从实际任务卡确认交接，`MAC_HANDOFF_PENDING` 表示本机等待接手；`REMOTE_COMPLETION_OBSERVED` 仅表示本机观察到对端完成摘要且本机写入为零，目标设备的实际写入与文件仍须 Android 侧核验。Android 向 Mac 交接另一任务后，Mac 经实际确认窗口接手并在 NSH 页面确认；`EXEC_RECEIPT_OK` 表示本机实际写入一次且结果回读的首图与接收到的第二张一致。超时或失败输出 `REMOTE_RECEIPT_UNCONFIRMED` / `EXEC_RECEIPT_UNCONFIRMED`，不推断执行成功。
+按顺序等待脱敏信号：`LOGIN_READY` 表示登录页控件就绪，`MAIN_READY` 表示创建测试身份后原生主窗已报告就绪；`PAIR_CONFIRMED` 表示双方校验值一致、正常对话框确认且连接建立，失败为 `PAIR_REJECTED`。Mac 选择第二张合成图后从实际任务卡确认交接，`MAC_HANDOFF_PENDING` 表示本机等待接手；`REMOTE_COMPLETION_OBSERVED` 仅表示本机观察到对端完成摘要且本机写入为零，目标设备的实际写入、原图与结果字节及 ACK 仍须 Android 侧核验。Android 向 Mac 交接另一任务后，Mac 经实际确认窗口接手并在 NSH 页面确认；`EXEC_RECEIPT_OK` 表示本机实际写入一次，`Engine.result` 完成摘要核实，结果回读的首图与本机接收到的第二张一致；该名称不表示已观察到对端 ACK，也没有独立证明 Android 原始第二张与接收副本一致。超时或失败输出 `REMOTE_RECEIPT_UNCONFIRMED` / `EXEC_RECEIPT_UNCONFIRMED`，不推断执行成功。
 
-FIFO 单次读写最长等待 150 秒，配对核对最长 3 分钟，每方向等待最长 5 分钟；任何未就绪、身份不符或授权拒绝均应停止，保留脱敏失败阶段，由联测方协调重试，不复用原身份、现场端口或服务。本入口目前只完成本机自检，真实配对、两方向接力与 Android 接口对接仍未测；模拟器结果也不能当成双端真机结果。
+FIFO 单次读写最长等待 150 秒，配对核对最长 3 分钟，每方向等待最长 5 分钟；任一方向缺少实际接手、目标写入与回读、原图比对或对端回执时必须分别记录未确认；任何未就绪、身份不符或授权拒绝均应停止，保留脱敏失败阶段，由联测方协调重试，不复用原身份、现场端口或服务。本入口目前只完成本机自检，真实配对、两方向接力与 Android 接口对接仍未测；模拟器结果也不能当成双端真机结果。
