@@ -64,7 +64,7 @@ build/libdesktop_state.a: desktop/state.rs
 	mkdir -p build
 	rustc --crate-type staticlib -O $< -o $@
 
-build/PawkoAlbumGate: shared/album/src/lib.rs shared/album/src/services.rs shared/album/src/bin/pawko-album-gate.rs shared/album/vendor/policy.rs shared/album/Cargo.toml shared/album/Cargo.lock
+build/PawkoAlbumGate: shared/album/src/lib.rs shared/album/src/services.rs shared/album/src/handoff.rs shared/album/src/bin/pawko-album-gate.rs shared/album/vendor/policy.rs shared/album/Cargo.toml shared/album/Cargo.lock
 	CARGO_TARGET_DIR="$(CURDIR)/build/album-core-target" cargo build --offline --locked --release --manifest-path shared/album/Cargo.toml --bin pawko-album-gate
 	cp build/album-core-target/release/pawko-album-gate $@
 
@@ -72,7 +72,7 @@ build/PawkoPolicy: desktop/policy.rs desktop/state.rs
 	mkdir -p build
 	rustc -O desktop/policy.rs -o $@
 
-build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/trust_audit.rs mac/nsh-trust-check/trust.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/task-ui/App.tsx shared/task-ui/nsh.json shared/task-ui/intent.rs mac/nsh-host/tasks.rs mac/nsh-host/conversation.rs shared/conversation-ui/App.tsx shared/conversation-ui/nsh.json shared/album/src/lib.rs shared/album/src/services.rs
+build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/trust_audit.rs mac/nsh-trust-check/trust.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/task-ui/App.tsx shared/task-ui/nsh.json shared/task-ui/intent.rs mac/nsh-host/tasks.rs mac/nsh-host/conversation.rs shared/conversation-ui/App.tsx shared/conversation-ui/nsh.json shared/album/src/lib.rs shared/album/src/services.rs shared/album/src/handoff.rs
 	sh tools/build-nsh-macos.sh
 
 build/PawkoMain: mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a

@@ -1,0 +1,83 @@
+//! Durable task handoff primitives; the host must serialize and checkpoint each transition.
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lease {
+    task: String,
+    agent: String,
+    scheduler: String,
+    agent_epoch: u64,
+    scheduler_epoch: u64,
+    write: Write,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Write { Ready, Submitted { operation: String }, Verified { operation: String, digest: String } }
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Token { task: String, agent_epoch: u64, scheduler_epoch: u64 }
+#[derive(Debug, PartialEq, Eq)]
+pub enum Error { Invalid, Stale, Pending, Complete }
+
+impl Lease {
+    pub fn new(task: String, agent: String, scheduler: String) -> Result<Self, Error> {
+        if task.is_empty() || agent.is_empty() || scheduler.is_empty() { return Err(Error::Invalid); }
+        Ok(Self { task, agent, scheduler, agent_epoch: 1, scheduler_epoch: 1, write: Write::Ready })
+    }
+    pub fn task(&self) -> &str { &self.task }
+    pub fn agent(&self) -> &str { &self.agent }
+    pub fn scheduler(&self) -> &str { &self.scheduler }
+    pub fn write(&self) -> &Write { &self.write }
+    pub fn token(&self) -> Token { Token { task: self.task.clone(), agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch } }
+    fn check(&self, token: &Token) -> Result<(), Error> { if *token == self.token() { Ok(()) } else { Err(Error::Stale) } }
+    pub fn switch_agent(&mut self, name: String) -> Result<(), Error> {
+        if name.is_empty() { return Err(Error::Invalid); }
+        let epoch = self.agent_epoch.checked_add(1).ok_or(Error::Invalid)?;
+        self.agent = name; self.agent_epoch = epoch; Ok(())
+    }
+    pub fn switch_scheduler(&mut self, name: String) -> Result<(), Error> {
+        if name.is_empty() { return Err(Error::Invalid); }
+        let epoch = self.scheduler_epoch.checked_add(1).ok_or(Error::Invalid)?;
+        self.scheduler = name; self.scheduler_epoch = epoch; Ok(())
+    }
+    /// Persist Submitted before dispatch. An unknown result must never reset this state.
+    pub fn submit(&mut self, token: &Token, operation: String) -> Result<(), Error> {
+        self.check(token)?;
+        if operation.is_empty() { return Err(Error::Invalid); }
+        match self.write { Write::Ready => {}, Write::Submitted { .. } => return Err(Error::Pending), Write::Verified { .. } => return Err(Error::Complete) }
+        self.write = Write::Submitted { operation }; Ok(())
+    }
+    /// Only a trusted host's readback may provide the digest; stale callbacks are rejected.
+    pub fn verified(&mut self, token: &Token, operation: &str, digest: String) -> Result<(), Error> {
+        self.check(token)?;
+        if digest.is_empty() { return Err(Error::Invalid); }
+        match &self.write {
+            Write::Submitted { operation: current } if current == operation => {},
+            Write::Verified { .. } => return Err(Error::Complete),
+            _ => return Err(Error::Invalid),
+        }
+        self.write = Write::Verified { operation: operation.into(), digest }; Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn switching_rejects_old_writer_and_unknown_survives_restart() {
+        let mut lease = Lease::new("album".into(), "a".into(), "s".into()).unwrap();
+        let old = lease.token();
+        lease.submit(&old, "export".into()).unwrap();
+        lease.switch_agent("b".into()).unwrap();
+        lease.switch_scheduler("t".into()).unwrap();
+        assert_eq!(lease.verified(&old, "export", "old".into()), Err(Error::Stale));
+        let serialized = serde_json::to_string(&lease).unwrap();
+        let mut restored: Lease = serde_json::from_str(&serialized).unwrap();
+        let current = restored.token();
+        assert_eq!(restored.submit(&current, "export".into()), Err(Error::Pending));
+        assert_eq!(restored.verified(&current, "wrong", "digest".into()), Err(Error::Invalid));
+        restored.verified(&current, "export", "readback".into()).unwrap();
+        assert_eq!(restored.submit(&current, "export".into()), Err(Error::Complete));
+        assert_eq!(restored.verified(&current, "export", "readback".into()), Err(Error::Complete));
+    }
+}
