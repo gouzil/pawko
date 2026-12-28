@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pawko.nshservice">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
+  <application android:allowBackup="false" android:label="Isolated service test">
+    <service android:name="pawko.nshservice.PeerService" android:process=":peer" android:exported="false"/>
+  </application>
+  <instrumentation android:name="pawko.nshservice.ServiceProbe" android:targetPackage="local.pawko.nshservice"/>
+</manifest>
