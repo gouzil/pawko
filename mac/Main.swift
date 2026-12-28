@@ -14,6 +14,10 @@ import Foundation
 @_silgen_name("pawko_nsh_test_personal_revoke") func personalRevoke(_ id: UInt64) -> Bool
 @_silgen_name("pawko_nsh_test_personal_switch") func personalSwitch(_ id: UInt64) -> Bool
 @_silgen_name("pawko_nsh_test_personal_destroy") func personalDestroy(_ id: UInt64)
+#if PAWKO_NSH_PERSONAL_EXCLUSIVE_TEST
+@_silgen_name("pawko_nsh_test_exclusive_hold") func exclusiveHold(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_exclusive_release") func exclusiveRelease(_ id: UInt64) -> Bool
+#endif
 #if PAWKO_NSH_PERSONAL65_TEST
 @_silgen_name("pawko_nsh_test_personal65_create") func personal65Create(_ parent: UnsafeMutableRawPointer, _ db: UnsafePointer<CChar>, _ user: UInt32, _ defaults: UInt32, _ initialize: Bool, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
 @_silgen_name("pawko_nsh_test_personal65_pause") func personal65Pause(_ id: UInt64) -> Bool
@@ -162,6 +166,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 personalId = parts[0].withCString { personal65Create(Unmanaged.passUnretained(container).toOpaque(), $0, user, defaults, initFlag == 1, personalCallback, Unmanaged.passUnretained(self).toOpaque()) }
                 if personalId != 0 { personalContainer = container } else { container.removeFromSuperview(); emit("test-report", "personal-create-failed") }
             }
+        #if PAWKO_NSH_PERSONAL_EXCLUSIVE_TEST
+        case "test-exclusive-hold": emit("test-report", personalId != 0 && exclusiveHold(personalId) ? "exclusive-holding" : "exclusive-error")
+        case "test-exclusive-release": emit("test-report", personalId != 0 && exclusiveRelease(personalId) ? "exclusive-released" : "exclusive-error")
+        #endif
         case "test-personal65-pause": emit("test-report", personalId != 0 && personal65Pause(personalId) ? "personal-paused" : "personal-error")
         case "test-personal65-resume": emit("test-report", personalId != 0 && personal65Resume(personalId) ? "personal-resumed" : "personal-resume-denied")
         case "test-personal65-arm": emit("test-report", personalId != 0 && personal65Arm(personalId) ? "personal-armed" : "personal-arm-failed")

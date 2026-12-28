@@ -5,7 +5,7 @@ use pawko_personal_shared::{exclusive::ExclusiveHost,page,policy::Scope,Ticket};
 use serde_json::{json,Value};
 static NEXT:AtomicU64=AtomicU64::new(1);
 type Callback=extern "C" fn(*mut c_void,u64,u32);
-struct State { host:ExclusiveHost,read:Ticket,write:Ticket,calc:Ticket,write_scope:Scope,identity:String,active:bool,paused:bool,armed:bool,last:u32 }
+struct State { host:ExclusiveHost,read:Ticket,write:Ticket,calc:Ticket,write_scope:Scope,identity:String,active:bool,paused:bool,armed:bool,last:u32,hold:bool,pending:Option<nsh_engine::HostCall> }
 struct View { app:Rc<AppView>,state:Arc<Mutex<State>> }
 thread_local! { static VIEWS:RefCell<HashMap<u64,View>>=RefCell::new(HashMap::new()); }
 fn scope(user:&str,action:&str)->Scope {Scope{user:user.into(),device:"test-device".into(),page:"test-view".into(),action:action.into(),task:"test-task".into(),resource:"test-app".into()}}
@@ -31,7 +31,7 @@ pub unsafe extern "C" fn pawko_nsh_test_personal65_create(parent:*mut c_void,db:
     let approved=std::env::var_os("PAWKO_NSH_RECOVERY_APPROVED").and_then(|p|std::fs::read(p).ok()).as_deref()==Some(b"test-recovery-approved");
     if !approved||host.recover().is_err(){return 0;}
     let (Ok(read),Ok(write),Ok(calc))=(issue(&mut host,identity,"draft.read"),issue(&mut host,identity,"draft.write"),issue(&mut host,identity,"split.calculate")) else{return 0;};
-    let state=Arc::new(Mutex::new(State{host,read,write,calc,write_scope:scope(identity,"draft.write"),identity:identity.into(),active:true,paused:false,armed:false,last:0}));
+    let state=Arc::new(Mutex::new(State{host,read,write,calc,write_scope:scope(identity,"draft.write"),identity:identity.into(),active:true,paused:false,armed:false,last:0,hold:false,pending:None}));
     let caps=match nsh_engine::parse_capabilities(r#"{"host":["pawko.split.open","pawko.split.update","probe.defaults","probe.report"]}"#){Ok(c)=>c,Err(_)=>return 0};
     let mut bundle=Bundle::source(include_str!(env!("PAWKO_NSH_PERSONAL_JS")).to_owned());bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     let Some(data_dir)=std::env::var_os("PAWKO_NSH_TEST_DATA") else{return 0;};
@@ -41,9 +41,13 @@ pub unsafe extern "C" fn pawko_nsh_test_personal65_create(parent:*mut c_void,db:
     let id=NEXT.fetch_add(1,Ordering::Relaxed);
     let host=app.host();
     host.handle("probe.defaults",move |call|call.resolve(json!({"weights":if defaults==0 {[1,1,1]}else{[2,2,1]}})));
+    let callback_context=context as usize;
     for (name,update) in [("pawko.split.open",false),("pawko.split.update",true)] {
         let shared=state.clone();host.handle(name,move |call|{
             let Ok(mut state)=shared.lock() else {call.reject("test operation denied");return;};
+            if update && state.hold && state.pending.is_none() {
+                state.hold=false;state.pending=Some(call);callback(callback_context as *mut c_void,id,5);return;
+            }
             let State{host,read,write,calc,active,paused,..}=&mut *state;
             let result=if !*active||*paused {Err("closed".to_owned())} else {
                 host.execute(|service|page::handle(service,read,write,calc,"test-app","synthetic","trusted fixture",&["alice".into(),"bob".into(),"child".into()],call.data(),update))
@@ -68,6 +72,14 @@ pub unsafe extern "C" fn pawko_nsh_test_personal65_create(parent:*mut c_void,db:
 pub unsafe extern "C" fn pawko_nsh_test_personal_create(parent:*mut c_void,db:*const c_char,user:u32,defaults:u32,callback:Callback,context:*mut c_void)->u64 {
     unsafe{pawko_nsh_test_personal65_create(parent,db,user,defaults,false,callback,context)}
 }
+#[no_mangle]
+pub extern "C" fn pawko_nsh_test_exclusive_hold(id:u64)->bool {VIEWS.with(|v|{let v=v.borrow();let Some(view)=v.get(&id)else{return false;};let Ok(mut s)=view.state.lock()else{return false;};if !s.active||s.pending.is_some(){return false;}s.hold=true;true})}
+#[no_mangle]
+pub extern "C" fn pawko_nsh_test_exclusive_release(id:u64)->bool {VIEWS.with(|v|{let v=v.borrow();let Some(view)=v.get(&id)else{return false;};let Ok(mut s)=view.state.lock()else{return false;};let Some(call)=s.pending.take()else{return false;};
+    let State{host,read,write,calc,active,paused,..}=&mut *s;
+    let result=if !*active||*paused {Err("closed".to_owned())} else {host.execute(|service|page::handle(service,read,write,calc,"test-app","synthetic","trusted fixture",&["alice".into(),"bob".into(),"child".into()],call.data(),true))};
+    match result {Ok(value)=>{s.last=code(&value);call.resolve(value);},Err(_)=>{s.last=4;call.reject("test operation denied");}};true
+})}
 #[no_mangle]
 pub extern "C" fn pawko_nsh_test_personal65_pause(id:u64)->bool {VIEWS.with(|v|{let v=v.borrow();let Some(view)=v.get(&id)else{return false;};let Ok(mut s)=view.state.lock()else{return false;};if !s.active{return false;}s.paused=true;true})}
 #[no_mangle]
