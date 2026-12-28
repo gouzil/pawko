@@ -9,6 +9,7 @@ import static pawko.MacUiTest.*;
 
 /** Tests only this process, fixture data and a test-compiled native window. */
 public final class DesktopNativeTest {
+    @SuppressWarnings("unchecked")
     public static void main(String[] args) throws Exception {
         System.setProperty("user.home",Files.createTempDirectory("pawko-native-test-").toString());
         System.setProperty("pawko.testing","true");
@@ -55,17 +56,24 @@ public final class DesktopNativeTest {
             until("语音侧栏打开",()->!voiceDraft.isEnabled());
             Field cardsField=Pawko.class.getDeclaredField("nativeCards");cardsField.setAccessible(true);
             until("主窗静音控件",()->((java.util.List<Desk.Card>)cardsField.get(app)).stream().anyMatch(c->c.actions.containsKey("静音语音")));
-            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-action","静音语音");}catch(Exception e){throw new RuntimeException(e);}});
-            until("主窗静音后状态一致",()->voiceMuted.getBoolean(app)&&!desk.mic&&
-                ((java.util.List<Desk.Card>)cardsField.get(app)).stream().anyMatch(c->c.actions.containsKey("继续语音")&&c.actions.containsKey("结束语音")));
+            Field report=Pawko.class.getDeclaredField("nativeTestReport");report.setAccessible(true);report.set(app,"");
+            until("NSH 语音卡片",()->{
+                for(Desk.Card card:(java.util.List<Desk.Card>)cardsField.get(app))if(card.actions.containsKey("静音语音")){
+                    send.invoke(app,"test-list-press","任务 "+card.title);break;
+                }
+                return "list-pressed".equals(report.get(app));
+            });
+            report.set(app,"");
+            until("NSH 静音后状态一致",()->{send.invoke(app,"test-detail-press","操作 静音语音");return voiceMuted.getBoolean(app)&&!desk.mic&&
+                ((java.util.List<Desk.Card>)cardsField.get(app)).stream().anyMatch(c->c.actions.containsKey("继续语音")&&c.actions.containsKey("结束语音"));});
             until("菜单显示继续语音",()->{
                 for(TrayIcon icon:SystemTray.getSystemTray().getTrayIcons())if(icon.getPopupMenu()!=null)
                     for(int i=0;i<icon.getPopupMenu().getItemCount();i++)if(icon.getPopupMenu().getItem(i).getLabel().equals("继续语音"))return true;
                 return false;
             });
             until("侧栏显示静音",()->{voiceSideSend.invoke(app,"test-voice-state","");return "语音已静音|1|1".equals(sideReport.get(app));});
-            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-action","结束语音");}catch(Exception e){throw new RuntimeException(e);}});
-            until("主窗结束语音",()->!voiceSession.getBoolean(app)&&!voiceMuted.getBoolean(app));
+            report.set(app,"");
+            until("NSH 结束语音",()->{send.invoke(app,"test-detail-press","操作 结束语音");return !voiceSession.getBoolean(app)&&!voiceMuted.getBoolean(app);});
             until("侧栏显示结束",()->{voiceSideSend.invoke(app,"test-voice-state","");return "语音未开启|0|0".equals(sideReport.get(app));});
             SwingUtilities.invokeAndWait(()->{try{voiceSideSend.invoke(app,"test-close","");}catch(Exception e){throw new RuntimeException(e);}});
             until("语音侧栏关闭",voiceDraft::isEnabled);
@@ -73,12 +81,50 @@ public final class DesktopNativeTest {
             until("主对话拆出相册",()->!desk.e.rows("job").isEmpty());
             String id=desk.e.rows("job").get(0).s("id");
             until("相册待确认",()->Regression.get(desk.e,id).is("state",Engine.REVIEW));
+            String otherTask=Regression.add(desk.e,Travel.LIST,true);
             SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-nav","2");}catch(Exception e){throw new RuntimeException(e);}});
-            Field report=Pawko.class.getDeclaredField("nativeTestReport");report.setAccessible(true);
+            Field selected=Pawko.class.getDeclaredField("nativeSelectedId");selected.setAccessible(true);
+            for(String task:new String[]{otherTask,id}){
+                report.set(app,"");
+                until("NSH 任务列表选择",()->{
+                    for(Desk.Card card:(java.util.List<Desk.Card>)cardsField.get(app))if(card.jobId.equals(task)){
+                        send.invoke(app,"test-list-press","任务 "+card.title);break;
+                    }
+                    return "list-pressed".equals(report.get(app));
+                });
+                until("任务详情对应选择",()->task.equals(selected.get(app)));
+                if(task.equals(otherTask)){
+                    Field cardActions=Pawko.class.getDeclaredField("nativeTestCardActions");cardActions.setAccessible(true);report.set(app,"");
+                    until("NSH 清单撤权控件",()->{send.invoke(app,"test-detail-has","操作 撤权");return "list-pressed".equals(report.get(app));});
+                    SwingUtilities.invokeAndWait(()->{try{
+                        long before=cardActions.getLong(app);send.invoke(app,"test-detail-press","操作 撤权");
+                        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(8);
+                        while(cardActions.getLong(app)==before&&System.nanoTime()<deadline)Thread.sleep(10);
+                        if(cardActions.getLong(app)==before)throw new AssertionError("旧清单操作未到宿主");
+                        desk.e.control(otherTask,"暂停");
+                    }catch(Exception e){throw new RuntimeException(e);}});
+                    until("旧详情操作拒绝",()->desk.notice.contains("页面已过期")&&Regression.get(desk.e,otherTask).is("state",Engine.PAUSE));
+                }
+            }
             until("NSH 页面请求状态",()->{send.invoke(app,"test-nsh","");return "nsh-snapshot-requested".equals(report.get(app));});
             until("NSH 无障碍按钮选第二张",()->{send.invoke(app,"test-nsh-press","选择第 2 张封面");return "nsh-pressed".equals(report.get(app));});
             until("原生窗口选择封面",()->Regression.get(desk.e,id).n("cover")==2);
-            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-hide","");}catch(Exception e){throw new RuntimeException(e);}});
+            Field actions=Pawko.class.getDeclaredField("nativeTestActions"),rejected=Pawko.class.getDeclaredField("nativeTestRejected");actions.setAccessible(true);rejected.setAccessible(true);
+            long rejectedBefore=rejected.getLong(app);
+            until("复核页就绪",()->{send.invoke(app,"test-nsh-has","确认导出");return "nsh-found".equals(report.get(app));});
+            SwingUtilities.invokeAndWait(()->{try{
+                long before=actions.getLong(app);send.invoke(app,"test-nsh-press","确认导出");
+                long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(8);
+                while(actions.getLong(app)==before&&System.nanoTime()<deadline)Thread.sleep(10);
+                if(actions.getLong(app)==before)throw new AssertionError("旧页面确认未到宿主");
+                desk.e.control(id,"撤权");
+            }catch(Exception e){throw new RuntimeException(e);}});
+            until("撤权后旧页面不能写",()->rejected.getLong(app)>rejectedBefore&&Regression.get(desk.e,id).is("state",Engine.AUTH)&&Regression.writes(desk.e,id)==0&&
+                !Files.exists(desk.e.vault.path("out_"+id),LinkOption.NOFOLLOW_LINKS));
+            desk.e.control(id,"补授权");desk.e.control(id,"继续");
+            until("重新授权后仍需复核",()->Regression.get(desk.e,id).is("state",Engine.REVIEW));
+            Method refreshTray=Pawko.class.getDeclaredMethod("refreshTray");refreshTray.setAccessible(true);
+            SwingUtilities.invokeAndWait(()->{try{refreshTray.invoke(app);send.invoke(app,"test-hide","");}catch(Exception e){throw new RuntimeException(e);}});
             until("主窗收起",()->{send.invoke(app,"test-visible","");return "hidden".equals(report.get(app));});
             until("菜单栏确认",()->{
                 TrayIcon[] icons=SystemTray.getSystemTray().getTrayIcons();if(icons.length!=1)return false;
@@ -100,6 +146,16 @@ public final class DesktopNativeTest {
             if(Regression.writes(desk.e,id)!=1||!new String(desk.e.result(id),java.nio.charset.StandardCharsets.UTF_8).contains("封面 · 第 2 张")||
                !java.util.Arrays.equals(desk.e.coverImage(id),Row.bytes(Travel.sample(Travel.ALBUM).get(1).s("img"))))
                 throw new AssertionError("回读或写入次数错误");
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-nav","3");}catch(Exception e){throw new RuntimeException(e);}});
+            Field nativePage=Pawko.class.getDeclaredField("nativePage");nativePage.setAccessible(true);report.set(app,"");
+            until("记录列表选择结果",()->{
+                if(nativePage.getInt(app)!=3)return false;
+                for(Desk.Card card:(java.util.List<Desk.Card>)cardsField.get(app))if(card.jobId.equals(id)){
+                    send.invoke(app,"test-list-press","任务 "+card.title);break;
+                }
+                return "list-pressed".equals(report.get(app));
+            });
+            until("记录关联原相册",()->id.equals(selected.get(app)));
             until("NSH 页面显示完成状态",()->{send.invoke(app,"test-nsh-has","已完成");return "nsh-found".equals(report.get(app));});
             until("原生窗口显示结果与封面",()->{
                 send.invoke(app,"test-report","");
@@ -141,9 +197,29 @@ public final class DesktopNativeTest {
                saved.stream().noneMatch(r->r.is("t","chat")&&r.is("context","")&&r.is("text","simulated main voice"))||
                saved.stream().anyMatch(r->r.is("t","chat")&&r.is("context",id)&&r.is("text","simulated main voice")))
                 throw new AssertionError("原话或语音归属错误");
+            String staleTask=Regression.add(desk.e,Travel.ALBUM,true);
+            until("身份切换测试复核任务",()->Regression.get(desk.e,staleTask).is("state",Engine.REVIEW));
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-nav","2");}catch(Exception e){throw new RuntimeException(e);}});
+            report.set(app,"");
+            until("身份切换测试相册列表",()->{
+                for(Desk.Card card:(java.util.List<Desk.Card>)cardsField.get(app))if(card.jobId.equals(staleTask)){
+                    send.invoke(app,"test-list-press","任务 "+card.title);break;
+                }
+                return "list-pressed".equals(report.get(app));
+            });
+            until("身份切换测试相册详情",()->staleTask.equals(selected.get(app)));
+            until("身份切换测试复核页",()->{send.invoke(app,"test-nsh-has","确认导出");return "nsh-found".equals(report.get(app));});
+            Path staleOutput=desk.e.vault.path("out_"+staleTask);
             Method lock=Pawko.class.getDeclaredMethod("lock");lock.setAccessible(true);
             Method show=Pawko.class.getDeclaredMethod("showMain");show.setAccessible(true);
-            SwingUtilities.invokeAndWait(()->{try{lock.invoke(app);show.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
+            SwingUtilities.invokeAndWait(()->{try{
+                long before=actions.getLong(app);send.invoke(app,"test-nsh-press","确认导出");
+                long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(8);
+                while(actions.getLong(app)==before&&System.nanoTime()<deadline)Thread.sleep(10);
+                if(actions.getLong(app)==before)throw new AssertionError("旧身份页面确认未到宿主");
+                lock.invoke(app);show.invoke(app);
+            }catch(Exception e){throw new RuntimeException(e);}});
+            if(Files.exists(staleOutput,LinkOption.NOFOLLOW_LINKS))throw new AssertionError("旧身份页面写入");
             until("切换身份",()->views().stream().anyMatch(c->text(c).contains("本地身份")));
             SwingUtilities.invokeAndWait(()->{for(Component c:views()){
                 if(c instanceof JPasswordField)((JPasswordField)c).setText("temporary-test-only");
@@ -164,7 +240,8 @@ public final class DesktopNativeTest {
             until("重启会话恢复",()->{
                 Desk restored=(Desk)deskField.get(app);if(restored==null)return false;
                 java.util.List<Row> rows=restored.e.conversations();
-                return rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id",id)&&r.is("text","task draft final"))&&
+                return Regression.writes(restored.e,staleTask)==0&&Regression.get(restored.e,staleTask).is("state",Engine.REVIEW)&&
+                    !Files.exists(staleOutput,LinkOption.NOFOLLOW_LINKS)&&rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id",id)&&r.is("text","task draft final"))&&
                     rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id","")&&r.is("text","main draft"))&&
                     rows.stream().anyMatch(r->r.is("t","origin")&&r.is("id",id)&&r.is("text","制作旅行相册"));
             });

@@ -29,7 +29,7 @@ final class Desk implements Closeable {
     static final String[] TABS={"对话","任务","设备","隐私","技能"};
     final class Card {
         final String title,body,taskKind;
-        String jobId="";
+        String jobId="",stamp="";
         final LinkedHashMap<String,Step> actions=new LinkedHashMap<>();
         Card(String title,String body){this(title,body,"");}
         Card(String title,String body,String kind){
@@ -42,7 +42,7 @@ final class Desk implements Closeable {
             String value=e.setting(key).equals("是")?"否":"是";
             return add(label,()->e.configure(key,value));
         }
-        public String toString(){return jobId+title+body+taskKind+actions.keySet();}
+        public String toString(){return jobId+stamp+title+body+taskKind+actions.keySet();}
     }
     final UI ui;
     final Engine e;
@@ -137,10 +137,6 @@ final class Desk implements Closeable {
     }
     private void track(String answer){
         waitingFor=answer.equals("尚未确认停止")||answer.equals("待接收")?e.lastSent():"";
-    }
-    private void control(String id,String op) throws IOException {
-        notice=e.control(id,op);
-        track(notice);
     }
     private void respond(long n,String text) throws IOException {
         String answer;
@@ -325,7 +321,7 @@ final class Desk implements Closeable {
             (mine&&!j.s("until").isEmpty()?"\n副本授权至 "+time(j.s("until")):"")+
             (mine&&j.is("state",DONE)?"\n本机私有目录 / out_"+id+" · 加密保存":"");
         Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details,kind);
-        card.jobId=id;
+        card.jobId=id;card.stamp=term+"/"+revision+"/"+view;
         if(j.is("state",DONE)){
             if(e.side.equals(MAC))card.add("查看原话",()->ui.operation("补充要求",id));
             if(mine){
@@ -355,13 +351,13 @@ final class Desk implements Closeable {
         if(kind.equals(ALBUM)) card.add("暂停换第二张",()->{notice=e.controlAt(id,"暂停换封面",term,revision,view);track(notice);});
         String size=" · "+(j.n("size")+1023)/1024+" KiB · "+deviceRoute();
         if(mine){
-            card.add(j.is("state",AUTH)?"补授权":"撤权",()->notice=e.control(id,j.is("state",AUTH)?"补授权":"撤权"));
+            card.add(j.is("state",AUTH)?"补授权":"撤权",()->notice=e.controlAt(id,j.is("state",AUTH)?"补授权":"撤权",term,revision,view));
             if(!e.setting("peer").isEmpty()) card.add(j.is("state",WAIT)?"重新交接":"交接",()->ui.confirm("暂停并授权将"+kind+
-                "副本（可能含图片元数据）交给 "+peer()+size+"。可点暂停取消待确认交接。",()->notice=e.control(id,"交接")));
+                "副本（可能含图片元数据）交给 "+peer()+size+"。可点暂停取消待确认交接。",()->notice=e.controlAt(id,"交接",term,revision,view)));
         } else if(j.is("state",WAIT)) card.add("接手",()->ui.confirm("接收 "+peer()+" "+kind+size+"，在本机继续执行一小时内有效。",()->{
-            e.accept(id);notice="已确认，正在检查素材和写入权";
+            e.acceptAt(id,term,revision,view);notice="已确认，正在检查素材和写入权";
         }));
-        else card.add("请求接手",()->control(id,"请求交接"));
+        else card.add("请求接手",()->{notice=e.controlAt(id,"请求交接",term,revision,view);track(notice);});
         return card;
     }
     public void close() throws IOException {

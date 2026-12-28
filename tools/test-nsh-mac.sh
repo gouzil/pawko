@@ -9,7 +9,7 @@ make core build/PawkoSpeech build/libdesktop_state.a build/libpawko_nsh_macos_ho
 frameworks='-framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network'
 # The framework names are a fixed list, intentionally split into arguments.
 # shellcheck disable=SC2086
-swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_TESTING -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o "$work/PawkoMain" $frameworks
+swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_TESTING -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o "$work/PawkoMain" $frameworks
 swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_TESTING -O mac/Companion.swift build/libdesktop_state.a -o "$work/PawkoCompanion"
 PAWKO_MAC_DEST="$work/app" PAWKO_MAC_IDENTIFIER=local.pawko.nshisolatedtest \
  PAWKO_MAC_DATA_HOME="$work/data" PAWKO_MAC_DISABLE_MODEL=1 PAWKO_MAC_TEST_MODE=1 \

@@ -1,3 +1,5 @@
+#[cfg(feature = "task-list")]
+mod tasks;
 #[cfg(feature = "personal-audit")]
 mod personal_audit;
 #[cfg(feature = "personal65-audit")]

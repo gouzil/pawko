@@ -14,21 +14,42 @@ buffer = b""
 def send(kind, value=""):
     p.stdin.write(kind.encode() + b"\t" + base64.b64encode(value.encode()) + b"\n")
     p.stdin.flush()
-def expect(kind, value):
+def event(end):
     global buffer
-    end = time.monotonic() + 20
     while time.monotonic() < end:
         if b"\n" in buffer:
             line, buffer = buffer.split(b"\n", 1)
             name, _, encoded = line.partition(b"\t")
-            if name.decode() == kind and base64.b64decode(encoded).decode() == value:
-                return
-        elif selector.select(.2):
+            return name.decode(), base64.b64decode(encoded).decode()
+        if selector.select(.2):
             chunk = os.read(p.stdout.fileno(), 65536)
             if not chunk:
                 raise RuntimeError("test window exited")
             buffer += chunk
+    raise TimeoutError("test window did not respond")
+def expect(kind, value):
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        if event(end) == (kind, value):
+            return
     raise TimeoutError(kind + ":" + value)
+def press_list(label, expected):
+    end = time.monotonic() + 20
+    selected = False
+    while time.monotonic() < end:
+        send("test-list-press", label)
+        while True:
+            kind, value = event(end)
+            if (kind, value) == ("select", expected):
+                selected = True
+            if (kind, value) == ("test-report", "list-pressed"):
+                if not selected:
+                    expect("select", expected)
+                return
+            if (kind, value) == ("test-report", "list-not-found"):
+                time.sleep(.15)
+                break
+    raise TimeoutError("task list button")
 def card(title, identity):
     send("card", "|".join(base64.b64encode(v.encode()).decode() for v in (title, "synthetic", "", identity)))
 def cards(page, generation, values, selected):
@@ -41,7 +62,7 @@ try:
     expect("ready", "")
     cards(0, 1, [("first", "task-a"), ("second", "task-b")], 0)
     send("test-input-visible"); expect("test-report", "input-hidden")
-    send("test-select", "1,1"); expect("select", "1,1")
+    press_list("任务 second", "1,1")
     cards(0, 2, [("second", "task-b"), ("first", "task-a")], 0)
     cards(2, 3, [("other", "task-c")], 0)
     cards(0, 4, [("first", "task-a"), ("second", "task-b")], 1)
@@ -49,7 +70,10 @@ try:
     send("test-sync"); expect("test-report", "generation:4")
     cards(0, 5, [("first", "task-a"), ("second", "task-b")], 1)
     cards(0, 6, [("first", "task-a")], 0)
-    print("Packaged native selection PASS: reorder, pages, stale view, removal, home input")
+    cards(0, 7, [("item-" + str(i), "fallback-" + str(i)) for i in range(513)], 0)
+    send("test-list-press", "任务 item-512"); expect("test-report", "list-not-found")
+    send("test-select", "7,512"); expect("select", "7,512")
+    print("Packaged native selection PASS: reorder, pages, stale view, removal, home input and large-list fallback")
 finally:
     p.stdin.close()
     try:

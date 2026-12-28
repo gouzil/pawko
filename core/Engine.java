@@ -470,6 +470,11 @@ final class Engine implements Closeable {
             default: throw new IOException("不支持的动作");
         }
     }
+    synchronized void acceptAt(String id,long term,long revision,String expectedView) throws IOException {
+        Row j=job(id);
+        require(viewId.equals(expectedView)&&j.n("term")==term&&j.n("v")==revision,"页面已过期，请刷新任务");
+        accept(id);
+    }
     synchronized void accept(String id) throws IOException {
         Row j=job(id);
         require(!mine(j)&&j.is("state",WAIT)&&!j.s("offer").isEmpty()&&find("grant",id)==null,"暂无交接请求");

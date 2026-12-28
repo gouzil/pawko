@@ -6,6 +6,17 @@ import Foundation
 @_silgen_name("pawko_selected") func pawkoSelected(_ page: UInt, _ count: UInt) -> UInt
 
 #if PAWKO_NSH
+#if PAWKO_NSH_TASKS
+@_silgen_name("pawko_tasks_create") func tasksCreate(_ parent: UnsafeMutableRawPointer, _ mode: UInt32, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_tasks_update") func tasksUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
+@_silgen_name("pawko_tasks_seen") func tasksSeen(_ id: UInt64) -> Bool
+@_silgen_name("pawko_tasks_destroy") func tasksDestroy(_ id: UInt64)
+private func tasksCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ value: UnsafePointer<CChar>?) {
+    guard let context = context, let value = value else { return }
+    let text = String(cString: value)
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().tasksSelect(view, text) }
+}
+#endif
 @_silgen_name("pawko_nsh_create") func nshCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
 @_silgen_name("pawko_nsh_update") func nshUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
 @_silgen_name("pawko_nsh_reply") func nshReply(_ id: UInt64, _ request: UInt64, _ ok: Bool)
@@ -57,6 +68,22 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     #endif
     #if PAWKO_NSH_TRUST_TEST
     func policyResult(_ result: UInt32) { emit("test-report", "policy-\(result)") }
+    #endif
+    #if PAWKO_NSH_TASKS
+    private var tasksId: UInt64 = 0, detailTasksId: UInt64 = 0
+    private var tasksUnavailable = false
+    private weak var tasksContainer: NSView?, detailTasksContainer: NSView?
+    func tasksSelect(_ view: UInt64, _ text: String) {
+        let parts = text.split(separator: ",")
+        guard parts.count >= 3, String(parts[1]) == generation,
+              let index = Int(parts[2]), cards.indices.contains(index) else { return }
+        if parts[0] == "select", view == tasksId, parts.count == 3 {
+            pawkoSelect(UInt(page), UInt(index)); render()
+        } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
+                  index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
+            emit("action", "\(generation),\(index),\(action)")
+        }
+    }
     #endif
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
@@ -220,6 +247,15 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 emit("test-report", result == 1 ? "verified-execution-denied" : "preflight-rejected")
             }
         #endif
+        #if PAWKO_NSH_TASKS
+        case "test-list-press", "test-detail-press", "test-detail-has":
+            func press(_ view: NSView) -> Bool {
+                if view.accessibilityLabel() == value && (kind == "test-detail-has" || view.accessibilityPerformPress()) { return true }
+                return view.subviews.contains(where: press)
+            }
+            let container = kind == "test-list-press" ? tasksContainer : detailTasksContainer
+            emit("test-report", container.map(press) == true ? "list-pressed" : "list-not-found")
+        #endif
         case "test-nsh": emit("test-report", nshId != 0 && nshSeen(nshId) ? "nsh-snapshot-requested" : "nsh-pending")
         case "test-nsh-has":
             func contains(_ view: NSView) -> Bool {
@@ -268,16 +304,44 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #if PAWKO_NSH
         if nshId != 0 { nshDestroy(nshId); nshId = 0 }; nshContainer = nil
         #endif
+        #if PAWKO_NSH_TASKS
+        if tasksId != 0 { tasksDestroy(tasksId); tasksId = 0 }; tasksContainer = nil
+        if detailTasksId != 0 { tasksDestroy(detailTasksId); detailTasksId = 0 }; detailTasksContainer = nil
+        #endif
         clear(list); clear(detail)
         let heading = NSTextField(labelWithString: pages[page]); heading.font = .boldSystemFont(ofSize: 20); list.addArrangedSubview(heading)
-        var group = ""
-        for (i, card) in cards.enumerated() {
-            if page == 0 {
-                let next = card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
-                    card.title.contains("执行中") ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始"
-                if next != group { group = next; let label = NSTextField(labelWithString: group); label.font = .boldSystemFont(ofSize: 12); list.addArrangedSubview(label) }
+        var groups: [String] = [], group = ""
+        for card in cards {
+            let next = page == 0 ? (card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
+                card.title.contains("执行中") ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始") : ""
+            groups.append(next != group ? next : ""); group = next
+        }
+        var listRendered = false
+        #if PAWKO_NSH_TASKS
+        if !tasksUnavailable, cards.count <= 512 {
+            let host = NSView(); list.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: list.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: CGFloat(max(140, cards.count * 70 + 65))).isActive = true
+            tasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 0, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
+            let payload: [String: Any] = ["generation": generation, "mode": "list", "selected": Int(pawkoSelected(UInt(page), UInt(cards.count))),
+                "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": "", "actions": [String]()] as [String: Any] }]
+            if tasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(tasksId, $0) }) {
+                tasksContainer = host; listRendered = true
+                let view = tasksId
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                    if self.tasksId == view && !tasksSeen(view) { self.tasksUnavailable = true; self.render() }
+                }
+            } else {
+                if tasksId != 0 { tasksDestroy(tasksId); tasksId = 0 }
+                list.removeArrangedSubview(host); host.removeFromSuperview()
             }
-            let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:))); b.tag = i; list.addArrangedSubview(b)
+        }
+        #endif
+        if !listRendered {
+            for (i, card) in cards.enumerated() {
+                if !groups[i].isEmpty { let label = NSTextField(labelWithString: groups[i]); label.font = .boldSystemFont(ofSize: 12); list.addArrangedSubview(label) }
+                let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:))); b.tag = i; list.addArrangedSubview(b)
+            }
         }
         if page == 1 {
             detail.addArrangedSubview(NSTextField(labelWithString: contextLabel + " · 语音属于主对话"))
@@ -302,6 +366,26 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 }
                 emit("select", "\(generation),\(index)"); return
             }
+            detail.removeArrangedSubview(host); host.removeFromSuperview()
+        }
+        #endif
+        #if PAWKO_NSH_TASKS
+        if !tasksUnavailable, cards.count <= 512 {
+            let host = NSView(); detail.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: CGFloat(min(4000, max(180, 100 + card.body.count / 20 * 20 + card.actions.count * 55)))).isActive = true
+            detailTasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 1, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
+            let payload: [String: Any] = ["generation": generation, "mode": "detail", "selected": index,
+                "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": $0.offset == index ? $0.element.body : "", "actions": $0.offset == index ? $0.element.actions : [String]()] as [String: Any] }]
+            if detailTasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(detailTasksId, $0) }) {
+                detailTasksContainer = host
+                let view = detailTasksId
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                    if self.detailTasksId == view && !tasksSeen(view) { self.tasksUnavailable = true; self.render() }
+                }
+                emit("select", "\(generation),\(index)"); return
+            }
+            if detailTasksId != 0 { tasksDestroy(detailTasksId); detailTasksId = 0 }
             detail.removeArrangedSubview(host); host.removeFromSuperview()
         }
         #endif

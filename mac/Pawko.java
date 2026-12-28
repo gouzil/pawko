@@ -55,6 +55,7 @@ public final class Pawko implements Desk.UI {
     private String nativeKey="", nativeSelectedId="";
     private long nativeGeneration;
     private String nativeTestReport="";
+    private volatile long nativeTestActions,nativeTestRejected,nativeTestCardActions;
     private List<Desk.Card> nativeCards=Collections.emptyList();
     private int nativePage;
     private volatile Process companion;
@@ -175,7 +176,8 @@ public final class Pawko implements Desk.UI {
                     for(String line;(line=in.readLine())!=null;){
                         String[] fields=line.split("\t",2);if(fields.length!=2||fields[1].length()>65536)continue;
                         String value;try{value=new String(Base64.getDecoder().decode(fields[1]),UTF_8);}catch(IllegalArgumentException ex){continue;}
-                        String kind=fields[0];later(()->{
+                        String kind=fields[0];
+                        later(()->{
                             if(nativeMain!=main||desk!=owner)return;
                             switch(kind){
                                 case "test-report":if(Boolean.getBoolean("pawko.testing"))nativeTestReport=value;break;
@@ -224,7 +226,7 @@ public final class Pawko implements Desk.UI {
                                         else if(args[1].equals("confirm"))owner.e.confirmReview(task,term,revision,view);
                                         else throw new IOException("未知操作");
                                         sendNative("nsh-reply",request+",1");nativeKey="";refreshNative();
-                                    }catch(Exception ex){String request=value.split("\\|",2)[0];sendNative("nsh-reply",request+",0");}break;
+                                    }catch(Exception ex){if(Boolean.getBoolean("pawko.testing"))nativeTestRejected++;String request=value.split("\\|",2)[0];sendNative("nsh-reply",request+",0");}break;
                                 case "action":
                                     try{String[] args=value.split(",");long generation=Long.parseLong(args[0]);int card=Integer.parseInt(args[1]),action=Integer.parseInt(args[2]);
                                         if(generation!=nativeGeneration||card<0||card>=nativeCards.size())break;
@@ -241,6 +243,10 @@ public final class Pawko implements Desk.UI {
                                 case "companion":openCompanion();break;
                             }
                         });
+                        if(Boolean.getBoolean("pawko.testing")){
+                            if(kind.equals("nsh-action"))nativeTestActions++;
+                            if(kind.equals("action"))nativeTestCardActions++;
+                        }
                     }
                 }catch(IOException ignored){}finally{later(()->{
                     if(nativeMain==main){nativeMain=null;nativeInput=null;if(desk==owner){owner.notice="原生窗口已退出，已恢复旧窗口";showMain();}}

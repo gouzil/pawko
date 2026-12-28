@@ -16,7 +16,14 @@ public final class AlbumHandoffReviewTest {
     private static void denied(RunnableWithError action) throws Exception {try{action.run();throw new AssertionError("expected refusal");}catch(java.io.IOException expected){}}
     interface RunnableWithError {void run() throws Exception;}
     private static void transfer(Engine from,Engine to,String id) throws Exception {
-        from.control(id,"交接");send(from,to);to.accept(id);
+        Row source=row(from,id);
+        denied(()->from.controlAt(id,"交接",source.n("term"),source.n("v")+1,from.viewId));
+        from.controlAt(id,"交接",source.n("term"),source.n("v"),from.viewId);send(from,to);
+        Row offer=row(to,id);
+        denied(()->to.controlAt(id,"请求交接",offer.n("term"),offer.n("v")+1,to.viewId));
+        denied(()->to.acceptAt(id,offer.n("term"),offer.n("v")+1,to.viewId));
+        denied(()->to.acceptAt(id,offer.n("term"),offer.n("v"),"stale-view"));
+        to.acceptAt(id,offer.n("term"),offer.n("v"),to.viewId);
         send(to,from);send(from,to);send(to,from);
         List<Row> grant=from.send(to.me,LAN);to.receive(from.me,LAN,grant);to.receive(from.me,LAN,grant);send(to,from);
         check(row(to,id).is("exec",to.me),"transfer not accepted");

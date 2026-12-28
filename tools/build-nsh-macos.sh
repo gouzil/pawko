@@ -7,9 +7,11 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 [ -z "$(git -C "$NSH_SOURCE" status --porcelain)" ]
 case "$("$NSH_BIN" --version)" in 'nsh 0.11.1 (9b9260c)'*) ;; *) exit 1;; esac
 "$NSH_BIN" build --offline "$root/shared/album-ui/App.tsx" --release --out "$root/build/nsh-album"
+"$NSH_BIN" build --offline "$root/shared/task-ui/App.tsx" --release --out "$root/build/nsh-tasks"
 work="$root/build/nsh-host-source"
 mkdir -p "$work/src"
 cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
+cp "$root/mac/nsh-host/tasks.rs" "$work/src/tasks.rs"
 cp "$root/mac/nsh-host/trust_audit.rs" "$work/src/trust_audit.rs"
 cp "$root/mac/nsh-trust-check/trust.rs" "$work/src/trust.rs"
 python3 - "$work/Cargo.toml" "$NSH_SOURCE" "$root" <<'PY'
@@ -24,6 +26,7 @@ edition = "2021"
 crate-type = ["staticlib"]
 [features]
 trust-audit = []
+task-list = []
 personal-audit = []
 personal65-audit = []
 [dependencies]
@@ -35,12 +38,12 @@ personal65-audit = []
 PY
 cp "$root/mac/nsh-host/Cargo.lock" "$work/Cargo.lock"
 if [ "${PAWKO_FETCH_RUST_DEPS:-}" = 1 ]; then cargo fetch --locked --manifest-path "$work/Cargo.toml"; fi
-set --
+set -- --features task-list
 if [ "${PAWKO_NSH_TRUST_TEST:-}" = 1 ]; then
   "$NSH_BIN" build --offline "$root/test/nsh-policy/App.tsx" --release --out "$root/build/nsh-policy-test"
-  set -- --features trust-audit
+  set -- --features task-list,trust-audit
 fi
-PAWKO_NSH_POLICY_JS="$root/build/nsh-policy-test/bundle.js" PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
+PAWKO_NSH_TASKS_JS="$root/build/nsh-tasks/bundle.js" PAWKO_NSH_POLICY_JS="$root/build/nsh-policy-test/bundle.js" PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
   MACOSX_DEPLOYMENT_TARGET=15.2 cargo build --offline --locked --manifest-path "$work/Cargo.toml" --release "$@"
 
 cp "${CARGO_TARGET_DIR:-$root/build/nsh-host-target}/release/libpawko_nsh_macos_host.a" "${PAWKO_NSH_OUTPUT:-$root/build/libpawko_nsh_macos_host.a}"
