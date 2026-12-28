@@ -77,3 +77,30 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-host-test.sh
 同一次模拟器测试分别执行两种接力。两份 Engine 在模拟器进程内以测试消息传输时，断开后重连、重复交接消息，原端写入 0 次、目标端写入 1 次；目标产物首图字节匹配第二张测试图片，指定暂停时并行清单继续推进。另运行独立 Mac JVM Engine 测试进程及模拟器端 Engine，通过专用 loopback 端口 42785 和 ADB reverse 配对、交接、断线重连；Mac JVM 原端记录写入 0 次，Android 模拟器目标写入 1 次并回读第二张图片字节。该 JVM 测试进程不是 Mac 原生客户端；仍未验证两个真实设备或 Mac 原生 NSH 界面。测试不使用或修改 42616。
 
 复测命令与上节相同；当前脚本固定读取 `cebf314`，在开始前检查独立模拟器、AAR 摘要和测试端口，结束后关闭测试进程、移除该次 ADB reverse、卸载独立包。初始化身份由仪器测试注入，尚未覆盖实际登录界面和 Android 真机。
+
+## 原签名分账样例的 Android 模拟器实测
+
+独立 Android 15 API 35 arm64 模拟器、测试包 `local.pawko.nshsplit`，官方 NSH 0.11.1 release AAR，独立测试信任库。来自制包者独立消息的 SHA-256 与本机计算逐项一致：build 1 `8ad6c2945879189efc15970ac1f170b99175db250c288ef64ecc5f7bab63be51`，build 2 `909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7`，测试根 `8c1aeba473be9135e4a5e1ee9a3aea4cdd8ee7da862c4b3087a5f377ebcd40f1`。两个原 `.nshpkg` 由 `NshTrust.openPackage` 验签并直接交给 `NshView.runPackage`，没有重签或根据源码重建。构建、安装及第一个 host-call 均未连接桌面服务；测试 APK 清单无任何权限，未注册宿主调用，授权上限 `{}`，禁用图片磁盘缓存，并设置 16 MB 内存、512 KB 栈、1000 ms 加载、100 ms 调用、1000 节点上限。限额本身是否有效触发未测试。
+
+| 模拟器操作 | 实际显示金额（元，成人 A / 成人 B / 儿童） | 总额 |
+| --- | --- | --- |
+| build 1 首帧 | 100 / 100 / 100 | 300 |
+| 拖动成人 A | 200 / 50 / 50 | 300 |
+| 拖动成人 B | 133.34 / 133.33 / 33.33 | 300 |
+| 拖动儿童 | 100 / 100 / 100 | 300 |
+| 点击 Reset half shares | 120 / 120 / 60 | 300 |
+| 点击 Add ten | 124 / 124 / 62 | 310 |
+| 加载原 build 2 并确认页面标识为 revision 2 | 124 / 124 / 62 | 310 |
+| force-stop 测试应用并重新启动进程、重新验签 build 2 | 124 / 124 / 62 | 310 |
+
+上述是 Android 原生触摸事件与无障碍树的观察，保留范围是该测试应用私有 `split-storage` 目录中的数据；重启进程有效，脚本结束卸载测试包会删除该存储。没有连接实际个人应用账户、Mac 服务或同步设备，未验证跨账户缓存隔离、正式信任库和手机真机。页面、计算和保存为人工编写；仅 Reset half shares 控件由本地模型生成，不能视为整个个人应用由模型生成。一次复测中 build 1 验签 5 ms、首帧 297 ms；build 2 验签 6 ms、首帧 57 ms；进程重启后验签 0 ms、首帧 320 ms，均为该次模拟器测量，不含生成或构建时间。早期两次拖动失败因将无障碍控件的拇指边界误认为整条轨道，修正为从拇指中心拖动后通过。
+
+复测需要同一独立交接目录中的原包和测试根，脚本在加载前强制核对上述摘要：
+
+```sh
+NSH_AAR="$PWD/build/nsh-official/extracted/nsh-embed-android/nsh.aar" \\
+NSH_SPLIT=/tmp/pawko-nsh-v08-exchange.2P0kbKov/split-interaction \\
+NSH_SERIAL=emulator-5598 sh tools/nsh-android-split-test.sh
+```
+
+这是固定样例与模拟器证据，不代表 N01–N08 已通过；真实模型现场生成、真正的个人应用持久化与跨端启用、撤权、回退、真实音频和 Android 真机仍待独立验收。
