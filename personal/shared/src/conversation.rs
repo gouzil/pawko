@@ -308,9 +308,18 @@ mod tests {
         )
         .unwrap()
     }
+    fn test_capabilities() -> Option<Value> {
+        if env::var("PAWKO_CHAT_REAL").is_ok() {
+            Some(
+                json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}),
+            )
+        } else {
+            None
+        }
+    }
     fn child(dir: &Path) {
         let root = read_root(dir);
-        let approved = None;
+        let approved = test_capabilities();
         let trust = TrustInput {
             directory: &dir.join("trust"),
             root: &root,
@@ -381,8 +390,7 @@ mod tests {
             .unwrap()
         };
         let other = pack("com.example.other");
-        let one = pack(APP);
-        let digest = format!("{:x}", Sha256::digest(&one));
+        let fake_one = pack(APP);
         let mut store = open_store(
             &dir.join("trust"),
             StoreAccess::AuthorizedFirstInitialization,
@@ -402,7 +410,7 @@ mod tests {
         fs::write(dir.join("root.pub"), root.public().to_base64()).unwrap();
         drop(Service::initialize(&dir.join("state.sqlite"), "alice", "test-device").unwrap());
         lock(&dir);
-        let approved = None;
+        let approved = test_capabilities();
         let public = root.public();
         let trust = TrustInput {
             directory: &dir.join("trust"),
@@ -427,17 +435,68 @@ mod tests {
             request
         );
         let mut calls = 0;
-        assert!(claim(&mut h,&g,&v,APP,"create",&trust,|job|{
-            use std::io::Write;
-            use std::process::Stdio;
-            calls+=1;assert_eq!(job.prompt,CREATE);
-            let script=Path::new(env!("CARGO_MANIFEST_DIR")).join("../chat_fake_worker.py");
-            let mut child=Command::new("/usr/bin/python3").arg(script).env("PYTHONDONTWRITEBYTECODE","1").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().map_err(|e|e.to_string())?;
-            child.stdin.take().ok_or("missing test stdin")?.write_all(json!({"prompt":job.prompt,"base":null}).to_string().as_bytes()).map_err(|e|e.to_string())?;
-            let output=child.wait_with_output().map_err(|e|e.to_string())?;
-            if !output.status.success() || serde_json::from_slice::<Value>(&output.stdout).map_err(|e|e.to_string())?["validated"]!="person" {return Err("fake generator failed".into());}
-            Ok(())
-        }).unwrap());
+        let mut real_plan: Option<Value> = None;
+        assert!(
+            claim(&mut h, &g, &v, APP, "create", &trust, |job| {
+                use std::io::Write;
+                use std::process::Stdio;
+                calls += 1;
+                assert_eq!(job.prompt, CREATE);
+                let real = env::var("PAWKO_CHAT_REAL").is_ok();
+                let script = Path::new(env!("CARGO_MANIFEST_DIR")).join(if real {
+                    "../chat_model_worker.py"
+                } else {
+                    "../chat_fake_worker.py"
+                });
+                let mut command = Command::new("/usr/bin/python3");
+                command
+                    .arg(script)
+                    .env("PYTHONDONTWRITEBYTECODE", "1")
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped());
+                if real {
+                    command.args([
+                        "--server",
+                        &env::var("PAWKO_CHAT_SERVER").map_err(|_| "server missing")?,
+                        "--model",
+                        &env::var("PAWKO_CHAT_MODEL").map_err(|_| "model missing")?,
+                    ]);
+                }
+                let mut child = command.spawn().map_err(|e| e.to_string())?;
+                child
+                    .stdin
+                    .take()
+                    .ok_or("missing test stdin")?
+                    .write_all(
+                        json!({"prompt":job.prompt,"base":null})
+                            .to_string()
+                            .as_bytes(),
+                    )
+                    .map_err(|e| e.to_string())?;
+                let output = child.wait_with_output().map_err(|e| e.to_string())?;
+                if real {
+                    fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(env::var("PAWKO_CHAT_REAL_LOG").map_err(|_| "test log path missing")?)
+                        .and_then(|mut f| f.write_all(&output.stdout))
+                        .map_err(|e| e.to_string())?;
+                }
+                let value =
+                    serde_json::from_slice::<Value>(&output.stdout).map_err(|e| e.to_string())?;
+                if !output.status.success()
+                    || (real && value["accepted"] != true)
+                    || (!real && value["validated"] != "person")
+                {
+                    return Err("test generator failed".into());
+                }
+                if real {
+                    real_plan = Some(value["plan"].clone());
+                }
+                Ok(())
+            })
+            .unwrap()
+        );
         assert!(
             !claim(&mut h, &g, &v, APP, "create", &trust, |_| {
                 calls += 1;
@@ -446,11 +505,70 @@ mod tests {
             .unwrap()
         );
         assert_eq!(calls, 1);
+        let one = if let Some(plan) = real_plan {
+            // This synthetic request requires three independent member controls.
+            assert_eq!(plan["members"].as_array().map(Vec::len), Some(3));
+            use std::io::Write;
+            use std::os::unix::fs::PermissionsExt;
+            use std::process::Stdio;
+            let source = dir.join("isolated-source");
+            let out = dir.join("isolated-output");
+            fs::create_dir(&out).unwrap();
+            fs::set_permissions(&out, fs::Permissions::from_mode(0o777)).unwrap();
+            let compiler = Path::new(env!("CARGO_MANIFEST_DIR")).join("../compile_chat_plan.py");
+            let mut py = Command::new("/usr/bin/python3")
+                .arg(compiler)
+                .args(["--output", source.to_str().unwrap(), "--app", APP])
+                .env("PYTHONDONTWRITEBYTECODE", "1")
+                .stdin(Stdio::piped())
+                .spawn()
+                .unwrap();
+            py.stdin
+                .take()
+                .unwrap()
+                .write_all(plan.to_string().as_bytes())
+                .unwrap();
+            assert!(py.wait().unwrap().success());
+            let mounts = [
+                format!("type=bind,src={},dst=/input,readonly", source.display()),
+                format!("type=bind,src={},dst=/output", out.display()),
+            ];
+            let status=Command::new("/Users/gouzi/.local/bin/docker").args(["run","--rm","--pull=never","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges","--pids-limit","64","--memory","1g","--cpus","2","--user","65534:65534","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","--mount","type=bind,src=/tmp/pawko-nsh-v08-100/linux/nsh,dst=/tool,readonly","--mount","type=bind,src=/tmp/pawko-nsh-v08-100/typescript-linux-arm64,dst=/compiler,readonly","--mount",&mounts[0],"--mount",&mounts[1],"--env","HOME=/tmp","--env","XDG_CACHE_HOME=/tmp/cache","--env","NSH_TSC=/compiler/package/lib/tsc","bbf0c3acf77c","/bin/sh","-c","cp -R /input /tmp/app && /tool/bin/nsh check /tmp/app --offline && /tool/bin/nsh build /tmp/app --offline -o /output/build"]).status().unwrap();
+            assert!(status.success());
+            let source = fs::read_to_string(out.join("build/bundle.js")).unwrap();
+            let caps: Value =
+                serde_json::from_slice(&fs::read(out.join("build/capabilities.json")).unwrap())
+                    .unwrap();
+            assert_eq!(Some(caps.clone()), approved);
+            build(
+                &Contents::new(
+                    App {
+                        id: APP.into(),
+                        name: "Synthetic conversation".into(),
+                        version: "1".into(),
+                        build: 1,
+                    },
+                    source,
+                )
+                .capabilities(caps),
+                &release,
+                &cert,
+            )
+            .unwrap()
+        } else {
+            fake_one
+        };
+        let digest = format!("{:x}", Sha256::digest(&one));
         // Explicit, test-only approval establishes a verified current version.
         let preview = issue(&mut h, "alice", "create", "version.preview");
         let enable = issue(&mut h, "alice", "create", "version.enable");
         h.execute(|s| s.preview_candidate(&preview, APP, "create", &one, &digest, &trust))
             .unwrap();
+        assert!(
+            h.execute(|s| s.reopen_version(&v, APP, "", &trust))
+                .unwrap()
+                .is_none()
+        );
         h.execute(|s| s.prepare_recovery(&enable, APP, "create", &digest, &trust))
             .unwrap();
         assert!(

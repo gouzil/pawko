@@ -1159,3 +1159,33 @@ N01/N02 目前只是旧模型结构加官方 headless 替身；N03/N05 不具备
 另用相同新根和两包、合成身份 `alice` 和设备 `B`，通过 `ExclusiveHost`、正式版本验签/候选和 `page::dispatch` 的共享 Rust 测试：测试专用代码先种入已验签 build 1 基线（不是正式首次安装），手动发送 30001 分与 5/5/7 权重；错误摘要候选拒绝后原输入保留，有效 build 2 验签升级后由新 Rust 进程获取独占宿主、重新授权并重开，仍为 30001 分和 5/5/7、金额 `[8824,8824,12353]` 分；测试票据撤销后旧写入拒绝且草稿不变。该输入是测试驱动请求，不冒充来自上述页面。新根定向测试通过；旧固定根的完整 Rust 回归 20/20 通过；新输出记录、修复历史边界和不相关前文拒绝检查通过。
 
 N01 新模型结构已现场生成，正式主对话及两端加载未验；N02 两种默认及继承仅在官方 headless 替身和独立 Rust 测试分开验证；N03 真正身份、换设备和跨用户授权未验；N04 真实视图和系统资源限制未验；N05 本轮没有相册及系统目录撤权实测；N06 新测试根验签、坏摘要与模拟票据拒绝已测，平台拒绝及可信回退未验；N07 未验语音及真实资源超限；N08 未验真实手机离线生成和重连。不能把模型、headless 替身、Rust 测试或其他同事的不同包证据拼成同一宿主端到端通过；正式动态加载和跨设备账目传输保持关闭。
+
+### 2026-12-28：主对话请求到受控生成入口（task_38deba28b9c3）
+
+只读核对当前 Mac `Pawko.submitText` 及 Android `PawkoActivity` 的文本都进入 `Desk.type`、`Commands.command`，现有主对话没有个人应用生成接线。共用 API 的预定契约 `eae1271` 和可编译实现 `f397c3c` 均只在本工作区；平台接入、选择界面和真实系统授权仍由对应宿主负责。依主人最新决定，本期不新增家庭成员档案、分人角色、声纹、本人入网或普通语音前置识别，不实现鉴权插件；保留已有本机解锁身份、会话与权限复核，个人输入跨设备仍关闭。
+
+`conversation::enqueue` 按经宿主验证的用户、设备、视图和请求范围，将实际自然语言、可选的已验签当前版本 build 与包文件摘要作为不可变记录写入既有 `requests` 表；与业务输入 `drafts` 分开。新应用要求已存在且一致的官方信任状态、没有接受过该应用的版本，并由平台另行证明为经授权的新应用；改版再次验签确认本地当前包及 build。`conversation::open` 在新会话重新授权后以请求 ID 读回草稿，`claim` 需要独立生成和版本票据、重新核对状态并持独占宿主将状态从 `chat_pending` 原子改为 `chat_claimed`，然后才将该条请求与版本引用交给宿主回调。普通 `draft.read` 的 `pending()` 不列出这些带有会话文本的记录；队列重试同内容无副作用，不同内容冲突。同一请求已领取或已启用则不再触发回调；领取后进程故障、回调失败或交接结果不明，状态保持待核实，不能自动重投或声称成功。因为崩溃可能发生在领取提交与外部实际接收之间，这证明至多交接一次，不保证最终一定交付；恢复需平台核实后决定下一步，不重置状态。
+
+`authorized_plan.generate` 接收受控回调交出的实际自然语言和仅由宿主核验的已批准版本结构，向可注入的模型调用传原文，不匹配任何固定测试句；缺少改版上下文、不完整回复或结构非法均拒绝。它只实现实验结构接口，非完整通用个人应用模型、不是组件白名单，也不自行鉴权、建立安全模型连接、签名或执行。实际宿主必须将原始请求和所选版本通过保护通道交给受限生成器，保证重认证、撤权、视图销毁和最终模型交接串行，撤权后阻断后续输出及预览并重新核权；不能把 Python 入口、配对状态或测试票据当作操作系统授权。`preview_candidate` 和 `version.enable` 继续分开，只有另外授予的版本启用票据才能完成测试中的显式批准，正式动态加载未开启。
+
+真实模型路径为一次**合成**请求：“做一个旅行分账工具，三人可独立调整比例”。在本地测试中，`enqueue` 保存原文，独占宿主内重新核权后 `claim` 的回调经 stdin 把请求交给只接受此合成句子的测试进程；该进程启动独立回环 MiniCPM-o 4.5 Q4_0，模型正常结束、报告 129 输入/210 输出 token、缓存提示 token 为 0，返回三个成员及三个图形绑定。输入没有指定总额，模型自行选择 1000 分及 5/3/2 权重，不能解读为用户指定或正确的 300 元分账；原始回复及结构分别留于 `personal/evidence/task-38deba28b9c3/real-model*.json`。生成的是结构，TSX 转译和宿主计费为手写代码。真实模型不读取当前 `drafts.inputs`，没有私有账目或密钥传给模型。
+
+真实模型返回后，测试独立检查三成员和结构，把测试专用 TSX 源与构建输出分别挂入去网络、只读根、无 Linux capabilities、非 root、1 GiB / 2 CPU 容器，经官方 NSH 0.11.1 检查构建；父测试进程用内存中临时生成的密钥签名，按测试根验证身份、兼容性、能力和候选。预览后 `reopen_version` 仍为 None，证明预览本身未启用；随后**测试代码显式模拟批准**，才调用现有 `version.enable` 恢复链。没有加载或执行该候选，临时测试包与密钥没有保留；测试信任库先接受一个无关的合成测试应用以生成一致状态，因此不证明平台首次建立信任记录。一次完整真实模型加断网构建的测试用时 42.24 秒，不是性能承诺。
+
+离线改版使用同一临时测试安装、同一本机测试身份及经验证的 build 1 摘要，保存不同的合成改版原文，保持原 30001 分、5/5/7 输入。第一个全新 Rust 子进程在重新核权后调用**测试替身**一次，第二个新进程对同请求再次领取返回 false、替身计数仍为一；这不是实际模型离线恢复或两设备通信。另覆盖无效版本摘要、缺失官方信任、撤权后的旧票据、同 ID 不同请求、回调失败后 `chat_claimed` 不重试、身份切换后的旧票据与普通草稿枚举权限；没有授权的回调没有收到提示，原输入不变。完整 Rust 套件 21/21 与任意合成中文请求、缺少改版上下文和截断输出的 Python 测试通过。只使用测试身份、临时数据库、隔离包和独立 target，不依赖平台私有授权。
+
+复测真实合成路径前确认本机余量及模型、服务器摘要（首次本轮复核分别为 `0df3f51f5d6f2342d302f69f0e5426fe6fa3507368c6a847e3163d75d1440947` 和 `fb9b7d10a3fa21ae88c55bce6b160433fdcd9dffeb0289acc13e0a91ccc0ac19`），并选择**不存在**的输出记录：
+
+```sh
+export PATH=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc CARGO_TARGET_DIR="$PWD/build/task-38deba28b9c3-target" CARGO_INCREMENTAL=0
+unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_RUSTC_WRAPPER CC CXX
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s personal -p test_authorized_plan.py -v
+mkdir -p "$PWD/build/task-38deba28b9c3-proof"
+PAWKO_CHAT_REAL=1 PAWKO_CHAT_SERVER=/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server PAWKO_CHAT_MODEL=/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf PAWKO_CHAT_REAL_LOG="$PWD/build/task-38deba28b9c3-proof/NEW-real-response.json" cargo test --offline --manifest-path personal/shared/Cargo.toml conversation_queue_recovers_without_duplicate_or_cross_identity -- --test-threads=1
+PAWKO_HOST_PLAN=/tmp/pawko-nsh-v08-exchange.2P0kbKov/host-plan-e51875c cargo test --offline --manifest-path personal/shared/Cargo.toml -- --include-ignored --test-threads=1
+```
+
+需本机已有上述模型、工具、NSH 0.11.1 Linux 构建物和 `bbf0c3acf77c` 镜像；真实测试专用进程拒绝非合成输入，建立独立临时端口并回收自身模型进程。结果存在 `chat_claimed` 与模型接收之间无法证明送达的窗口，实际平台需自行保护并串行化同一宿主中的身份切换和撤权；模型响应不能未经重新授权、验证和预览而执行。
+
+Android 同事本地提交 `f33a93b` 的 `docs/ANDROID_NSH_SIGNED_SPLIT_20261228.md` 单列了三批固定包在 Android 15 API 35 隔离模拟器经官方 NshView/JNI/共享 Rust 的触控、升级重开及模拟撤权；其中现场结构批是先前 `d19ce7d` 的两包，不是本节这个主对话队列测试，也不是实时主对话生成。用户与成员均为合成数据，未证明正式登录、系统授权或真机。N03 分别记录所选应用与规则的独立复用、个人输入跨设备仍关闭，不能据此判整项通过；N01 主对话真正平台接线、N04 系统权限、N05 实际相册撤权、N07 真实限额及语音、N08 手机离线恢复等仍需平台验证。
