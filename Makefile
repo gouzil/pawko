@@ -60,6 +60,14 @@ build/PawkoSpeech: mac/Speech.swift
 	mkdir -p build
 	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $< -o $@
 
+build/libdesktop_state.a: desktop/state.rs
+	mkdir -p build
+	rustc --crate-type staticlib -O $< -o $@
+
+build/PawkoMain: mac/Main.swift build/libdesktop_state.a
+	mkdir -p build
+	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $^ -o $@
+
 build/PawkoCompanion: mac/Companion.swift
 	mkdir -p build
 	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $< -o $@
@@ -70,10 +78,10 @@ echo-test: core mac
 output-test: core mac
 	java -cp build/mac/Pawko.app/Contents/app/Pawko.jar:$(CP) pawko.OutputTest
 
-run: core build/PawkoSpeech build/PawkoCompanion
+run: core build/PawkoSpeech build/PawkoCompanion build/PawkoMain
 	java -cp $(CP) pawko.Pawko
 
-mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion
+mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion build/PawkoMain
 	sh tools/mac.sh
 
 android: build/resources/travel/12.png
