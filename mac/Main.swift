@@ -611,7 +611,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             var photo = PawkoPhoto(data: raw.baseAddress?.assumingMemoryBound(to: UInt8.self), len: raw.count)
             return pawko_album_render(&photo, 1, 1, 1, 1, &output)
         }
-        guard denied == 1, output.data == nil else { nativeTestFailure("length") }
+        guard denied == 1, output.data == nil, NativeAlbum.testFrees == 3 else { nativeTestFailure("length or buffer release") }
         nativeTestDone = true; nativeTestSnapshot(2, 2); nshReply(view, request, true)
         let deadline = Date().addingTimeInterval(20)
         func contains(_ view: NSView) -> Bool {
