@@ -11,7 +11,7 @@ case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"; out=build/nsh-host
 [ "${NSH_TEST_CROSS:-}" != 1 ] || out=build/nsh-cross-host
-commit=${NSH_SHARED_COMMIT:-cebf314a29a046bc3defa9d77bed46cb78db90ba}; case "$commit" in cebf314a29a046bc3defa9d77bed46cb78db90ba|40bdac93b76855c8d12205d1cea523c19b46de38) ;; *) echo "unsupported shared snapshot" >&2; exit 1;; esac
+commit=${NSH_SHARED_COMMIT:-cebf314a29a046bc3defa9d77bed46cb78db90ba}; case "$commit" in cebf314a29a046bc3defa9d77bed46cb78db90ba|40bdac93b76855c8d12205d1cea523c19b46de38|1a0a1529741e8ef553e8bba1663cc5edae75893c) ;; *) echo "unsupported shared snapshot" >&2; exit 1;; esac
 shared="build/shared-$commit"
 mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" "$shared"
 git archive "$commit" core shared/album shared/album-ui mac/AlbumGuardImpl.java | tar -x -C "$shared"

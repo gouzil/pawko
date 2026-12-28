@@ -9,9 +9,9 @@ for scenario in ('none','wrong','closed','revoke','switch','ok'):
     run('install',apk)
     proc=None
     try:
-        run('shell',f"run-as {pkg} sh -c 'umask 077; mkdir cross-probe && mkfifo cross-probe/release'")
-        modes=run('shell',f"run-as {pkg} sh -c 'stat -c %a cross-probe cross-probe/release'").stdout.decode().split()
-        if modes!=['700','600']:raise RuntimeError('incorrect channel permissions')
+        run('shell',f"run-as {pkg} sh -c 'umask 077; mkdir cross-probe && mkfifo cross-probe/release cross-probe/completion'")
+        modes=run('shell',f"run-as {pkg} sh -c 'stat -c %a cross-probe cross-probe/release cross-probe/completion'").stdout.decode().split()
+        if modes!=['700','600','600']:raise RuntimeError('incorrect channel permissions')
         proc=subprocess.Popen([*adb,'shell','am','instrument','-w','-e','mode','localgate','-e','scenario',scenario,'-e','round',round_id,pkg+'/pawko.CrossProbe'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
         lines=queue.Queue()
         def reader():
@@ -32,6 +32,10 @@ for scenario in ('none','wrong','closed','revoke','switch','ok'):
             if scenario=='ok':payload+=payload
             writer=subprocess.run([*adb,'shell',f"run-as {pkg} sh -c 'cat > cross-probe/release'"],input=payload,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=10)
             if writer.returncode:raise RuntimeError('private FIFO writer failed')
+        if scenario=='ok':
+            wait_for('stage=LOCAL_GATE_WRITTEN')
+            writer=subprocess.run([*adb,'shell',f"run-as {pkg} sh -c 'cat > cross-probe/completion'"],input=(round_id+'\n').encode(),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=10)
+            if writer.returncode:raise RuntimeError('completion barrier unavailable')
         wait_for('result=LOCAL_GATE_PASS')
         proc.wait(timeout=10)
         proof=next((line.strip() for line in seen if 'local_gate=' in line),'')

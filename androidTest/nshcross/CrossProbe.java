@@ -163,9 +163,9 @@ public final class CrossProbe extends Instrumentation {
         AccessibilityNodeInfo fresh;try{fresh=safeReviewButton(d,id);}catch(AssertionError denied){return false;}
         return gate.release(token,System.currentTimeMillis(),true,()->{check(fresh.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked");clicks[0]++;});
     }
-    private String awaitRelease(long deadline) throws Exception {
+    private String awaitPipe(String name,long deadline) throws Exception {
         ExecutorService receiver=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"review release");t.setDaemon(true);return t;});
-        try{return receiver.submit(()->readPipe("release")).get(Math.max(1,deadline-System.currentTimeMillis()),TimeUnit.MILLISECONDS);}
+        try{return receiver.submit(()->readPipe(name)).get(Math.max(1,deadline-System.currentTimeMillis()),TimeUnit.MILLISECONDS);}
         finally{receiver.shutdownNow();}
     }
     private void confirmDialog() throws Exception {waitFor(()->{AlertDialog d=dialog();return d!=null&&d.getButton(AlertDialog.BUTTON_POSITIVE)!=null&&"确认".contentEquals(d.getButton(AlertDialog.BUTTON_POSITIVE).getText());});AlertDialog d=dialog();runOnMainSync(()->d.getButton(AlertDialog.BUTTON_POSITIVE).performClick());}
@@ -182,7 +182,7 @@ public final class CrossProbe extends Instrumentation {
             check(!peer.isEmpty()&&e.paired(peer),"peer unavailable");
             ReviewGate gate=new ReviewGate(round,directionDeadline);
             phase="observe_reconnect";observeReconnect(d,peer);
-            phase="review_release";String token=awaitRelease(directionDeadline);
+            phase="review_release";String token=awaitPipe("release",directionDeadline);
             check(releaseReview(d,id,term,revision,view,peer,false,gate,token,new int[1]),"release denied");
             signal("ANDROID_NSH_CONFIRM_PRESSED");
         }else{
@@ -194,6 +194,9 @@ public final class CrossProbe extends Instrumentation {
         phase="readback_format";check(SyntheticHash.valid(expectedCover),"invalid expected digest");
         phase="readback_bytes";check(j.n("cover")==2&&SyntheticHash.matches(cover,expectedCover)&&writes(e,id)==1&&start>=0&&end>start&&html.substring(start,end).contains("base64,"+Row.b64(cover)+"\""),"remote readback mismatch");
         signal("ANDROID_REMOTE_WRITE_READBACK_OK");
+        if(reconnect){
+            phase="await_source_summary";check(round.equals(awaitPipe("completion",directionDeadline)),"source summary barrier denied");
+        }
         if(forwardOnly)return;directionDeadline=System.currentTimeMillis()+260000;
         reverseHandoff(d);
     }
@@ -285,13 +288,14 @@ public final class CrossProbe extends Instrumentation {
                 if("revoke".equals(scenario)||"switch".equals(scenario)){
                     Thread t=new Thread(()->{try{Thread.sleep(500);if("revoke".equals(scenario))e.configure("mode","禁止");else d.c.focus="";signal("LOCAL_GATE_CHANGED");}catch(Exception ex){signal("LOCAL_GATE_CHANGE_FAILED");}});t.start();
                 }
-                String token=null;try{token=awaitRelease(end);}catch(TimeoutException expected){}
+                String token=null;try{token=awaitPipe("release",end);}catch(TimeoutException expected){}
                 boolean applied=releaseReview(d,syntheticReview,term,revision,view,"",true,gate,token,clicks);
                 if("ok".equals(scenario)){
                     check(applied&&clicks[0]==1,"valid release denied");
                     waitFor(()->findJob(e,syntheticReview).is("state",Engine.DONE));
                     String html=new String(e.result(syntheticReview),StandardCharsets.UTF_8);check(writes(e,syntheticReview)==1&&html.contains("base64,"+Row.b64(cover)+"\""),"result mismatch");
                     check(!releaseReview(d,syntheticReview,term,revision,view,"",true,gate,token,clicks)&&clicks[0]==1&&writes(e,syntheticReview)==1,"duplicate release wrote");
+                    signal("LOCAL_GATE_WRITTEN");check(round.equals(awaitPipe("completion",System.currentTimeMillis()+10000)),"completion barrier denied");
                 }else check(!applied&&clicks[0]==0&&writes(e,syntheticReview)==0,"invalid release wrote");
                 Bundle b=new Bundle();b.putString("local_gate",scenario+" clicks="+clicks[0]+" writes="+writes(e,syntheticReview)+" readback="+(applied?"true":"not_applicable"));sendStatus(0,b);
                 result.putString("result","LOCAL_GATE_PASS");finish(0,result);return;
