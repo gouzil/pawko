@@ -3,6 +3,7 @@ package pawko;
 import java.awt.Component;
 import java.io.*;
 import java.lang.reflect.*;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -146,6 +147,94 @@ public final class CooperativeMacTest {
         }
         signal("REMOTE_RECEIPT_UNCONFIRMED");throw new IOException("remote receipt not observed");
     }
+    private static Socket directSocket(Link link) throws Exception {
+        Field direct=Link.class.getDeclaredField("direct");direct.setAccessible(true);return (Socket)direct.get(link);
+    }
+    private static long syncTime(Engine engine) throws Exception {
+        Field sync=Engine.class.getDeclaredField("lastSync");sync.setAccessible(true);
+        synchronized(engine){return sync.getLong(engine);}
+    }
+    private static boolean synchronizedSession(Desk d,Socket socket,String peer) throws Exception {
+        return socket!=null&&!socket.isClosed()&&d.e.paired(peer)&&d.e.route().equals(Engine.LAN)&&
+            d.link.note.equals("已确认 · "+Engine.LAN)&&syncTime(d.e)>0;
+    }
+    private static void checkSourceReview(Desk d,String id,String peer,long expectedTerm,String view) throws Exception {
+        synchronized(d.e){
+            Row job=Regression.get(d.e,id);
+            if(desk()!=d||!d.e.viewId.equals(view)||!d.e.paired(peer)||!job.is("id",id)||!job.is("exec",peer)||
+               job.n("term")!=expectedTerm||!job.is("state",Engine.REVIEW)||!job.s("reviewConfirmed").isEmpty()||
+               job.n("cover")!=2||writes(d.e,id)!=0||Files.exists(d.e.vault.path("out_"+id),LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("review state changed");
+        }
+    }
+    private static void reconnectHandoff(String id) throws Exception {
+        String round=Objects.requireNonNull(System.getenv("PAWKO_TEST_ROUND"));
+        if(!round.matches("[a-f0-9]{32}"))throw new IOException("invalid test round");
+        Path barrier=fifo("PAWKO_TEST_REVIEW_FIFO"),control=fifo("PAWKO_TEST_CONTROL_FIFO");
+        Desk d=desk();String peer=d.e.setting("peer"),view=d.e.viewId;Socket original=directSocket(d.link);
+        if(!synchronizedSession(d,original,peer))throw new IOException("authenticated synchronized session unavailable");
+        page(2);action("交接");confirm("暂停并授权将");
+        await("本机已交接",()->Regression.get(d.e,id).is("state",Engine.WAIT));
+        Row offer=Regression.get(d.e,id);long term=offer.n("term");boolean hadOffer=!offer.s("offer").isEmpty();
+        signal("MAC_HANDOFF_PENDING");
+        long deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(5);boolean observed=false;
+        while(System.nanoTime()<deadline){
+            Row job=Regression.get(d.e,id);boolean pending=d.e.status(job).contains("原端已封存");
+            if(CoverEvidence.transferSummary(job,id,peer,term,pending,hadOffer)){
+                if(writes(d.e,id)!=0||Files.exists(d.e.vault.path("out_"+id),LinkOption.NOFOLLOW_LINKS))throw new IOException("unexpected source write");
+                observed=true;break;
+            }
+            Thread.sleep(250);
+        }
+        if(!observed)throw new IOException("transfer summary not observed");
+        signal("TRANSFER_SUMMARY_OBSERVED");signal("MAC_TRANSFER_ZERO_WRITES");
+        if(!("ANDROID_NSH_REVIEW_ZERO_WRITES "+round).equals(readSecret(barrier)))throw new IOException("review barrier rejected");
+        signal("MAC_PEER_REVIEW_REPORTED");
+        deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(3);boolean review=false;
+        while(System.nanoTime()<deadline){
+            try{checkSourceReview(d,id,peer,term+1,view);review=true;break;}catch(IOException pending){Thread.sleep(250);}
+        }
+        if(!review||!synchronizedSession(d,original,peer))throw new IOException("review or original session unavailable");
+        long baseline=syncTime(d.e);
+        LinkObservation observer=new LinkObservation(original,baseline,d.e.paired(peer),d.e.route().equals(Engine.LAN)&&d.link.note.equals("已确认 · "+Engine.LAN));
+        signal("MAC_TARGET_REVIEW_SUMMARY");signal("MAC_LINK_BASELINE");
+        String request=readSecret(control);ReconnectGate gate=new ReconnectGate(round,System.nanoTime()+TimeUnit.MINUTES.toNanos(3));
+        synchronized(d.link){
+            boolean current=desk()==d&&directSocket(d.link)==original&&synchronizedSession(d,original,peer);
+            checkSourceReview(d,id,peer,term+1,view);
+            if(!gate.consume(request,System.nanoTime(),current))throw new IOException("interruption request rejected");
+            original.close();
+        }
+        signal("MAC_DISCONNECT_REQUEST_ACCEPTED");
+        deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(3);boolean down=false;
+        while(System.nanoTime()<deadline){
+            if(observer.down(directSocket(d.link),d.e.paired(peer),d.e.route().equals(Engine.OFF),d.link.note.equals("连接中断 · 保留进度"))){down=true;break;}
+            Thread.sleep(25);
+        }
+        if(!down)throw new IOException("actual link interruption not observed");
+        signal("MAC_LINK_DOWN");
+        deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(3);Socket restored=null;
+        while(System.nanoTime()<deadline){Socket current=directSocket(d.link);
+            if(current!=null&&!current.isClosed()&&observer.restored(current,syncTime(d.e),d.e.paired(peer),d.e.route().equals(Engine.LAN),d.link.note.equals("已确认 · "+Engine.LAN))){restored=current;break;}
+            Thread.sleep(25);
+        }
+        if(restored==null)throw new IOException("fresh authenticated synchronization not observed");
+        synchronized(d.link){
+            if(directSocket(d.link)!=restored||!synchronizedSession(d,restored,peer)||syncTime(d.e)<=baseline)throw new IOException("restored session changed");
+            checkSourceReview(d,id,peer,term+1,view);
+            signal("MAC_LINK_RESTORED");signal("MAC_SOURCE_ZERO_WRITES");signal("MAC_REVIEW_PRESERVED");
+        }
+        deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(5);boolean complete=false;
+        while(System.nanoTime()<deadline){
+            synchronized(d.e){Row job=Regression.get(d.e,id);
+                if(desk()!=d||!d.e.viewId.equals(view)||!d.e.paired(peer)||!job.is("id",id)||!job.is("exec",peer)||job.n("term")!=term+1||writes(d.e,id)!=0||Files.exists(d.e.vault.path("out_"+id),LinkOption.NOFOLLOW_LINKS))throw new IOException("source evidence changed");
+                if(job.is("state",Engine.DONE)){complete=true;break;}
+            }
+            Thread.sleep(250);
+        }
+        if(!complete)throw new IOException("remote completion not observed");
+        signal("REMOTE_COMPLETION_OBSERVED");signal("MAC_SOURCE_ZERO_WRITES_AFTER");
+    }
     private static void confirmOnNsh(String task,boolean selftest) throws Exception {
         if(!Regression.get(desk().e,task).is("state",Engine.REVIEW)||Regression.get(desk().e,task).n("cover")!=2||writes(desk().e,task)!=0)
             throw new IOException("review state unavailable");
@@ -191,7 +280,7 @@ public final class CooperativeMacTest {
             if(!Boolean.getBoolean("pawko.testing")||!"0".equals(System.getProperty("pawko.model.port")))throw new IOException("isolated test settings required");
             Path home=Paths.get(System.getProperty("pawko.data.home"));if(Files.exists(home))throw new IOException("fresh test data required");
             Path photos=Paths.get(Objects.requireNonNull(System.getenv("PAWKO_TEST_PHOTOS"))).toRealPath();
-            String mode=Objects.requireNonNull(System.getenv("PAWKO_TEST_CROSS_MODE"));if(!mode.equals("selftest")&&!mode.equals("cross")&&!mode.equals("receive")&&!mode.equals("receive-selftest"))throw new IOException("invalid test mode");
+            String mode=Objects.requireNonNull(System.getenv("PAWKO_TEST_CROSS_MODE"));if(!mode.equals("selftest")&&!mode.equals("cross")&&!mode.equals("receive")&&!mode.equals("receive-selftest")&&!mode.equals("reconnect")&&!mode.equals("reconnect-selftest"))throw new IOException("invalid test mode");
             app=new Pawko();Method open=Pawko.class.getDeclaredMethod("open");open.setAccessible(true);
             deskField=Pawko.class.getDeclaredField("desk");processField=Pawko.class.getDeclaredField("nativeMain");cardsField=Pawko.class.getDeclaredField("nativeCards");reportField=Pawko.class.getDeclaredField("nativeTestReport");send=Pawko.class.getDeclaredMethod("sendNative",String.class,String.class);
             for(AccessibleObject f:new AccessibleObject[]{deskField,processField,cardsField,reportField,send})f.setAccessible(true);
@@ -211,19 +300,24 @@ public final class CooperativeMacTest {
                 stage="PAIR";pair();paired=true;signal("RECEIVER_READY");
                 stage="EXEC";receive("",photos,expectedSecond);System.exit(0);
             }
-            if(mode.equals("cross")){stage="PAIR";pair();paired=true;}else signal("PAIR_NOT_RUN");
+            if(mode.equals("cross")||mode.equals("reconnect")){stage="PAIR";pair();paired=true;}else signal("PAIR_NOT_RUN");
             stage="ALBUM";String id=createAlbum(photos);
+            if(mode.equals("reconnect-selftest")){
+                if(writes(desk().e,id)!=0||!desk().e.setting("peer").isEmpty())throw new IOException("unexpected local execution or pairing");
+                signal("MAC_LINK_WATCH_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");signal("RECONNECT_SELFTEST_OK");System.exit(0);
+            }
             if(mode.equals("selftest")){
                 confirmOnNsh(id,true);await("本机测试结果",()->Regression.get(desk().e,id).is("state",Engine.DONE));
                 if(writes(desk().e,id)!=1||!CoverEvidence.firstImageDigest(desk().e.result(id)).equals(CoverEvidence.digest(Files.readAllBytes(photos.resolve("2.png")))))throw new IOException("selftest readback failed");
                 signal("SELFTEST_LOCAL_CONFIRM_PASS");signal("EXEC_RECEIPT_NOT_RUN");signal("SELFTEST_OK");System.exit(0);
             }
+            if(mode.equals("reconnect")){stage="RECONNECT";reconnectHandoff(id);System.exit(0);}
             stage="REMOTE";handoff(id);stage="EXEC";receive(id,photos,null);System.exit(0);
         }catch(Throwable failure){
             if(stage.equals("START")){signal("LOGIN_REJECTED");signal("MAIN_NOT_RUN");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}
             if(stage.equals("LOGIN")){signal("MAIN_REJECTED");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}
             if(!paired&&stage.equals("PAIR")){signal("PAIR_REJECTED");signal("EXEC_RECEIPT_NOT_RUN");}
-            if(stage.startsWith("ALBUM")||stage.equals("RECEIVE_SETUP")||stage.equals("REMOTE")||stage.equals("EXEC"))signal("EXEC_RECEIPT_UNCONFIRMED");
+            if(stage.startsWith("ALBUM")||stage.equals("RECEIVE_SETUP")||stage.equals("REMOTE")||stage.equals("RECONNECT")||stage.equals("EXEC"))signal("EXEC_RECEIPT_UNCONFIRMED");
             System.err.println("TEST_STOP "+stage+" "+failure.getClass().getSimpleName()+(failure instanceof AssertionError?" "+failure.getMessage():""));System.exit(1);
         }
     }

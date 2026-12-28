@@ -19,6 +19,7 @@ mkfifo -m 600 "$work/fifo-test"
 : > "$work/not-a-fifo"
 PAWKO_TEST_CODE_FIFO="$work/fifo-test" PAWKO_TEST_BAD_FIFO="$work/not-a-fifo" java -cp build/classes:build/resources pawko.CooperativeChannelTest
 java -cp build/classes:build/resources pawko.CoverEvidenceTest
+java -cp build/classes:build/resources pawko.LinkEvidenceTest
 testmode=${PAWKO_TEST_SELFTEST_MODE:-selftest}
-case "$testmode" in selftest|receive-selftest) ;; *) echo 'Invalid offline self-test mode' >&2; exit 1;; esac
+case "$testmode" in selftest|receive-selftest|reconnect-selftest) ;; *) echo 'Invalid offline self-test mode' >&2; exit 1;; esac
 PAWKO_TEST_CROSS_MODE="$testmode" PAWKO_TEST_PHOTOS="$root/build/resources/travel" "$work/app/Pawko.app/Contents/MacOS/Pawko"
