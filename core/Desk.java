@@ -25,9 +25,12 @@ final class Desk implements Closeable {
     }
     static final String[] TABS={"对话","任务","设备","隐私","技能"};
     final class Card {
-        final String title,body;
+        final String title,body,taskKind;
         final LinkedHashMap<String,Step> actions=new LinkedHashMap<>();
-        Card(String title,String body){this.title=title;this.body=body;}
+        Card(String title,String body){this(title,body,"");}
+        Card(String title,String body,String kind){
+            this.title=title;this.body=body;this.taskKind=ALBUM.equals(kind)||LIST.equals(kind)?kind:"";
+        }
         Card add(String label,Step action){actions.put(label,action);return this;}
         Card button(String name){ return add(name,()->ui.operation(name,"")); }
         Card buttonFor(String label,String id){return add(label,()->ui.operation(label,id));}
@@ -35,7 +38,7 @@ final class Desk implements Closeable {
             String value=e.setting(key).equals("是")?"否":"是";
             return add(label,()->e.configure(key,value));
         }
-        public String toString(){return title+body+actions.keySet();}
+        public String toString(){return title+body+taskKind+actions.keySet();}
     }
     final UI ui;
     final Engine e;
@@ -311,7 +314,7 @@ final class Desk implements Closeable {
             (j.s("sha").isEmpty()?"":"\nSHA-256 "+j.s("sha"))+
             (mine&&!j.s("until").isEmpty()?"\n副本授权至 "+time(j.s("until")):"")+
             (mine&&j.is("state",DONE)?"\n本机私有目录 / out_"+id+" · 加密保存":"");
-        Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details);
+        Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details,kind);
         if(j.is("state",DONE)){
             if(mine){
                 card.buttonFor("预览",id);
