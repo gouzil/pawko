@@ -30,6 +30,8 @@ final class AlbumGuardImpl implements AlbumGuard {
                 .put("action", action).put("term", term).put("job_term", job.n("term"))
                 .put("revision", revision).put("job_revision", job.n("v"))
                 .put("cover", cover).put("allowed", allowed).put("resource", job.s("guardResource")).put("snapshot", snapshot);
+            if ("export.write".equals(action)) request.put("exporter",job.s("guardExporter"))
+                .put("exporter_version",job.n("guardInterfaceVersion")).put("exporter_package_version",job.s("guardPackageVersion"));
             long result = NshAlbumBridge.call(5, request.toString());
             return result == 1 ? "apply" : result == 2 ? "duplicate" : "deny";
         } catch (Exception | LinkageError failure) {

@@ -19,8 +19,14 @@ public final class BridgeProbe {
         check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 4, 0, true)));
         check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
         job.set("state", "执行中");
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
+        job.set("guardExporter","画册","guardPackageVersion","1.0.0","guardInterfaceVersion",1);
         check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
         check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, false)));
+        job.set("guardExporter","紧凑");check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
+        job.set("guardExporter","伪造");check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
+        job.set("guardExporter","画册","guardInterfaceVersion",2);check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
+        job.set("guardInterfaceVersion",1,"guardPackageVersion","2.0.0");check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
         job.set("state", "已暂停");
         check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 7, 4, 2, true)));
         job.set("state", "已完成", "reviewConfirmed", "yes", "sha", "test-digest", "guardResource", "dir-test-directory-hash");

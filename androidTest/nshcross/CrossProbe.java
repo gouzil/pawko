@@ -12,6 +12,7 @@ import java.lang.reflect.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
+import org.json.JSONObject;
 
 /** Test-only instrumentation; never included in the normal APK. */
 public final class CrossProbe extends Instrumentation {
@@ -245,11 +246,11 @@ public final class CrossProbe extends Instrumentation {
                 for(int i=0;i<30&&!findJob(test,verified).is("state",Engine.DONE);i++)test.stepAll();
                 String good=ReadEvidence.snapshot(test,verified,"exit",expected),bad=ReadEvidence.snapshot(test,verified,"exit",SyntheticHash.hex(first.toByteArray())),invalid=ReadEvidence.snapshot(test,verified,"exit","");
                 check(good.contains("readback=true second=true")&&bad.contains("second=false")&&invalid.contains("second=invalid")&&writes(test,verified)==1,"image digest evidence");
-                long savedDeadline=directionDeadline;directionDeadline=System.currentTimeMillis()+5;boolean expired=false;
+                phase="synthetic_timeout";long savedDeadline=directionDeadline;directionDeadline=System.currentTimeMillis()+5;boolean expired=false;
                 try{waitLong(()->false);}catch(AssertionError expectedTimeout){expired=true;}
                 String timely=ReadEvidence.snapshot(test,review,"exit",expected);directionDeadline=savedDeadline;
                 check(expired&&timely.contains("state=review writes=0")&&writes(test,review)==0,"timeout exit evidence");
-                String timeout=ReadEvidence.snapshot(test,"missing-synthetic-task","exit",expected);
+                phase="synthetic_missing";String timeout=ReadEvidence.snapshot(test,"missing-synthetic-task","exit",expected);
                 check(timeout.contains("state=unknown writes=unknown")&&timeout.contains("receipt=unknown"),"timeout evidence");
                 Bundle proof=new Bundle();proof.putString("digest_fixture",good);proof.putString("review_fixture",noReceipt);proof.putString("early_fixture",early);proof.putString("timeout_fixture",timeout);proof.putString("timeout_exit_fixture",timely);proof.putString("stage","EVIDENCE_SELFTEST_PASS");sendStatus(0,proof);
             }
@@ -277,6 +278,83 @@ public final class CrossProbe extends Instrumentation {
                 boolean wrong=false;try{safeReviewButton(pageDesk,"wrong-synthetic-task");}catch(AssertionError expected){wrong=true;}
                 check(wrong&&writes(pageDesk.e,syntheticReview)==0,"wrong task accepted");
                 result.putString("result","PAGE_DIAGNOSTIC_PASS");finish(0,result);return;
+            }
+            if("taskpage".equals(mode)){
+                phase="taskpage_open";Desk d=(Desk)desk.get(activity);clickButton("任务");String title="";
+                for(Desk.Card card:d.cards())if(syntheticReview.equals(card.jobId))title=card.title;
+                check(!title.isEmpty(),"test task card unavailable");
+                clickButton("任务页");String label="任务 "+title;waitFor(()->node(getUiAutomation().getRootInActiveWindow(),label)!=null);phase="taskpage_snapshot";
+                Field taskField=PawkoActivity.class.getDeclaredField("tasks");taskField.setAccessible(true);Object shell=taskField.get(activity);check(shell!=null,"task page absent");
+                Method snapshot=shell.getClass().getDeclaredMethod("snapshot");snapshot.setAccessible(true);JSONObject old;
+                synchronized(d.e){old=(JSONObject)snapshot.invoke(shell);}
+                int index=-1;org.json.JSONArray cards=old.getJSONArray("cards");for(int i=0;i<cards.length();i++)if(syntheticReview.equals(cards.getJSONObject(i).getString("id")))index=i;
+                check(index>=0,"synthetic task missing");JSONObject request=new JSONObject().put("generation",old.getString("generation")).put("index",index).put("id",syntheticReview);
+                check(NshAlbumBridge.call(7,new JSONObject().put("state",old).put("request",request).toString())==1,"shared Rust select failed");
+                JSONObject wrong=new JSONObject(request.toString()).put("id","other-task");
+                check(NshAlbumBridge.call(7,new JSONObject().put("state",old).put("request",wrong).toString())==0&&NshAlbumBridge.call(8,new JSONObject().put("state",old).put("request",request).toString())==0,"wrong task or mode accepted");
+                long term=findJob(d.e,syntheticReview).n("term"),revision=findJob(d.e,syntheticReview).n("v");
+                d.e.chooseCover(syntheticReview,2,term,revision,d.e.viewId);JSONObject updated;
+                synchronized(d.e){updated=(JSONObject)snapshot.invoke(shell);}
+                check(NshAlbumBridge.call(7,new JSONObject().put("state",updated).put("request",request).toString())==0,"stale selection accepted");
+                phase="taskpage_select";String newTitle="";for(Desk.Card card:d.cards())if(syntheticReview.equals(card.jobId))newTitle=card.title;
+                check(!newTitle.isEmpty(),"updated task card unavailable");activity.runOnUiThread(((TaskShell)shell)::sync);Thread.sleep(500);clickNsh("任务 "+newTitle);
+                waitFor(()->node(getUiAutomation().getRootInActiveWindow(),"操作 选中")!=null);JSONObject detail;
+                synchronized(d.e){detail=(JSONObject)snapshot.invoke(shell);}
+                JSONObject action=new JSONObject().put("generation",detail.getString("generation")).put("index",detail.getInt("selected")).put("id",syntheticReview).put("action",0);
+                check(NshAlbumBridge.call(8,new JSONObject().put("state",detail).put("request",action).toString())==1,"shared Rust action failed");
+                check(NshAlbumBridge.call(8,new JSONObject().put("state",detail).put("request",new JSONObject(action.toString()).put("action",1)).toString())==0,"unknown action accepted");clickNsh("操作 选中");
+                phase="taskpage_focus";waitFor(()->syntheticReview.equals(d.c.focus));check(writes(d.e,syntheticReview)==0,"selection wrote task");
+                clickButton("锁定");check(taskField.get(activity)==null,"old task view retained");
+                Field epoch=shell.getClass().getDeclaredField("epoch");epoch.setAccessible(true);Method checkView=shell.getClass().getDeclaredMethod("check",long.class,String.class);checkView.setAccessible(true);
+                boolean denied=false;try{checkView.invoke(shell,epoch.getLong(shell),"detail");}catch(InvocationTargetException ex){denied=true;}check(denied,"closed task view accepted");
+                runOnMainSync(()->{List<View> edits=views(activity.getWindow().getDecorView(),EditText.class);check(edits.size()==2,"second login fields");
+                    ((EditText)edits.get(0)).setText("isolated-other");((EditText)edits.get(1)).setText(UUID.randomUUID().toString());click(activity.getWindow().getDecorView(),"创建本地身份");});
+                waitFor(()->desk.get(activity)!=null);Desk other=(Desk)desk.get(activity);check(other!=d&&other.e.rows("job").isEmpty(),"prior task visible to other identity");
+                result.putString("result","TASK_PAGE_JNI_PASS");finish(0,result);return;
+            }
+            if("exporter".equals(mode)){
+                phase="exporter_bridge";BridgeProbe.run();Desk d=(Desk)desk.get(activity);Engine e=d.e;
+                android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
+                bitmap.eraseColor(android.graphics.Color.RED);ByteArrayOutputStream a=new ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,a),"first fixture");
+                bitmap.eraseColor(android.graphics.Color.BLUE);ByteArrayOutputStream b=new ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,b),"second fixture");bitmap.recycle();
+                List<Row> photos=Arrays.asList(Travel.photo(a.toByteArray(),1),Travel.photo(b.toByteArray(),2));
+                for(String layout:new String[]{"画册","紧凑"}){
+                    phase="exporter_"+(layout.equals("画册")?"album":"compact");e.configure("exporter","画册");
+                    String id=e.start(Travel.ALBUM,photos,true,false,"");for(int i=0;i<30&&!findJob(e,id).is("state",Engine.REVIEW);i++)e.stepAll();
+                    check(findJob(e,id).is("state",Engine.REVIEW),"review unavailable");e.chooseCover(id,2);
+                    Row old=findJob(e,id);long term=old.n("term"),revision=old.n("v");
+                    if(layout.equals("紧凑")){
+                        e.configure("exporter",layout);check(findJob(e,id).n("v")>revision&&findJob(e,id).n("cover")==2,"switch did not fence revision");
+                        boolean denied=false;try{e.confirmReview(id,term,revision,e.viewId);}catch(IOException expected){denied=true;}
+                        check(denied&&writes(e,id)==0,"stale confirmation wrote");
+                    }
+                    Row current=findJob(e,id);e.confirmReview(id,current.n("term"),current.n("v"),e.viewId);
+                    for(int i=0;i<30&&!findJob(e,id).is("state",Engine.DONE);i++)e.stepAll();
+                    check(findJob(e,id).is("state",Engine.DONE)&&writes(e,id)==1,"export count");
+                    String html=new String(e.result(id),StandardCharsets.UTF_8);int start=html.indexOf("<img "),end=html.indexOf('>',start);
+                    check(start>=0&&end>start&&html.substring(start,end).contains("base64,"+Row.b64(b.toByteArray())+"\"")&&html.contains(layout.equals("画册")?"<figure>":"<div>"),"export readback");
+                    Bundle proof=new Bundle();proof.putString("exporter",layout+" version=1.0.0 interface=1 writes=1 second=true");sendStatus(0,proof);
+                }
+                phase="exporter_reopen";File root=new File(getTargetContext().getFilesDir(),"exporter-reopen");check(root.mkdir(),"fixture directory unavailable");
+                String reopenedId;long oldRevision,newRevision;
+                try(Engine first=new Engine(root.toPath(),"isolated-reopen","isolated-test-password".toCharArray(),Engine.PHONE,true)){
+                    reopenedId=first.start(Travel.ALBUM,photos,true,false,"");for(int i=0;i<30&&!findJob(first,reopenedId).is("state",Engine.REVIEW);i++)first.stepAll();
+                    first.chooseCover(reopenedId,2);oldRevision=findJob(first,reopenedId).n("v");first.configure("exporter","紧凑");newRevision=findJob(first,reopenedId).n("v");
+                    check(newRevision>oldRevision&&writes(first,reopenedId)==0,"revision not changed");
+                }
+                try(Engine reopened=new Engine(root.toPath(),"isolated-reopen","isolated-test-password".toCharArray(),Engine.PHONE,false)){
+                    Row current=findJob(reopened,reopenedId);check(current.n("v")==newRevision&&current.n("cover")==2&&reopened.setting("exporter").equals("紧凑"),"revision lost on reopen");
+                    boolean stale=false;try{reopened.confirmReview(reopenedId,current.n("term"),oldRevision,reopened.viewId);}catch(IOException expected){stale=true;}
+                    check(stale&&writes(reopened,reopenedId)==0,"reopened stale action wrote");
+                    reopened.confirmReview(reopenedId,current.n("term"),newRevision,reopened.viewId);
+                    for(int i=0;i<30&&!findJob(reopened,reopenedId).is("state",Engine.DONE);i++)reopened.stepAll();
+                    String html=new String(reopened.result(reopenedId),StandardCharsets.UTF_8);
+                    check(writes(reopened,reopenedId)==1&&html.contains("<div>")&&html.contains("base64,"+Row.b64(b.toByteArray())+"\""),"reopened result mismatch");
+                }
+                signal("EXPORTER_REVISION_REOPEN_PASS");
+                phase="exporter_revocation";String id=e.start(Travel.ALBUM,photos,true,false,"");for(int i=0;i<30&&!findJob(e,id).is("state",Engine.REVIEW);i++)e.stepAll();
+                Row old=findJob(e,id);e.configure("mode","禁止");boolean denied=false;try{e.confirmReview(id,old.n("term"),old.n("v"),e.viewId);}catch(IOException expected){denied=true;}
+                check(denied&&writes(e,id)==0,"revoked action wrote");result.putString("result","EXPORTER_BINDING_PASS");finish(0,result);return;
             }
             if("localgate".equals(mode)){
                 Desk d=(Desk)desk.get(activity);Engine e=d.e;clickButton("任务");clickButton("选中");clickButton("相册");

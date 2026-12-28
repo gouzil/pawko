@@ -8,5 +8,5 @@ publish = false
 crate-type = ["staticlib"]
 
 [dependencies]
-pawko-album = { path = "../../build/shared-cebf314/shared/album" }
+pawko-album = { path = "../../build/shared-82c7150/shared/album" }
 serde_json = "1"

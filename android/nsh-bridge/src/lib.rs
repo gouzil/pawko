@@ -1,6 +1,8 @@
 use pawko_album::{authorize_write, decide, Decision, Intent, Snapshot};
 use pawko_album::policy::{Policy, Scope};
 use serde_json::Value;
+#[path = "../../../build/shared-fb44f49/shared/task-ui/intent.rs"]
+mod task_intent;
 
 fn field<'a>(v: &'a Value, name: &str) -> Option<&'a str> {
     v.get(name)?.as_str().filter(|s| !s.is_empty() && !s.contains('\0'))
@@ -20,6 +22,11 @@ fn guarded_decision(v: &Value) -> i64 {
         "cover.select" | "export.confirm" | "export.write" => "private-album",
         _ => return 0,
     };
+    if action == "export.write" {
+        let (Some(name),Some(package_version),Some(version)) =
+            (field(v,"exporter"),field(v,"exporter_package_version"),v.get("exporter_version").and_then(Value::as_u64).and_then(|n|u32::try_from(n).ok())) else { return 0 };
+        if !pawko_album::services::album_exporter(name).is_some_and(|binding| binding.package==name && binding.package_version==package_version && binding.interface_version==version) { return 0; }
+    }
     let scope = Scope { user: user.into(), device: device.into(), page: "album".into(), action: action.into(), task: task.into(), resource: resource.into() };
     let mut policy = Policy::default();
     if !policy.grant(scope.clone()) { return 0; }
@@ -45,7 +52,13 @@ fn guarded_decision(v: &Value) -> i64 {
 
 #[no_mangle]
 pub unsafe extern "C" fn pawko_android_album_invoke(op: i32, data: *const u8, len: usize) -> i64 {
-    if op != 5 || data.is_null() || len > 1_000_000 { return 0; }
+    if data.is_null() || len > 1_000_000 { return 0; }
     let bytes = std::slice::from_raw_parts(data, len);
-    match serde_json::from_slice(bytes) { Ok(v) => guarded_decision(&v), Err(_) => 0 }
+    let Ok(v):Result<Value,_> = serde_json::from_slice(bytes) else { return 0 };
+    match op {
+        5 => guarded_decision(&v),
+        6 => i64::from(v.get("state").is_some_and(task_intent::valid)),
+        7 | 8 => i64::from(v.get("request").zip(v.get("state")).is_some_and(|(request,state)| task_intent::valid(state) && task_intent::selected(request,state,op==8).is_some())),
+        _ => 0,
+    }
 }

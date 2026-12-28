@@ -11,10 +11,13 @@ case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"; out=build/nsh-host
 [ "${NSH_TEST_CROSS:-}" != 1 ] || out=build/nsh-cross-host
-commit=${NSH_SHARED_COMMIT:-cebf314a29a046bc3defa9d77bed46cb78db90ba}; case "$commit" in cebf314a29a046bc3defa9d77bed46cb78db90ba|40bdac93b76855c8d12205d1cea523c19b46de38|1a0a1529741e8ef553e8bba1663cc5edae75893c) ;; *) echo "unsupported shared snapshot" >&2; exit 1;; esac
+commit=${NSH_SHARED_COMMIT:-82c71507b829c9f6c930b4868e336f9ac48cc33f}; [ "$commit" = 82c71507b829c9f6c930b4868e336f9ac48cc33f ] || { echo "unsupported shared snapshot" >&2; exit 1; }
 shared="build/shared-$commit"
-mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" "$shared"
+mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" "$shared" build/shared-fb44f49 build/shared-82c7150
 git archive "$commit" core shared/album shared/album-ui mac/AlbumGuardImpl.java | tar -x -C "$shared"
+git archive 82c71507b829c9f6c930b4868e336f9ac48cc33f shared/album | tar -x -C build/shared-82c7150
+git archive fb44f497e5a13c0626d8c83c43efd4c7d91b8556 shared/task-ui | tar -x -C build/shared-fb44f49
+"$NSH_CLI" build --offline build/shared-fb44f49/shared/task-ui/App.tsx --release --out "$PWD/$out/assets/tasks"
 "$NSH_CLI" build --offline "$shared/shared/album-ui/App.tsx" --release --out "$PWD/$out/assets/album"
 CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
 "$ndk/bin/aarch64-linux-android30-clang" -shared android/nsh-bridge/bridge.c build/nsh-bridge-target/aarch64-linux-android/debug/libpawko_android_album_bridge.a -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"
@@ -47,7 +50,7 @@ pathlib.Path(sys.argv[1]).write_text(s)
 PY
 "$bt/aapt2" link -I "$api" --manifest "$out/AndroidManifest.xml" -o "$out/resources.apk"
 (cd "$out/dex" && zip -q -0 ../resources.apk classes*.dex)
-(cd "$out" && zip -q -0 -r resources.apk lib/arm64-v8a assets/album)
+(cd "$out" && zip -q -0 -r resources.apk lib/arm64-v8a assets/album assets/tasks)
 "$bt/zipalign" -f -p 4 "$out/resources.apk" "$out/aligned.apk"
 if [ ! -e "$out/test.jks" ]; then
   openssl rand -hex 24 > "$out/test.pass"
@@ -71,7 +74,7 @@ cleanup(){
   rm -rf "$work"
 }
 trap cleanup EXIT
-CARGO_TARGET_DIR="$PWD/build/nsh-peer-target" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 "$HOME/.cargo/bin/cargo" build --offline --locked --manifest-path "$shared/shared/album/Cargo.toml" --bin pawko-album-gate
+CARGO_TARGET_DIR="$PWD/build/nsh-peer-target" RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo build --offline --locked --manifest-path "$shared/shared/album/Cargo.toml" --bin pawko-album-gate
 cp build/nsh-peer-target/debug/pawko-album-gate build/PawkoAlbumGate
 mkdir -p "$work/classes"
 javac --release 11 -encoding UTF-8 -d "$work/classes" "$shared"/core/*.java "$shared/mac/AlbumGuardImpl.java" androidTest/nshhost/MacSocketPeer.java
