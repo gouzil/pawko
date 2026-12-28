@@ -257,6 +257,21 @@ mod tests {
         assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Revoked));
     }
     #[test]
+    fn uncertain_checkpoint_reloads_submitted_instead_of_issuing_again() {
+        let mut policy=Policy::default(); let mut scope=scope("export.write"); scope.resource="private-album".into(); policy.grant(scope.clone());
+        let mut state=snapshot(); state.status=Status::Running; state.confirmed=true;
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
+        let token=lease.token(); let mut durable=String::new();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|next| {
+            durable=serde_json::to_string(next).unwrap(); Err(())
+        }),Err(Error::CheckpointFailed)));
+        assert_eq!(lease.check(&token),Err(handoff::Error::Blocked));
+        let mut recovered:handoff::Lease=serde_json::from_str(&durable).unwrap();
+        let token=recovered.token();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut recovered,&token,"op",|_|Ok(())),Err(Error::AlreadySubmitted)));
+        assert!(matches!(recovered.write(),handoff::Write::Submitted { operation,.. } if operation=="op"));
+    }
+    #[test]
     fn external_copy_requires_a_completed_verified_result_and_current_grant() {
         let mut policy=Policy::default();let mut s=scope("export.copy");s.resource="private-album".into();policy.grant(s.clone());
         let mut state=snapshot();state.status=Status::Done;state.receipt=Some(Receipt{digest:"verified".into()});
