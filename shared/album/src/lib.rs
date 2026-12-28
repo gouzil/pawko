@@ -97,6 +97,30 @@ where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
     *lease=next;
     Ok(FencedWrite { write, token: token.clone(), task: state.task_id.clone(), operation: operation.into() })
 }
+/// Trusted, synchronous host callbacks. The host owns the task lock and the bound file.
+pub trait AlbumWriteHost {
+    fn checkpoint(&mut self, lease: &handoff::Lease) -> Result<(), ()>;
+    fn recheck(&mut self) -> bool;
+    fn write_and_readback(&mut self, operation: &str) -> Result<String, ()>;
+}
+#[derive(Debug, PartialEq, Eq)]
+pub enum WriteOutcome { Written, Denied, Unknown }
+/// The host must bind the operation, task and digest to its own immutable pending write.
+pub fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, host: &mut H) -> WriteOutcome {
+    if digest.is_empty() || operation.is_empty() { return WriteOutcome::Denied; }
+    let permit=match authorize_fenced_write(policy,scope,state,lease,token,operation,|next|host.checkpoint(next)) {
+        Ok(permit)=>permit,
+        Err(Error::AlreadySubmitted | Error::CheckpointFailed)=>return WriteOutcome::Unknown,
+        Err(_)=>return WriteOutcome::Denied,
+    };
+    if !host.recheck() || permit.recheck(policy,state,lease).is_err() { lease.block(); return WriteOutcome::Unknown; }
+    let actual=match host.write_and_readback(operation) { Ok(actual)=>actual, Err(())=>{ lease.block(); return WriteOutcome::Unknown; } };
+    if actual!=digest { lease.block(); return WriteOutcome::Unknown; }
+    let mut next=lease.clone();
+    if next.verified(token,operation,actual).is_err() || host.checkpoint(&next).is_err() { lease.block(); return WriteOutcome::Unknown; }
+    *lease=next;
+    WriteOutcome::Written
+}
 fn write_state(action: &str,state: &Snapshot) -> bool {
     match action {
         "export.write" => matches!(state.status, Status::Running | Status::Verifying),
@@ -255,6 +279,36 @@ mod tests {
         let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op2",|_|Ok(())).unwrap();
         policy.revoke(&scope);
         assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Revoked));
+    }
+    #[test]
+    fn synchronous_host_writes_real_file_once_and_reads_it_back() {
+        use std::io::Write;
+        use sha2::{Digest,Sha256};
+        use base64::{Engine as _,engine::general_purpose::URL_SAFE_NO_PAD};
+        struct Host { path: std::path::PathBuf, saved: String, writes: usize }
+        impl AlbumWriteHost for Host {
+            fn checkpoint(&mut self, lease:&handoff::Lease)->Result<(),()> { self.saved=serde_json::to_string(lease).map_err(|_|())?; Ok(()) }
+            fn recheck(&mut self)->bool { true }
+            fn write_and_readback(&mut self, operation:&str)->Result<String,()> {
+                if operation!="op" {return Err(());}
+                let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&self.path).map_err(|_|())?;
+                file.write_all(b"synthetic album").map_err(|_|())?; file.sync_all().map_err(|_|())?;
+                self.writes+=1;
+                let bytes=std::fs::read(&self.path).map_err(|_|())?;
+                Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(bytes)))
+            }
+        }
+        let path=std::env::temp_dir().join(format!("pawko-fenced-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let digest=URL_SAFE_NO_PAD.encode(Sha256::digest(b"synthetic album"));
+        let mut host=Host {path:path.clone(),saved:String::new(),writes:0};
+        let mut policy=Policy::default();let mut scope=scope("export.write");scope.resource="private-album".into();policy.grant(scope.clone());
+        let mut state=snapshot();state.status=Status::Running;state.confirmed=true;
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();let token=lease.token();
+        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&digest,&mut host),WriteOutcome::Written);
+        assert_eq!(host.writes,1);assert_eq!(std::fs::read(&path).unwrap(),b"synthetic album");
+        let mut reopened:handoff::Lease=serde_json::from_str(&host.saved).unwrap();let current=reopened.token();
+        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut reopened,&current,"op",&digest,&mut host),WriteOutcome::Unknown);
+        assert_eq!(host.writes,1);std::fs::remove_file(path).unwrap();
     }
     #[test]
     fn uncertain_checkpoint_reloads_submitted_instead_of_issuing_again() {
