@@ -28,6 +28,8 @@ public final class ServiceProbe extends Instrumentation {
             check("initial".equals(stage)&&dir.mkdir(),"installation not fresh");
             check(ok(10,path),"explicit initialize");check(!ok(10,path),"initialization replaced state");check(ok(0,path),"acquire");
             check(!ok(12,empty),"owner was ready without recovery");check(ok(11,empty)&&ok(5,empty),"recover or grants");
+            for(int[] weights:new int[][]{{5,10,10},{5,5,10},{5,5,7}}){JSONObject sample=invoke(3,inputs(weights[0],weights[1],weights[2]));check(sample.getBoolean("ok"),"split request denied");JSONArray amounts=sample.getJSONObject("value").getJSONArray("amounts");check(amounts.getInt(0)+amounts.getInt(1)+amounts.getInt(2)==30000,"split conservation");}
+            check(!ok(15,inputs(1,1,1))&&!ok(3,inputs(1,1,1)),"unsupported method did not fail closed");check(ok(11,empty)&&ok(5,empty),"recovery after unsupported method");
             JSONObject updated=invoke(3,inputs(2,2,1));check(updated.getBoolean("ok")&&updated.getJSONObject("value").getJSONArray("amounts").toString().equals("[12000,12000,6000]"),"calculation");
             check(ok(7,empty)&&ok(7,empty)&&invoke(8,empty).getInt("value")==1,"duplicate enqueue");
             CountDownLatch ready=new CountDownLatch(1),done=new CountDownLatch(1);Messenger[] remote={null};boolean[] refused={false};
