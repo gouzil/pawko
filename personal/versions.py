@@ -1,7 +1,7 @@
 """Transactional local activation. All arguments here come from the trusted host.
 
 SQLite and its directory, the authenticated user, the verifier executable, roots,
-current revocation list and the authorization callback must be protected by the
+current revocation list, authorization and build-attestation callbacks must be protected by the
 host. This store does not load a view or enforce its runtime capability ceiling.
 """
 import base64
@@ -11,10 +11,10 @@ from drafts import Drafts
 
 
 class Versions(Drafts):
-    def __init__(self, path, authenticated_user, verifier, root, runtime, authorize, revocations=None):
+    def __init__(self, path, authenticated_user, verifier, root, runtime, authorize, build_attested, revocations=None):
         super().__init__(path, authenticated_user)
         self.verifier, self.root, self.runtime = verifier, root, runtime
-        self.authorize, self.revocations = authorize, revocations
+        self.authorize, self.build_attested, self.revocations = authorize, build_attested, revocations
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS candidates (
                 user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL,
@@ -52,6 +52,8 @@ class Versions(Drafts):
             if not self.db.execute("SELECT 1 FROM requests WHERE user=? AND app=? AND request=?",
                                    (self.user, app, request)).fetchone():
                 raise KeyError(request)
+            if not self.build_attested(self.user, app, request, package):
+                raise PermissionError("isolated build attestation missing")
             verified = self._verify(app, package, approved)
             previous = self.db.execute("SELECT identity FROM candidates WHERE user=? AND app=? AND request=?",
                                        (self.user, app, request)).fetchone()
@@ -72,6 +74,8 @@ class Versions(Drafts):
             if candidate is None:
                 raise KeyError(request)
             package, identity, build = candidate
+            if not self.build_attested(self.user, app, request, package):
+                raise PermissionError("isolated build attestation missing")
             verified = self._verify(app, package, approved)
             if (verified["identity"], verified["build"]) != (identity, build):
                 raise ValueError("candidate changed")
@@ -97,10 +101,12 @@ class Versions(Drafts):
     def reopen(self, app, approved):
         if not self.authorize(self.user, app, "open"):
             raise PermissionError("open denied")
-        row = self.db.execute("SELECT package, identity, build FROM current_versions WHERE user=? AND app=?",
+        row = self.db.execute("SELECT package, identity, build, request FROM current_versions WHERE user=? AND app=?",
                               (self.user, app)).fetchone()
         if row is None:
             return None
+        if not self.build_attested(self.user, app, row[3], row[0]):
+            raise PermissionError("isolated build attestation missing")
         verified = self._verify(app, row[0], approved)
         if (verified["identity"], verified["build"]) != (row[1], row[2]):
             raise ValueError("current version changed")

@@ -247,3 +247,59 @@ rejected new capability, approved upgrade, old-build rejection, two concurrent
 activation requests (one change), and retry/reopen in a new Python process.
 Actual system permissions, view loading and malicious rollback of the whole
 store were not exercised.
+
+### Model prompt and cache investigation
+
+The previous probe's source sent the second request with the first user prompt,
+the first assistant output and a distinct edit request. The server log reported
+55 prompt tokens for the first call and 77 for the second, selected the second
+slot using prefix similarity `0.398`, and reported both completions as stopped
+without truncation (41 generated tokens each). That establishes different input
+and slot-prefix reuse; the old saved result did not include cached-token counts,
+so it does not establish exactly how many tokens were reused. The GGUF metadata
+contains a Qwen-style chat template which supports the `enable_thinking` option;
+the previous experiment did not save the rendered template or its token IDs.
+The earlier 300-token run produced no visible content; its saved records do not
+establish whether hidden reasoning consumed the output budget.
+
+`personal/generate.py` provides a synthetic-only, independent loopback model
+probe. It supplies the observed official NSH `signal` and `Slider` signatures,
+uses two distinct prompts (equal weights first, then child half-weight), requests
+700 tokens with `enable_thinking=false` and `cache_prompt=false`, saves the exact
+synthetic messages, payload hashes, token usage, output and stop reason in a new
+disposable directory, and shuts down its own server. It never builds or loads
+model output. Reproduce with the existing local model and server:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 personal/generate.py \
+  --server /path/to/local/llama-server --model /path/to/local/model.gguf \
+  --out /tmp/pawko-new-model-probe
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s personal -p test_generate.py -v
+```
+
+On the previously identified MiniCPM-o Q4_0 and local server, the first response
+used 162 prompt / 369 completion tokens, the second 607 / 379, both stopped
+normally under the 700-token limit; the server reported zero cached prompt
+tokens for both. Payload SHA-256 values were
+`aa9c7e9f558fc532f67b57d59fecba4b164ed75f3fc8bde7ffe9a28b6046325a` and
+`56aca06e62884d736b256f6737b7d47ceb76bfc7999a7ca708d8f27f8ec82576`.
+They produced different TSX responses in 30.65 and 43.89 seconds. Both used
+only two sliders and computed percentages for one adult group and one child,
+not three payable shares; the second changed signal defaults instead of
+preserving entered state. The deterministic conservative check therefore
+rejects both as `missing_three_sliders`. This check may reject valid dynamic
+lists and does not establish correctness or safety even when it passes. No
+model output was built, signed or executed. No real local code-model candidate
+was established by the limited cache inventory; no weights were downloaded.
+
+### Build attestation prerequisite
+
+`Versions` requires the trusted host to supply a separate build-attestation
+callback for candidate storage, activation and reopening. A missing or denied
+attestation refuses the operation, as covered by the local test. The callback
+must bind the exact user, app, request and package to a real isolated build with
+dependency, capability and compatibility checks. This repository does not yet
+provide that production attestation authority: the test uses a simulated
+callback and locally signed fixtures, and the earlier isolated fixed-sample
+build is not an attestation of the test packages. No generated candidate is
+considered approved on the strength of the diagnostic classifier.

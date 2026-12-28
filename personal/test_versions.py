@@ -40,11 +40,14 @@ class VersionTest(unittest.TestCase):
             with open(os.path.join(d, "root.pub")) as f: root = f.read()
             db = os.path.join(d, "versions.sqlite")
             def store(user="alice", allowed=True):
-                return Versions(db, user, VERIFIER, root, "0.11.1", lambda *args: allowed)
+                return Versions(db, user, VERIFIER, root, "0.11.1", lambda *args: allowed, lambda *args: True)
             app = "com.example.test"
             a = store()
             a.save(app, "trip", "draft one", {"total":30000})
             a.enqueue(app, "r1")
+            denied = Versions(db, "alice", VERIFIER, root, "0.11.1", lambda *args: True, lambda *args: False)
+            with self.assertRaises(PermissionError): denied.preview(app, "r1", v1, None)
+            denied.close()
             a.preview(app, "r1", v1, None)
             self.assertTrue(a.enable(app, "r1", None))
             self.assertFalse(a.enable(app, "r1", None))
@@ -85,7 +88,7 @@ class VersionTest(unittest.TestCase):
             a.close()
             script = """import json, sys
 from versions import Versions
-v=Versions(sys.argv[1], 'alice', sys.argv[2], sys.argv[3], '0.11.1', lambda *args: True)
+v=Versions(sys.argv[1], 'alice', sys.argv[2], sys.argv[3], '0.11.1', lambda *args: True, lambda *args: True)
 assert v.enable('com.example.test', 'r2', json.loads(sys.argv[4])) is False
 assert v.reopen('com.example.test', json.loads(sys.argv[4])) is not None
 v.close()
