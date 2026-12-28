@@ -35,5 +35,20 @@ public final class BridgeProbe {
         check(call(2, request) == 1);
         check(call(4, request) == 0); // Old user's snapshot cannot cross into the new session.
         check(call(1, request) == 1 && call(4, request) == -1);
+        AlbumGuard guard = new AlbumGuardImpl();
+        Row job = new Row("id", "test-task", "kind", "相册", "exec", "test-phone", "term", 7,
+            "v", 4, "state", "待确认导出", "cover", 1, "count", 3);
+        check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 7, 4, 2, true)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 7, 4, 2, false)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "old-view", job, "cover.select", 7, 4, 2, true)));
+        check("deny".equals(guard.check("test-user", "other-phone", "view-a", "view-a", job, "cover.select", 7, 4, 2, true)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 6, 4, 2, true)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 7, 3, 2, true)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 7, 4, 4, true)));
+        check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 4, 0, true)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
+        job.set("state", "结果待核实", "reviewConfirmed", "yes");
+        check("duplicate".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 4, 0, true)));
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 3, 0, true)));
     }
 }

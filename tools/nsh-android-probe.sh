@@ -27,7 +27,14 @@ CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDRO
   -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"
 unzip -p "$NSH_AAR" classes.jar > "$out/nsh.jar"
 unzip -p "$NSH_AAR" jni/arm64-v8a/libnsh.so > "$out/lib/arm64-v8a/libnsh.so"
-javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" androidTest/nsh/Probe.java androidTest/nsh/ProbeActivity.java androidTest/nsh/BridgeProbe.java android/nsh-bridge/NshAlbumBridge.java
+mkdir -p "$out/stub/pawko"
+cat > "$out/stub/pawko/AlbumGuard.java" <<'STUB'
+package pawko;
+interface AlbumGuard {
+    String check(String user, String device, String currentView, String expectedView, Row job, String action, long term, long revision, int cover, boolean allowed);
+}
+STUB
+javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" androidTest/nsh/Probe.java androidTest/nsh/ProbeActivity.java androidTest/nsh/BridgeProbe.java android/nsh-bridge/NshAlbumBridge.java android/nsh-bridge/AlbumGuardImpl.java core/Row.java "$out/stub/pawko/AlbumGuard.java"
 jar --create --file "$out/probe.jar" -C "$out/classes" .
 "$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/probe.jar" "$out/nsh.jar"
 "$bt/aapt2" link -I "$api" --manifest androidTest/nsh/AndroidManifest.xml -o "$out/resources.apk"
