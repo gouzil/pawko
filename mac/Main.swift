@@ -236,6 +236,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #endif
         case "test-nav": if let n = Int(value), pages.indices.contains(n) { let b = NSButton(); b.tag = n; navigate(b) }
         case "test-send": emit("send", contextId + "\t" + value)
+        case "test-edit": if editable { input.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification)) }
         case "test-resize":
             if let width = Double(value) { window.setContentSize(NSSize(width: width, height: 600)) }
         case "test-hide": window.performClose(nil)
@@ -319,7 +320,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
     @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
     @objc private func openCompanion() { emit("companion", "") }
-    @objc private func sendText() { if pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + input.stringValue) } }
+    @objc private func sendText() { if editable && pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + input.stringValue) } }
     func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + input.stringValue) } }
     func windowDidResize(_ notification: Notification) {
         let narrow = window.frame.width < 800

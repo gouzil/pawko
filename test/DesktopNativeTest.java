@@ -116,8 +116,18 @@ public final class DesktopNativeTest {
             JTextField draft=(JTextField)inputField.get(app);
             SwingUtilities.invokeAndWait(()->{draft.setText("main draft");try{side.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
             until("侧栏打开",()->!draft.isEnabled());
+            sideReport.set(app,"");
+            until("侧栏就绪",()->{sideSend.invoke(app,"test-voice-state","");return "语音未开启|0|0".equals(sideReport.get(app));});
             SwingUtilities.invokeAndWait(()->{try{change.invoke(app,id);sideSend.invoke(app,"test-edit","task draft");}catch(Exception e){throw new RuntimeException(e);}});
             until("侧栏子任务草稿",()->draft.getText().equals("task draft"));
+            SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-open","");}catch(Exception e){throw new RuntimeException(e);}});
+            until("侧栏交回主窗编辑",draft::isEnabled);
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-edit","main window task draft");}catch(Exception e){throw new RuntimeException(e);}});
+            until("主窗继续子任务草稿",()->draft.getText().equals("main window task draft"));
+            SwingUtilities.invokeAndWait(()->{try{side.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
+            until("侧栏取回编辑",()->!draft.isEnabled());
+            SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-edit","task draft");}catch(Exception e){throw new RuntimeException(e);}});
+            until("侧栏继续子任务草稿",()->draft.getText().equals("task draft"));
             SwingUtilities.invokeAndWait(()->{try{app.heard("simulated main voice");change.invoke(app,"");}catch(Exception e){throw new RuntimeException(e);}});
             until("侧栏主对话草稿",()->draft.getText().equals("main draft"));
             SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-close","");}catch(Exception e){throw new RuntimeException(e);}});

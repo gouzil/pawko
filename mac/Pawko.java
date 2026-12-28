@@ -61,6 +61,8 @@ public final class Pawko implements Desk.UI {
     private PrintWriter companionInput;
     private volatile boolean voiceSession,voiceMuted;
     private String companionStatus="",companionResult="",companionTestReport="";
+    private boolean companionEditing,mainEditRequested;
+    private long editHandoff;
     private static final Path HOME=Paths.get(System.getProperty("pawko.data.home",Paths.get(System.getProperty("user.home"),"Library","Application Support","Pawko").toString()));
     public static void main(String[] args){
         SwingUtilities.invokeLater(()->new Pawko().open());
@@ -109,13 +111,19 @@ public final class Pawko implements Desk.UI {
         g.setColor(Color.BLACK);g.fillOval(5,8,8,7);
         g.fillOval(2,5,4,4);g.fillOval(6,2,4,4);g.fillOval(11,2,4,4);g.fillOval(14,5,4,4);g.dispose();
         tray=new TrayIcon(icon,"Pawko");tray.setImageAutoSize(true);
-        tray.addActionListener(e->later(this::showMain));
+        tray.addActionListener(e->later(this::showMainAndEdit));
         try{SystemTray.getSystemTray().add(tray);refreshTray();}
         catch(AWTException|SecurityException ex){tray=null;}
     }
     private void showMain(){
         if(nativeMain!=null&&nativeMain.isAlive()){sendNative("show","");return;}
         frame.setVisible(true);frame.setState(Frame.NORMAL);frame.toFront();
+    }
+    private void showMainAndEdit(){
+        showMain();
+        if(companionEditing&&companion!=null&&companion.isAlive()){
+            mainEditRequested=true;sendCompanion("yield",Long.toString(++editHandoff));
+        }
     }
     private void sendNative(String kind,String value){
         PrintWriter writer=nativeInput;
@@ -170,7 +178,7 @@ public final class Pawko implements Desk.UI {
                             if(nativeMain!=main||desk!=owner)return;
                             switch(kind){
                                 case "test-report":if(Boolean.getBoolean("pawko.testing"))nativeTestReport=value;break;
-                                case "ready":frame.setVisible(false);sendNative("editable",companion==null?"1":"0");sendNative("contextId",conversation);sendNative("draft",command.getText());showConversation();refreshNative();break;
+                                case "ready":frame.setVisible(false);sendNative("editable",companionEditing?"0":"1");sendNative("contextId",conversation);sendNative("draft",command.getText());showConversation();refreshNative();break;
                                 case "nav":
                                     try{int n=Integer.parseInt(value);if(n<0||n>6)break;
                                         nativePage=n;mainChat=n==1;desk.page=n<2?0:n==2||n==3?1:n==4?2:3;
@@ -223,7 +231,7 @@ public final class Pawko implements Desk.UI {
                                         if(action>=0&&action<steps.size())act(steps.get(action));
                                     }catch(RuntimeException ignored){}break;
                                 case "draft":case "send":
-                                    if(companion!=null&&companion.isAlive())break;
+                                    if(companionEditing)break;
                                     int split=value.indexOf('\t');
                                     if(split<0||!conversation.equals(value.substring(0,split)))break;
                                     String text=value.substring(split+1);
@@ -299,13 +307,16 @@ public final class Pawko implements Desk.UI {
     }
     private void openCompanion(){
         Desk owner=desk;if(owner==null)return;
-        if(companion!=null&&companion.isAlive()){sendCompanion("show","");return;}
+        if(companion!=null&&companion.isAlive()){
+            mainEditRequested=false;companionEditing=true;command.setEnabled(false);if(sendButton!=null)sendButton.setEnabled(false);sendNative("editable","0");
+            sendCompanion("editable","1");sendCompanion("draft",command.getText());sendCompanion("show","");return;
+        }
         String app=System.getProperty("jpackage.app-path");
         Path executable=System.getProperty("pawko.companion")!=null?Paths.get(System.getProperty("pawko.companion")):
             app==null?Paths.get("build","PawkoCompanion"):Paths.get(app).resolveSibling("PawkoCompanion");
         try{
             Process side=new ProcessBuilder(executable.toString()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
-            companion=side;command.setEnabled(false);if(sendButton!=null)sendButton.setEnabled(false);sendNative("editable","0");companionInput=new PrintWriter(new OutputStreamWriter(side.getOutputStream(),UTF_8));
+            companion=side;companionEditing=true;mainEditRequested=false;command.setEnabled(false);if(sendButton!=null)sendButton.setEnabled(false);sendNative("editable","0");companionInput=new PrintWriter(new OutputStreamWriter(side.getOutputStream(),UTF_8));
             companionStatus="";companionResult="";
             Link.background(()->{
                 try(BufferedReader in=new BufferedReader(new InputStreamReader(side.getInputStream(),UTF_8))){
@@ -318,20 +329,27 @@ public final class Pawko implements Desk.UI {
                             if(companion!=side||desk!=owner)return;
                             switch(kind){
                                 case "test-report":if(Boolean.getBoolean("pawko.testing"))companionTestReport=value;break;
-                                case "ready":sendCompanion("contextId",conversation);sendCompanion("draft",command.getText());showConversation();refreshCompanion();break;
+                                case "ready":sendCompanion("contextId",conversation);sendCompanion("editable",companionEditing?"1":"0");sendCompanion("draft",command.getText());showConversation();refreshCompanion();break;
                                 case "draft":case "send":
+                                    if(!companionEditing)break;
                                     int split=value.indexOf('\t');
                                     if(split<0||!conversation.equals(value.substring(0,split)))break;
                                     String text=value.substring(split+1);
                                     if(kind.equals("draft")){if(!command.getText().equals(text))command.setText(text);}else submitText(text,1);
                                     break;
-                                case "open":showMain();break;
+                                case "open":showMainAndEdit();break;
+                                case "yielded":
+                                    if(mainEditRequested&&value.equals(Long.toString(editHandoff))){
+                                        mainEditRequested=false;companionEditing=false;command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);
+                                        sendCompanion("editable","0");sendNative("editable","1");sendNative("draft",command.getText());
+                                    }
+                                    break;
                                 case "mute":if(voiceToggleMatches(voiceSession,voiceMuted,value))act(this::toggleVoice);break;
                                 case "end":stopVoice();break;
                             }
                         });
                     }
-                }catch(IOException ignored){}finally{later(()->{if(companion==side){companion=null;companionInput=null;command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);sendNative("editable","1");}});}
+                }catch(IOException ignored){}finally{later(()->{if(companion==side){companion=null;companionInput=null;companionEditing=false;mainEditRequested=false;command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);sendNative("editable","1");}});}
             });
         }catch(IOException ex){owner.notice="伴随侧栏启动失败，请使用主窗口";}
     }
@@ -362,7 +380,7 @@ public final class Pawko implements Desk.UI {
         if(state.equals(trayState))return;
         trayState=state;
         PopupMenu menu=new PopupMenu();
-        MenuItem open=new MenuItem("打开 Pawko");open.addActionListener(e->later(this::showMain));menu.add(open);
+        MenuItem open=new MenuItem("打开 Pawko");open.addActionListener(e->later(this::showMainAndEdit));menu.add(open);
         if(current!=null){
             MenuItem side=new MenuItem("打开伴随侧栏");side.addActionListener(e->later(this::openCompanion));menu.add(side);
             for(Row job:jobs)if(job.is("state",Engine.RUN)||job.is("state",Engine.PAUSE)){
@@ -443,7 +461,7 @@ public final class Pawko implements Desk.UI {
         Desk old=desk;desk=null;
         Process main=nativeMain;nativeMain=null;nativeInput=null;if(main!=null)main.destroy();nativeKey="";nativeCards=Collections.emptyList();nativePage=0;
         Process side=companion;companion=null;companionInput=null;if(side!=null)side.destroy();command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);
-        voiceSession=false;voiceMuted=false;companionStatus="";companionResult="";
+        voiceSession=false;voiceMuted=false;companionEditing=false;mainEditRequested=false;companionStatus="";companionResult="";
         try{old.close();}catch(IOException ignored){}
         for(Window w:frame.getOwnedWindows()) w.dispose();
         header.setText("");message.setText("");column.removeAll();command.setText("");shown="";mainChat=false;
