@@ -30,7 +30,7 @@ final class AlbumGuardImpl implements AlbumGuard {
             ",\"expected_term\":"+term+",\"expected_revision\":"+revision+",\"view_id\":"+quote(expectedView)+
             (action.equals("cover.select")?",\"cover\":"+cover:"")+"}";
         String receipt=job.is("state",Engine.DONE)&&!job.s("sha").isEmpty()?"{\"digest\":"+quote(job.s("sha"))+"}":"null";
-        return "{\"allowed\":"+allowed+",\"scope\":{\"user\":"+quote(user)+",\"device\":"+quote(device)+
+        return "{\"exporter\":"+quote(job.s("guardExporter"))+",\"exporter_version\":1,\"allowed\":"+allowed+",\"scope\":{\"user\":"+quote(user)+",\"device\":"+quote(device)+
             ",\"page\":\"album\",\"action\":"+quote(action)+",\"task\":"+quote(id)+",\"resource\":"+quote(job.s("guardResource").isEmpty()?"private-album":job.s("guardResource"))+"},"+
             "\"snapshot\":{\"task_id\":"+quote(id)+",\"owner_id\":"+quote(user)+",\"executing_device\":"+quote(job.s("exec"))+
             ",\"term\":"+job.n("term")+",\"revision\":"+job.n("v")+",\"view_id\":"+quote(currentView)+",\"status\":"+quote(status(job.s("state")))+

@@ -304,7 +304,7 @@ final class Engine implements Closeable {
     }
     private String albumCheck(Row j,String action,long term,long revision,String expectedView,int cover) throws IOException {
         boolean permission=mine(j)&&allowed(j)&&Files.isDirectory(vault.root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(vault.root);
-        return guardCheck(j,action,term,revision,expectedView,cover,permission);
+        return guardCheck(j.copy().set("guardExporter",config.s("exporter")),action,term,revision,expectedView,cover,permission);
     }
     private AlbumGuard albumGuard() throws IOException {
         if(albumGuard==null){

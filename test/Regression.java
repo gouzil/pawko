@@ -130,6 +130,10 @@ public final class Regression {
             run(mac,1);check(get(mac,a).is("state",AUTH)&&get(mac,a).s("why").contains("缺少"));
             mac.configure("exporter","紧凑");mac.control(a,"继续");run(mac,15);
             check(new String(mac.result(a),UTF_8).contains("<small>#2</small>"));
+            mac.configure("exporter","画册");
+            String second=add(mac,ALBUM,false);run(mac,15);
+            check(new String(mac.result(second),UTF_8).contains("<figcaption>旅行 · 2</figcaption>"));
+            check(writes(mac,a)==1&&writes(mac,second)==1);
         });
         test("D07",()->{
             String a=add(mac,ALBUM,false);
