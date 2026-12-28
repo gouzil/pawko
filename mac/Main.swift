@@ -9,6 +9,14 @@ import Foundation
 @_silgen_name("pawko_nsh_create") func nshCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
 @_silgen_name("pawko_nsh_update") func nshUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
 @_silgen_name("pawko_nsh_reply") func nshReply(_ id: UInt64, _ request: UInt64, _ ok: Bool)
+#if PAWKO_NSH_TRUST_TEST
+@_silgen_name("pawko_nsh_test_policy") func nshPolicy(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> Bool
+private func policyCallback(_ context: UnsafeMutableRawPointer?, _ result: UInt32) {
+    guard let context = context else { return }
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().policyResult(result) }
+}
+@_silgen_name("pawko_nsh_test_preflight") func nshPreflight(_ root: UnsafePointer<CChar>, _ package: UnsafePointer<CChar>, _ store: UnsafePointer<CChar>, _ mode: UInt32) -> UInt32
+#endif
 @_silgen_name("pawko_nsh_seen") func nshSeen(_ id: UInt64) -> Bool
 @_silgen_name("pawko_nsh_destroy") func nshDestroy(_ id: UInt64)
 private func nshCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ request: UInt64, _ value: UnsafePointer<CChar>?) {
@@ -20,6 +28,9 @@ private func nshCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ 
 struct Card { let title: String; let body: String; let kind: String; let actions: [String] }
 final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
     #if PAWKO_NSH
+    #if PAWKO_NSH_TRUST_TEST
+    func policyResult(_ result: UInt32) { emit("test-report", "policy-\(result)") }
+    #endif
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
     func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { if view == nshId { emit("nsh-action", "\(request)|\(text)") } }
@@ -112,6 +123,18 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_TESTING
         #if PAWKO_NSH
+        #if PAWKO_NSH_TRUST_TEST
+        case "test-policy":
+            let container = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 120))
+            window.contentView?.addSubview(container)
+            if !nshPolicy(Unmanaged.passUnretained(container).toOpaque(), policyCallback, Unmanaged.passUnretained(self).toOpaque()) { emit("test-report", "policy-failed") }
+        case "test-preflight":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 4, let mode = UInt32(parts[3]) {
+                let result = parts[0].withCString { root in parts[1].withCString { package in parts[2].withCString { store in nshPreflight(root, package, store, mode) } } }
+                emit("test-report", result == 1 ? "verified-execution-denied" : "preflight-rejected")
+            }
+        #endif
         case "test-nsh": emit("test-report", nshId != 0 && nshSeen(nshId) ? "nsh-snapshot-requested" : "nsh-pending")
         case "test-nsh-has":
             func contains(_ view: NSView) -> Bool {

@@ -72,7 +72,7 @@ build/PawkoPolicy: desktop/policy.rs desktop/state.rs
 	mkdir -p build
 	rustc -O desktop/policy.rs -o $@
 
-build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/album/src/lib.rs
+build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/trust_audit.rs mac/nsh-trust-check/trust.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/album/src/lib.rs
 	sh tools/build-nsh-macos.sh
 
 build/PawkoMain: mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a

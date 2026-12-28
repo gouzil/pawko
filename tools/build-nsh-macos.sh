@@ -10,6 +10,8 @@ case "$("$NSH_BIN" --version)" in 'nsh 0.11.1 (9b9260c)'*) ;; *) exit 1;; esac
 work="$root/build/nsh-host-source"
 mkdir -p "$work/src"
 cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
+cp "$root/mac/nsh-host/trust_audit.rs" "$work/src/trust_audit.rs"
+cp "$root/mac/nsh-trust-check/trust.rs" "$work/src/trust.rs"
 python3 - "$work/Cargo.toml" "$NSH_SOURCE" "$root" <<'PY'
 import json,sys
 p,source,root=sys.argv[1:]
@@ -20,15 +22,23 @@ version = "0.1.0"
 edition = "2021"
 [lib]
 crate-type = ["staticlib"]
+[features]
+trust-audit = []
 [dependencies]
 ''' + 'nsh-platform-macos = { path = '+path(source+'/crates/nsh-platform-macos')+', default-features = false, features = ["js"] }\n' +
+'nsh-package = { path = '+path(source+'/crates/nsh-package')+' }\n' +
 'nsh-engine = { path = '+path(source+'/crates/nsh-engine')+', default-features = false, features = ["js-core"] }\n' +
 'nsh-base = { path = '+path(source+'/crates/nsh-base')+', default-features = false }\n' +
 'pawko-album = { path = '+path(root+'/shared/album')+' }\nserde_json = "1"\n')
 PY
 cp "$root/mac/nsh-host/Cargo.lock" "$work/Cargo.lock"
 if [ "${PAWKO_FETCH_RUST_DEPS:-}" = 1 ]; then cargo fetch --locked --manifest-path "$work/Cargo.toml"; fi
-PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
-  MACOSX_DEPLOYMENT_TARGET=15.2 cargo build --offline --locked --manifest-path "$work/Cargo.toml" --release
+set --
+if [ "${PAWKO_NSH_TRUST_TEST:-}" = 1 ]; then
+  "$NSH_BIN" build --offline "$root/test/nsh-policy/App.tsx" --release --out "$root/build/nsh-policy-test"
+  set -- --features trust-audit
+fi
+PAWKO_NSH_POLICY_JS="$root/build/nsh-policy-test/bundle.js" PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
+  MACOSX_DEPLOYMENT_TARGET=15.2 cargo build --offline --locked --manifest-path "$work/Cargo.toml" --release "$@"
 
-cp "${CARGO_TARGET_DIR:-$root/build/nsh-host-target}/release/libpawko_nsh_macos_host.a" "$root/build/libpawko_nsh_macos_host.a"
+cp "${CARGO_TARGET_DIR:-$root/build/nsh-host-target}/release/libpawko_nsh_macos_host.a" "${PAWKO_NSH_OUTPUT:-$root/build/libpawko_nsh_macos_host.a}"

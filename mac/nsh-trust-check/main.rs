@@ -18,6 +18,8 @@ fn main()->Result<(),Box<dyn std::error::Error>> {
     drop(trust);let mut reopened=open_store(&store,StoreAccess::Existing)?;reopened.add_root(root);
     assert!(verify(&reopened,&two,"","com.example.pawko.splitfixture",&host,&approved).is_ok());
     assert!(verify(&reopened,&one,"","com.example.pawko.splitfixture",&host,&approved).is_err());drop(reopened);
-    fs::remove_file(store.join("nsh-trust.json"))?;assert!(open_store(&store,StoreAccess::Existing).is_err());
+    if env::var_os("PAWKO_TEST_KEEP_STORE").is_none() {
+        fs::remove_file(store.join("nsh-trust.json"))?;assert!(open_store(&store,StoreAccess::Existing).is_err());
+    }
     println!("shared trust: fixed raw packages verified, upgrade floor and missing record rejected");Ok(())
 }

@@ -1,4 +1,8 @@
-//! Built-in album view only. No package, URL, or runtime code is accepted here.
+#[cfg(feature = "trust-audit")]
+mod trust;
+#[cfg(feature = "trust-audit")]
+mod trust_audit;
+// Built-in album view only. No package, URL, or runtime code is accepted here.
 use std::{cell::RefCell, collections::HashMap, ffi::{c_char, c_void, CStr, CString}, rc::Rc, sync::{Arc, Mutex, atomic::{AtomicBool,AtomicU64,Ordering}}};
 use nsh_platform_macos::{objc2::MainThreadMarker, objc2_app_kit::{NSView,NSAutoresizingMaskOptions}, set_ui_sets, AppOptions, AppView, Bundle, Limits};
 use nsh_engine::HostCall;

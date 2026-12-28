@@ -1669,6 +1669,7 @@ version = "0.1.0"
 dependencies = [
  "nsh-base",
  "nsh-engine",
+ "nsh-package",
  "nsh-platform-macos",
  "pawko-album",
  "serde_json",
