@@ -3,6 +3,7 @@ package pawko;
 import com.longbridge.nsh.NshCacheOptions;
 import java.io.File;
 import com.longbridge.nsh.NshView;
+import com.longbridge.nsh.NshHostReply;
 import org.json.JSONObject;
 import java.io.IOException;
 import java.util.Map;
@@ -32,24 +33,29 @@ final class AlbumPage implements AlbumShell {
         if(!storage.isDirectory()&&!storage.mkdirs()){view.destroy();worker.shutdownNow();throw new IOException("存储不可用");}
         view.setStorageDirectory(storage);
         view.handle("album.snapshot",(data,reply)->worker.execute(()->{
-            try{reply.resolve(snapshot());}catch(Exception ex){reply.reject("相册不可用");}
+            try{answer(reply,snapshot());}catch(Exception ex){reply.reject("相册不可用");}
         }));
         view.handle("album.intent",(data,reply)->worker.execute(()->{
             try{
                 JSONObject request=data instanceof JSONObject?(JSONObject)data:data instanceof Map?new JSONObject((Map<?,?>)data):null;
-                if(request==null || closed || desk.closed || !id.equals(request.optString("task_id")))throw new IOException("任务不可用");
-                long term=request.getLong("expected_term"), revision=request.getLong("expected_revision");
-                String session=request.getString("view_id");
-                switch(request.getString("type")){
-                    case "select_cover": desk.e.chooseCover(id,request.getInt("cover"),term,revision,session);break;
-                    case "confirm_export": desk.e.confirmReview(id,term,revision,session);break;
-                    default: throw new IOException("操作不可用");
-                }
-                reply.resolve(null);activity.runOnUiThread(()->{if(!closed)view.send("album.changed",null);});
+                apply(request);
+                answer(reply,null);activity.runOnUiThread(()->{if(!closed)view.send("album.changed",null);});
             }catch(Exception ex){reply.reject("相册操作未完成");}
         }));
         if(!view.loadAssetBundle("album")){view.destroy();worker.shutdownNow();throw new IOException("页面加载失败");}
         activity.showAlbum(this,view);
+    }
+    void apply(JSONObject request) throws Exception {
+        synchronized(desk.e){
+            if(request==null || closed || desk.closed || !activity.ownsDesk(desk) || !id.equals(request.optString("task_id")))throw new IOException("任务不可用");
+            long term=request.getLong("expected_term"), revision=request.getLong("expected_revision");
+            String session=request.getString("view_id");
+            switch(request.getString("type")){
+                case "select_cover": desk.e.chooseCover(id,request.getInt("cover"),term,revision,session);break;
+                case "confirm_export": desk.e.confirmReview(id,term,revision,session);break;
+                default: throw new IOException("操作不可用");
+            }
+        }
     }
     private Row job(){
         for(Row row:desk.e.rows("job"))if(row.is("id",id)&&row.is("kind","相册"))return row;
@@ -57,7 +63,7 @@ final class AlbumPage implements AlbumShell {
     }
     private JSONObject snapshot() throws Exception {
         synchronized(desk.e){
-            if(closed || desk.closed)throw new IOException("会话已结束");
+            if(closed || desk.closed || !activity.ownsDesk(desk))throw new IOException("会话已结束");
             Row j=job();if(j==null || !j.is("exec",desk.e.me))return null;
             String status=AlbumGuardImpl.status(j.s("state"));
             JSONObject state=new JSONObject().put("task_id",id).put("owner_id",desk.e.user).put("executing_device",desk.e.me)
@@ -73,5 +79,8 @@ final class AlbumPage implements AlbumShell {
         Row j=job();String next=j==null?"missing":j.s("v")+"/"+j.s("term")+"/"+j.s("exec");
         if(!next.equals(last)){last=next;view.send("album.changed",null);}
     }
-    public void close(){closed=true;view.destroy();worker.shutdownNow();}
+    private synchronized void answer(NshHostReply reply,Object value){
+        if(closed)reply.reject("会话已结束");else reply.resolve(value);
+    }
+    public synchronized void close(){closed=true;view.destroy();worker.shutdownNow();}
 }

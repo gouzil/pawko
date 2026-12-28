@@ -63,4 +63,6 @@ grep -q ANDROID_HOST_ALBUM_PASS "$out/result.txt"
 for i in $(seq 1 100); do [ ! -s "$work/peer-pass" ] || break; sleep .1; done
 if [ ! -s "$work/peer-pass" ]; then cat "$work/peer.log"; exit 1; fi
 wait "$peer"; peer=
+expected=$(sed -n 's/^INSTRUMENTATION_RESULT: reverse_expected=//p' "$out/result.txt" | tr -d '\r')
+[ -n "$expected" ] && [ "$expected" = "$(cat "$work/reverse-sha")" ]
 cat "$work/peer-pass"

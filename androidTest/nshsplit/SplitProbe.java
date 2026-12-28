@@ -18,7 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class SplitProbe extends Instrumentation {
-    private String phase,gestureInfo="";
+    private String phase,gestureInfo="",storageName="split-storage",expectedTotal="Total 310.00";
     private NshView view;
     private SplitActivity activity;
     private final AtomicReference<String> error=new AtomicReference<>();
@@ -75,7 +75,7 @@ public final class SplitProbe extends Instrumentation {
             check(view.setGrantedCapabilities("{}"),"permission configuration rejected");
             view.setLimits(16,512,1000,100,1000);
             view.setCacheOptions(NshCacheOptions.builder().noDiskCache().build());
-            File storage=new File(getTargetContext().getFilesDir(),"split-storage");
+            File storage=new File(getTargetContext().getFilesDir(),storageName);
             check(storage.isDirectory()||storage.mkdirs(),"storage unavailable");
             view.setStorageDirectory(storage);screen.setContentView(view);view.runPackage(verified);
         });
@@ -107,6 +107,26 @@ public final class SplitProbe extends Instrumentation {
                     showWithoutInitialTotal(trust,packages[1],out,"build2");
                     await("Total 310.00");check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"upgrade storage lost");
                     out.putString("upgrade",measured());closeView();
+                }else if("isolation".equals(phase)){
+                    showWithoutInitialTotal(trust,packages[1],out,"user_a");
+                    check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"user A initial state");
+                    NshView old=view;closeView();check(!old.send("stale",null),"old user A view accepted send");
+                    storageName="split-storage-b";expectedTotal="Total 300.00";
+                    try(NshTrust userB=new NshTrust(new File(getTargetContext().getFilesDir(),"split-trust-b"))){
+                        check(userB.addRoot(root),"user B test root rejected");
+                        showWithoutInitialTotal(userB,packages[1],out,"user_b");
+                        check(java.util.Arrays.equals(waitAmounts(),new int[]{12000,12000,6000}),"user B saw user A state");
+                        gesture("Add ten",false);await("Total 310.00");gesture("Add ten",false);await("Total 320.00");
+                        check(java.util.Arrays.equals(waitAmounts(),new int[]{12800,12800,6400}),"user B calculation");
+                        Thread.sleep(1500);old=view;closeView();check(!old.send("stale",null),"old user B view accepted send");
+                        storageName="split-storage";expectedTotal="Total 310.00";
+                        showWithoutInitialTotal(trust,packages[1],out,"user_a_reopen");
+                        check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"user A changed by B");closeView();
+                        storageName="split-storage-b";expectedTotal="Total 320.00";
+                        showWithoutInitialTotal(userB,packages[1],out,"user_b_reopen");
+                        check(java.util.Arrays.equals(waitAmounts(),new int[]{12800,12800,6400}),"user B state not saved");closeView();
+                        out.putString("identity_isolation","same process A 310=[124,124,62], B 320=[128,128,64], old view send rejected");
+                    }
                 }else{
                     showWithoutInitialTotal(trust,packages[1],out,"reopen");
                     await("Total 310.00");check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"process restart storage lost");
@@ -126,7 +146,7 @@ public final class SplitProbe extends Instrumentation {
         SplitActivity screen=activity;long begin=SystemClock.elapsedRealtime();
         runOnMainSync(()->{view=new NshView(screen);view.setErrorListener(error::set);check(view.setGrantedCapabilities("{}"),"permission configuration rejected");
             view.setLimits(16,512,1000,100,1000);view.setCacheOptions(NshCacheOptions.builder().noDiskCache().build());
-            view.setStorageDirectory(new File(getTargetContext().getFilesDir(),"split-storage"));screen.setContentView(view);view.runPackage(verified);});
-        await("Fixture revision 2");await("Total 310.00");out.putLong(key+"_frame_ms",SystemClock.elapsedRealtime()-begin);
+            view.setStorageDirectory(new File(getTargetContext().getFilesDir(),storageName));screen.setContentView(view);view.runPackage(verified);});
+        await("Fixture revision 2");await(expectedTotal);out.putLong(key+"_frame_ms",SystemClock.elapsedRealtime()-begin);
     }
 }

@@ -34,3 +34,6 @@ grep -q SPLIT_FIRST_PASS "$out/first.txt"
 adb -s "$NSH_SERIAL" shell am force-stop local.pawko.nshsplit
 adb -s "$NSH_SERIAL" shell am instrument -w -e phase restart local.pawko.nshsplit/pawko.nshsplit.SplitProbe | tee "$out/restart.txt"
 grep -q SPLIT_RESTART_PASS "$out/restart.txt"
+
+adb -s "$NSH_SERIAL" shell am instrument -w -e phase isolation local.pawko.nshsplit/pawko.nshsplit.SplitProbe | tee "$out/isolation.txt"
+grep -q SPLIT_ISOLATION_PASS "$out/isolation.txt"

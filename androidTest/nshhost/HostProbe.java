@@ -104,7 +104,7 @@ public final class HostProbe extends Instrumentation {
             check(image.find()&&Arrays.equals(second,android.util.Base64.decode(image.group(1),android.util.Base64.DEFAULT)),"handoff cover bytes");
         }
     }
-    private void socketHandoff(File root) throws Exception {
+    private void socketHandoff(File root,List<Row> rows) throws Exception {
         File phoneRoot=new File(root,"socket-phone");check(phoneRoot.mkdir(),"socket root");
         try(Engine phone=new Engine(phoneRoot.toPath(),"isolated-user","isolated-test-password".toCharArray(),Engine.PHONE,true);
             Link link=new Link(phone,description->true,42785)){
@@ -131,6 +131,15 @@ public final class HostProbe extends Instrumentation {
             java.util.regex.Matcher image=java.util.regex.Pattern.compile("<img alt=\"第 2 张\" src=\"data:image/png;base64,([^\"]+)\"").matcher(html);
             check(image.find()&&Vault.hash(android.util.Base64.decode(image.group(1),android.util.Base64.DEFAULT)).equals(expectedSha),"socket second image bytes");
             Thread.sleep(1800);
+            String reverse=phone.start(Travel.ALBUM,rows,false,false,"");
+            phone.stepAll();phone.control(reverse,"暂停换封面");phone.control(reverse,"交接");
+            while(System.currentTimeMillis()<until){
+                phone.stepAll();Row row=job(phone,reverse);
+                if(row.is("state",Engine.DONE)&&!row.is("exec",phone.me))break;
+                Thread.sleep(100);
+            }
+            check(job(phone,reverse).is("state",Engine.DONE)&&!job(phone,reverse).is("exec",phone.me),"reverse target not completed");
+            check(writes(phone,reverse)==0,"reverse origin wrote");
         }
     }
     @Override public void onCreate(Bundle args){super.onCreate(args);invite=args.getString("invite");expectedSha=args.getString("expected");start();}
@@ -168,6 +177,24 @@ public final class HostProbe extends Instrumentation {
             Object page=af.get(activity);check(page!=null,"album shell unavailable");
             Method snap=page.getClass().getDeclaredMethod("snapshot");snap.setAccessible(true);
             output.putString("snapshot",String.valueOf(snap.invoke(page)));
+            Row staleRow=job(e,id);
+            org.json.JSONObject staleIntent=new org.json.JSONObject().put("type","select_cover").put("task_id",id)
+                .put("expected_term",staleRow.n("term")).put("expected_revision",staleRow.n("v")).put("view_id",e.viewId).put("cover",2);
+            java.util.concurrent.atomic.AtomicReference<Throwable> staleResult=new java.util.concurrent.atomic.AtomicReference<>();
+            Thread staleCall=new Thread(()->{try{((AlbumPage)page).apply(staleIntent);staleResult.set(new AssertionError("stale callback applied"));}catch(Throwable ex){staleResult.set(ex);}});
+            Field foreground=PawkoActivity.class.getDeclaredField("foreground");foreground.setAccessible(true);
+            runOnMainSync(()->{try{foreground.setBoolean(activity,false);}catch(Exception ex){throw new RuntimeException(ex);}});
+            synchronized(e){
+                staleCall.start();
+                for(int i=0;i<100&&staleCall.getState()!=Thread.State.BLOCKED;i++)Thread.sleep(10);
+                check(staleCall.getState()==Thread.State.BLOCKED,"stale callback did not reach Engine lock");
+                runOnMainSync(()->{try{Method close=PawkoActivity.class.getDeclaredMethod("closeAlbum");close.setAccessible(true);close.invoke(activity);}catch(Exception ex){throw new RuntimeException(ex);}});
+            }
+            staleCall.join(3000);check(staleResult.get() instanceof java.io.IOException,"closed callback not rejected");
+            check(job(e,id).n("cover")==1,"closed callback changed cover");
+            runOnMainSync(()->{try{
+                foreground.setBoolean(activity,true);Method open=PawkoActivity.class.getDeclaredMethod("openAlbum");open.setAccessible(true);open.invoke(activity);
+            }catch(Exception ex){throw new RuntimeException(ex);}});
             tap("选择第 2 张封面");waitCover(e,id);
             Row selected=job(e,id);long term=selected.n("term"),revision=selected.n("v");String view=e.viewId;
             tap("确认导出");
@@ -260,7 +287,8 @@ public final class HostProbe extends Instrumentation {
             android.net.Uri uiRecord=afterUiRecord.get(uiAdded.iterator().next());created.add(uiRecord);
             check(Arrays.equals(uiRecords,read(uiRecord)),"confirmed records content");
             inProcessHandoff(e,root,rows,secondPng);
-            socketHandoff(root);
+            output.putString("reverse_expected",Vault.hash(secondPng));
+            socketHandoff(root,rows);
             String next=e.start(Travel.ALBUM,rows,true,false,"");for(int i=0;i<3;i++)e.stepAll();
             Row old=job(e,next);String oldView=e.viewId;e.configure("mode","禁止");
             try{e.chooseCover(next,2,old.n("term"),old.n("v"),oldView);throw new AssertionError("revoked action accepted");}catch(java.io.IOException expected){}
@@ -275,7 +303,7 @@ public final class HostProbe extends Instrumentation {
             try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(sentinel)){check(Arrays.equals(marker,in.readAllBytes()),"old session altered sentinel");}
             desk.close();
             output.putString("result","ANDROID_HOST_ALBUM_PASS");
-            output.putString("evidence","cover 2; confirmation once; output first image 2 and bytes verified; internal writes 1; revoked 0; old copy callbacks denied; pending-inclusive MediaStore counts unchanged; sentinel unchanged; list and records dialog cancel 0, confirm 1 and read back; in-process transfer origin 0 target 1, second image bytes, checklist progressed; independent Mac JVM peer over loopback reconnect target 1");
+            output.putString("evidence","cover 2; confirmation once; output first image 2 and bytes verified; internal writes 1; revoked 0; closed page callback denied under Engine lock; old copy callbacks denied; pending-inclusive MediaStore counts unchanged; sentinel unchanged; list and records dialog cancel 0, confirm 1 and read back; in-process transfer origin 0 target 1, second image bytes, checklist progressed; independent Mac JVM peer loopback reconnect forward target 1, reverse origin 0");
         }catch(Throwable ex){output.putString("result","ANDROID_HOST_ALBUM_FAIL "+ex);}
         finally{for(android.net.Uri uri:created)getTargetContext().getContentResolver().delete(uri,null,null);if(sentinel!=null)getTargetContext().getContentResolver().delete(sentinel,null,null);if(a!=null){PawkoActivity activity=a;runOnMainSync(activity::finish);}if(e!=null)try{e.close();}catch(Exception ignored){}}
         finish(0,output);

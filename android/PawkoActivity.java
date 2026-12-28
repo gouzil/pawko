@@ -194,6 +194,7 @@ public final class PawkoActivity extends Activity implements Desk.UI {
             album=next;
         }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){d.notice="相册页面不可用，请返回任务";shown="";refresh();}
     }
+    boolean ownsDesk(Desk expected){return desk==expected;}
     void showAlbum(AlbumShell owner,View view){
         content.removeAllViews();content.addView(view,new LinearLayout.LayoutParams(-1,dp(600)));
     }

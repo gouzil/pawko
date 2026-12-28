@@ -24,13 +24,32 @@ public final class MacSocketPeer {
             if(mac.setting("peer").isEmpty())throw new AssertionError("pair timed out");
             String id=mac.start(Travel.ALBUM,Arrays.asList(Travel.photo(first.toByteArray(),1),Travel.photo(second.toByteArray(),2)),false,false,"");
             mac.stepAll();mac.control(id,"暂停换封面");mac.control(id,"交接");
+            boolean forward=false,accepted=false;
+            String reverse="";
             while(System.currentTimeMillis()<limit){
                 mac.stepAll();
-                Row job=mac.rows("job").stream().filter(r->r.is("id",id)).findFirst().orElseThrow();
-                if(job.is("state",Engine.DONE)&&!job.is("exec",mac.me)){
-                    long writes=mac.rows("audit").stream().filter(r->r.is("id",id)&&r.is("action","本机写入一次")).count();
-                    if(writes!=0||job.n("cover")!=2)throw new AssertionError("origin write or cover wrong");
-                    Files.writeString(work.resolve("peer-pass"),"origin writes 0; target completed; cover 2");return;
+                for(Row job:mac.rows("job")){
+                    if(job.is("id",id)&&job.is("state",Engine.DONE)&&!job.is("exec",mac.me)){
+                        long writes=mac.rows("audit").stream().filter(r->r.is("id",id)&&r.is("action","本机写入一次")).count();
+                        if(writes!=0||job.n("cover")!=2)throw new AssertionError("origin write or cover wrong");
+                        forward=true;
+                    } else if(!job.is("id",id)&&job.is("kind",Travel.ALBUM)&&job.is("state",Engine.WAIT)&&!accepted){
+                        reverse=job.s("id");mac.accept(reverse);accepted=true;
+                    }
+                }
+                if(forward&&accepted){
+                    final String reverseId=reverse;
+                    Row received=mac.rows("job").stream().filter(r->r.is("id",reverseId)).findFirst().orElseThrow();
+                    if(received.is("state",Engine.DONE)&&received.is("exec",mac.me)){
+                        long writes=mac.rows("audit").stream().filter(r->r.is("id",reverseId)&&r.is("action","本机写入一次")).count();
+                        if(writes!=1||received.n("cover")!=2)throw new AssertionError("reverse write or cover wrong");
+                        String html=new String(mac.result(reverseId),java.nio.charset.StandardCharsets.UTF_8);
+                        java.util.regex.Matcher match=java.util.regex.Pattern.compile("<img alt=\"第 2 张\" src=\"data:image/png;base64,([^\"]+)\"").matcher(html);
+                        if(!match.find())throw new AssertionError("reverse image missing");
+                        Files.writeString(work.resolve("reverse-sha"),Vault.hash(java.util.Base64.getDecoder().decode(match.group(1))));
+                        Files.writeString(work.resolve("peer-pass"),"forward origin 0; reverse target 1; cover bytes read back");
+                        Thread.sleep(2000);return;
+                    }
                 }
                 Thread.sleep(100);
             }
