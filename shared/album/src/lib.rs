@@ -3,6 +3,7 @@
 pub mod services;
 pub mod handoff;
 pub mod render;
+#[cfg(any(test, feature = "experimental-native-import"))]
 pub mod import;
 pub mod ffi;
 pub mod task;

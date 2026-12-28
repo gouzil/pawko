@@ -56,10 +56,14 @@ pub unsafe extern "C" fn pawko_album_buffer_free(buffer: PawkoBuffer) {
 /// Read already-authorized read-only file descriptors and render; descriptor ownership stays with the host.
 #[no_mangle]
 pub unsafe extern "C" fn pawko_album_render_fds(fds:*const i32,count:usize,cover:usize,package:u32,interface_version:u32,out:*mut PawkoBuffer)->u32 {
+    #[cfg(feature = "experimental-native-import")]
     use std::os::fd::FromRawFd;
     if out.is_null() {return 1;}
     *out=PawkoBuffer{data:ptr::null_mut(),len:0};
     if fds.is_null() || count==0 || count>60 {return 1;}
+    #[cfg(not(feature = "experimental-native-import"))]
+    { let _=(cover,package,interface_version); return 1; }
+    #[cfg(feature = "experimental-native-import")]
     let run=std::panic::catch_unwind(|| {
         let name=match package {1=>"画册",2=>"紧凑",_=>return None};
         let binding=album_exporter(name)?;if binding.interface_version!=interface_version{return None;}
@@ -75,6 +79,7 @@ pub unsafe extern "C" fn pawko_album_render_fds(fds:*const i32,count:usize,cover
         let refs:Vec<&[u8]>=copies.iter().map(Vec::as_slice).collect();
         render_album(&refs,cover,&binding).ok()
     });
+    #[cfg(feature = "experimental-native-import")]
     match run {
         Ok(Some(bytes))=>{let boxed=bytes.into_boxed_slice();let len=boxed.len();let data=Box::into_raw(boxed) as *mut u8;*out=PawkoBuffer{data,len};0},
         Ok(None)=>1,Err(_)=>2,
