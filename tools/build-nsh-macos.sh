@@ -25,6 +25,7 @@ crate-type = ["staticlib"]
 [features]
 trust-audit = []
 personal-audit = []
+personal65-audit = []
 [dependencies]
 ''' + 'nsh-platform-macos = { path = '+path(source+'/crates/nsh-platform-macos')+', default-features = false, features = ["js"] }\n' +
 'nsh-package = { path = '+path(source+'/crates/nsh-package')+' }\n' +

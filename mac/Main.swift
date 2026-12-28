@@ -14,6 +14,14 @@ import Foundation
 @_silgen_name("pawko_nsh_test_personal_revoke") func personalRevoke(_ id: UInt64) -> Bool
 @_silgen_name("pawko_nsh_test_personal_switch") func personalSwitch(_ id: UInt64) -> Bool
 @_silgen_name("pawko_nsh_test_personal_destroy") func personalDestroy(_ id: UInt64)
+#if PAWKO_NSH_PERSONAL65_TEST
+@_silgen_name("pawko_nsh_test_personal65_create") func personal65Create(_ parent: UnsafeMutableRawPointer, _ db: UnsafePointer<CChar>, _ user: UInt32, _ defaults: UInt32, _ initialize: Bool, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_nsh_test_personal65_pause") func personal65Pause(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_resume") func personal65Resume(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_arm") func personal65Arm(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_refresh") func personal65Refresh(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_recover") func personal65Recover(_ db: UnsafePointer<CChar>, _ user: UInt32) -> Bool
+#endif
 private func personalCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ result: UInt32) {
     guard let context = context else { return }
     DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().personalResult(view, result) }
@@ -146,14 +154,41 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 personalId = parts[0].withCString { personalCreate(Unmanaged.passUnretained(container).toOpaque(), $0, user, defaults, personalCallback, Unmanaged.passUnretained(self).toOpaque()) }
                 if personalId != 0 { personalContainer = container } else { container.removeFromSuperview(); emit("test-report", "personal-create-failed") }
             }
+        #if PAWKO_NSH_PERSONAL65_TEST
+        case "test-personal65-open":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 4, let user = UInt32(parts[1]), let defaults = UInt32(parts[2]), let initFlag = UInt32(parts[3]), initFlag <= 1, personalId == 0 {
+                let container = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 250)); window.contentView?.addSubview(container)
+                personalId = parts[0].withCString { personal65Create(Unmanaged.passUnretained(container).toOpaque(), $0, user, defaults, initFlag == 1, personalCallback, Unmanaged.passUnretained(self).toOpaque()) }
+                if personalId != 0 { personalContainer = container } else { container.removeFromSuperview(); emit("test-report", "personal-create-failed") }
+            }
+        case "test-personal65-pause": emit("test-report", personalId != 0 && personal65Pause(personalId) ? "personal-paused" : "personal-error")
+        case "test-personal65-resume": emit("test-report", personalId != 0 && personal65Resume(personalId) ? "personal-resumed" : "personal-resume-denied")
+        case "test-personal65-arm": emit("test-report", personalId != 0 && personal65Arm(personalId) ? "personal-armed" : "personal-arm-failed")
+        case "test-personal65-refresh": emit("test-report", personalId != 0 && personal65Refresh(personalId) ? "personal-refreshed" : "personal-refresh-failed")
+        case "test-personal65-recover":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 2, let user = UInt32(parts[1]) {
+                let ok = parts[0].withCString { personal65Recover($0,user) }
+                emit("test-report", ok ? "personal-recovered" : "personal-recovery-denied")
+            }
+        #endif
         case "test-personal-press":
             func press(_ view: NSView) -> Bool {
                 if view.accessibilityLabel() == value && view.accessibilityPerformPress() { return true }
                 return view.subviews.contains(where: press)
             }
             emit("test-report", personalContainer.map(press) == true ? "personal-pressed" : "personal-not-ready")
+        #if PAWKO_NSH_PERSONAL65_TEST
+        case "test-personal-revoke": emit("test-report", personalId != 0 && personalRevoke(personalId) ? "personal-revoked" : "personal-revoke-failed")
+        #else
         case "test-personal-revoke": emit("test-report", personalId != 0 && personalRevoke(personalId) ? "personal-revoked" : "personal-error")
+        #endif
+        #if PAWKO_NSH_PERSONAL65_TEST
+        case "test-personal-switch": emit("test-report", personalId != 0 && personalSwitch(personalId) ? "personal-switched" : "personal-switch-failed")
+        #else
         case "test-personal-switch": emit("test-report", personalId != 0 && personalSwitch(personalId) ? "personal-switched" : "personal-error")
+        #endif
         case "test-personal-close":
             if personalId != 0 { personalDestroy(personalId); personalId = 0 }; personalContainer?.removeFromSuperview(); personalContainer = nil
             emit("test-report", "personal-closed")
@@ -276,6 +311,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             split.setPosition(narrow ? 330 : 480, ofDividerAt: 1)
         }
     }
+    #if PAWKO_NSH_PERSONAL_TEST
+    func applicationWillTerminate(_ notification: Notification) {
+        if personalId != 0 { personalDestroy(personalId); personalId = 0 }
+    }
+    #endif
     func windowShouldClose(_ sender: NSWindow) -> Bool { window.orderOut(nil); emit("hide", ""); return false }
 }
 let app = NSApplication.shared
