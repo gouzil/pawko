@@ -138,6 +138,17 @@ public final class CooperativeMacTest {
         }
         signal("REMOTE_RECEIPT_UNCONFIRMED");throw new IOException("remote receipt not observed");
     }
+    private static void confirmOnNsh(String task,boolean selftest) throws Exception {
+        if(!Regression.get(desk().e,task).is("state",Engine.REVIEW)||Regression.get(desk().e,task).n("cover")!=2||writes(desk().e,task)!=0)
+            throw new IOException("review state unavailable");
+        page(2);selectTask(task);
+        await("NSH 待确认状态",()->{nativeSend("test-nsh-has","待确认");return "nsh-found".equals(reportField.get(app));});
+        signal(selftest?"SELFTEST_NSH_REVIEW_ZERO_WRITES":"TARGET_NSH_REVIEW_ZERO_WRITES");
+        reportField.set(app,"");
+        await("NSH 确认控件",()->{nativeSend("test-nsh-press","确认导出");return "nsh-pressed".equals(reportField.get(app));});
+        signal(selftest?"SELFTEST_NSH_CONFIRM_PRESSED":"TARGET_NSH_CONFIRM_PRESSED");
+    }
+    private static long writes(Engine e,String task){return Regression.writes(e,task);}
     private static void receive(String previous,Path photos) throws Exception {
         long end=System.nanoTime()+TimeUnit.MINUTES.toNanos(5);String id="";
         while(System.nanoTime()<end&&id.isEmpty()){
@@ -151,11 +162,9 @@ public final class CooperativeMacTest {
         await("本机收到相册",()->{Row j=Regression.get(desk().e,task);return j.is("exec",desk().e.me)&&j.n("term")==term+1;});
         signal("LOCAL_TRANSFER_GRANTED");
         await("本机相册到达执行节点",()->{Row j=Regression.get(desk().e,task);return j.is("state",Engine.REVIEW)||j.is("state",Engine.DONE)||j.is("state",Engine.CHECK)||j.is("state",Engine.AUTH)||j.is("state",Engine.FAIL);});
-        if(Regression.get(desk().e,task).is("state",Engine.REVIEW)){
-            page(2);selectTask(task);await("本机 NSH 可确认",()->{nativeSend("test-nsh-press","确认导出");return "nsh-pressed".equals(reportField.get(app));});
-            await("本机执行结果",()->Regression.get(desk().e,task).is("state",Engine.DONE));
-        }
-        if(!Regression.get(desk().e,task).is("state",Engine.DONE))throw new IOException("local result unconfirmed");
+        if(!Regression.get(desk().e,task).is("state",Engine.REVIEW))throw new IOException("target review not observed");
+        confirmOnNsh(task,false);
+        await("本机执行结果",()->Regression.get(desk().e,task).is("state",Engine.DONE));
         byte[] output=desk().e.result(task),cover=desk().e.coverImage(task);
         String resultDigest=CoverEvidence.firstImageDigest(output);
         if(Regression.writes(desk().e,task)!=1||Regression.get(desk().e,task).n("cover")!=2||!Arrays.equals(cover,Files.readAllBytes(photos.resolve("2.png")))||!resultDigest.equals(CoverEvidence.digest(cover)))throw new IOException("local readback failed");
@@ -180,7 +189,11 @@ public final class CooperativeMacTest {
             await("主窗口",()->processField.get(app)!=null&&((Process)processField.get(app)).isAlive()&&desk()!=null&&generation.getLong(app)>0);signal("MAIN_READY");
             if(mode.equals("cross")){stage="PAIR";pair();paired=true;}else signal("PAIR_NOT_RUN");
             stage="ALBUM";String id=createAlbum(photos);
-            if(mode.equals("selftest")){signal("EXEC_RECEIPT_NOT_RUN");signal("SELFTEST_OK");System.exit(0);}
+            if(mode.equals("selftest")){
+                confirmOnNsh(id,true);await("本机测试结果",()->Regression.get(desk().e,id).is("state",Engine.DONE));
+                if(writes(desk().e,id)!=1||!CoverEvidence.firstImageDigest(desk().e.result(id)).equals(CoverEvidence.digest(Files.readAllBytes(photos.resolve("2.png")))))throw new IOException("selftest readback failed");
+                signal("SELFTEST_LOCAL_CONFIRM_PASS");signal("EXEC_RECEIPT_NOT_RUN");signal("SELFTEST_OK");System.exit(0);
+            }
             stage="REMOTE";handoff(id);stage="EXEC";receive(id,photos);System.exit(0);
         }catch(Throwable failure){
             if(stage.equals("START")){signal("LOGIN_REJECTED");signal("MAIN_NOT_RUN");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}
