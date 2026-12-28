@@ -56,6 +56,8 @@ public final class DesktopTrayTest {
                 !new String(desk.e.result(job.s("id")),java.nio.charset.StandardCharsets.UTF_8).contains("封面 · 第 2 张"))
                 throw new AssertionError("回读或写入次数错误");
             if(desk.e.rows("job").stream().anyMatch(j->j.is("state",Engine.REVIEW)))throw new AssertionError("待确认未移除");
+            String task=desk.e.start(Travel.ALBUM,Travel.sample(Travel.ALBUM),true,false,"");
+            java.lang.reflect.Method change=Pawko.class.getDeclaredMethod("switchConversation",String.class);change.setAccessible(true);
             if(System.getProperty("pawko.companion")!=null){
                 JTextField draft=input;
                 SwingUtilities.invokeAndWait(()->draft.setText("未发送的主对话"));
@@ -64,11 +66,13 @@ public final class DesktopTrayTest {
                 until("原生侧栏启动",()->!draft.isEnabled());
                 SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-edit","侧栏草稿");}catch(Exception ex){throw new RuntimeException(ex);}});
                 until("侧栏草稿同步",()->draft.getText().equals("侧栏草稿"));
+                SwingUtilities.invokeAndWait(()->{try{change.invoke(app,task);send.invoke(app,"test-edit","侧栏任务草稿");}catch(Exception ex){throw new RuntimeException(ex);}});
+                until("侧栏任务草稿同步",()->draft.getText().equals("侧栏任务草稿"));
+                SwingUtilities.invokeAndWait(()->{try{change.invoke(app,"");}catch(Exception ex){throw new RuntimeException(ex);}});
+                until("侧栏切回主对话",()->draft.getText().equals("侧栏草稿"));
                 SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-close","");}catch(Exception ex){throw new RuntimeException(ex);}});
                 until("侧栏关闭保留草稿",()->draft.isEnabled()&&draft.getText().equals("侧栏草稿"));
             }
-            String task=desk.e.start(Travel.ALBUM,Travel.sample(Travel.ALBUM),true,false,"");
-            java.lang.reflect.Method change=Pawko.class.getDeclaredMethod("switchConversation",String.class);change.setAccessible(true);
             SwingUtilities.invokeAndWait(()->{try{change.invoke(app,task);input.setText("子任务草稿");change.invoke(app,"");}catch(Exception ex){throw new RuntimeException(ex);}});
             if(!input.getText().equals("侧栏草稿"))throw new AssertionError("主对话草稿丢失");
             SwingUtilities.invokeAndWait(()->{try{change.invoke(app,task);}catch(Exception ex){throw new RuntimeException(ex);}});

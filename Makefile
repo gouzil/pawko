@@ -9,7 +9,7 @@ build/resources/travel/12.png: tools/Fixtures.java
 	$(JAVA) -d build/tools $<
 	java -Djava.awt.headless=true -cp build/tools pawko.Fixtures build/resources
 
-core: build/resources/travel/12.png build/PawkoAlbumGate
+core: build/resources/travel/12.png build/PawkoPolicy build/PawkoAlbumGate
 	mkdir -p build/classes
 	$(JAVA) -d build/classes core/*.java mac/*.java relay/*.java test/*.java
 
@@ -68,13 +68,20 @@ build/PawkoAlbumGate: shared/album/src/lib.rs shared/album/src/bin/pawko-album-g
 	CARGO_TARGET_DIR="$(CURDIR)/build/album-core-target" cargo build --offline --locked --release --manifest-path shared/album/Cargo.toml --bin pawko-album-gate
 	cp build/album-core-target/release/pawko-album-gate $@
 
-build/PawkoMain: mac/Main.swift build/libdesktop_state.a
+build/PawkoPolicy: desktop/policy.rs desktop/state.rs
+	mkdir -p build
+	rustc -O desktop/policy.rs -o $@
+
+build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/album/src/lib.rs
+	sh tools/build-nsh-macos.sh
+
+build/PawkoMain: mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a
+	mkdir -p build
+	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o $@ -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network
+
+build/PawkoCompanion: mac/Companion.swift build/libdesktop_state.a
 	mkdir -p build
 	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $^ -o $@
-
-build/PawkoCompanion: mac/Companion.swift
-	mkdir -p build
-	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $< -o $@
 
 echo-test: core mac
 	java -Djava.awt.headless=true -cp build/mac/Pawko.app/Contents/app/Pawko.jar:$(CP) pawko.EchoTest
@@ -85,7 +92,7 @@ output-test: core mac
 run: core build/PawkoSpeech build/PawkoCompanion build/PawkoMain
 	java -cp $(CP) pawko.Pawko
 
-mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion build/PawkoMain build/PawkoAlbumGate
+mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion build/PawkoMain build/PawkoPolicy build/PawkoAlbumGate
 	sh tools/mac.sh
 
 android: build/resources/travel/12.png

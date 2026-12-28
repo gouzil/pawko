@@ -21,11 +21,13 @@ final class Desk implements Closeable {
         void silence();
         void speak(String text);
         void stopCapture();
-        default void heard(String text) {}
+        default void heard(String text) throws IOException {}
+        default void taskStarted(String id,String text) throws IOException {}
     }
     static final String[] TABS={"对话","任务","设备","隐私","技能"};
     final class Card {
         final String title,body,taskKind;
+        String jobId="";
         final LinkedHashMap<String,Step> actions=new LinkedHashMap<>();
         Card(String title,String body){this(title,body,"");}
         Card(String title,String body,String kind){
@@ -118,7 +120,11 @@ final class Desk implements Closeable {
             ex.getMessage():"操作未完成，请检查选择、空间与授权"; }
     }
     private String issue(String text,boolean spoken) throws IOException {
+        Set<String> before=new HashSet<>();
+        if(e.side.equals(MAC))for(Row j:e.rows("job"))before.add(j.s("id"));
         String answer=c.command(text,spoken);
+        if(e.side.equals(MAC)&&!c.focus.isEmpty()&&!before.contains(c.focus))
+            for(Row j:e.rows("job"))if(j.is("id",c.focus)&&j.is("by",e.me))ui.taskStarted(j.s("id"),text);
         track(answer);
         if(!c.preview.isEmpty()){
             String id=c.preview;
@@ -315,7 +321,9 @@ final class Desk implements Closeable {
             (mine&&!j.s("until").isEmpty()?"\n副本授权至 "+time(j.s("until")):"")+
             (mine&&j.is("state",DONE)?"\n本机私有目录 / out_"+id+" · 加密保存":"");
         Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details,kind);
+        card.jobId=id;
         if(j.is("state",DONE)){
+            if(e.side.equals(MAC))card.add("查看原话",()->ui.operation("补充要求",id));
             if(mine){
                 card.buttonFor("预览",id);
                 if(kind.equals(ALBUM))card.add("另存副本",()->ui.operationAt("另存副本",id,term,revision,view));

@@ -4,7 +4,7 @@ import java.io.*;
 import java.util.*;
 import java.util.function.*;
 
-/** One explicitly addressed microphone per turn. Audio and transcripts never enter the journal. */
+/** One explicitly addressed microphone per turn. Audio never enters the journal. */
 final class Voice {
     interface Model { String recognize(byte[] pcm) throws Exception; void cancel(); }
     volatile Model model;

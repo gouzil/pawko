@@ -7,7 +7,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Runs the Rust policy in a private process, including on an x86 JVM on Apple Silicon. */
 final class AlbumGuardImpl implements AlbumGuard {
-    private static String quote(String value){
+    static String quote(String value){
         StringBuilder b=new StringBuilder("\"");
         for(int i=0;i<value.length();i++){
             char c=value.charAt(i);
@@ -17,7 +17,7 @@ final class AlbumGuardImpl implements AlbumGuard {
         }
         return b.append('"').toString();
     }
-    private static String status(String s){
+    static String status(String s){
         switch(s){
             case Engine.REVIEW:return "review";case Engine.RUN:return "running";case Engine.PAUSE:return "paused";
             case Engine.CHECK:return "verifying";case Engine.DONE:return "done";case Engine.WAIT:return "waiting_transfer";

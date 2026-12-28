@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 
+@_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
+
 final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
     private var window: NSWindow!
     private let draft = NSTextField(string: "")
@@ -11,6 +13,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     private let end = NSButton(title: "结束语音", target: nil, action: nil)
     private let result = NSTextField(wrappingLabelWithString: "")
     private var updating = false
+    private var contextId = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 420),
@@ -62,20 +65,21 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
             if draft.stringValue != value { updating = true; draft.stringValue = value; updating = false }
             draft.isEnabled = true
         case "status": status.stringValue = value
+        case "contextId": contextId = value; draft.isEnabled = false
         case "voicecontrols": mute.isEnabled = value == "1"; end.isEnabled = value == "1"
         case "result": result.stringValue = value
         case "context": title.stringValue = "Pawko · " + value; draft.placeholderString = value + "草稿"
         case "history": history.stringValue = value
         case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_TESTING
-        case "test-edit": draft.stringValue = value; emit("draft", value)
+        case "test-edit": draft.stringValue = value; emit("draft", contextId + "\t" + value)
         case "test-close": window.performClose(nil)
         #endif
         default: break
         }
     }
-    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", draft.stringValue) } }
-    @objc private func sendText() { emit("send", draft.stringValue) }
+    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + draft.stringValue) } }
+    @objc private func sendText() { if pawkoRoute(1, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + draft.stringValue) } }
     @objc private func muteVoice() { emit("mute", "") }
     @objc private func endVoice() { emit("end", "") }
     @objc private func openMain() { emit("open", "") }
