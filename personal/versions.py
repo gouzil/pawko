@@ -105,6 +105,8 @@ class Versions(Drafts):
         between leaves a retryable candidate. The caller owns connectivity and
         must provide trusted authorization and build-attestation callbacks.
         """
+        if not isinstance(connected, bool):
+            raise ValueError("connected must be a boolean")
         if not self.db.execute("SELECT 1 FROM requests WHERE user=? AND app=? AND request=?",
                                (self.user, app, request)).fetchone():
             raise KeyError(request)

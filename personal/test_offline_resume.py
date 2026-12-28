@@ -37,6 +37,7 @@ class OfflineResumeTest(unittest.TestCase):
             self.assertEqual(a.resume(app,"base",first,caps,True),"enabled")
             a.save(app,"Trip offline","synthetic-v2",{"total":31000,"weights":[3,2,1]})
             a.enqueue(app,"upgrade")
+            with self.assertRaises(ValueError): a.resume(app,"upgrade",None,caps,"false")
             self.assertEqual(a.resume(app,"upgrade",None,caps,False),"waiting")
             self.assertEqual([r[0] for r in a.pending(app)],["upgrade"])
             self.assertEqual(a.reopen(app,caps),first)

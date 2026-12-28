@@ -722,14 +722,14 @@ passed by the separately hand-authored control fixture or reset button.
 
 | Case | Current relevant evidence | Still required |
 |---|---|---|
-| N01 | Local two-turn model outputs and failures above; Android f101a39 loaded fixed original signed packages | Working generated business page from main conversation, two production hosts and unchanged host-package hashes |
+| N01 | Local model full, JSON-structured and segmented attempts failed; Android f101a39 loaded fixed original signed packages | Working generated business page from main conversation, two production hosts and unchanged host-package hashes |
 | N02 | Handwritten rule/UI fixture and Android simulator measured three drags, 300 conservation and 120/120/60 | The same behavior in an independently checked model-generated business page and actual product flow |
-| N03 | Local SQLite signed-version/draft process restart and user isolation; Android fixed fixture survives emulator force-stop in private test storage | Authenticated product users, old links/caches, paired devices and actual synchronization |
-| N04 | Sample signed capability declarations, simulator configured ceiling; scoped Rust primitives tested | Effective denial of network/file/native operations and configuration-failure behavior in actual hosts |
+| N03 | Local SQLite process restart and user isolation; Android fixed fixture survives emulator force-stop and isolates two test-host storage mappings (42517f0) | Authenticated product users, old links/caches, paired devices and actual synchronization |
+| N04 | Android 6828e93 reports a separate synthetic host-call counter denied after revocation through JNI/Rust; fixed split package never calls it | Effective denial of network/file/native operations and configuration-failure behavior in actual hosts |
 | N05 | c41 failure and 71 one-shot synthetic Engine/Rust/adapter regressions, Android legacy denial report | Real picker/system authorization, actual old-page operations, true-device and in-flight outcomes |
-| N06 | Official package verifier negative samples and local monotonic-version test | Protected platform trust anchor, actual host denied upgrade and trustworthy recovery without resetting floor |
+| N06 | Official verifier negative samples and local monotonic-version test; Mac developer reports isolated trust-process verification e16c6d2, no split page load | Protected platform trust anchor, actual host denied upgrade and trustworthy recovery without resetting floor |
 | N07 | No new result | View limits, audio interruption and unrelated task on actual hosts |
-| N08 | Local draft queue and idempotent signed-version retry after process restart | Real disconnected phone, preserved generated draft, reconnect activation once and independent phone build |
+| N08 | Original signed-package queue, simulated offline/reconnect, two hard process-interruption points and one activation (3565596) | Real disconnected phone, preserved generated draft, reconnect activation once and independent phone build |
 
 The local build-attestation and authorization callbacks in the version test are
 simulations; no new model-produced signed package exists. The previous two
@@ -806,3 +806,80 @@ These are read-only reviews of the respective developers' reports and test
 sources, not reruns by this worker. They do not establish formal login, OS
 permissions, production personal-app integration, external-component authority,
 real split generation or a two-device physical acceptance.
+
+## Local structured-generation and type-check follow-up
+
+The available independent local model/inference inventory was checked without
+new downloads or use of the live 42616 service. The existing MiniCPM-o 4.5
+Q4_0 weights and local llama-server identified earlier are usable, but previous
+full-page outputs failed NSH API checks. The server's local `--help` exposes
+GBNF grammar and JSON Schema options. The NSH v0.11.1 local type declarations
+include `signal`, `mount`, async `Storage`, and `SliderProps` including its
+`{value: SliderValue}` event. The LM Studio download directory also contains
+an existing Qwen4 35B A3B MLX 6-bit model, about 43 GiB on disk, and MLX
+backends. Its code-generation or grammar quality was not measured: this host
+has 64 GiB total memory and `memory_pressure` reported 54% system-wide free at
+inspection, so loading another model of that size risked the active environment.
+Catalog entries or empty Hugging Face cache references alone were not counted
+as installed executable models. No weights, caches, global configuration,
+permissions, or other process were changed.
+
+`personal/structured_generation.py` runs an independent loopback-only local
+process with the same synthetic input boundary as before. It requests a JSON
+Schema object containing source, grounds the prompt in the local NSH 0.11.1
+type signatures and an existing split function, and leaves component and layout
+choice open. JSON Schema constrains the response frame, **not TypeScript typing
+or runtime behavior**. A complete page request reached the 1200-token limit
+after 100.78 seconds; its JSON string was unterminated and the process therefore
+never issued the second revision request. The partial raw response SHA-256 was
+`bb3aead8297c778a176ab1600fd7ee6d6baf943749775c83601f76d2ec94ee6d`.
+It already contained React-style `useState`, HTML elements, and invalid imports.
+The exact synthetic raw response and metadata are in
+`personal/evidence/structured-af7847e/full-{raw.txt,meta.json}`. It was not
+parsed into a candidate, built or loaded.
+
+A shorter JSON-constrained segment asked the model to choose the layout and
+implement a reusable participant row using existing host calculation; it did
+not prescribe a product component whitelist or provide a hand-authored page.
+The JSON object completed normally in 41.54 seconds (322 completion tokens;
+zero reported cached prompt tokens). Source SHA-256 was
+`3780fbb6110dcb14e0d2d49e9186ba8bf0b8b55c7fdc3ed66a36c2aa1fe9ec04`.
+It was copied unchanged into a disposable test manifest and checked, **without
+loading or executing it**, by official NSH 0.11.1 `nsh check` with the pinned
+TypeScript compiler in the earlier no-network, read-only-root container. It
+failed: `nsh/base` has no `Box`, `Text`, or `useMountEffect` exports, and the
+`Slider` change handler passed an event object where a number was required.
+The result also omitted the requested proportional visual bar.
+
+One bounded repair used those exact compiler diagnostics as feedback. Its JSON
+completed in 44.57 seconds (332 completion tokens; zero reported cached prompt
+tokens), source SHA-256
+`cdb503434585c430919ba6491f53bf983a1c8c58bd154cae3a75495b4f894735`.
+The same isolated type check still failed for the three unavailable exports;
+the handler extracted `event.value` but did not narrow `SliderValue` from
+`number | [number,number]` to `number`. It also still omitted the proportional
+bar. Both full, unmodified segment sources and request metadata are retained in
+`personal/evidence/structured-af7847e/`. No generated source was built, signed,
+loaded or offered as a new test package, and the two prior handoff packages
+were not changed. A JSON-schema success is not a successful NSH component.
+
+Reproduce using the existing local model and server: run
+`python3 personal/structured_generation.py --server /path/to/llama-server
+--model /path/to/existing.gguf --out /new/workspace/build/output` for the full
+request, or add `--segment` for the shorter component. To repeat the bounded
+feedback, run `--segment-repair /segment/output/results.json` with a different
+new output directory. Do not execute generated source. For static checking,
+copy the exact source and the synthetic `nsh.json`/`tsconfig.json` from
+`personal/nsh_split_fixture` to a new directory and run the documented
+no-network container with the prevalidated NSH CLI and TypeScript compiler;
+invoke only `nsh check`, with no host data mounts. Results can vary with model
+and runtime; no deterministic model output or safety proof is assumed.
+
+The minimal next step is to schedule a separate environment with enough
+verified memory headroom for the existing Qwen4 MLX model, test its actual local
+backend and structured-output support, then run the same independent official
+NSH type and behavior checks on synthetic inputs. Its presence does not prove
+it can generate this page. If that environment is unavailable, the blocker is
+an unproven local model capable of producing type-correct NSH business UI and a
+real revision; the existing manually authored page or model-generated reset
+button cannot be substituted for it.
