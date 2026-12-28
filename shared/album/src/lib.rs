@@ -3,6 +3,7 @@
 pub mod services;
 pub mod handoff;
 pub mod render;
+pub mod import;
 pub mod ffi;
 pub mod task;
 pub mod vault;
