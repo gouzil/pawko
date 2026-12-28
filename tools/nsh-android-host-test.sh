@@ -34,6 +34,11 @@ if [ ! -e "$out/test.jks" ]; then
   keytool -genkeypair -keystore "$out/test.jks" -storepass:file "$out/test.pass" -alias test -dname 'CN=Local NSH host test' -keyalg RSA -keysize 2048 -validity 1 >/dev/null 2>&1
 fi
 "$bt/apksigner" sign --ks "$out/test.jks" --ks-pass "file:$out/test.pass" --out "$out/host.apk" "$out/aligned.apk"
+if [ "${NSH_BUILD_ONLY:-}" = 1 ]; then
+  "$bt/apksigner" verify "$out/host.apk"
+  "$bt/aapt" dump badging "$out/host.apk" | head -n 3
+  exit 0
+fi
 # Independent Mac JVM Engine peer and loopback relay; never use the live service port.
 if lsof -nP -iTCP:42785 -sTCP:LISTEN >/dev/null 2>&1; then echo 'test port occupied' >&2; exit 1; fi
 if [ -e build/PawkoAlbumGate ]; then echo 'test gate path already occupied' >&2; exit 1; fi
