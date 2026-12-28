@@ -408,6 +408,12 @@ mod tests {
         if let Ok(d) = env::var("PAWKO_RECOVERY_CHILD") {
             let d = std::path::PathBuf::from(d);
             let mut s = Service::open(&d.join("db.sqlite"), "alice", "test-device").unwrap();
+            if env::var("PAWKO_RECOVERY_FAIL_AUTH").is_ok() {
+                s.db.execute_batch("CREATE TEMP TRIGGER fail_auth BEFORE UPDATE ON authority BEGIN SELECT RAISE(ABORT,'synthetic failure'); END;").unwrap();
+                assert!(s.revoke(&scope("version.enable")).is_err());
+                assert!(s.authority_blocked().unwrap());
+                std::process::exit(78);
+            }
             let enable = grant(&mut s, "version.enable");
             let ti = TrustInput {
                 directory: &d.join("trust"),
@@ -482,8 +488,9 @@ mod tests {
         s.prepare_recovery(&e, APP, "upgrade", &hash(&two), &ti)
             .unwrap();
         use std::io::{Read, Write};
-        for switched in [false, true] {
-            let socket = d.join(format!("recovery-sync-{switched}.sock"));
+        for event in ["revoke", "switch", "failed"] {
+            let switched = event == "switch";
+            let socket = d.join(format!("recovery-sync-{event}.sock"));
             let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
             let mut child = Command::new(env::current_exe().unwrap())
                 .args([
@@ -506,6 +513,24 @@ mod tests {
             assert_eq!(&b, b"R");
             if switched {
                 s.switch_identity("bob", "test-device").unwrap();
+            } else if event == "failed" {
+                let status = Command::new(env::current_exe().unwrap())
+                    .args([
+                        "--ignored",
+                        "--exact",
+                        "recovery::tests::host_plan_restart_and_concurrent_recovery",
+                    ])
+                    .env("PAWKO_RECOVERY_CHILD", &d)
+                    .env("PAWKO_HOST_PLAN", &fixture)
+                    .env("PAWKO_RECOVERY_FAIL_AUTH", "1")
+                    .stdout(Stdio::null())
+                    .status()
+                    .unwrap();
+                assert_eq!(status.code(), Some(78));
+                assert!(s.authority_blocked().unwrap());
+                let reopened = Service::open(&path, "alice", "test-device").unwrap();
+                assert!(reopened.authority_blocked().unwrap());
+                drop(reopened);
             } else {
                 s.revoke(&scope("version.enable")).unwrap();
             }
@@ -520,9 +545,20 @@ mod tests {
                 0
             );
             assert_eq!(current(&s.db, "alice", APP).unwrap().unwrap().1, 1);
+            let preserved: String =
+                s.db.query_row(
+                    "SELECT inputs FROM drafts WHERE user=?1 AND app=?2",
+                    params!["alice", APP],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert!(preserved.contains("30001") && preserved.contains("5,5,7"));
             assert_eq!(trust(&ti).unwrap().accepted_build(APP), Some(1));
             if switched {
                 s.switch_identity("alice", "test-device").unwrap();
+            } else if event == "failed" {
+                s.recover_authority().unwrap();
+                assert!(!s.authority_blocked().unwrap());
             }
             grant(&mut s, "version.enable");
             denied.write_all(b"X").unwrap();

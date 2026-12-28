@@ -25,6 +25,7 @@ pub struct Service {
     session: u64,
     instance: u64,
     blocked: bool,
+    armed: bool,
 }
 pub struct Ticket {
     scope: Scope,
@@ -37,7 +38,7 @@ pub struct Ticket {
 // Must run while holding the same SQLite transaction as any protected write.
 fn check_authority(db: &Connection, t: &Ticket) -> Result<(), String> {
     let s = &t.scope;
-    let allowed:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM authority a JOIN authority_grants g ON g.user=a.user AND g.device=a.device WHERE a.id=1 AND a.user=?1 AND a.device=?2 AND a.generation=?3 AND g.page=?4 AND g.action=?5 AND g.task=?6 AND g.resource=?7)",params![s.user,s.device,t.generation,s.page,s.action,s.task,s.resource],|r|r.get(0)).map_err(|e|e.to_string())?;
+    let allowed:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM authority a JOIN authority_grants g ON g.user=a.user AND g.device=a.device JOIN authority_gate gate ON gate.id=1 AND gate.blocked=0 WHERE a.id=1 AND a.user=?1 AND a.device=?2 AND a.generation=?3 AND g.page=?4 AND g.action=?5 AND g.task=?6 AND g.resource=?7)",params![s.user,s.device,t.generation,s.page,s.action,s.task,s.resource],|r|r.get(0)).map_err(|e|e.to_string())?;
     if !allowed {
         return Err("shared authority stale or denied".into());
     }
@@ -88,7 +89,7 @@ impl Service {
             .map_err(|e| e.to_string())?;
         let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
             .map_err(|e| e.to_string())?;
-        db.execute_batch("BEGIN IMMEDIATE; CREATE TABLE drafts (user TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL, source TEXT NOT NULL, inputs TEXT NOT NULL, PRIMARY KEY(user,app)); CREATE TABLE requests (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, source TEXT NOT NULL, digest TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(user,app,request)); CREATE TABLE authority (id INTEGER PRIMARY KEY CHECK(id=1), user TEXT NOT NULL, device TEXT NOT NULL, generation INTEGER NOT NULL CHECK(generation>=0)); CREATE TABLE authority_grants (user TEXT NOT NULL,device TEXT NOT NULL,page TEXT NOT NULL,action TEXT NOT NULL,task TEXT NOT NULL,resource TEXT NOT NULL,PRIMARY KEY(user,device,page,action,task,resource));").map_err(|e|e.to_string())?;
+        db.execute_batch("BEGIN IMMEDIATE; CREATE TABLE drafts (user TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL, source TEXT NOT NULL, inputs TEXT NOT NULL, PRIMARY KEY(user,app)); CREATE TABLE requests (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, source TEXT NOT NULL, digest TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(user,app,request)); CREATE TABLE authority (id INTEGER PRIMARY KEY CHECK(id=1), user TEXT NOT NULL, device TEXT NOT NULL, generation INTEGER NOT NULL CHECK(generation>=0)); CREATE TABLE authority_grants (user TEXT NOT NULL,device TEXT NOT NULL,page TEXT NOT NULL,action TEXT NOT NULL,task TEXT NOT NULL,resource TEXT NOT NULL,PRIMARY KEY(user,device,page,action,task,resource)); CREATE TABLE authority_gate (id INTEGER PRIMARY KEY CHECK(id=1), blocked INTEGER NOT NULL CHECK(blocked IN (0,1))); INSERT INTO authority_gate VALUES (1,0);").map_err(|e|e.to_string())?;
         db.execute(
             "INSERT INTO authority VALUES (1,?1,?2,0)",
             params![user, device],
@@ -97,6 +98,92 @@ impl Service {
         db.execute_batch("COMMIT").map_err(|e| e.to_string())?;
         drop(db);
         Self::open(path, user, device)
+    }
+    /// The host must first stop all old processes and hold an exclusive protected
+    /// installation gate. Migration preserves existing data and starts blocked.
+    pub fn migrate_authority_gate(path: &Path, user: &str, device: &str) -> Result<(), String> {
+        let mut db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
+            .map_err(|e| e.to_string())?;
+        let tx = db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        active(&tx, user, device)?;
+        tx.prepare("SELECT user,device,page,action,task,resource FROM authority_grants LIMIT 0")
+            .map_err(|_| "shared grants missing")?;
+        tx.prepare("SELECT user,app,title,source,inputs FROM drafts LIMIT 0")
+            .map_err(|_| "drafts missing")?;
+        tx.prepare("SELECT user,app,request,source,digest,status FROM requests LIMIT 0")
+            .map_err(|_| "requests missing")?;
+        tx.execute_batch("CREATE TABLE authority_gate (id INTEGER PRIMARY KEY CHECK(id=1), blocked INTEGER NOT NULL CHECK(blocked IN (0,1))); INSERT INTO authority_gate VALUES (1,1);").map_err(|e|e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())
+    }
+    /// A successful return confirms a durable installation-wide stop marker.
+    /// If it fails, the host must keep its external stop gate closed.
+    pub fn arm_authority(&mut self) -> Result<(), String> {
+        if self.blocked {
+            return Err("authority recovery required".into());
+        }
+        if self.armed {
+            return Err("authority change already armed".into());
+        }
+        let result = self.arm_authority_inner();
+        if result.is_err() {
+            self.blocked = true;
+        } else {
+            self.armed = true;
+        }
+        result
+    }
+    fn begin_change(&mut self) -> Result<(), String> {
+        if self.armed {
+            self.armed = false;
+            Ok(())
+        } else {
+            self.arm_authority_inner()
+        }
+    }
+    fn arm_authority_inner(&mut self) -> Result<(), String> {
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        active(&tx, &self.user, &self.device)?;
+        if tx
+            .execute(
+                "UPDATE authority_gate SET blocked=1 WHERE id=1 AND blocked=0",
+                [],
+            )
+            .map_err(|e| e.to_string())?
+            != 1
+        {
+            return Err("authority already blocked or missing".into());
+        }
+        tx.commit().map_err(|e| e.to_string())
+    }
+    fn finish_change(&mut self, user: &str, device: &str) -> Result<(), String> {
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        active(&tx, user, device)?;
+        if tx
+            .execute(
+                "UPDATE authority_gate SET blocked=0 WHERE id=1 AND blocked=1",
+                [],
+            )
+            .map_err(|e| e.to_string())?
+            != 1
+        {
+            return Err("authority gate missing".into());
+        }
+        tx.commit().map_err(|e| e.to_string())
+    }
+    pub fn authority_blocked(&self) -> Result<bool, String> {
+        self.db
+            .query_row("SELECT blocked FROM authority_gate WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .map_err(|e| e.to_string())
     }
     /// Open an existing protected installation; absence always fails closed.
     pub fn open(path: &Path, user: &str, device: &str) -> Result<Self, String> {
@@ -117,6 +204,14 @@ impl Service {
         }
         db.prepare("SELECT user,device,page,action,task,resource FROM authority_grants LIMIT 0")
             .map_err(|_| "shared grants missing")?;
+        let gate: i64 = db
+            .query_row("SELECT count(*) FROM authority_gate WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .map_err(|_| "authority gate missing")?;
+        if gate != 1 {
+            return Err("authority gate missing".into());
+        }
         let instance = NEXT_INSTANCE
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .map_err(|_| "instance exhausted")?;
@@ -128,13 +223,16 @@ impl Service {
             session: 0,
             instance,
             blocked: false,
+            armed: false,
         })
     }
     pub fn switch_identity(&mut self, user: &str, device: &str) -> Result<(), String> {
         if self.blocked {
             return Err("authority recovery required".into());
         }
-        let result = self.switch_identity_inner(user, device);
+        let result = self
+            .begin_change()
+            .and_then(|_| self.switch_identity_inner(user, device));
         if result.is_err() {
             self.blocked = true;
         }
@@ -154,6 +252,9 @@ impl Service {
         tx.execute("DELETE FROM authority_grants", [])
             .map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        test_pause("authority.after-mutation");
+        self.finish_change(user, device)?;
         self.policy = Policy::default();
         self.user = user.into();
         self.device = device.into();
@@ -165,7 +266,21 @@ impl Service {
         if self.blocked {
             return Err("authority recovery required".into());
         }
-        let result = self.grant_inner(scope);
+        if !self.armed && scope.user == self.user && scope.device == self.device {
+            let exists=self.db.query_row("SELECT EXISTS(SELECT 1 FROM authority a JOIN authority_grants g ON g.user=a.user AND g.device=a.device JOIN authority_gate x ON x.id=1 AND x.blocked=0 WHERE a.id=1 AND a.user=?1 AND a.device=?2 AND g.page=?3 AND g.action=?4 AND g.task=?5 AND g.resource=?6)",params![scope.user,scope.device,scope.page,scope.action,scope.task,scope.resource],|r|r.get::<_,bool>(0));
+            match exists {
+                Ok(true) => {
+                    self.policy.grant(scope);
+                    return Ok(false);
+                }
+                Ok(false) => {}
+                Err(e) => {
+                    self.blocked = true;
+                    return Err(e.to_string());
+                }
+            }
+        }
+        let result = self.begin_change().and_then(|_| self.grant_inner(scope));
         if result.is_err() {
             self.blocked = true;
         }
@@ -207,6 +322,11 @@ impl Service {
             .map_err(|e| e.to_string())?
             != 0;
         tx.commit().map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        test_pause("authority.after-mutation");
+        let user = self.user.clone();
+        let device = self.device.clone();
+        self.finish_change(&user, &device)?;
         self.policy.grant(scope);
         Ok(inserted)
     }
@@ -215,7 +335,7 @@ impl Service {
         if self.blocked {
             return Err("authority recovery required".into());
         }
-        let result = self.revoke_inner(scope);
+        let result = self.begin_change().and_then(|_| self.revoke_inner(scope));
         if result.is_err() {
             self.blocked = true;
         }
@@ -233,6 +353,11 @@ impl Service {
         tx.execute("DELETE FROM authority_grants WHERE user=?1 AND device=?2 AND page=?3 AND action=?4 AND task=?5 AND resource=?6",params![scope.user,scope.device,scope.page,scope.action,scope.task,scope.resource]).map_err(|e|e.to_string())?;
         if tx.execute("UPDATE authority SET generation=generation+1 WHERE id=1 AND generation<9223372036854775807",[]).map_err(|e|e.to_string())?!=1{return Err("generation exhausted".into());}
         tx.commit().map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        test_pause("authority.after-mutation");
+        let user = self.user.clone();
+        let device = self.device.clone();
+        self.finish_change(&user, &device)?;
         self.policy.revoke(scope);
         Ok(())
     }
@@ -245,6 +370,9 @@ impl Service {
         result
     }
     fn recover_authority_inner(&mut self) -> Result<(), String> {
+        if !self.authority_blocked()? {
+            self.arm_authority_inner()?;
+        }
         let next = self.session.checked_add(1).ok_or("session exhausted")?;
         let tx = self
             .db
@@ -255,9 +383,15 @@ impl Service {
         tx.execute("DELETE FROM authority_grants", [])
             .map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        test_pause("authority.after-mutation");
+        let user = self.user.clone();
+        let device = self.device.clone();
+        self.finish_change(&user, &device)?;
         self.policy = Policy::default();
         self.session = next;
         self.blocked = false;
+        self.armed = false;
         Ok(())
     }
     pub fn authorize(&self, scope: Scope) -> Result<Ticket, String> {

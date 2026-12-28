@@ -70,14 +70,21 @@ mod tests {
         let w = issue(&mut s, "alice", "draft.write");
         s.save_draft(&w, "app", "original", "original", r#"{"total":30001}"#)
             .unwrap();
-        for (action, switch) in [
-            ("draft.write", false),
-            ("draft.enqueue", false),
-            ("draft.write", true),
-            ("draft.enqueue", true),
+        for (action, switch, fail) in [
+            ("draft.write", false, false),
+            ("draft.enqueue", false, false),
+            ("draft.write", true, false),
+            ("draft.enqueue", true, false),
+            ("draft.write", false, true),
+            ("draft.enqueue", false, true),
         ] {
             issue(&mut s, "alice", action);
-            let socket = dir.join(format!("sync-{}-{switch}.sock", action));
+            let socket = dir.join(format!(
+                "{}{}{}",
+                if action == "draft.write" { "w" } else { "q" },
+                u8::from(switch),
+                u8::from(fail)
+            ));
             let listener = UnixListener::bind(&socket).unwrap();
             let mut child = Command::new(env::current_exe().unwrap())
                 .args([
@@ -100,6 +107,18 @@ mod tests {
                 let bob = issue(&mut s, "bob", "draft.write");
                 s.save_draft(&bob, "app", "bob", "bob", r#"{"total":9000}"#)
                     .unwrap();
+            } else if fail {
+                let status = Command::new(env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "cross_process::tests::failed_revoke_blocks_other_process_after_exit",
+                    ])
+                    .env("PAWKO_FAILED_REVOKE_CHILD", &dir)
+                    .stdout(Stdio::null())
+                    .status()
+                    .unwrap();
+                assert_eq!(status.code(), Some(78));
+                assert!(s.authority_blocked().unwrap());
             } else {
                 s.revoke(&scope("alice", action)).unwrap();
             }
@@ -126,6 +145,18 @@ mod tests {
                     .contains("9000")
                 );
                 s.switch_identity("alice", "device").unwrap();
+            } else if fail {
+                assert_eq!(alice.0, "fresh");
+                assert_eq!(
+                    s.db.query_row(
+                        "SELECT count(*) FROM requests WHERE request='forbidden'",
+                        [],
+                        |r| r.get::<_, u32>(0)
+                    )
+                    .unwrap(),
+                    0
+                );
+                s.recover_authority().unwrap();
             } else if action == "draft.write" {
                 assert_eq!(alice.0, "original");
             } else {
@@ -208,6 +239,11 @@ mod tests {
                 _ => s.switch_identity("bob", "device"),
             };
             assert!(result.is_err());
+            assert!(s.authority_blocked().unwrap());
+            let mut peer = Service::open(&dir.join("state.sqlite"), "alice", "device").unwrap();
+            assert!(peer.authority_blocked().unwrap());
+            assert!(peer.grant(scope("alice", "draft.write")).is_err());
+            drop(peer);
             assert_eq!(
                 s.db.query_row("SELECT generation FROM authority WHERE id=1", [], |r| r
                     .get::<_, i64>(0))
@@ -251,5 +287,251 @@ mod tests {
         }
         drop(s);
         fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn failed_revoke_blocks_other_process_after_exit() {
+        if let Ok(dir) = env::var("PAWKO_FAILED_REVOKE_CHILD") {
+            let mut s = Service::open(
+                &std::path::Path::new(&dir).join("state.sqlite"),
+                "alice",
+                "device",
+            )
+            .unwrap();
+            s.db.execute_batch("CREATE TEMP TRIGGER fail_revoke BEFORE UPDATE ON authority BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;").unwrap();
+            assert!(s.revoke(&scope("alice", "draft.write")).is_err());
+            assert!(s.authority_blocked().unwrap());
+            std::process::exit(78);
+        }
+        let dir = env::temp_dir().join(format!("pawko-failed-revoke-test-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("state.sqlite");
+        let mut s = Service::initialize(&path, "alice", "device").unwrap();
+        let w = issue(&mut s, "alice", "draft.write");
+        let q = issue(&mut s, "alice", "draft.enqueue");
+        let r = issue(&mut s, "alice", "draft.read");
+        let c = issue(&mut s, "alice", "split.calculate");
+        let input = serde_json::json!({"total":30001,"ids":["a","b","c"],"weights":[5,5,7]});
+        s.save_draft(&w, "app", "original", "original", &input.to_string())
+            .unwrap();
+        let child = Command::new(env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "cross_process::tests::failed_revoke_blocks_other_process_after_exit",
+            ])
+            .env("PAWKO_FAILED_REVOKE_CHILD", &dir)
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        assert_eq!(child.code(), Some(78));
+        assert!(s.authority_blocked().unwrap());
+        assert!(s.save_draft(&w, "app", "forbidden", "bad", "{}").is_err());
+        assert!(s.enqueue(&q, "app", "forbidden").is_err());
+        let ids = vec!["a".into(), "b".into(), "c".into()];
+        assert!(
+            crate::page::handle(&mut s, &r, &w, &c, "app", "bad", "bad", &ids, &input, true)
+                .is_err()
+        );
+        assert!(s.authorize(scope("alice", "draft.write")).is_err());
+        let mut reopened = Service::open(&path, "alice", "device").unwrap();
+        assert!(reopened.authority_blocked().unwrap());
+        assert!(reopened.grant(scope("alice", "draft.write")).is_err());
+        drop(reopened);
+        assert_eq!(
+            s.db.query_row(
+                "SELECT inputs FROM drafts WHERE user='alice' AND app='app'",
+                [],
+                |r| r.get::<_, String>(0)
+            )
+            .unwrap(),
+            input.to_string()
+        );
+        assert_eq!(
+            s.db.query_row("SELECT count(*) FROM requests", [], |r| r.get::<_, u32>(0))
+                .unwrap(),
+            0
+        );
+        s.recover_authority().unwrap();
+        assert!(!s.authority_blocked().unwrap());
+        assert!(s.save_draft(&w, "app", "bad", "bad", "{}").is_err());
+        assert!(s.enqueue(&q, "app", "forbidden").is_err());
+        let fresh = issue(&mut s, "alice", "draft.write");
+        let freshq = issue(&mut s, "alice", "draft.enqueue");
+        s.save_draft(&fresh, "app", "original", "original", &input.to_string())
+            .unwrap();
+        s.enqueue(&freshq, "app", "permitted").unwrap();
+        drop(s);
+        fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn unpersisted_gate_requires_external_stop() {
+        if let Ok(dir) = env::var("PAWKO_GATE_FAIL_CHILD") {
+            let mut s = Service::open(
+                &std::path::Path::new(&dir).join("state.sqlite"),
+                "alice",
+                "device",
+            )
+            .unwrap();
+            s.db.execute_batch("CREATE TEMP TRIGGER fail_gate BEFORE UPDATE ON authority_gate BEGIN SELECT RAISE(ABORT, 'synthetic gate failure'); END;").unwrap();
+            assert!(s.revoke(&scope("alice", "draft.write")).is_err());
+            return;
+        }
+        let dir = env::temp_dir().join(format!("pawko-gate-failure-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut s = Service::initialize(&dir.join("state.sqlite"), "alice", "device").unwrap();
+        let w = issue(&mut s, "alice", "draft.write");
+        let child = Command::new(env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "cross_process::tests::unpersisted_gate_requires_external_stop",
+            ])
+            .env("PAWKO_GATE_FAIL_CHILD", &dir)
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(child.success());
+        assert!(!s.authority_blocked().unwrap());
+        // Deliberate negative control: the external host gate is necessary here.
+        assert!(
+            s.save_draft(&w, "app", "synthetic", "synthetic", "{}")
+                .is_ok()
+        );
+        drop(s);
+        fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn armed_process_exit_and_explicit_legacy_migration() {
+        if let Ok(dir) = env::var("PAWKO_ARM_EXIT_CHILD") {
+            let mut s = Service::open(
+                &std::path::Path::new(&dir).join("state.sqlite"),
+                "alice",
+                "device",
+            )
+            .unwrap();
+            s.arm_authority().unwrap();
+            std::process::exit(79);
+        }
+        let dir = env::temp_dir().join(format!("pawko-armed-exit-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("state.sqlite");
+        let mut s = Service::initialize(&path, "alice", "device").unwrap();
+        let old = issue(&mut s, "alice", "draft.write");
+        let status = Command::new(env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "cross_process::tests::armed_process_exit_and_explicit_legacy_migration",
+            ])
+            .env("PAWKO_ARM_EXIT_CHILD", &dir)
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(79));
+        assert!(s.authority_blocked().unwrap());
+        assert!(s.save_draft(&old, "app", "bad", "bad", "{}").is_err());
+        let reopened = Service::open(&path, "alice", "device").unwrap();
+        assert!(reopened.authority_blocked().unwrap());
+        drop(reopened);
+        s.recover_authority().unwrap();
+        assert!(s.save_draft(&old, "app", "bad", "bad", "{}").is_err());
+        let fresh = issue(&mut s, "alice", "draft.write");
+        s.save_draft(&fresh, "app", "good", "good", "{}").unwrap();
+        s.arm_authority().unwrap();
+        assert!(s.authority_blocked().unwrap());
+        s.revoke(&scope("alice", "draft.write")).unwrap();
+        assert!(!s.authority_blocked().unwrap());
+        assert!(s.save_draft(&fresh, "app", "bad", "bad", "{}").is_err());
+        let legacy = dir.join("legacy.sqlite");
+        let db = rusqlite::Connection::open(&legacy).unwrap();
+        db.execute_batch("CREATE TABLE authority(id INTEGER PRIMARY KEY,user TEXT,device TEXT,generation INTEGER); INSERT INTO authority VALUES(1,'alice','device',8); CREATE TABLE authority_grants(user TEXT,device TEXT,page TEXT,action TEXT,task TEXT,resource TEXT); CREATE TABLE drafts(user TEXT,app TEXT,title TEXT,source TEXT,inputs TEXT,PRIMARY KEY(user,app)); INSERT INTO drafts VALUES('alice','app','old','old','{}'); CREATE TABLE requests(user TEXT,app TEXT,request TEXT,source TEXT,digest TEXT,status TEXT,PRIMARY KEY(user,app,request));").unwrap();
+        drop(db);
+        assert!(Service::open(&legacy, "alice", "device").is_err());
+        Service::migrate_authority_gate(&legacy, "alice", "device").unwrap();
+        assert!(Service::migrate_authority_gate(&legacy, "alice", "device").is_err());
+        let mut migrated = Service::open(&legacy, "alice", "device").unwrap();
+        assert!(migrated.authority_blocked().unwrap());
+        migrated.recover_authority().unwrap();
+        let read = issue(&mut migrated, "alice", "draft.read");
+        assert_eq!(migrated.open_draft(&read, "app").unwrap().unwrap().0, "old");
+        drop(migrated);
+        drop(s);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn exit_after_authority_mutation_keeps_barrier() {
+        if let Ok(dir) = env::var("PAWKO_AFTER_MUTATION_CHILD") {
+            let mut s = Service::open(
+                &std::path::Path::new(&dir).join("state.sqlite"),
+                "alice",
+                "device",
+            )
+            .unwrap();
+            if env::var("PAWKO_MUTATION_SWITCH").as_deref() == Ok("yes") {
+                let _ = s.switch_identity("bob", "device");
+            } else {
+                let _ = s.revoke(&scope("alice", "draft.write"));
+            }
+            panic!("child should be stopped at synchronization point");
+        }
+        let base = env::temp_dir().join(format!("pawko-commit-gap-{}", std::process::id()));
+        fs::create_dir(&base).unwrap();
+        for switched in [false, true] {
+            let dir = base.join(if switched { "b" } else { "a" });
+            fs::create_dir(&dir).unwrap();
+            let path = dir.join("state.sqlite");
+            let mut s = Service::initialize(&path, "alice", "device").unwrap();
+            let old = issue(&mut s, "alice", "draft.write");
+            s.save_draft(&old, "app", "original", "original", "{}")
+                .unwrap();
+            let socket = dir.join("s");
+            let listener = UnixListener::bind(&socket).unwrap();
+            let mut child = Command::new(env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "cross_process::tests::exit_after_authority_mutation_keeps_barrier",
+                ])
+                .env("PAWKO_AFTER_MUTATION_CHILD", &dir)
+                .env("PAWKO_MUTATION_SWITCH", if switched { "yes" } else { "no" })
+                .env("PAWKO_SYNC_ACTION", "authority.after-mutation")
+                .env("PAWKO_SYNC_SOCKET", &socket)
+                .stdout(Stdio::null())
+                .spawn()
+                .unwrap();
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut b = [0];
+            stream.read_exact(&mut b).unwrap();
+            assert_eq!(&b, b"R");
+            child.kill().unwrap();
+            assert!(!child.wait().unwrap().success());
+            assert!(s.authority_blocked().unwrap());
+            assert!(s.save_draft(&old, "app", "bad", "bad", "{}").is_err());
+            assert_eq!(
+                s.db.query_row(
+                    "SELECT title FROM drafts WHERE user='alice' AND app='app'",
+                    [],
+                    |r| r.get::<_, String>(0)
+                )
+                .unwrap(),
+                "original"
+            );
+            if switched {
+                assert!(s.recover_authority().is_err());
+                let mut bob = Service::open(&path, "bob", "device").unwrap();
+                assert!(bob.authority_blocked().unwrap());
+                bob.recover_authority().unwrap();
+                let fresh = issue(&mut bob, "bob", "draft.write");
+                bob.save_draft(&fresh, "app", "bob", "bob", "{}").unwrap();
+                drop(bob);
+            } else {
+                let reopened = Service::open(&path, "alice", "device").unwrap();
+                assert!(reopened.authority_blocked().unwrap());
+                drop(reopened);
+                s.recover_authority().unwrap();
+                assert!(s.save_draft(&old, "app", "bad", "bad", "{}").is_err());
+                let fresh = issue(&mut s, "alice", "draft.write");
+                s.save_draft(&fresh, "app", "fresh", "fresh", "{}").unwrap();
+            }
+            drop(s);
+        }
+        fs::remove_dir_all(base).unwrap();
     }
 }
