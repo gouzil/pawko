@@ -10,6 +10,7 @@ pub struct Lease {
     agent_epoch: u64,
     scheduler_epoch: u64,
     write: Write,
+    #[serde(skip)] blocked: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
@@ -17,25 +18,28 @@ pub enum Write { Ready, Submitted { operation: String, agent_epoch: u64, schedul
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Token { task: String, agent_epoch: u64, scheduler_epoch: u64 }
 #[derive(Debug, PartialEq, Eq)]
-pub enum Error { Invalid, Stale, Pending, Complete }
+pub enum Error { Invalid, Stale, Pending, Complete, Blocked }
 
 impl Lease {
     pub fn new(task: String, agent: String, scheduler: String) -> Result<Self, Error> {
         if task.is_empty() || agent.is_empty() || scheduler.is_empty() { return Err(Error::Invalid); }
-        Ok(Self { task, agent, scheduler, agent_epoch: 1, scheduler_epoch: 1, write: Write::Ready })
+        Ok(Self { task, agent, scheduler, agent_epoch: 1, scheduler_epoch: 1, write: Write::Ready, blocked: false })
     }
     pub fn task(&self) -> &str { &self.task }
     pub fn agent(&self) -> &str { &self.agent }
     pub fn scheduler(&self) -> &str { &self.scheduler }
     pub fn write(&self) -> &Write { &self.write }
     pub fn token(&self) -> Token { Token { task: self.task.clone(), agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch } }
-    pub fn check(&self, token: &Token) -> Result<(), Error> { if *token == self.token() { Ok(()) } else { Err(Error::Stale) } }
+    pub fn check(&self, token: &Token) -> Result<(), Error> { if self.blocked { Err(Error::Blocked) } else if *token == self.token() { Ok(()) } else { Err(Error::Stale) } }
+    pub(crate) fn block(&mut self) { self.blocked=true; }
     pub fn switch_agent(&mut self, name: String) -> Result<(), Error> {
+        if self.blocked { return Err(Error::Blocked); }
         if name.is_empty() { return Err(Error::Invalid); }
         let epoch = self.agent_epoch.checked_add(1).ok_or(Error::Invalid)?;
         self.agent = name; self.agent_epoch = epoch; Ok(())
     }
     pub fn switch_scheduler(&mut self, name: String) -> Result<(), Error> {
+        if self.blocked { return Err(Error::Blocked); }
         if name.is_empty() { return Err(Error::Invalid); }
         let epoch = self.scheduler_epoch.checked_add(1).ok_or(Error::Invalid)?;
         self.scheduler = name; self.scheduler_epoch = epoch; Ok(())

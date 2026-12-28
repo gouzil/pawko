@@ -93,7 +93,7 @@ where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
         handoff::Error::Pending | handoff::Error::Complete => Error::AlreadySubmitted,
         _ => Error::Stale,
     })?;
-    checkpoint(&next).map_err(|_| Error::CheckpointFailed)?;
+    if checkpoint(&next).is_err() { lease.block(); return Err(Error::CheckpointFailed); }
     *lease=next;
     Ok(FencedWrite { write, token: token.clone(), task: state.task_id.clone(), operation: operation.into() })
 }
@@ -229,8 +229,13 @@ mod tests {
         let mut state=snapshot(); state.status=Status::Running; state.confirmed=true;
         let mut lease=handoff::Lease::new("task".into(),"agent-a".into(),"scheduler-a".into()).unwrap();
         let token=lease.token();
+        let clean=serde_json::to_string(&lease).unwrap();
         assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|_|Err(())),Err(Error::CheckpointFailed)));
         assert_eq!(lease.write(),&handoff::Write::Ready);
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|_|Ok(())),Err(Error::Stale)));
+        assert_eq!(lease.switch_scheduler("new".into()),Err(handoff::Error::Blocked));
+        let mut lease:handoff::Lease=serde_json::from_str(&clean).unwrap();
+        let token=lease.token();
         let mut saved=String::new();
         let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|next|{saved=serde_json::to_string(next).unwrap();Ok(())}).unwrap();
         let mut restored:handoff::Lease=serde_json::from_str(&saved).unwrap();
