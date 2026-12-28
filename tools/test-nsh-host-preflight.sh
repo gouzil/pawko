@@ -1,4 +1,6 @@
 #!/bin/sh
+printf "%s\n" "Legacy Java-dependent entry disabled during native migration" >&2
+exit 1
 set -eu
 : "${NSH_SOURCE:?Set NSH_SOURCE to the official NSH v0.11.1 checkout}"
 : "${NSH_BIN:?Set NSH_BIN to the verified NSH v0.11.1 binary}"

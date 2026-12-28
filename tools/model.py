@@ -1,3 +1,4 @@
+raise SystemExit("Legacy Java-dependent entry disabled during native migration")
 """Start the locally supplied, loopback-only upstream binary. Never download weights."""
 import argparse
 import os
