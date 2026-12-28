@@ -128,3 +128,9 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-personal-policy-test.sh
 ```
 
 后续 Rust 测试脚本直接调用 `~/.cargo/bin/cargo`，清空本进程的 Rust wrapper 设置并禁用增量，target 仅位于本工作区 `build/`，不改全局配置或清理共享缓存。原两个分账签名包与测试根未修改。
+
+## Mac 原生客户端双向联测准备及窗口阻塞
+
+从 `f8febf79a44d3cc5477d777831296f786adbe1df` 导出独立构建快照；官方 NSH 源码为干净的 `9b9260cd8ce04e797729e424c6188f79715bce85`，官方 CLI 发布包已按上文摘要校验。Mac AppView 与独立 `Pawko.app` 构建、签名验证通过，包标识 `local.pawko.nshcrosstest`；数据目录和 Cargo 缓存/target 均在本工作区 `build/`，模型端口显式设为 0。使用独立 Cargo 和 Rust 编译进程，未启用 mbx。
+
+启动前 42615 无监听；在专用模拟器安装独立测试 APK、建立仅供测试的 42615 loopback reverse，并启动独立 Mac 测试进程。计算机使用清单可见测试包正在运行，但按该包标识及应用完整路径读取原生窗口均返回 `cgWindowNotFound`；因此未能执行登录、配对、授权和原生客户端双向接力，未尝试更改系统权限或通过其他方式冒充 UI。测试后只关闭本次启动的进程、移除本次 reverse 并卸载独立测试包，42615 未再监听。原生 Mac 客户端到 Android 模拟器的双向接力及双端真机仍未验收；上文 Mac JVM 测试不能替代。
