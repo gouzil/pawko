@@ -1,0 +1,30 @@
+# 隔离 Mac 客户端 UI 联测入口
+
+这是仅供测试包的进程内用例，不是正式应用的远程控制接口。它以全新身份进入正常登录界面，通过 Swing 登录控件、实际文件选择器、原生任务按钮、正常确认对话框及 NSH 无障碍按钮执行；不注入现存进程、不直接写任务状态、不更改业务授权。测试口令在进程内随机生成，不输出也不保留在证据中。正式 `pawko.Pawko` 及正式原生窗口不含这些测试入口。
+
+根据 `MACOS_NSH_V08_ACCEPTANCE.md` 先指定官方 NSH 和隔离 Cargo 环境，并使用不含共享包装器的进程 PATH。运行 `sh tools/build-mac-cross-test.sh` 会构建独立测试包并执行不配对、不监听的本地自检；自检包含私有 FIFO 流式传递和普通文件拒绝检查；通过只说明登录、主窗、合成图选择、创建任务和第二张封面的本机控件路径。它输出 `PAIR_NOT_RUN` 和 `EXEC_RECEIPT_NOT_RUN`，不代表双端通过。
+
+准备联测时由 Android 联测方确认独立设备、数据目录和 42615 无冲突；不要在现场实例使用。运行 `PAWKO_TEST_BUILD_ONLY=1 sh tools/build-mac-cross-test.sh` 只构建全新测试包，输出包位置和合成图片目录，不启动进程或监听。每次测试重新构建全新包及数据目录；不要使用自检已创建身份的包。然后建立一次性私有通道：
+
+```sh
+umask 077
+TEST_CHANNEL_DIR=$(mktemp -d "${TMPDIR:-/tmp}/pawko-pair-ui.XXXXXXXX")
+mkfifo -m 600 "$TEST_CHANNEL_DIR/code" "$TEST_CHANNEL_DIR/mac-sas" "$TEST_CHANNEL_DIR/peer-sas"
+```
+
+令 Android 测试客户端先准备读取 `code` 和 `mac-sas` FIFO；Mac 进程只向这两个 FIFO 写入一次配对码及其窗口显示的校验值，不能打印、记录到日志、报告或普通文件。Android 必须独立读取自己的实际确认界面，向 `peer-sas` FIFO 写入自己显示的校验值，而不是回写 Mac 发出的值。Mac 用精确比较后才点击正常配对确认对话框；不一致、通道不是权限 0600 FIFO、对端不响应或超时即拒绝/停止。FIFO 是单次流式通道，双方进程不得将内容保存在证据或聊天中。
+
+使用构建时输出的包和图片目录，在协调方确认可以启动后直接执行（路径由联测方在当前会话赋值）：
+
+```sh
+PAWKO_TEST_CROSS_MODE=cross \
+PAWKO_TEST_PHOTOS="$TEST_PHOTOS" \
+PAWKO_TEST_CODE_FIFO="$TEST_CHANNEL_DIR/code" \
+PAWKO_TEST_SAS_FIFO="$TEST_CHANNEL_DIR/mac-sas" \
+PAWKO_TEST_PEER_SAS_FIFO="$TEST_CHANNEL_DIR/peer-sas" \
+"$TEST_APP/Contents/MacOS/Pawko"
+```
+
+按顺序等待脱敏信号：`LOGIN_READY` 表示登录页控件就绪，`MAIN_READY` 表示创建测试身份后原生主窗已报告就绪；`PAIR_CONFIRMED` 表示双方校验值一致、正常对话框确认且连接建立，失败为 `PAIR_REJECTED`。Mac 选择第二张合成图后从实际任务卡确认交接，`MAC_HANDOFF_PENDING` 表示本机等待接手；`REMOTE_COMPLETION_OBSERVED` 仅表示本机观察到对端完成摘要且本机写入为零，目标设备的实际写入与文件仍须 Android 侧核验。Android 向 Mac 交接另一任务后，Mac 经实际确认窗口接手并在 NSH 页面确认；`EXEC_RECEIPT_OK` 表示本机实际写入一次且结果回读的首图与接收到的第二张一致。超时或失败输出 `REMOTE_RECEIPT_UNCONFIRMED` / `EXEC_RECEIPT_UNCONFIRMED`，不推断执行成功。
+
+FIFO 单次读写最长等待 150 秒，配对核对最长 3 分钟，每方向等待最长 5 分钟；任何未就绪、身份不符或授权拒绝均应停止，保留脱敏失败阶段，由联测方协调重试，不复用原身份、现场端口或服务。本入口目前只完成本机自检，真实配对、两方向接力与 Android 接口对接仍未测；模拟器结果也不能当成双端真机结果。

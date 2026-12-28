@@ -10,6 +10,7 @@ if [ "${PAWKO_MAC_TEST_MODE:-}" = 1 ]; then
   case "${PAWKO_MAC_TEST_MAIN:-desktop}" in
     desktop) main_class=pawko.DesktopNativeTest ;;
     login) main_class=pawko.PackagedLoginTest ;;
+    cross) main_class=pawko.CooperativeMacTest ;;
     *) echo 'Unknown isolated test main' >&2; exit 1 ;;
   esac
   javac --release 11 -encoding UTF-8 -d "$stage/classes" core/*.java mac/*.java relay/*.java test/*.java

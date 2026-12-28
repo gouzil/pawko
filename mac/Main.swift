@@ -159,9 +159,16 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 let i = Int(pawkoSelected(UInt(page), UInt(cards.count)))
                 emit("test-report", cards[i].title + "|" + (cover.image == nil ? "no" : "yes"))
             }
+        case "test-sync": emit("test-report", "generation:" + generation)
+        case "test-select":
+            let parts = value.split(separator: ",")
+            if parts.count == 2, String(parts[0]) == generation, let index = Int(parts[1]), cards.indices.contains(index) {
+                let button = NSButton(); button.tag = index; selectCard(button)
+            }
         case "test-action":
             if let i = cards.firstIndex(where: { $0.actions.contains(value) }), let j = cards[i].actions.firstIndex(of: value) {
                 pawkoSelect(UInt(page), UInt(i)); let b = NSButton(); b.tag = j; performAction(b)
+                emit("test-report", "action:" + value)
             }
         #endif
         default: break
