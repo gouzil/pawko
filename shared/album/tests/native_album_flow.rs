@@ -50,7 +50,9 @@ fn fixture(name:&str)->(Host,Policy,Scope,Snapshot,Lease) {
     std::fs::create_dir(&dir).unwrap();
     let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
     let blue=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap();
-    let bytes=render_album(&[&red,&blue],2,&album_exporter(name).unwrap()).unwrap();
+    std::fs::write(dir.join("source-red.png"),&red).unwrap();std::fs::write(dir.join("source-blue.png"),&blue).unwrap();
+    let source_red=std::fs::read(dir.join("source-red.png")).unwrap();let source_blue=std::fs::read(dir.join("source-blue.png")).unwrap();
+    let bytes=render_album(&[&source_red,&source_blue],2,&album_exporter(name).unwrap()).unwrap();
     let host=Host{dir,bytes,writes:0,fail_before_save:false,fail_checkpoint_after_save:false,fail_after_write:false};
     let scope=Scope{user:"test-user".into(),device:"test-device".into(),page:"album".into(),action:"export.write".into(),task:"task".into(),resource:"private-album".into()};
     let mut policy=Policy::default();assert!(policy.grant(scope.clone()));
@@ -68,7 +70,11 @@ fn actual_album_output_is_unique_for_both_layouts() {
         assert!(html.contains(if name=="画册" {"<figcaption>旅行 · 2</figcaption>"} else {"<small>#2</small>"}));
         let mut reopened:Lease=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let token=reopened.token();
         assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut reopened,&token,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
-        assert_eq!(host.writes,1);std::fs::remove_dir_all(host.dir).unwrap();
+        assert_eq!(host.writes,1);
+        assert_eq!(std::fs::read(host.dir.join("source-red.png")).unwrap(),STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap());
+        assert_eq!(std::fs::read(host.dir.join("source-blue.png")).unwrap(),STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap());
+        assert_eq!(std::fs::read_dir(&host.dir).unwrap().filter_map(Result::ok).filter(|entry|entry.file_name()=="album.html").count(),1);
+        std::fs::remove_dir_all(host.dir).unwrap();
     }
 }
 #[test]
@@ -136,4 +142,17 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         } else {assert_eq!(result,WriteOutcome::Unknown);assert_eq!(host.writes,0);assert_eq!(recovered.snapshot().status,Status::Running);}
         std::fs::remove_dir_all(host.dir).unwrap();
     }
+}
+
+#[test]
+fn revoked_permission_rejects_task_execution_without_a_write() {
+    let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
+    snapshot.status=Status::Review;snapshot.confirmed=false;
+    let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
+    let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let token=task.lease().token();
+    task.confirm(&policy,&confirm_scope,1,1,&token,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    policy.revoke(&write_scope);let expected=digest(&host.bytes);
+    assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&mut host),WriteOutcome::Denied);
+    assert_eq!(host.writes,0);assert!(!host.dir.join("album.html").exists());
+    std::fs::remove_dir_all(host.dir).unwrap();
 }
