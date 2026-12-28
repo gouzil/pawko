@@ -10,14 +10,16 @@ case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac
 [ "$("$NSH_CLI" --version)" = 'nsh 0.11.1 (9b9260c)' ]
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"; out=build/nsh-host
-mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" build/shared-cebf314
-git archive cebf314a29a046bc3defa9d77bed46cb78db90ba core shared/album shared/album-ui mac/AlbumGuardImpl.java | tar -x -C build/shared-cebf314
-"$NSH_CLI" build --offline build/shared-cebf314/shared/album-ui/App.tsx --release --out "$PWD/$out/assets/album"
+commit=${NSH_SHARED_COMMIT:-cebf314a29a046bc3defa9d77bed46cb78db90ba}; case "$commit" in cebf314a29a046bc3defa9d77bed46cb78db90ba|40bdac93b76855c8d12205d1cea523c19b46de38) ;; *) echo "unsupported shared snapshot" >&2; exit 1;; esac
+shared="build/shared-$commit"
+mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" "$shared"
+git archive "$commit" core shared/album shared/album-ui mac/AlbumGuardImpl.java | tar -x -C "$shared"
+"$NSH_CLI" build --offline "$shared/shared/album-ui/App.tsx" --release --out "$PWD/$out/assets/album"
 CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 "$HOME/.cargo/bin/cargo" build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
 "$ndk/bin/aarch64-linux-android30-clang" -shared android/nsh-bridge/bridge.c build/nsh-bridge-target/aarch64-linux-android/debug/libpawko_android_album_bridge.a -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"
 unzip -p "$NSH_AAR" classes.jar > "$out/nsh.jar"
 unzip -p "$NSH_AAR" jni/arm64-v8a/libnsh.so > "$out/lib/arm64-v8a/libnsh.so"
-javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" build/shared-cebf314/core/*.java android/*.java android/nsh-bridge/*.java androidTest/nshhost/HostProbe.java
+javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" "$shared"/core/*.java android/*.java android/nsh-bridge/*.java androidTest/nshhost/HostProbe.java
 jar --create --file "$out/app.jar" -C "$out/classes" .
 "$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/app.jar" "$out/nsh.jar"
 python3 - "$out/AndroidManifest.xml" <<'PY'
@@ -51,10 +53,10 @@ cleanup(){
   rm -rf "$work"
 }
 trap cleanup EXIT
-CARGO_TARGET_DIR="$PWD/build/nsh-peer-target" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 "$HOME/.cargo/bin/cargo" build --offline --locked --manifest-path build/shared-cebf314/shared/album/Cargo.toml --bin pawko-album-gate
+CARGO_TARGET_DIR="$PWD/build/nsh-peer-target" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 "$HOME/.cargo/bin/cargo" build --offline --locked --manifest-path "$shared/shared/album/Cargo.toml" --bin pawko-album-gate
 cp build/nsh-peer-target/debug/pawko-album-gate build/PawkoAlbumGate
 mkdir -p "$work/classes"
-javac --release 11 -encoding UTF-8 -d "$work/classes" build/shared-cebf314/core/*.java build/shared-cebf314/mac/AlbumGuardImpl.java androidTest/nshhost/MacSocketPeer.java
+javac --release 11 -encoding UTF-8 -d "$work/classes" "$shared"/core/*.java "$shared/mac/AlbumGuardImpl.java" androidTest/nshhost/MacSocketPeer.java
 adb -s "$NSH_SERIAL" install -r "$out/host.apk" >/dev/null
 installed=yes
 adb -s "$NSH_SERIAL" reverse --no-rebind tcp:42785 tcp:42785

@@ -16,8 +16,8 @@ import java.util.concurrent.*;
 /** Test-only instrumentation; never included in the normal APK. */
 public final class CrossProbe extends Instrumentation {
     private PawkoActivity activity;
-    private String mode,expectedCover,phase="start";
-    private Desk evidenceDesk;private String evidenceId;
+    private String mode,expectedCover,expectedFirst,phase="start";private boolean forwardOnly;private long directionDeadline=Long.MAX_VALUE;
+    private Desk evidenceDesk;private String evidenceId,syntheticReview;
     private void evidence(String stage){if(evidenceDesk==null||evidenceId==null)return;Bundle b=new Bundle();b.putString("evidence",ReadEvidence.snapshot(evidenceDesk.e,evidenceId,stage,expectedCover));sendStatus(0,b);}
     private void signal(String name){Bundle b=new Bundle();b.putString("stage",name);sendStatus(0,b);}
     private File channel(String name){return new File(getTargetContext().getDataDir(),"cross-probe/"+name);}
@@ -43,7 +43,7 @@ public final class CrossProbe extends Instrumentation {
         while(System.currentTimeMillis()<end){if(predicate.call())return;Thread.sleep(100);}throw new AssertionError("timed out waiting for control");
     }
     private void waitLong(java.util.concurrent.Callable<Boolean> predicate) throws Exception {
-        long end=System.currentTimeMillis()+300000;
+        long end=Math.min(System.currentTimeMillis()+260000,directionDeadline);
         while(System.currentTimeMillis()<end){if(predicate.call())return;Thread.sleep(250);}throw new AssertionError("handoff timed out");
     }
     private boolean hasButton(String label){for(View v:views(activity.getWindow().getDecorView(),Button.class))if(label.contentEquals(((Button)v).getText())&&v.isShown())return true;return false;}
@@ -56,23 +56,99 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->node(getUiAutomation().getRootInActiveWindow(),label)!=null);
         AccessibilityNodeInfo n=node(getUiAutomation().getRootInActiveWindow(),label);check(n!=null&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK),"NSH action unavailable");
     }
+    private void pickerDiagnostic(AccessibilityNodeInfo node,StringBuilder out){
+        if(node==null)return;
+        for(CharSequence text:new CharSequence[]{node.getText(),node.getContentDescription()})if(text!=null){String v=text.toString();
+            if(v.matches("(?i)^(recent|recents|downloads|download|browse|images|image|files|show roots|文件|最近|下载|浏览|图片|pawko-cross-fixture|pawko-cross-0[12]\\.png)$"))out.append("[").append(v).append("]");}
+        for(int i=0;i<node.getChildCount();i++)pickerDiagnostic(node.getChild(i),out);
+    }
+    private AccessibilityNodeInfo contains(AccessibilityNodeInfo n,String needle){
+        if(n==null)return null;String a=n.getText()==null?"":n.getText().toString(),b=n.getContentDescription()==null?"":n.getContentDescription().toString();
+        if(a.toLowerCase(java.util.Locale.ROOT).contains(needle)||b.toLowerCase(java.util.Locale.ROOT).contains(needle))return n;
+        for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo found=contains(n.getChild(i),needle);if(found!=null)return found;}return null;
+    }
+    private boolean activate(AccessibilityNodeInfo n,int action){for(int i=0;n!=null&&i<5;i++,n=n.getParent())if(n.performAction(action))return true;return false;}
+    private void pickSyntheticPhotos(Desk d) throws Exception {
+        String base="/sdcard/Download/pawko-cross-fixture/";
+        android.media.MediaScannerConnection.scanFile(activity,new String[]{base+"pawko-cross-01.png",base+"pawko-cross-02.png"},new String[]{"image/png","image/png"},null);
+        phase="picker_first";clickButton("选照片");
+        Thread.sleep(1000);StringBuilder diagnostics=new StringBuilder();pickerDiagnostic(getUiAutomation().getRootInActiveWindow(),diagnostics);
+        Bundle info=new Bundle();info.putString("picker_controls",diagnostics.toString());sendStatus(0,info);
+        AccessibilityNodeInfo roots=node(getUiAutomation().getRootInActiveWindow(),"Show roots");
+        if(roots!=null){check(roots.performAction(AccessibilityNodeInfo.ACTION_CLICK),"picker roots unavailable");
+            phase="picker_downloads";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"download")!=null||contains(getUiAutomation().getRootInActiveWindow(),"下载")!=null);
+            AccessibilityNodeInfo downloads=contains(getUiAutomation().getRootInActiveWindow(),"download");if(downloads==null)downloads=contains(getUiAutomation().getRootInActiveWindow(),"下载");
+            check(activate(downloads,AccessibilityNodeInfo.ACTION_CLICK),"downloads unavailable");
+            phase="picker_folder";Thread.sleep(1000);StringBuilder afterDownloads=new StringBuilder();pickerDiagnostic(getUiAutomation().getRootInActiveWindow(),afterDownloads);Bundle folderInfo=new Bundle();folderInfo.putString("picker_after_downloads",afterDownloads.toString());sendStatus(0,folderInfo);waitFor(()->node(getUiAutomation().getRootInActiveWindow(),"pawko-cross-fixture")!=null);
+            check(activate(node(getUiAutomation().getRootInActiveWindow(),"pawko-cross-fixture"),AccessibilityNodeInfo.ACTION_CLICK),"fixture folder unavailable");}
+        phase="picker_first";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-01.png")!=null);
+        AccessibilityNodeInfo first=contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-01.png");
+        check(first!=null&&activate(first,AccessibilityNodeInfo.ACTION_LONG_CLICK),"first photo selection unavailable");
+        phase="picker_second";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-02.png")!=null);
+        AccessibilityNodeInfo second=contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-02.png");
+        check(second!=null&&activate(second,AccessibilityNodeInfo.ACTION_CLICK),"second photo selection unavailable");
+        phase="picker_confirm";waitFor(()->{AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();return node(root,"选择")!=null||node(root,"Select")!=null||node(root,"Open")!=null||node(root,"打开")!=null;});
+        AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow(),accept=null;
+        for(String label:new String[]{"选择","Select","Open","打开"}){accept=node(root,label);if(accept!=null)break;}
+        check(accept!=null&&activate(accept,AccessibilityNodeInfo.ACTION_CLICK),"picker confirmation unavailable");
+        phase="picker_wait_result";waitFor(()->d.c.photos!=null);
+        int count=d.c.photos.size();Bundle selection=new Bundle();selection.putInt("picker_count",count);sendStatus(0,selection);
+        check(count==2,"picker count mismatch");phase="picker_bytes";
+        boolean direct=Vault.hash(Row.bytes(d.c.photos.get(0).s("img"))).equals(expectedFirst)&&Vault.hash(Row.bytes(d.c.photos.get(1).s("img"))).equals(expectedCover);
+        boolean reverse=Vault.hash(Row.bytes(d.c.photos.get(0).s("img"))).equals(expectedCover)&&Vault.hash(Row.bytes(d.c.photos.get(1).s("img"))).equals(expectedFirst);
+        Bundle order=new Bundle();order.putString("picker_order",direct?"expected":reverse?"reversed":"other");sendStatus(0,order);check(direct,"picker order or bytes mismatch");
+    }
+    private void collectNodes(AccessibilityNodeInfo n,java.util.List<AccessibilityNodeInfo> all){if(n==null)return;all.add(n);for(int i=0;i<n.getChildCount();i++)collectNodes(n.getChild(i),all);}
+    private void inspectPage(Desk d,String id) throws Exception {
+        Field albumField=PawkoActivity.class.getDeclaredField("album");albumField.setAccessible(true);Object album=albumField.get(activity);
+        check(album!=null,"album unavailable");Field idField=album.getClass().getDeclaredField("id"),viewField=album.getClass().getDeclaredField("view");idField.setAccessible(true);viewField.setAccessible(true);
+        check(id.equals(idField.get(album))&&id.equals(d.c.focus),"wrong task view");View view=(View)viewField.get(album);
+        android.graphics.Rect area=new android.graphics.Rect();runOnMainSync(()->check(view.getGlobalVisibleRect(area),"container hidden"));
+        java.util.List<AccessibilityNodeInfo> nodes=new java.util.ArrayList<>();collectNodes(getUiAutomation().getRootInActiveWindow(),nodes);
+        int status=0,buttons=0;String role="missing";boolean enabled=false,clickable=false;StringBuilder candidates=new StringBuilder();
+        for(AccessibilityNodeInfo n:nodes){android.graphics.Rect bounds=new android.graphics.Rect();n.getBoundsInScreen(bounds);if(!area.contains(bounds)||bounds.isEmpty())continue;
+            String text=n.getText()==null?"":n.getText().toString(),desc=n.getContentDescription()==null?"":n.getContentDescription().toString();
+            if(ReviewSafety.line(d.e.me).equals(text)||ReviewSafety.line(d.e.me).equals(desc))status++;
+            if("确认导出".equals(text)||"确认导出".equals(desc)){buttons++;role=n.getClassName()==null?"missing":n.getClassName().toString();enabled=n.isEnabled();clickable=n.isClickable();candidates.append("[").append(role).append(",enabled=").append(enabled).append(",clickable=").append(clickable).append(",desc=").append("确认导出".equals(desc)).append("]");}
+        }
+        Bundle evidence=new Bundle();evidence.putString("page_candidates",candidates.toString());evidence.putInt("page_status_exact",status);evidence.putInt("page_confirm_count",buttons);evidence.putString("page_confirm_role",role);evidence.putBoolean("page_confirm_enabled",enabled);evidence.putBoolean("page_confirm_clickable",clickable);sendStatus(0,evidence);
+    }
+    private AccessibilityNodeInfo safeReviewButton(Desk d,String task) throws Exception {
+        Field albumField=PawkoActivity.class.getDeclaredField("album");albumField.setAccessible(true);Object album=albumField.get(activity);check(album!=null,"album unavailable");
+        Field idField=album.getClass().getDeclaredField("id"),viewField=album.getClass().getDeclaredField("view");idField.setAccessible(true);viewField.setAccessible(true);
+        String actual=(String)idField.get(album);View view=(View)viewField.get(album);android.graphics.Rect area=new android.graphics.Rect();runOnMainSync(()->check(view.getGlobalVisibleRect(area),"container hidden"));
+        java.util.List<AccessibilityNodeInfo> all=new java.util.ArrayList<>();collectNodes(getUiAutomation().getRootInActiveWindow(),all);
+        int statuses=0,buttons=0;AccessibilityNodeInfo candidate=null;
+        for(AccessibilityNodeInfo n:all){android.graphics.Rect b=new android.graphics.Rect();n.getBoundsInScreen(b);if(b.isEmpty()||!area.contains(b))continue;
+            String text=n.getText()==null?"":n.getText().toString(),desc=n.getContentDescription()==null?"":n.getContentDescription().toString();
+            if(ReviewSafety.line(d.e.me).equals(text)||ReviewSafety.line(d.e.me).equals(desc))statuses++;
+            if("android.widget.Button".contentEquals(n.getClassName()==null?"":n.getClassName())&&"确认导出".equals(desc)){buttons++;candidate=n;}
+        }
+        boolean bound=task.equals(d.c.focus)&&activity.ownsDesk(d);Row job=findJob(d.e,task);
+        check(bound&&job!=null&&job.is("exec",d.e.me)&&job.is("state",Engine.REVIEW)&&job.n("cover")==2&&writes(d.e,task)==0,"review state invalid");
+        check(ReviewSafety.permits(task,actual,d.e.me,ReviewSafety.line(d.e.me),statuses,buttons,candidate!=null&&candidate.isEnabled(),candidate!=null&&candidate.isClickable(),candidate!=null),"review control ambiguous");
+        return candidate;
+    }
     private Row findJob(Engine e,String id){return e.rows("job").stream().filter(j->j.is("id",id)).findFirst().orElse(null);}
     private long writes(Engine e,String id){return e.rows("audit").stream().filter(r->r.is("id",id)&&r.is("action","本机写入一次")).count();}
     private void confirmDialog() throws Exception {waitFor(()->{AlertDialog d=dialog();return d!=null&&d.getButton(AlertDialog.BUTTON_POSITIVE)!=null&&"确认".contentEquals(d.getButton(AlertDialog.BUTTON_POSITIVE).getText());});AlertDialog d=dialog();runOnMainSync(()->d.getButton(AlertDialog.BUTTON_POSITIVE).performClick());}
     private void handoffs(Desk d) throws Exception {
-        Engine e=d.e;String[] incoming={null};
+        phase="await_incoming";Engine e=d.e;String[] incoming={null};
         waitLong(()->{for(Row j:e.rows("job"))if(j.is("kind",Travel.ALBUM)&&j.is("state",Engine.WAIT)&&!j.is("exec",e.me)){incoming[0]=j.s("id");return true;}return false;});evidenceDesk=d;evidenceId=incoming[0];
-        clickButton("任务");clickButton("接手");confirmDialog();String id=incoming[0];evidence("accepted");
+        phase="accept";clickButton("任务");clickButton("接手");confirmDialog();String id=incoming[0];evidence("accepted");
         waitLong(()->{Row j=findJob(e,id);return j!=null&&j.is("exec",e.me)&&(j.is("state",Engine.REVIEW)||j.is("state",Engine.DONE)||writes(e,id)>0);});
-        evidence("preconfirm");Row before=findJob(e,id);check(before.is("state",Engine.REVIEW)&&before.n("cover")==2&&writes(e,id)==0,"pre-confirm state or write violation");signal("ANDROID_PRECONFIRM_ZERO_WRITE");
-        clickButton("选中");clickButton("相册");clickNsh("确认导出");
+        phase="preconfirm";evidence("preconfirm");Row before=findJob(e,id);check(before.is("state",Engine.REVIEW)&&before.n("cover")==2&&writes(e,id)==0,"pre-confirm state or write violation");signal("ANDROID_PRECONFIRM_ZERO_WRITE");
+        phase="nsh_review";clickButton("选中");clickButton("相册");waitLong(()->{try{return safeReviewButton(d,id)!=null;}catch(AssertionError ignored){return false;}});
+        AccessibilityNodeInfo confirmation=safeReviewButton(d,id);signal("ANDROID_NSH_REVIEW_ZERO_WRITES");
+        check(confirmation.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked");signal("ANDROID_NSH_CONFIRM_PRESSED");
         waitLong(()->{Row j=findJob(e,id);return j!=null&&j.is("state",Engine.DONE);});
-        evidence("afterconfirm");Row j=findJob(e,id);byte[] bytes=e.result(id),cover=e.coverImage(id);String html=new String(bytes,StandardCharsets.UTF_8);
+        phase="readback";evidence("afterconfirm");Row j=findJob(e,id);byte[] bytes=e.result(id),cover=e.coverImage(id);String html=new String(bytes,StandardCharsets.UTF_8);
         int start=html.indexOf("<img "),end=html.indexOf('>',start);
         check(j.n("cover")==2&&Vault.hash(cover).equals(expectedCover)&&writes(e,id)==1&&start>=0&&end>start&&html.substring(start,end).contains("base64,"+Row.b64(cover)+"\""),"remote readback mismatch");
         signal("ANDROID_REMOTE_WRITE_READBACK_OK");
+        if(forwardOnly)return;directionDeadline=System.currentTimeMillis()+260000;
         // A fresh local task uses the application's built-in synthetic numbered photos.
-        clickButton("对话");clickButton("用示例副本");clickButton("本机相册");confirmDialog();
+        clickButton("对话");pickSyntheticPhotos(d);clickButton("本机相册");confirmDialog();
         String[] origin={null};waitLong(()->{for(Row row:e.rows("job"))if(!row.is("id",id)&&row.is("kind",Travel.ALBUM)&&row.is("state",Engine.REVIEW)&&row.is("exec",e.me)){origin[0]=row.s("id");return true;}return false;});
         clickButton("选中");clickButton("相册");clickNsh("选择第 2 张封面");
         waitLong(()->findJob(e,origin[0]).n("cover")==2);check(findJob(e,origin[0]).n("count")==2,"two-image picker unavailable");
@@ -83,7 +159,7 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->{Row row=findJob(e,origin[0]);return row!=null&&row.is("state",Engine.DONE)&&!row.is("exec",e.me);});
         check(writes(e,origin[0])==0,"origin wrote output");signal("ANDROID_REMOTE_COMPLETION_ZERO_WRITE");
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));start();}
     @Override public void onStart(){
         Bundle result=new Bundle();ExecutorService pool=Executors.newSingleThreadExecutor();
         try{
@@ -98,7 +174,7 @@ public final class CrossProbe extends Instrumentation {
                 bitmap.eraseColor(android.graphics.Color.RED);java.io.ByteArrayOutputStream first=new java.io.ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,first),"fixture first");
                 bitmap.eraseColor(android.graphics.Color.BLUE);java.io.ByteArrayOutputStream second=new java.io.ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,second),"fixture second");bitmap.recycle();
                 java.util.List<Row> copies=Arrays.asList(Travel.photo(first.toByteArray(),1),Travel.photo(second.toByteArray(),2));String expected=Vault.hash(second.toByteArray());
-                String review=test.start(Travel.ALBUM,copies,true,false,"");
+                String review=test.start(Travel.ALBUM,copies,true,false,"");syntheticReview=review;
                 for(int i=0;i<30&&!findJob(test,review).is("state",Engine.REVIEW);i++)test.stepAll();
                 check(findJob(test,review).is("state",Engine.REVIEW),"synthetic review unavailable");
                 long beforeWrites=writes(test,review);String noReceipt=ReadEvidence.snapshot(test,review,"preconfirm",expected);
@@ -108,9 +184,29 @@ public final class CrossProbe extends Instrumentation {
                 check(findJob(test,earlyId).is("state",Engine.DONE),"synthetic completion unavailable");
                 long beforeEarly=writes(test,earlyId);String early=ReadEvidence.snapshot(test,earlyId,"exit",expected);
                 check(beforeEarly==1&&early.contains("state=done writes=1")&&early.contains("readback=true")&&early.contains("second=false")&&writes(test,earlyId)==beforeEarly,"early evidence changed task");
-                phase="synthetic_unknown";String timeout=ReadEvidence.snapshot(test,"missing-synthetic-task","exit",expected);
+                phase="synthetic_unknown";long savedDeadline=directionDeadline;directionDeadline=System.currentTimeMillis()+5;boolean expired=false;
+                try{waitLong(()->false);}catch(AssertionError expectedTimeout){expired=true;}
+                String timely=ReadEvidence.snapshot(test,review,"exit",expected);directionDeadline=savedDeadline;
+                check(expired&&timely.contains("state=review writes=0")&&writes(test,review)==0,"timeout exit evidence");
+                String timeout=ReadEvidence.snapshot(test,"missing-synthetic-task","exit",expected);
                 check(timeout.contains("state=unknown writes=unknown")&&timeout.contains("receipt=unknown"),"timeout evidence");
-                Bundle proof=new Bundle();proof.putString("review_fixture",noReceipt);proof.putString("early_fixture",early);proof.putString("timeout_fixture",timeout);proof.putString("stage","EVIDENCE_SELFTEST_PASS");sendStatus(0,proof);
+                Bundle proof=new Bundle();proof.putString("review_fixture",noReceipt);proof.putString("early_fixture",early);proof.putString("timeout_fixture",timeout);proof.putString("timeout_exit_fixture",timely);proof.putString("stage","EVIDENCE_SELFTEST_PASS");sendStatus(0,proof);
+            }
+            if("picker".equals(mode)){
+                pickSyntheticPhotos((Desk)desk.get(activity));result.putString("result","PICKER_FIXTURE_PASS");finish(0,result);return;
+            }
+            if("page".equals(mode)){
+                ReviewSafety.selfTest();clickButton("任务");clickButton("选中");clickButton("相册");
+                waitFor(()->node(getUiAutomation().getRootInActiveWindow(),ReviewSafety.line(((Desk)desk.get(activity)).e.me))!=null);
+                inspectPage((Desk)desk.get(activity),syntheticReview);
+                // The fixture has cover 1; inspect only, and verify the gate refuses it without clicking.
+                boolean denied=false;try{safeReviewButton((Desk)desk.get(activity),syntheticReview);}catch(AssertionError expected){denied=true;}
+                check(denied&&writes(((Desk)desk.get(activity)).e,syntheticReview)==0,"nonmatching fixture accepted");
+                clickNsh("选择第 2 张封面");Desk pageDesk=(Desk)desk.get(activity);waitFor(()->findJob(pageDesk.e,syntheticReview).n("cover")==2);
+                waitFor(()->{try{return safeReviewButton(pageDesk,syntheticReview)!=null;}catch(AssertionError ignored){return false;}});
+                boolean wrong=false;try{safeReviewButton(pageDesk,"wrong-synthetic-task");}catch(AssertionError expected){wrong=true;}
+                check(wrong&&writes(pageDesk.e,syntheticReview)==0,"wrong task accepted");
+                result.putString("result","PAGE_DIAGNOSTIC_PASS");finish(0,result);return;
             }
             phase="pair_controls";runOnMainSync(()->click(activity.getWindow().getDecorView(),"设备"));
             waitFor(()->{for(View v:views(activity.getWindow().getDecorView(),Button.class))if("配对".contentEquals(((Button)v).getText())&&v.isShown())return true;return false;});
@@ -130,8 +226,8 @@ public final class CrossProbe extends Instrumentation {
                 runOnMainSync(()->actual.getButton("allow".equals(verdict)?AlertDialog.BUTTON_POSITIVE:AlertDialog.BUTTON_NEGATIVE).performClick());
                 check("allow".equals(verdict),"verification rejected");
                 waitFor(()->{Desk d=(Desk)desk.get(activity);return d!=null&&!d.e.setting("peer").isEmpty()&&!d.e.route().equals(Engine.OFF);});
-                signal("ANDROID_PAIR_CONFIRMED");
-                handoffs((Desk)desk.get(activity));result.putString("result","ANDROID_CROSS_COMPLETE");finish(0,result);return;
+                signal("ANDROID_PAIR_CONFIRMED");directionDeadline=System.currentTimeMillis()+260000;
+                handoffs((Desk)desk.get(activity));result.putString("result",forwardOnly?"ANDROID_FORWARD_COMPLETE":"ANDROID_CROSS_COMPLETE");finish(0,result);return;
             }
             // Exercise the exact approval dialog and rejection callback using a synthetic mismatch.
             String local=UUID.randomUUID().toString(),other=UUID.randomUUID().toString();check(!local.equals(other),"synthetic mismatch");

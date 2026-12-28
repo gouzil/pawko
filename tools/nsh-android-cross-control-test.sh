@@ -5,7 +5,7 @@ case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac
 [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
 [ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
 if adb -s "$NSH_SERIAL" shell pm path local.pawko.crosscontrol | grep -q '^package:'; then echo 'test package already installed' >&2; exit 1; fi
-NSH_BUILD_ONLY=1 sh tools/nsh-android-host-test.sh
+NSH_BUILD_ONLY=1 NSH_SHARED_COMMIT=40bdac93b76855c8d12205d1cea523c19b46de38 sh tools/nsh-android-host-test.sh
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"; out=build/nsh-cross-control
 mkdir -p "$out/classes" "$out/dex"
 javac --release 11 -encoding UTF-8 -cp "$api:build/nsh-host/nsh.jar:build/nsh-host/classes" -d "$out/classes" androidTest/nshcross/*.java
