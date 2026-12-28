@@ -203,4 +203,41 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    #[test]
+    fn encrypted_checkpoint_reported_error_requires_recovery() {
+        use crate::task::AlbumTaskHost;
+        struct LostCheckpoint<'a> { inner:NativeAlbumHost<'a>, fail_done:bool }
+        impl AlbumTaskHost for LostCheckpoint<'_> {
+            fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()> {
+                self.inner.checkpoint(t)?;
+                if (t.snapshot().status==Status::Done)==self.fail_done {Err(())} else {Ok(())}
+            }
+            fn recheck(&mut self)->bool {self.inner.recheck()}
+            fn write_and_readback(&mut self,op:&str)->Result<String,()> {self.inner.write_and_readback(op)}
+            fn readback(&mut self,op:&str)->Result<Option<String>,()> {self.inner.readback(op)}
+        }
+        for fail_done in [false,true] {
+            let dir=std::env::temp_dir().join(format!("pawko-native-checkpoint-{}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),fail_done));
+            std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+            let key=[5u8;32];let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
+            let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
+            let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
+            let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
+            task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+            let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
+            let html=crate::render::render_album(&[&image],1,&crate::services::album_exporter("画册").unwrap()).unwrap();
+            let inner=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=inner.digest().to_owned();let mut host=LostCheckpoint{inner,fail_done};
+            assert_eq!(task.execute(&policy,&write,1,2,&token,"op",&digest,&mut host),WriteOutcome::Unknown);
+            drop(host);drop(vault);
+            let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();let mut restored=vault.restore(ID).unwrap();
+            if fail_done {
+                assert_eq!(restored.snapshot().status,Status::Done);assert_eq!(restored.snapshot().receipt.as_ref().unwrap().digest,digest);assert_eq!(vault.read_output(ID).unwrap(),html);
+            } else {
+                let token=restored.lease().token();let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&restored,"op".into(),html).unwrap();
+                assert_eq!(restored.reconcile(&policy,&write,1,2,&token,&mut host),WriteOutcome::Unknown);assert!(vault.read_output(ID).is_err());
+            }
+            drop(vault);std::fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
 }
