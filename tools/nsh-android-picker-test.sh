@@ -1,4 +1,6 @@
 #!/bin/sh
+printf '%s\n' 'Legacy Android or Java path is paused during native migration.' >&2
+exit 1
 set -eu
 : "${NSH_SERIAL:?isolated emulator}" "${NSH_AAR:?official AAR}" "${NSH_CLI:?official CLI}" "${TEST_PHOTOS:?synthetic photos}"
 case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac

@@ -1,4 +1,6 @@
 #!/bin/sh
+printf '%s\n' 'Legacy Android or Java path is paused during native migration.' >&2
+exit 1
 set -eu
 # Run only on the explicitly selected isolated emulator. The AAR is an external, checksum-verified input.
 : "${NSH_AAR:?set NSH_AAR to the official v0.11.1 release nsh.aar}"

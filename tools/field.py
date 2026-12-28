@@ -1,4 +1,5 @@
 """Run only against an explicitly selected USB device with our exact development APK."""
+raise SystemExit("Legacy Java device test is paused during native migration.")
 import base64
 import hashlib
 import ipaddress

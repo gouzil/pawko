@@ -1,4 +1,6 @@
 #!/bin/sh
+printf '%s\n' 'Legacy Android or Java path is paused during native migration.' >&2
+exit 1
 set -eu
 umask 077
 avd() { adb -s emulator-5596 "$@"; }

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+raise SystemExit("Legacy Android or Java path is paused during native migration.")
 """Isolated cross-client runner; pairing values exist only in private pipes and memory."""
 import hashlib, json, os, pathlib, queue, re, shutil, signal, subprocess, sys, tempfile, threading, time
 

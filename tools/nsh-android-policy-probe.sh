@@ -1,4 +1,6 @@
 #!/bin/sh
+printf '%s\n' 'Legacy Android or Java path is paused during native migration.' >&2
+exit 1
 set -eu
 : "${NSH_SERIAL:?set NSH_SERIAL to the isolated emulator serial}"
 case "$NSH_SERIAL" in emulator-*) ;; *) echo 'Refusing non-emulator device' >&2; exit 1;; esac

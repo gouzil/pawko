@@ -1,4 +1,6 @@
 #!/bin/sh
+printf '%s\n' 'Legacy Android or Java path is paused during native migration.' >&2
+exit 1
 set -eu
 : "${NSH_SERIAL:?isolated emulator}" "${NSH_AAR:?official AAR}" "${NSH_CLI:?official CLI}"
 if adb -s "$NSH_SERIAL" shell pm path local.pawko.crosscontrol | grep -q '^package:'; then echo 'test package already installed' >&2; exit 1; fi

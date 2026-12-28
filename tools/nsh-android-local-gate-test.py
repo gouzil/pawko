@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+raise SystemExit("Legacy Android or Java path is paused during native migration.")
 """Exercise the test APK through its private FIFO, without network or peer signals."""
 import os, queue, subprocess, sys, threading
 

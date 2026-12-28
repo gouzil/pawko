@@ -1,4 +1,6 @@
 #!/bin/sh
+printf '%s\n' 'Legacy Android or Java path is paused during native migration.' >&2
+exit 1
 set -eu
 : "${NSH_AAR:?official v0.11.1 release nsh.aar required}"
 : "${NSH_PLAN:?independently verified plan package directory required}"

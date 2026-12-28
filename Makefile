@@ -1,3 +1,12 @@
+# Legacy targets can invoke prohibited toolchains; native checks use their explicit scripts.
+.DEFAULT_GOAL := native-status
+ifneq ($(strip $(filter-out native-status,$(MAKECMDGOALS))),)
+$(error Legacy make targets are paused during the no-Java migration)
+endif
+.PHONY: native-status
+native-status:
+	@printf '%s\n' 'Use tools/nsh-native-album-abi-test.sh with an isolated emulator.'
+
 SHELL := /bin/sh
 JAVA := javac --release 11 -encoding UTF-8
 CP := build/classes:build/resources
