@@ -41,6 +41,46 @@ pub fn dispatch(host: &mut crate::exclusive::ExclusiveHost, method: &str, read: 
     })
 }
 
+/// Adapter for native NSH host calls. Host must bind identity, tickets, view
+/// lifecycle and startup verification independently; posts cannot mutate data.
+pub fn dispatch_json(
+    host: &mut crate::exclusive::ExclusiveHost,
+    method: &str,
+    is_post: bool,
+    read: &Ticket,
+    write: &Ticket,
+    calc: &Ticket,
+    app: &str,
+    title: &str,
+    source: &str,
+    expected_ids: &[String],
+    data: &[u8],
+) -> Result<Vec<u8>, String> {
+    if is_post {
+        return Err("host posts are not permitted".into());
+    }
+    if method != "pawko.split.open" && method != "pawko.split.update" {
+        return Err("unsupported personal host method".into());
+    }
+    if data.len() > 4096 {
+        return Err("host request too large".into());
+    }
+    let request: Value = serde_json::from_slice(data).map_err(|_| "invalid host JSON")?;
+    let result = dispatch(
+        host,
+        method,
+        read,
+        write,
+        calc,
+        app,
+        title,
+        source,
+        expected_ids,
+        &request,
+    )?;
+    serde_json::to_vec(&result).map_err(|_| "invalid host response".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

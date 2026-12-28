@@ -412,7 +412,8 @@ mod tests {
         h.execute(|s|s.save_draft(&p.write,APP,"model plan","synthetic",&draft.to_string())).unwrap();
         for weights in [[5,10,10],[5,5,10],[5,5,7]] {
             draft["weights"]=json!(weights);
-            let reply=page::dispatch(&mut h,"pawko.split.update",&p.read,&p.write,&p.calc,APP,"model plan","synthetic",&ids,&draft).unwrap();
+            let raw=page::dispatch_json(&mut h,"pawko.split.update",false,&p.read,&p.write,&p.calc,APP,"model plan","synthetic",&ids,&serde_json::to_vec(&draft).unwrap()).unwrap();
+            let reply:Value=serde_json::from_slice(&raw).unwrap();
             assert_eq!(reply["inputs"],draft);
             assert_eq!(reply["amounts"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()).sum::<u64>(),30001);
         }
@@ -435,8 +436,13 @@ mod tests {
         let reply=page::dispatch(&mut h,"pawko.split.open",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).unwrap();
         assert_eq!(reply["inputs"],draft);
         assert_eq!(reply["amounts"],json!([8824,8824,12353]));
+        let frame=serde_json::to_vec(&defaults).unwrap();
+        assert!(page::dispatch_json(&mut h,"pawko.split.update",true,&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&frame).is_err());
+        assert!(page::dispatch_json(&mut h,"pawko.split.delete",false,&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&frame).is_err());
+        assert!(page::dispatch_json(&mut h,"pawko.split.update",false,&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&vec![b' ';4097]).is_err());
+        assert!(page::dispatch_json(&mut h,"pawko.split.update",false,&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,b"{").is_err());
         h.execute(|s|s.revoke(&sc("alice","B","draft.write"))).unwrap();
-        assert!(page::dispatch(&mut h,"pawko.split.update",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).is_err());
+        assert!(page::dispatch_json(&mut h,"pawko.split.update",false,&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&frame).is_err());
         h.recover().unwrap();p=permits(&mut h,"B");
         assert_eq!(h.execute(|s|s.open_draft(&p.read,APP)).unwrap().unwrap().2,draft.to_string());
         assert!(page::dispatch(&mut h,"pawko.split.delete",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).is_err());
