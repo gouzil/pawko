@@ -80,6 +80,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         case "test-edit": if editable { draft.stringValue = value; emit("draft", contextId + "\t" + value) }
         case "test-close": window.performClose(nil)
         case "test-open": openMain()
+        case "test-draft-state": emit("test-report", draft.stringValue)
         case "test-voice-state": emit("test-report", status.stringValue + "|" + (mute.isEnabled ? "1" : "0") + "|" + (end.isEnabled ? "1" : "0"))
         #endif
         default: break

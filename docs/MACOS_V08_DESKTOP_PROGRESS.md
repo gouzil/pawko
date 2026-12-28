@@ -16,3 +16,5 @@
 复现时参考 `MACOS_NSH_V08_ACCEPTANCE.md` 的固定源码与 CLI，设置 `NSH_SOURCE`、`NSH_BIN`、独立 `CARGO_HOME` 和 `CARGO_TARGET_DIR`，以原生 rustup 的 cargo/rustc 并清空 `RUSTC_WRAPPER`、`RUSTC_WORKSPACE_WRAPPER`、`CARGO_BUILD_RUSTC_WRAPPER`，在独立检出运行 `sh tools/test-nsh-mac.sh`。同一独立目录执行 `java -Djava.awt.headless=true -cp build/classes:build/resources pawko.DesktopSessionTest` 检查隔离存档和过期语音意图；`make mac` 通过专用 `PAWKO_MAC_DEST`、`PAWKO_MAC_IDENTIFIER`、`PAWKO_MAC_DATA_HOME` 和 `PAWKO_MAC_DISABLE_MODEL=1` 单独构建正式配置。
 
 侧栏保持打开时，用户从侧栏打开主窗口或菜单栏打开 Pawko，会先由侧栏回传当前草稿并让出编辑权，再启用主窗口输入；在主窗口再次打开伴随侧栏可交回侧栏。回调带独立交接序号，过期交接不会重新启用主窗；失效会话的输入不会投到当前会话。隔离打包窗口测试覆盖 C→B→C 子任务草稿及关闭侧栏、身份切换、另起进程恢复；它不代表多进程崩溃或系统强制退出时未持久化的最后输入一定可恢复。
+
+后续补充：切换主对话与子任务时也先等待当前侧栏交回草稿；重复显示已在编辑的侧栏不会用旧快照覆盖它。隔离测试将合成子任务的最后一次编辑与切换请求连续排队，检查最终草稿在切换身份、解锁和新进程中保持；过期或被取消的交接通过序号忽略。
