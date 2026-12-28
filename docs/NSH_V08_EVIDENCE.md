@@ -83,3 +83,16 @@ attribution of the cause to NSH. Reproduce with a disposable copy and a
 `(allow file-write* ...)` for that disposable tree and `/dev/null`, and
 `(deny network*)`; set `HOME` to the disposable tree. This probe must not be
 used to run untrusted source, and production isolation remains unverified.
+
+## Android 15 simulator handoff (reported by Android integration worker)
+
+The Android worker reports using the same fixed package and test root (file
+SHA-256 `0c469e2022f08cfea37e0b15a29f616e1a32bb33b40d80a5df9ac76fb5e9d39b`
+and `b0a37baa0dc0edbb341a7e185a9b058dfa5d418d793b1b407c1c531c59bb1f7d`)
+with the official NSH 0.11.1 AAR on an isolated Android 15 API 35 emulator.
+The worker reports verified loading, accessibility text `0`, `Tap` on the
+first frame and `1`, `Tap` after a test click; an invalid root and malformed
+package were rejected. This complements the host-external CLI checks above;
+it has not been independently rerun by this worker. It demonstrates only this
+fixed sample's emulator loading and click, not effective permissions,
+revocation during use, album, travel split, model generation or a real device.
