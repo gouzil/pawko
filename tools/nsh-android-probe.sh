@@ -15,10 +15,10 @@ sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}
 bt="$sdk/build-tools/35.0.0"
 api="$sdk/platforms/android-35/android.jar"
 out=build/nsh-probe
-mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" build/shared-c41c279
-git archive c41c279e70feec3f16222474fd75d0516c43be10 shared/album shared/album-ui core/AlbumGuard.java | tar -x -C build/shared-c41c279
+mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" build/shared-cebf314
+git archive cebf314a29a046bc3defa9d77bed46cb78db90ba shared/album shared/album-ui core/AlbumGuard.java | tar -x -C build/shared-cebf314
 [ "$("$NSH_CLI" --version)" = 'nsh 0.11.1 (9b9260c)' ]
-"$NSH_CLI" build --offline build/shared-c41c279/shared/album-ui/App.tsx --release --out "$PWD/$out/assets/album"
+"$NSH_CLI" build --offline build/shared-cebf314/shared/album-ui/App.tsx --release --out "$PWD/$out/assets/album"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
 CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" \
   cargo build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
@@ -27,7 +27,7 @@ CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDRO
   -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"
 unzip -p "$NSH_AAR" classes.jar > "$out/nsh.jar"
 unzip -p "$NSH_AAR" jni/arm64-v8a/libnsh.so > "$out/lib/arm64-v8a/libnsh.so"
-javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" androidTest/nsh/Probe.java androidTest/nsh/ProbeActivity.java androidTest/nsh/BridgeProbe.java android/nsh-bridge/NshAlbumBridge.java android/nsh-bridge/AlbumGuardImpl.java core/Row.java build/shared-c41c279/core/AlbumGuard.java
+javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" androidTest/nsh/Probe.java androidTest/nsh/ProbeActivity.java androidTest/nsh/BridgeProbe.java android/nsh-bridge/NshAlbumBridge.java android/nsh-bridge/AlbumGuardImpl.java core/Row.java build/shared-cebf314/core/AlbumGuard.java
 jar --create --file "$out/probe.jar" -C "$out/classes" .
 "$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/probe.jar" "$out/nsh.jar"
 "$bt/aapt2" link -I "$api" --manifest androidTest/nsh/AndroidManifest.xml -o "$out/resources.apk"

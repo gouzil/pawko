@@ -172,7 +172,7 @@ public final class PawkoActivity extends Activity implements Desk.UI {
             TextView body=label(card.body,14);body.setTextIsSelectable(true);panel.addView(body);
             LinearLayout row=null;
             for(Map.Entry<String,Desk.Step> entry:card.actions.entrySet()){
-                if(entry.getKey().equals("另存副本") && card.title.contains("相册"))continue;
+                if(entry.getKey().equals("另存副本") && !copyVisible(card))continue;
                 if(row==null||row.getChildCount()==2){row=box(true,Color.WHITE,0);panel.addView(row);}
                 cell(row,button(entry.getKey(),()->{if(d==desk) act(entry.getValue());}));
             }
@@ -199,6 +199,10 @@ public final class PawkoActivity extends Activity implements Desk.UI {
     }
     void albumError(AlbumShell owner){
         runOnUiThread(()->{if(album==owner){closeAlbum();if(desk!=null)desk.notice="相册页面不可用，请返回任务";refresh();}});
+    }
+    static boolean copyVisible(Desk.Card card){
+        try{return LIST.equals(card.getClass().getDeclaredField("taskKind").get(card));}
+        catch(ReflectiveOperationException|RuntimeException ex){return false;}
     }
     private void act(Desk.Step a){Desk d=desk;if(d!=null){d.execute(a);refresh();}}
     public void later(Runnable block){loop.post(block);}
