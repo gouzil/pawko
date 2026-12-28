@@ -188,7 +188,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_NATIVE_STANDALONE
         generation = "1"; editable = false; input.isEnabled = false; send.isEnabled = false
-        status.stringValue = "共享核心尚未连接，任务与语音暂不可用"
+        status.stringValue = "任务与语音暂不可用"
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = "Pawko"
         let menu = NSMenu()
@@ -488,7 +488,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             #endif
         }
         #if PAWKO_NATIVE_STANDALONE
-        guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "共享核心尚未连接，内容暂不可用")); return }
+        guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "内容暂不可用")); return }
         #else
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
         #endif

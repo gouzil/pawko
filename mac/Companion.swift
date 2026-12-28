@@ -53,7 +53,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_NATIVE_STANDALONE
         status.stringValue = "语音服务暂不可用"
-        result.stringValue = "共享核心尚未连接"
+        result.stringValue = "当前功能暂不可用"
         #else
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
