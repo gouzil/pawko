@@ -1,3 +1,5 @@
+> Historical handoff only: Java/JNI integration is retired. Use the shared Rust API directly through a non-Java native host; this file is evidence, not a current integration instruction.
+
 # Android 0.11.1 对接及独立验收
 
 此页为隔离测试交接，不能用于开放正式动态加载。样本、测试根与 SHA-256 见 `docs/NSH_V08_EVIDENCE.md` 本轮记录；应用 `com.example.pawko.planexperiment`，仅声明 `pawko.split.open` 和 `pawko.split.update`。公开根只能验证本次临时测试证书，不能作为生产信任根。
