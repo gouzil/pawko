@@ -3,6 +3,7 @@ use aes_gcm::{Aes256Gcm, aead::{Aead, KeyInit, Payload, Nonce}};
 use std::{ffi::CString, fs::File, io::{self, Read, Write}, os::{fd::{AsRawFd,FromRawFd}, unix::fs::MetadataExt}};
 use zeroize::Zeroizing;
 use crate::task::AlbumTask;
+use crate::Status;
 
 const MAX:usize=24*1024*1024;
 const MAGIC:&[u8;4]=b"PV01";
@@ -53,11 +54,37 @@ impl NativeVault {
         if !m.is_file() || m.uid()!=unsafe{libc::geteuid()} || m.mode()&0o077!=0 || m.nlink()!=1 || m.len()>MAX as u64+32 {return Err(invalid());}
         let mut data=Vec::new();file.take(MAX as u64+33).read_to_end(&mut data)?;Ok(data)
     }
+    fn forward(old:&AlbumTask,next:&AlbumTask)->bool {
+        use crate::handoff::Write;
+        let a=old.snapshot();let b=next.snapshot();
+        if a.task_id!=b.task_id || a.owner_id!=b.owner_id || a.executing_device!=b.executing_device || a.term!=b.term || b.revision<a.revision {return false;}
+        let transition=match (old.lease().write(),next.lease().write()) {
+            (Write::Ready,Write::Ready)=>true,
+            (Write::Ready,Write::Submitted{..})=>b.confirmed&&matches!(b.status,Status::Running|Status::Verifying),
+            (Write::Submitted{..},Write::Submitted{..})=>old.lease().write()==next.lease().write(),
+            (Write::Submitted{operation:old_op,digest:x,..},Write::Verified{operation:new_op,digest:y})=>old_op==new_op&&x==y&&b.status==Status::Done&&b.receipt.as_ref().is_some_and(|r|r.digest==*y),
+            (Write::Verified{..},Write::Verified{..})=>serde_json::to_vec(old).ok()==serde_json::to_vec(next).ok(),
+            _=>false,
+        };
+        if !transition {return false;}
+        if b.revision==a.revision {
+            return a==b && old.progress()==next.progress() && old.draft()==next.draft() && old.resource()==next.resource() &&
+                old.lease().agent()==next.lease().agent() && old.lease().scheduler()==next.lease().scheduler() &&
+                (old.lease().write()==next.lease().write() || matches!((old.lease().write(),next.lease().write()),(Write::Ready,Write::Submitted{..})));
+        }
+        true
+    }
     /// A checkpoint error can occur after rename; callers must stop and reload before continuing.
     pub fn checkpoint(&self,task:&AlbumTask)->io::Result<()> {
         let s=task.snapshot();
         if s.owner_id!=self.owner || s.executing_device!=self.device {return Err(invalid());}
         let name=task_name("task",&s.task_id)?;
+        match self.restore(&s.task_id) {
+            Ok(old) if !Self::forward(&old,task)=>return Err(invalid()),
+            Ok(_)=>{},
+            Err(e) if e.kind()==io::ErrorKind::NotFound=>{},
+            Err(e)=>return Err(e),
+        }
         let plain=Zeroizing::new(serde_json::to_vec(task).map_err(|_|invalid())?);
         let data=self.seal(&name,&plain)?;
         let mut random=[0u8;16];getrandom::fill(&mut random).map_err(|_|invalid())?;
@@ -148,7 +175,9 @@ mod tests {
         let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
         let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();
         let mut task=AlbumTask::new(&policy,&confirm,state,lease,2,"private draft".into()).unwrap();let token=task.lease().token();
+        vault.checkpoint(&task).unwrap();let old=task.clone();
         task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        assert!(vault.checkpoint(&old).is_err());assert!(vault.restore(ID).unwrap().snapshot().confirmed);
         let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
         let blue=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap();
         let html=crate::render::render_album(&[&red,&blue],2,&crate::services::album_exporter("紧凑").unwrap()).unwrap();
@@ -163,7 +192,7 @@ mod tests {
         assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(vault.restore(ID).unwrap().snapshot().status,Status::Done);
         let ciphertext=std::fs::read(dir.join(format!("out_{ID}"))).unwrap();assert!(!ciphertext.windows(15).any(|w|w==b"<!doctype html>"));
         let state_cipher=std::fs::read(dir.join(format!("task_{ID}"))).unwrap();assert!(!state_cipher.windows(13).any(|w|w==b"private draft"));
-        assert!(vault.write_output(ID,b"different").is_err());drop(host);drop(vault);
+        assert!(vault.write_output(ID,b"different").is_err());assert!(vault.checkpoint(&old).is_err());drop(host);drop(vault);
         let reopened=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
         assert_eq!(reopened.restore(ID).unwrap().snapshot().receipt.as_ref().unwrap().digest,digest);
         assert_eq!(reopened.read_output(ID).unwrap(),html);drop(reopened);
