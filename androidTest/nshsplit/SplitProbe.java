@@ -107,6 +107,11 @@ public final class SplitProbe extends Instrumentation {
                     showWithoutInitialTotal(trust,packages[1],out,"build2");
                     await("Total 310.00");check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"upgrade storage lost");
                     out.putString("upgrade",measured());closeView();
+                    try(NshPackage old=trust.openPackage(packages[0])){throw new AssertionError("older build accepted");}
+                    catch(NshPackage.RefusedException expected){out.putString("rollback_refusal",expected.getMessage());}
+                    showWithoutInitialTotal(trust,packages[1],out,"after_rollback_rejection");
+                    check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"rollback refusal changed data");
+                    out.putString("after_rollback",measured());closeView();
                 }else if("isolation".equals(phase)){
                     showWithoutInitialTotal(trust,packages[1],out,"user_a");
                     check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"user A initial state");
@@ -128,6 +133,8 @@ public final class SplitProbe extends Instrumentation {
                         out.putString("identity_isolation","same process A 310=[124,124,62], B 320=[128,128,64], old view send rejected");
                     }
                 }else{
+                    try(NshPackage old=trust.openPackage(packages[0])){throw new AssertionError("older build accepted after restart");}
+                    catch(NshPackage.RefusedException expected){out.putString("restart_rollback_refusal",expected.getMessage());}
                     showWithoutInitialTotal(trust,packages[1],out,"reopen");
                     await("Total 310.00");check(java.util.Arrays.equals(waitAmounts(),new int[]{12400,12400,6200}),"process restart storage lost");
                     out.putString("restart",measured());closeView();

@@ -134,3 +134,9 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-personal-policy-test.sh
 从 `f8febf79a44d3cc5477d777831296f786adbe1df` 导出独立构建快照；官方 NSH 源码为干净的 `9b9260cd8ce04e797729e424c6188f79715bce85`，官方 CLI 发布包已按上文摘要校验。Mac AppView 与独立 `Pawko.app` 构建、签名验证通过，包标识 `local.pawko.nshcrosstest`；数据目录和 Cargo 缓存/target 均在本工作区 `build/`，模型端口显式设为 0。使用独立 Cargo 和 Rust 编译进程，未启用 mbx。
 
 启动前 42615 无监听；在专用模拟器安装独立测试 APK、建立仅供测试的 42615 loopback reverse，并启动独立 Mac 测试进程。计算机使用清单可见测试包正在运行，但按该包标识及应用完整路径读取原生窗口均返回 `cgWindowNotFound`；因此未能执行登录、配对、授权和原生客户端双向接力，未尝试更改系统权限或通过其他方式冒充 UI。测试后只关闭本次启动的进程、移除本次 reverse 并卸载独立测试包，42615 未再监听。原生 Mac 客户端到 Android 模拟器的双向接力及双端真机仍未验收；上文 Mac JVM 测试不能替代。
+
+## 无网络权限的版本重开与防回退
+
+在没有网络权限、没有连接桌面服务的同一隔离测试应用中，先用原 build 1、build 2 签名包完成升级并保存 310 元的输入；保留同一 NshTrust 信任记录，随后尝试打开 build 1，实际拒绝原因是 build 1 低于此前接受的 build 2。拒绝后重新验签打开 build 2，输入仍为 124/124/62；force-stop 测试进程后，在重新加载 build 2 之前先尝试 build 1，仍被拒，随后 build 2 与原输入可正常重开。没有删除或重置信任记录。
+
+包是预置在测试 APK 内的原始文件，本项不证明已下载模块缓存、构建端断线后的本地改名、待构建草稿、重连唯一启用或正式个人应用的恢复机制；测试中也没有更改模拟器网络设置。
