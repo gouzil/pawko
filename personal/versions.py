@@ -98,6 +98,23 @@ class Versions(Drafts):
                             (self.user, app, request))
             return changed
 
+    def resume(self, app, request, package, approved, connected):
+        """Resume a queued request after the host reports connectivity.
+
+        Preview and activation have separate durable transactions; a crash in
+        between leaves a retryable candidate. The caller owns connectivity and
+        must provide trusted authorization and build-attestation callbacks.
+        """
+        if not self.db.execute("SELECT 1 FROM requests WHERE user=? AND app=? AND request=?",
+                               (self.user, app, request)).fetchone():
+            raise KeyError(request)
+        if not connected:
+            return "waiting"
+        if package is None:
+            raise ValueError("package required when connected")
+        self.preview(app, request, package, approved)
+        return "enabled" if self.enable(app, request, approved) else "already_enabled"
+
     def reopen(self, app, approved):
         if not self.authorize(self.user, app, "open"):
             raise PermissionError("open denied")

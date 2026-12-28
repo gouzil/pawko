@@ -734,3 +734,47 @@ passed by the separately hand-authored control fixture or reset button.
 The local build-attestation and authorization callbacks in the version test are
 simulations; no new model-produced signed package exists. The previous two
 signed test artifacts and user input were not changed.
+
+## Offline queue, interruption and reconnect integration
+
+`Versions.resume` adds a caller-controlled offline gate over the existing
+persistent queue: offline returns `waiting`; online stages the candidate,
+verifies it and uses the existing atomic activation, returning `enabled` or
+`already_enabled`. Connectivity, identity, user permission and build
+attestation are trusted-host inputs, not inferred by this library. The separate
+preview/enable transactions deliberately leave a retryable candidate if the
+process stops between them. This changes the local activation record only; it
+does not load a view or guarantee exactly-once external side effects.
+
+`personal/test_offline_resume.py` passed with the original public test packages
+and a verifier built specifically for this task. It used a synthetic Alice and
+Bob in an isolated temporary SQLite database. Alice queued build 2 while a
+simulated connection was unavailable, retained build 1 and modified 310.00
+input; Bob saw no Alice queue or draft and kept separate 90.00 input. A child
+process exited immediately after preview; a second child exited **inside** the
+activation transaction via a temporary SQLite trigger. After each hard exit,
+the restarted parent found build 1, unchanged inputs, one pending request and
+one existing activation. Tampered candidates failed simulated build attestation
+and, in a separate deliberately permissive attestation check, official
+signature verification; neither changed the prior state. Reconnect enabled
+build 2 once and the repeated request returned `already_enabled`; the database
+then had exactly two activation rows including the original build 1, and Bob
+still had no Alice version. This is local process interruption and a simulated
+connectivity flag, not a network outage, native host load, OS-level permission
+or physical-device test. The exact-hash attestation and authorization callbacks
+are test fixtures and are not a production authority.
+
+Reproduce using the unchanged public package directory and a separately built
+verifier:
+
+```sh
+PAWKO_SPLIT_FIXTURE=/tmp/pawko-nsh-v08-exchange.2P0kbKov/split-interaction \
+PAWKO_TEST_VERIFIER=/path/to/task-owned/verify PYTHONDONTWRITEBYTECODE=1 \
+  python3 -m unittest discover -s personal -p test_offline_resume.py -v
+```
+
+For this run the verifier was built offline with the Rustup stable toolchain's
+native `cargo` and `rustc` paths, wrappers unset for that process, a minimal
+PATH and `CARGO_TARGET_DIR=$PWD/build/af7847e-verifier`. It did not use mbx,
+change global settings, or remove caches. The whole-store rollback caveat and
+need for a protected external monotonic anchor remain unchanged.
