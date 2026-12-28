@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("uses authoritative snapshots and sends versioned intents", async () => {
-  let snapshot = { task_id: "fixture-task", owner_id: "fixture-user", executing_device: "fixture-device", revision: 1,
+  let snapshot = { task_id: "fixture-task", owner_id: "fixture-user", executing_device: "fixture-device", term: 1, revision: 1, view_id: "fixture-view",
     status: "review", cover: 1, count: 2, confirmed: false, receipt: null };
   const app = await open("./App.tsx", { host: { handlers: {
     "album.snapshot": () => ({ snapshot }),
@@ -16,14 +16,14 @@ test("uses authoritative snapshots and sends versioned intents", async () => {
   await app.waitFor("text:当前封面：第 2 张");
   await app.press("确认导出");
   expect(app.host.calls().filter((c: any) => c.name === "album.intent")).toEqual([
-    { name: "album.intent", data: { type: "select_cover", task_id: "fixture-task", expected_revision: 1, cover: 2 } },
-    { name: "album.intent", data: { type: "confirm_export", task_id: "fixture-task", expected_revision: 2 } },
+    { name: "album.intent", data: { type: "select_cover", task_id: "fixture-task", expected_term: 1, expected_revision: 1, view_id: "fixture-view", cover: 2 } },
+    { name: "album.intent", data: { type: "confirm_export", task_id: "fixture-task", expected_term: 1, expected_revision: 2, view_id: "fixture-view" } },
   ]);
 });
 
 test("rejects malformed host snapshots", async () => {
   const app = await open("./App.tsx", { host: { handlers: {
-    "album.snapshot": { snapshot: { task_id: "fixture", owner_id: "fixture", executing_device: "fixture", revision: 1,
+    "album.snapshot": { snapshot: { task_id: "fixture", owner_id: "fixture", executing_device: "fixture", term: 1, revision: 1, view_id: "fixture-view",
       status: "review", cover: 1, count: 999999, confirmed: false, receipt: null } },
     "album.intent": null,
   } } });

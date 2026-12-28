@@ -275,15 +275,17 @@ public final class Pawko implements Desk.UI {
         if(current!=null){
             MenuItem side=new MenuItem("打开伴随侧栏");side.addActionListener(e->later(this::openCompanion));menu.add(side);
             for(Row job:jobs)if(job.is("state",Engine.RUN)||job.is("state",Engine.PAUSE)){
-                String id=job.s("id"),op=job.is("state",Engine.RUN)?"暂停":"继续";
+                String id=job.s("id"),op=job.is("state",Engine.RUN)?"暂停":"继续",view=current.e.viewId;
+                long term=job.n("term"),revision=job.n("v");
                 MenuItem action=new MenuItem(op+" "+job.s("kind")+" · "+current.e.status(job));
-                action.addActionListener(e->later(()->{if(desk==current)act(()->current.notice=current.e.control(id,op));}));
+                action.addActionListener(e->later(()->{if(desk==current)act(()->current.notice=current.e.controlAt(id,op,term,revision,view));}));
                 menu.add(action);
             }
             for(Row job:jobs)if(job.is("state",Engine.REVIEW)&&job.is("exec",current.e.me)){
-                String id=job.s("id");
+                String id=job.s("id"),view=current.e.viewId;
+                long term=job.n("term"),revision=job.n("v");
                 MenuItem confirm=new MenuItem("确认导出 "+job.s("kind")+" · 第 "+job.s("cover")+" 张封面");
-                confirm.addActionListener(e->later(()->{if(desk==current)act(()->current.e.confirmReview(id));}));
+                confirm.addActionListener(e->later(()->{if(desk==current)act(()->current.e.confirmReview(id,term,revision,view));}));
                 menu.add(confirm);
             }
             if(voiceSession){

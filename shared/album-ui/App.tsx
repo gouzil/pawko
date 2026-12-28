@@ -2,18 +2,19 @@ import { host, Image, mount, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 
 type Snapshot = {
-  task_id: string; owner_id: string; executing_device: string; revision: number;
-  status: "review" | "running" | "paused" | "pause_pending" | "stop_unconfirmed" | "verifying" | "done" | "failed";
+  task_id: string; owner_id: string; executing_device: string; term: number; revision: number; view_id: string;
+  status: "review" | "running" | "paused" | "pause_pending" | "stop_unconfirmed" | "waiting_transfer" | "authorization_required" | "verifying" | "done" | "cancelled" | "failed";
   cover: number; count: number; confirmed: boolean; receipt: { digest: string } | null;
 };
 type AlbumView = { snapshot: Snapshot; preview_data_uri?: string; result_label?: string };
 type Intent =
-  | { type: "select_cover"; task_id: string; expected_revision: number; cover: number }
-  | { type: "confirm_export"; task_id: string; expected_revision: number };
+  | { type: "select_cover"; task_id: string; expected_term: number; expected_revision: number; view_id: string; cover: number }
+  | { type: "confirm_export"; task_id: string; expected_term: number; expected_revision: number; view_id: string };
 
 const labels: Record<Snapshot["status"], string> = {
   review: "待确认", running: "执行中", paused: "已暂停", pause_pending: "暂停中",
-  stop_unconfirmed: "尚未确认停止", verifying: "结果待核实", done: "已完成", failed: "失败",
+  stop_unconfirmed: "尚未确认停止", waiting_transfer: "等待接手", authorization_required: "待授权",
+  verifying: "结果待核实", done: "已完成", cancelled: "已取消", failed: "失败",
 };
 function valid(value: any): value is AlbumView {
   const s = value?.snapshot;
@@ -21,6 +22,7 @@ function valid(value: any): value is AlbumView {
     (value.result_label == null || typeof value.result_label === "string") && typeof s.task_id === "string" && s.task_id.length > 0 &&
     typeof s.owner_id === "string" && s.owner_id.length > 0 &&
     typeof s.executing_device === "string" && s.executing_device.length > 0 &&
+    Number.isSafeInteger(s.term) && s.term >= 1 && typeof s.view_id === "string" && s.view_id.length > 0 &&
     Number.isSafeInteger(s.revision) && s.revision >= 0 &&
     Number.isInteger(s.count) && s.count >= 1 && s.count <= 60 &&
     Number.isInteger(s.cover) && s.cover >= 1 && s.cover <= s.count &&
@@ -76,7 +78,7 @@ function Album() {
             <Each of={Array.from({ length: value().snapshot.count }, (_, i) => i + 1)}>{(index) => (
               <Button accessibilityLabel={`选择第 ${index()} 张封面`} selected={value().snapshot.cover === index()}
                 disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
-                onPress={() => submit({ type: "select_cover", task_id: value().snapshot.task_id, expected_revision: value().snapshot.revision, cover: index() })}
+                onPress={() => submit({ type: "select_cover", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id, cover: index() })}
                 class="rounded-lg border px-3 py-2">
                 <Text>{`第 ${index()} 张`}</Text>
               </Button>
@@ -84,7 +86,7 @@ function Album() {
           </View>
           <Text>{value().result_label || "结果保存在执行设备的私有存档"}</Text>
           <Button accessibilityLabel="确认导出" disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
-            onPress={() => submit({ type: "confirm_export", task_id: value().snapshot.task_id, expected_revision: value().snapshot.revision })}
+            onPress={() => submit({ type: "confirm_export", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id })}
             class="rounded-lg bg-primary px-4 py-3 disabled:opacity-50">
             <Text class="text-primary-foreground">确认导出</Text>
           </Button>

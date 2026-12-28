@@ -9,7 +9,7 @@ build/resources/travel/12.png: tools/Fixtures.java
 	$(JAVA) -d build/tools $<
 	java -Djava.awt.headless=true -cp build/tools pawko.Fixtures build/resources
 
-core: build/resources/travel/12.png
+core: build/resources/travel/12.png build/PawkoAlbumGate
 	mkdir -p build/classes
 	$(JAVA) -d build/classes core/*.java mac/*.java relay/*.java test/*.java
 
@@ -64,6 +64,10 @@ build/libdesktop_state.a: desktop/state.rs
 	mkdir -p build
 	rustc --crate-type staticlib -O $< -o $@
 
+build/PawkoAlbumGate: shared/album/src/lib.rs shared/album/src/bin/pawko-album-gate.rs shared/album/vendor/policy.rs shared/album/Cargo.toml shared/album/Cargo.lock
+	CARGO_TARGET_DIR="$(CURDIR)/build/album-core-target" cargo build --offline --locked --release --manifest-path shared/album/Cargo.toml --bin pawko-album-gate
+	cp build/album-core-target/release/pawko-album-gate $@
+
 build/PawkoMain: mac/Main.swift build/libdesktop_state.a
 	mkdir -p build
 	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $^ -o $@
@@ -81,7 +85,7 @@ output-test: core mac
 run: core build/PawkoSpeech build/PawkoCompanion build/PawkoMain
 	java -cp $(CP) pawko.Pawko
 
-mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion build/PawkoMain
+mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion build/PawkoMain build/PawkoAlbumGate
 	sh tools/mac.sh
 
 android: build/resources/travel/12.png

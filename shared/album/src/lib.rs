@@ -7,7 +7,7 @@ use policy::{Permit, Policy, Scope};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Status { Review, Running, Paused, PausePending, StopUnconfirmed, Verifying, Done, Failed }
+pub enum Status { Review, Running, Paused, PausePending, StopUnconfirmed, WaitingTransfer, AuthorizationRequired, Verifying, Done, Cancelled, Failed }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -19,7 +19,9 @@ pub struct Snapshot {
     pub task_id: String,
     pub owner_id: String,
     pub executing_device: String,
+    pub term: u64,
     pub revision: u64,
+    pub view_id: String,
     pub status: Status,
     pub cover: u32,
     pub count: u32,
@@ -30,8 +32,8 @@ pub struct Snapshot {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Intent {
-    SelectCover { task_id: String, expected_revision: u64, cover: u32 },
-    ConfirmExport { task_id: String, expected_revision: u64 },
+    SelectCover { task_id: String, expected_term: u64, expected_revision: u64, view_id: String, cover: u32 },
+    ConfirmExport { task_id: String, expected_term: u64, expected_revision: u64, view_id: String },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,22 +54,55 @@ impl Authorized {
         if current.task_id != self.scope.task || current.owner_id != self.scope.user ||
             current.executing_device != self.scope.device { return Err(Error::ScopeMismatch); }
         if current != &self.snapshot { return Err(Error::Stale); }
-        if current.status != Status::Review || current.confirmed { return Err(Error::NotReviewing); }
+        if !matches!(current.status, Status::Review | Status::Running | Status::Paused) || current.confirmed { return Err(Error::NotReviewing); }
         Ok(&self.action)
     }
+}
+
+/// A separate permit for the actual write, acquired only from trusted host permissions.
+pub struct WriteAuthorized { permit: Permit, scope: Scope, snapshot: Snapshot }
+impl WriteAuthorized {
+    /// The executor must retain its lock through this check and the write submission.
+    pub fn recheck(&self, policy: &Policy, current: &Snapshot) -> Result<(), Error> {
+        if !policy.current(&self.permit, &self.scope) { return Err(Error::Revoked); }
+        if current != &self.snapshot { return Err(Error::Stale); }
+        if !write_state(&self.scope.action,current) { return Err(Error::NotReviewing); }
+        Ok(())
+    }
+}
+fn write_state(action: &str,state: &Snapshot) -> bool {
+    match action {
+        "export.write" => matches!(state.status, Status::Running | Status::Verifying),
+        "export.copy" => state.status == Status::Done && state.receipt.as_ref().is_some_and(|r| !r.digest.is_empty()),
+        _ => false,
+    }
+}
+pub fn authorize_write(policy: &Policy, scope: &Scope, state: &Snapshot) -> Result<WriteAuthorized, Error> {
+    if state.task_id.is_empty() || state.owner_id.is_empty() || state.executing_device.is_empty() ||
+        state.term == 0 || state.view_id.is_empty() || state.count == 0 || state.count > 60 ||
+        state.cover == 0 || state.cover > state.count { return Err(Error::InvalidSnapshot); }
+    if scope.task != state.task_id || scope.user != state.owner_id || scope.device != state.executing_device ||
+        scope.page != "album" || !matches!(scope.action.as_str(), "export.write" | "export.copy") { return Err(Error::ScopeMismatch); }
+    if state.revision >= 9_007_199_254_740_991 ||
+        (state.status == Status::Running && state.revision >= 9_007_199_254_740_990) { return Err(Error::InvalidSnapshot); }
+    if !write_state(&scope.action,state) { return Err(Error::NotReviewing); }
+    let permit=policy.authorize(scope).ok_or(Error::NotAuthorized)?;
+    Ok(WriteAuthorized { permit, scope: scope.clone(), snapshot: state.clone() })
 }
 
 /// Decide from an authenticated host snapshot; never invent a completion receipt.
 pub fn decide(policy: &Policy, scope: &Scope, state: &Snapshot, intent: &Intent) -> Result<Decision, Error> {
     if state.task_id.is_empty() || state.owner_id.is_empty() || state.executing_device.is_empty() ||
-        state.count == 0 || state.cover == 0 || state.cover > state.count ||
+        state.term == 0 || state.term > 9_007_199_254_740_991 || state.revision > 9_007_199_254_740_991 ||
+        state.view_id.is_empty() || state.count == 0 || state.count > 60 || state.cover == 0 || state.cover > state.count ||
         (state.status == Status::Done && state.receipt.as_ref().map_or(true, |r| r.digest.is_empty())) {
         return Err(Error::InvalidSnapshot);
     }
-    let (task, revision, action_name) = match intent {
-        Intent::SelectCover { task_id, expected_revision, .. } => (task_id, *expected_revision, "cover.select"),
-        Intent::ConfirmExport { task_id, expected_revision } => (task_id, *expected_revision, "export.confirm"),
+    let (task, term, revision, view_id, action_name) = match intent {
+        Intent::SelectCover { task_id, expected_term, expected_revision, view_id, .. } => (task_id, *expected_term, *expected_revision, view_id, "cover.select"),
+        Intent::ConfirmExport { task_id, expected_term, expected_revision, view_id } => (task_id, *expected_term, *expected_revision, view_id, "export.confirm"),
     };
+    if view_id != &state.view_id || term != state.term { return Err(Error::Stale); }
     if task != &state.task_id || scope.task != state.task_id || scope.user != state.owner_id ||
         scope.device != state.executing_device || scope.page != "album" || scope.action != action_name {
         return Err(Error::ScopeMismatch);
@@ -80,7 +115,11 @@ pub fn decide(policy: &Policy, scope: &Scope, state: &Snapshot, intent: &Intent)
         };
     }
     if revision != state.revision { return Err(Error::Stale); }
-    if state.status != Status::Review || state.confirmed { return Err(Error::NotReviewing); }
+    if state.revision >= 9_007_199_254_740_991 { return Err(Error::InvalidSnapshot); }
+    if state.confirmed || match intent {
+        Intent::ConfirmExport { .. } => state.status != Status::Review,
+        Intent::SelectCover { .. } => !matches!(state.status, Status::Review | Status::Running | Status::Paused),
+    } { return Err(Error::NotReviewing); }
     let action = match intent {
         Intent::SelectCover { cover, .. } => {
             if *cover == 0 || *cover > state.count { return Err(Error::InvalidCover); }
@@ -94,18 +133,22 @@ pub fn decide(policy: &Policy, scope: &Scope, state: &Snapshot, intent: &Intent)
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn snapshot() -> Snapshot { Snapshot { task_id:"task".into(), owner_id:"user".into(), executing_device:"mac".into(), revision:4, status:Status::Review, cover:1, count:3, confirmed:false, receipt:None } }
+    fn snapshot() -> Snapshot { Snapshot { task_id:"task".into(), owner_id:"user".into(), executing_device:"mac".into(), term:1, revision:4, view_id:"session".into(), status:Status::Review, cover:1, count:3, confirmed:false, receipt:None } }
     fn scope(action:&str) -> Scope { Scope { user:"user".into(), device:"mac".into(), page:"album".into(), action:action.into(), task:"task".into(), resource:"vault".into() } }
     #[test]
     fn validates_user_revision_and_revocation() {
         let mut policy=Policy::default(); let s=scope("cover.select"); let state=snapshot();
-        let i=Intent::SelectCover { task_id:"task".into(), expected_revision:4, cover:2 };
+        let i=Intent::SelectCover { task_id:"task".into(), expected_term:1, expected_revision:4, view_id:"session".into(), cover:2 };
         assert!(matches!(decide(&policy,&s,&state,&i),Err(Error::NotAuthorized)));
         assert!(policy.grant(s.clone()));
         let permit=match decide(&policy,&s,&state,&i).unwrap(){Decision::Apply(v)=>v,_=>panic!()};
         assert!(matches!(permit.recheck(&policy,&state),Ok(HostAction::SelectCover { cover:2,.. })));
         let mut other=state.clone();other.owner_id="other".into();
         assert!(matches!(permit.recheck(&policy,&other),Err(Error::ScopeMismatch)));
+        other=state.clone();other.view_id="old-view".into();
+        assert!(matches!(permit.recheck(&policy,&other),Err(Error::Stale)));
+        other=state.clone();other.term+=1;
+        assert!(matches!(permit.recheck(&policy,&other),Err(Error::Stale)));
         other=state.clone();other.revision+=1;
         assert!(matches!(permit.recheck(&policy,&other),Err(Error::Stale)));
         policy.revoke(&s);
@@ -114,7 +157,7 @@ mod tests {
     #[test]
     fn repeated_confirmation_never_fabricates_a_receipt() {
         let mut policy=Policy::default();let s=scope("export.confirm");policy.grant(s.clone());
-        let intent=Intent::ConfirmExport { task_id:"task".into(), expected_revision:4 };
+        let intent=Intent::ConfirmExport { task_id:"task".into(), expected_term:1, expected_revision:4, view_id:"session".into() };
         let mut state=snapshot();assert!(matches!(decide(&policy,&s,&state,&intent),Ok(Decision::Apply(_))));
         state.confirmed=true;state.status=Status::Verifying;state.revision=5;
         assert!(matches!(decide(&policy,&s,&state,&intent),Ok(Decision::AlreadyAccepted)));
@@ -124,8 +167,42 @@ mod tests {
         assert!(matches!(decide(&policy,&s,&state,&intent),Ok(Decision::AlreadyComplete(_))));
     }
     #[test]
+    fn rejects_old_view_term_and_version_overflow() {
+        let mut policy=Policy::default();let s=scope("export.confirm");policy.grant(s.clone());
+        let mut state=snapshot();
+        let old=Intent::ConfirmExport { task_id:"task".into(), expected_term:1, expected_revision:4, view_id:"old".into() };
+        assert!(matches!(decide(&policy,&s,&state,&old),Err(Error::Stale)));
+        let old_term=Intent::ConfirmExport { task_id:"task".into(), expected_term:2, expected_revision:4, view_id:"session".into() };
+        assert!(matches!(decide(&policy,&s,&state,&old_term),Err(Error::Stale)));
+        state.revision=9_007_199_254_740_991;
+        let max=Intent::ConfirmExport { task_id:"task".into(), expected_term:1, expected_revision:state.revision, view_id:"session".into() };
+        assert!(matches!(decide(&policy,&s,&state,&max),Err(Error::InvalidSnapshot)));
+    }
+    #[test]
+    fn write_is_rechecked_after_revocation_or_state_change() {
+        let mut policy=Policy::default();let s=scope("export.write");policy.grant(s.clone());
+        let mut state=snapshot();state.status=Status::Running;state.confirmed=true;
+        let permit=authorize_write(&policy,&s,&state).unwrap();
+        assert_eq!(permit.recheck(&policy,&state),Ok(()));
+        let mut changed=state.clone();changed.revision+=1;
+        assert_eq!(permit.recheck(&policy,&changed),Err(Error::Stale));
+        policy.revoke(&s);
+        assert_eq!(permit.recheck(&policy,&state),Err(Error::Revoked));
+    }
+    #[test]
+    fn external_copy_requires_a_completed_verified_result_and_current_grant() {
+        let mut policy=Policy::default();let mut s=scope("export.copy");s.resource="dir-fixture".into();policy.grant(s.clone());
+        let mut state=snapshot();state.status=Status::Done;
+        assert!(matches!(authorize_write(&policy,&s,&state),Err(Error::NotReviewing)));
+        state.receipt=Some(Receipt{digest:"verified".into()});
+        let permit=authorize_write(&policy,&s,&state).unwrap();
+        assert_eq!(permit.recheck(&policy,&state),Ok(()));
+        policy.revoke(&s);
+        assert_eq!(permit.recheck(&policy,&state),Err(Error::Revoked));
+    }
+    #[test]
     fn wire_format_is_strict_and_round_trips() {
-        let intent=Intent::SelectCover{task_id:"task".into(),expected_revision:4,cover:2};
+        let intent=Intent::SelectCover{task_id:"task".into(),expected_term:1,expected_revision:4,view_id:"session".into(),cover:2};
         let json=serde_json::to_string(&intent).unwrap();
         assert_eq!(serde_json::from_str::<Intent>(&json).unwrap(),intent);
         assert!(serde_json::from_str::<Intent>(r#"{"type":"confirm_export","task_id":"task","expected_revision":4,"extra":true}"#).is_err());

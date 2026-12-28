@@ -298,7 +298,8 @@ final class Desk implements Closeable {
         return cards;
     }
     private Card jobCard(Row j){
-        String id=j.s("id"),kind=j.s("kind");
+        String id=j.s("id"),kind=j.s("kind"),view=e.viewId;
+        long term=j.n("term"),revision=j.n("v");
         boolean mine=j.is("exec",e.me);
         String owner=mine?e.side:peer();
         String details=e.user+" · 执行 "+owner+" · 发起 "+(j.is("by",e.me)?e.side:peer())+" · "+time(j.s("time"))+
@@ -318,18 +319,18 @@ final class Desk implements Closeable {
         }
         if(e.side.equals(MAC)&&mine&&j.is("state",REVIEW)){
             if(kind.equals(ALBUM)){
-                card.add("选第一张封面",()->e.chooseCover(id,1));
-                if(j.n("count")>=2) card.add("选第二张封面",()->e.chooseCover(id,2));
+                card.add("选第一张封面",()->e.chooseCover(id,1,term,revision,view));
+                if(j.n("count")>=2) card.add("选第二张封面",()->e.chooseCover(id,2,term,revision,view));
             }
-            card.add("确认导出",()->e.confirmReview(id));
+            card.add("确认导出",()->e.confirmReview(id,term,revision,view));
         }
         if(e.side.equals(MAC))card.add("补充要求",()->ui.operation("补充要求",id));
         card.add("选中",()->{c.focus=id;notice="已选中"+kind;});
         for(String op:new String[]{"暂停","继续","接管","取消"}) card.add(op,()->{
-            if(op.equals("取消")) ui.confirm("取消此任务后续步骤，保留已发生动作。",()->control(id,op));
-            else control(id,op);
+            if(op.equals("取消")) ui.confirm("取消此任务后续步骤，保留已发生动作。",()->{notice=e.controlAt(id,op,term,revision,view);track(notice);});
+            else {notice=e.controlAt(id,op,term,revision,view);track(notice);}
         });
-        if(kind.equals(ALBUM)) card.add("暂停换第二张",()->control(id,"暂停换封面"));
+        if(kind.equals(ALBUM)) card.add("暂停换第二张",()->{notice=e.controlAt(id,"暂停换封面",term,revision,view);track(notice);});
         String size=" · "+(j.n("size")+1023)/1024+" KiB · "+deviceRoute();
         if(mine){
             card.add(j.is("state",AUTH)?"补授权":"撤权",()->notice=e.control(id,j.is("state",AUTH)?"补授权":"撤权"));

@@ -10,9 +10,12 @@ final class Engine implements Closeable {
     static final String RUN="执行中", PAUSE="已暂停", WAIT="等待接手", CHECK="结果待核实",
         DONE="已完成", CANCEL="已取消", AUTH="待授权", FAIL="失败", REVIEW="待确认导出";
     static final String MAC="Mac", PHONE="Android", OFF="连接中断", LAN="局域网直连", RELAY="托管中转";
-    static final String SUMMARY="id kind by exec term v state step count cover digest size time why sha offer sort mode plugin";
+    static final long MAX_VERSION=9_007_199_254_740_991L;
+    static final String SUMMARY="id kind by exec term v state step count cover digest size time why sha offer sort mode plugin reviewConfirmed";
     final Vault vault;
     final String user, side, me;
+    final String viewId=Row.id();
+    private AlbumGuard albumGuard;
     private final List<Row> journal;
     private final Row config;
     private boolean closed;
@@ -78,7 +81,7 @@ final class Engine implements Closeable {
         config.set("peer","","peerName","","key","","relay","","token","","sync","否","remoteFence","","remoteExport","","remoteModel","","remoteSync","否");
         activeTransfers.clear();
         for(Row r:journal) if(r.is("t","job") && mine(r) && r.is("state",WAIT)) change(r,PAUSE,"配对已撤销");
-        journal.removeIf(r->r.is("t","job")?!mine(r):!r.is("t","profile")&&!r.is("t","audit")&&!r.is("t","event"));
+        journal.removeIf(r->r.is("t","job")?!mine(r):!r.is("t","profile")&&!r.is("t","audit")&&!r.is("t","event")&&!r.is("t","draft")&&!r.is("t","chat")&&!r.is("t","origin"));
         audit(null,"配对撤销 · 已传出的副本无法收回");
         save();
     }
@@ -124,6 +127,36 @@ final class Engine implements Closeable {
             for(Row r:journalCopy(type)) out.add(r.copy());
         return out;
     }
+    synchronized List<Row> conversations() throws IOException {
+        check();
+        List<Row> result=new ArrayList<>();
+        for(Row r:journal)if(r.is("t","draft")||r.is("t","chat")||r.is("t","origin"))result.add(r.copy());
+        return result;
+    }
+    private void checkConversation(String context,String text) throws IOException {
+        check();
+        require(context.isEmpty()||find("job",context)!=null,"任务会话不可用");
+        require(text.getBytes(UTF_8).length<=16384,"文字超过 16 KiB");
+    }
+    synchronized void saveDraft(String context,String text) throws IOException {
+        checkConversation(context,text);
+        Row old=find("draft",context);
+        if(old!=null&&old.is("text",text))return;
+        replace(new Row("t","draft","id",context,"text",text));save();
+    }
+    synchronized void taskOrigin(String id,String text) throws IOException {
+        checkConversation(id,text);
+        require(find("origin",id)==null,"任务原话已记录");
+        replace(new Row("t","origin","id",id,"text",text));save();
+    }
+    synchronized void appendConversation(String context,String text) throws IOException {
+        checkConversation(context,text);
+        require(!text.isBlank(),"内容为空");
+        int count=0;
+        for(Row r:journal)if(r.is("t","chat"))count++;
+        require(count<1000,"对话记录已达上限，请先处理已有记录");
+        journal.add(new Row("t","chat","id",Row.id(),"context",context,"text",text));save();
+    }
     private void audit(Row j,String what) {
         List<Row> history=journalCopy("audit");
         if(history.size()>=250) journal.remove(history.get(0));
@@ -133,8 +166,13 @@ final class Engine implements Closeable {
             "actor",j.s("actor"),"until",j.s("until"),"sha",j.s("sha"));
         journal.add(log);
     }
+    private static long nextVersion(Row j) {
+        long v=j.n("v");
+        if(v<0||v>=MAX_VERSION)throw new IllegalStateException("任务版本已达上限");
+        return v+1;
+    }
     private void change(Row j,String state,String why) {
-        j.set("state",state,"why",why,"time",System.currentTimeMillis(),"v",j.n("v")+1);
+        j.set("state",state,"why",why,"time",System.currentTimeMillis(),"v",nextVersion(j));
         if(!state.equals(WAIT)) { j.remove("offer"); activeTransfers.remove(j.s("id")); }
         audit(j,state+" · "+why);
     }
@@ -169,6 +207,14 @@ final class Engine implements Closeable {
         require(Vault.hash(data).equals(j.s("digest")),"素材摘要不符");
         return data;
     }
+    synchronized byte[] coverImage(String id) throws IOException {
+        Row j=job(id);
+        require(mine(j)&&j.is("kind",ALBUM),"封面仅在执行端可用");
+        List<Row> images=Row.decode(source(j));
+        int index=(int)j.n("cover")-1;
+        require(index>=0&&index<images.size(),"封面不可用");
+        return Row.bytes(images.get(index).s("img"));
+    }
     synchronized byte[] result(String id) throws IOException {
         Row j=job(id);
         require(mine(j)&&j.is("state",DONE),"结果不可用，请在执行端核对");
@@ -178,7 +224,16 @@ final class Engine implements Closeable {
     }
     synchronized void saveCopy(String id,Path folder) throws IOException {
         byte[] data=result(id);
-        Path dst=folder.resolve("Pawko-"+id+".html");
+        Row current=job(id);
+        Path root=folder;
+        if(current.is("kind",ALBUM)){
+            root=folder.toRealPath();
+            require(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(root)&&!config.is("mode","禁止"),"目标目录不可写或已撤权");
+            Row j=current.copy().set("guardResource","dir-"+Vault.hash(root.toString().getBytes(UTF_8)));
+            guardCheck(j,"export.copy",j.n("term"),j.n("v"),viewId,(int)j.n("cover"),true);
+            require(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(root),"目标目录权限已失效");
+        }
+        Path dst=root.resolve("Pawko-"+id+".html");
         Files.write(dst,data,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);
         require(Arrays.equals(data,Files.readAllBytes(dst)),"副本校验失败");
         audit(job(id),"本人导出 HTML · 回读一致，外部副本无法收回");
@@ -193,19 +248,43 @@ final class Engine implements Closeable {
             save();
         } else throw new IOException("结果待核实，暂未重发");
     }
+    private String albumCheck(Row j,String action,long term,long revision,String expectedView,int cover) throws IOException {
+        boolean permission=mine(j)&&allowed(j)&&Files.isDirectory(vault.root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(vault.root);
+        return guardCheck(j,action,term,revision,expectedView,cover,permission);
+    }
+    private String guardCheck(Row j,String action,long term,long revision,String expectedView,int cover,boolean permission) throws IOException {
+        check();
+        if(albumGuard==null){
+            try{albumGuard=(AlbumGuard)Class.forName("pawko.AlbumGuardImpl").getDeclaredConstructor().newInstance();}
+            catch(ReflectiveOperationException|LinkageError|RuntimeException ex){throw new IOException("相册共享授权不可用",ex);}
+        }
+        String result=albumGuard.check(user,me,viewId,expectedView,j.copy(),action,term,revision,cover,permission);
+        require("apply".equals(result)||("duplicate".equals(result)&&action.equals("export.confirm")&&j.is("reviewConfirmed","yes")),"相册授权、版本或会话已失效");
+        return result;
+    }
     synchronized void chooseCover(String id,int cover) throws IOException {
+        Row j=job(id);chooseCover(id,cover,j.n("term"),j.n("v"),viewId);
+    }
+    synchronized void chooseCover(String id,int cover,long term,long revision,String expectedView) throws IOException {
         Row j=job(id);
         require(mine(j)&&j.is("kind",ALBUM)&&j.is("state",REVIEW)&&j.s("reviewConfirmed").isEmpty(),"相册不在本机待复核状态");
         require(cover>=1&&cover<=j.n("count"),"封面序号无效");
+        albumCheck(j,"cover.select",term,revision,expectedView,cover);
         if(j.n("cover")==cover) return;
         j.set("cover",cover);
         change(j,REVIEW,"已选择封面，等待确认导出");
         save();
     }
     synchronized void confirmReview(String id) throws IOException {
+        Row j=job(id);confirmReview(id,j.n("term"),j.n("v"),viewId);
+    }
+    synchronized void confirmReview(String id,long term,long revision,String expectedView) throws IOException {
         Row j=job(id);
         require(mine(j),"请在执行端确认导出");
-        if(j.is("reviewConfirmed","yes")) return;
+        if(j.is("kind",ALBUM)){
+            String result=albumCheck(j,"export.confirm",term,revision,expectedView,(int)j.n("cover"));
+            if(result.equals("duplicate"))return;
+        }else if(j.is("reviewConfirmed","yes")) return;
         require(j.is("state",REVIEW)&&allowed(j)&&canExport(j.s("kind")),"任务不在可确认导出状态");
         j.set("reviewConfirmed","yes","mode","自动");
         change(j,RUN,"已确认导出");
@@ -228,12 +307,14 @@ final class Engine implements Closeable {
                 save();
                 return;
             }
+            if(j.is("kind",ALBUM))albumCheck(j,"export.write",j.n("term"),j.n("v"),viewId,(int)j.n("cover"));
             String plugin=j.is("kind",ALBUM)?config.s("exporter"):"列表";
             byte[] html=render(j,rows,plugin);
             if(!allowed(j)) { change(j,AUTH,"授权已失效"); save(); return; }
             j.set("sha",Vault.hash(html),"plugin",plugin);
             change(j,CHECK,"已记录提交意图，暂未重发");
             save();
+            if(j.is("kind",ALBUM))albumCheck(j,"export.write",j.n("term"),j.n("v"),viewId,(int)j.n("cover"));
             vault.put("out_"+id,html);
             audit(j,"本机写入一次");
             save();
@@ -263,6 +344,11 @@ final class Engine implements Closeable {
         }
         return j.s("state");
     }
+    synchronized String controlAt(String id,String op,long term,long revision,String expectedView) throws IOException {
+        Row j=job(id);
+        require(viewId.equals(expectedView)&&j.n("term")==term&&j.n("v")==revision,"页面已过期，请刷新任务");
+        return control(id,op);
+    }
     synchronized String control(String id,String op) throws IOException {
         Row j=job(id);
         if(!mine(j)){
@@ -287,6 +373,11 @@ final class Engine implements Closeable {
         if(op.contains("换封面")||op.equals("用首图"))
             require(j.s("reviewConfirmed").isEmpty(),"已确认导出，封面不可再修改");
         if(op.contains("换封面")) require(j.is("kind",ALBUM)&&j.n("count")>=2,"缺少第二张");
+        if(j.is("kind",ALBUM)&&(op.contains("换封面")||op.equals("用首图")))
+            albumCheck(j,"cover.select",j.n("term"),j.n("v"),viewId,op.equals("用首图")?1:2);
+        if(j.is("kind",ALBUM)&&j.is("state",REVIEW)&&op.equals("继续")){
+            albumCheck(j,"export.confirm",j.n("term"),j.n("v"),viewId,(int)j.n("cover"));
+        }
         j.set("actor",remote?"配对端":"本人");
         switch(op){
             case "暂停换封面": j.set("cover",2); change(j,PAUSE,"继续时用第二张"); break;
@@ -305,6 +396,7 @@ final class Engine implements Closeable {
                 j.set("until",System.currentTimeMillis()+3600000); change(j,PAUSE,"本机副本一小时，待继续"); break;
             case "继续":
                 require(!j.is("state",WAIT)&&allowed(j)&&canExport(j.s("kind")),"待补授权、绑定导出或取消交接");
+                if(j.is("kind",ALBUM)&&j.is("state",REVIEW))j.set("reviewConfirmed","yes");
                 if(j.n("step")==j.n("count")) j.set("mode","自动");
                 change(j,RUN,"按已有进度继续"); break;
             case "请求交接": change(j,PAUSE,"对端请求接手，请确认传副本"); break;
@@ -447,7 +539,8 @@ final class Engine implements Closeable {
         String id=msg.s("id");
         Row j=find("job",id);
         require(id.matches("[0-9a-f-]{36}")&&msg.is("exec",peer())&&(msg.is("kind",ALBUM)||msg.is("kind",LIST))
-            &&msg.n("count")>0&&msg.n("count")<=60&&msg.n("size")>0&&msg.n("size")<=10<<20,"摘要无效");
+            &&msg.n("count")>0&&msg.n("count")<=60&&msg.n("size")>0&&msg.n("size")<=10<<20
+            &&msg.n("term")>0&&msg.n("term")<=MAX_VERSION&&msg.n("v")>0&&msg.n("v")<=MAX_VERSION,"摘要无效");
         if(j!=null && (mine(j)||j.n("term")!=msg.n("term")||j.n("v")>msg.n("v"))) return;
         if(j==null && msg.n("term")<1) return;
         if(j==null) {j=new Row(); journal.add(j);}
@@ -477,7 +570,8 @@ final class Engine implements Closeable {
             if(!msg.is("ready","是")) replace(msg.pick("id offer").set("t","provide"));
             else if(find("provide",id)!=null){
                 // Persist the old writer's fence before the grant can leave this device.
-                j.set("exec",peer(),"term",j.n("term")+1,"v",j.n("v")+1,"why","原端封存，待接手回执");
+                require(j.n("term")<MAX_VERSION,"任务接力版本已达上限");
+                j.set("exec",peer(),"term",j.n("term")+1,"v",nextVersion(j),"why","原端封存，待接手回执");
                 replace(j.pick("id offer term").set("t","grant"));
                 remove("provide",id);
                 activeTransfers.remove(id);
@@ -501,7 +595,7 @@ final class Engine implements Closeable {
         String result="旧指令已拒绝";
         Row j=find("job",id);
         String op=m.s("op");
-        boolean stopping=op.startsWith("暂停")||op.equals("接管")||op.equals("取消");
+        boolean stopping=(op.startsWith("暂停")&&!op.contains("换封面"))||op.equals("接管")||op.equals("取消");
         if(j!=null&&mine(j)&&j.is("term",m.s("term"))&&config.is("fence",m.s("fence"))
             &&(stopping||(j.n("v")==m.n("v")&&m.n("expiry")>=System.currentTimeMillis()))){
             try { apply(j,op,true); result=j.s("state"); }
