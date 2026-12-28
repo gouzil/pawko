@@ -28,3 +28,5 @@
 随后使用同一原生工具链和独立应用标识、输出与数据目录构建正式配置；`codesign --verify --deep --strict` 通过，检查正式 `PawkoMain` 未含本轮两个测试选择器，正式 JAR 未含 `DesktopNativeTest` 或 `CooperativeMacTest`，配置未启用 `pawko.testing`。这只是针对所列入口的检查，不代表所有测试代码均已穷举；正式包未启动，中文输入法仍未实测。
 
 `f397c3c` 共享个人应用对话队列的独立源码快照，以隔离 Cargo 缓存和本工作区 target 执行 `cargo test --offline --locked --manifest-path <snapshot>/personal/shared/Cargo.toml conversation_queue_recovers_without_duplicate_or_cross_identity -- --nocapture` 通过。该共享层测试覆盖重复入队、撤权和切身份拒绝、进程重开、防重复领取及失败回调的 `chat_claimed`；其中回调和身份均为测试夹具，不是 Mac 提交控件接线、真实模型、实际批准或平台受保护安装记录的证明。当前 Mac 主对话发送仍走 `Desk.type`，尚无用户明确选择个人应用创建或改版、对应授权和 `ExclusiveHost` 生命周期接线；禁止凭此启用生成、个人输入传输或动态加载。
+
+同一隔离源码和 target 执行宿主 `cargo test --offline --locked --manifest-path build/nsh-host-source/Cargo.toml --features task-list,chat-ui --lib`：3 项通过，覆盖主子会话旧代次与未知身份、任务意图旧代次及相册意图拒绝；这是 Rust 单元测试，不等同跨进程或真人操作。
