@@ -1,5 +1,6 @@
 //! Album state and authorization boundary shared by native hosts.
 //! The host owns storage, serialization and the actual export operation.
+pub mod services;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]
 pub mod policy;
