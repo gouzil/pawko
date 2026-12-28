@@ -25,6 +25,22 @@ final class Link implements Closeable {
     private volatile Socket direct,relay;
     private volatile ServerSocket listener;
     private volatile int version;
+    // A transport session proves a paired device only, not the same human user.
+    static final class PairedSession {
+        final String localDevice,peerDevice;
+        private final Socket socket;
+        private PairedSession(String localDevice,String peerDevice,Socket socket){ this.localDevice=localDevice;this.peerDevice=peerDevice;this.socket=socket; }
+    }
+    private PairedSession pairedSession;
+    synchronized PairedSession pairedSession(){
+        return pairedSession!=null && !closed && !pairedSession.socket.isClosed() && engine.paired(pairedSession.peerDevice) ? pairedSession : null;
+    }
+    synchronized boolean currentPairedSession(PairedSession session){
+        return session!=null && pairedSession()==session;
+    }
+    synchronized boolean localOwnerIs(PairedSession session,String localOwner){
+        return currentPairedSession(session) && engine.user.equals(localOwner);
+    }
     volatile String note="未启用连接";
     private final Set<Socket> sockets=ConcurrentHashMap.newKeySet();
 
@@ -156,6 +172,7 @@ final class Link implements Closeable {
     }
     private void session(Socket s,String via,int epoch){
         boolean authenticated=false;
+        PairedSession observed=null;
         try(Socket owned=s){
             sockets.add(owned);
             if(!live(epoch)) return;
@@ -188,6 +205,8 @@ final class Link implements Closeable {
                 if(via.equals(LAN)){ direct=s; shut(relay); }
                 else if(direct!=null || engine.setting("relay").isEmpty()) return;
                 authenticated=true;
+                observed=new PairedSession(engine.me,other,s);
+                pairedSession=observed;
             }
             s.setSoTimeout(9000);
             while(live(epoch)&&engine.paired(other)&&(via.equals(LAN)?direct==s:relay==s&&direct==null)){
@@ -204,6 +223,7 @@ final class Link implements Closeable {
         } finally {
             sockets.remove(s);
             synchronized(this){
+                if(pairedSession==observed) pairedSession=null;
                 if(direct==s) direct=null;
                 if(authenticated&&live(epoch)&&engine.route().equals(via)) engine.offline();
             }
@@ -225,6 +245,7 @@ final class Link implements Closeable {
         closed=true;
         version++;
         invitation="";
+        pairedSession=null;
         shut(listener);listener=null;
         for(Socket s:sockets) shut(s);
         relay=null;direct=null;
