@@ -10,6 +10,9 @@
 export NSH_SOURCE=/absolute/path/to/clean-official-nsh-source
 export NSH_BIN=/absolute/path/to/verified-nsh
 export CARGO_HOME=/absolute/path/to/isolated-cargo-cache
+export CARGO_TARGET_DIR=/absolute/path/to/isolated-rust-target
+export PATH="$HOME/.cargo/bin:$PATH"
+export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER=
 # 首次可显式下载锁定的 Rust 依赖；只构建仓库内手写的可信相册页。
 cargo fetch --locked --manifest-path shared/album/Cargo.toml
 PAWKO_FETCH_RUST_DEPS=1 sh tools/build-nsh-macos.sh
@@ -39,3 +42,13 @@ sh tools/test-nsh-mac.sh
 官方 NSH 0.11.1 CLI 对隔离测试根下 `com.example.pawko.splitfixture` 1.0.0 build 1 和 build 2 的原包验签均返回 valid；原包与测试根 SHA-256 分别为 `8ad6c2945879189efc15970ac1f170b99175db250c288ef64ecc5f7bab63be51`、`909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7`、`8c1aeba473be9135e4a5e1ee9a3aea4cdd8ee7da862c4b3087a5f377ebcd40f1`，与独立交接摘要一致。CLI 报告的包内部摘要不同于上述完整文件摘要。
 
 AppView 有逐视图 `Limits` 和宿主能力接口；本内置相册使用显式限制和两项 host 能力。分账原包尚未在应用内通过共享信任接口、受保护安装记录、逐视图撤权和隔离检查，也未加载、展示或操作；金额拖动、重置、升级保留输入和重启恢复均未测。无法证实动态包加载边界时不启用，不使用解包重编替代原包验签运行。两份信任记录同时回退还需要独立可信版本依据。
+
+
+独立 Mac 命令行信任进程另以 `dda089e` 的 `personal/trust/src/lib.rs` 原样快照（SHA-256 `0a92db5bfa3cb4eef39623df3f301bb681095fe11363d9cc4d242ef0133eec56`）和固定官方 `nsh-package` 源码验证两个原包。测试专用空信任库显式加入公开测试根，批准的能力为无文件读写、无网络地址、无进程执行、无剪贴板、选择器、外链或状态栏；验证升级至 build 2 后重新打开拒绝 build 1，缺少状态文件拒绝打开。这个测试不执行包内代码，信任库也不用于正式应用；它不能证明操作系统沙箱、视图权限实际执行、资源上限、撤权与加载之间的串行边界。复现需在本地取得上述两个原包和测试根，在已准备独立 Cargo 缓存的环境运行：
+
+```sh
+export PAWKO_SIGNED_FIXTURES=/absolute/path/to/isolated-split-fixtures
+sh tools/test-nsh-trust-mac.sh
+```
+
+宿主仍未连接受保护安装记录与共享信任接口，因此应用内验签、原包加载和运行均为未验证。测试中删除的是临时测试信任状态文件，不操作正式信任库。

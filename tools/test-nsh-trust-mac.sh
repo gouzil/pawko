@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+: "${NSH_SOURCE:?Set NSH_SOURCE to the official NSH v0.11.1 checkout}"
+: "${PAWKO_SIGNED_FIXTURES:?Set PAWKO_SIGNED_FIXTURES to the isolated split test directory}"
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+[ "$(git -C "$NSH_SOURCE" rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
+[ -z "$(git -C "$NSH_SOURCE" status --porcelain)" ]
+check() { [ "$(shasum -a 256 "$PAWKO_SIGNED_FIXTURES/$1" | cut -d ' ' -f 1)" = "$2" ]; }
+check 1.nshpkg 8ad6c2945879189efc15970ac1f170b99175db250c288ef64ecc5f7bab63be51
+check 2.nshpkg 909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7
+check root.pub 8c1aeba473be9135e4a5e1ee9a3aea4cdd8ee7da862c4b3087a5f377ebcd40f1
+work=$(mktemp -d "${TMPDIR:-/tmp}/pawko-nsh-trust.XXXXXXXX")
+mkdir -p "$work/trust/src" "$work/harness/src"
+cp "$root/mac/nsh-trust-check/trust.rs" "$work/trust/src/lib.rs"
+cp "$root/mac/nsh-trust-check/main.rs" "$work/harness/src/main.rs"
+cp "$root/mac/nsh-trust-check/Cargo.lock" "$work/harness/Cargo.lock"
+python3 - "$work" "$NSH_SOURCE" <<'PY'
+import json,sys
+from pathlib import Path
+work=Path(sys.argv[1]); package=json.dumps(str(Path(sys.argv[2])/'crates/nsh-package'))
+(work/'trust/Cargo.toml').write_text('[package]\nname="pawko-personal-trust"\nversion="0.1.0"\nedition="2024"\n[dependencies]\nnsh-package={path='+package+'}\nserde_json="1"\n')
+(work/'harness/Cargo.toml').write_text('[package]\nname="pawko-trust-audit"\nversion="0.1.0"\nedition="2024"\n[dependencies]\npawko-personal-trust={path="../trust"}\nnsh-package={path='+package+'}\nserde_json="1"\n')
+PY
+CARGO_TARGET_DIR="$work/target" MACOSX_DEPLOYMENT_TARGET=15.2 cargo build --offline --locked --manifest-path "$work/harness/Cargo.toml"
+"$work/target/debug/pawko-trust-audit" "$PAWKO_SIGNED_FIXTURES" "$work/store"
+printf 'Isolated trust audit directory: %s\n' "$work"
