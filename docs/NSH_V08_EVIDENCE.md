@@ -1071,3 +1071,36 @@ PAWKO_RECEIVE_PROBE="$CARGO_TARGET_DIR/debug/examples/receive_deny_probe" PAWKO_
 版本和规则单列：`target_version_and_local_rule_without_input_transfer` 在独立测试安装中用公开根及 NSH 0.11.1 独立验证并接受 build 1，测试辅助代码在独占宿主内建立已验签基线；撤销 `version.open` 后旧票据拒绝，显式恢复并重新授权后可重开相同包。目标端自行提供 30000 分及 2/2/1，Rust 算出 12000/12000/6000 分，未接收其他设备的个人输入。首次测试在拒绝后直接复用停写宿主时得到 `host recovery required`；调整为显式恢复和重新发放票据后通过。这是宿主外包校验及 Rust 规则测试，既非版本网络传递，也未加载 NSH 视图。
 
 N01–N08 本轮边界：N01 真实生成与跨设备完整体验未验；N02 目标端合成默认规则可计算；N03 同人及双方逐项授权缺失，个人输入拒绝；N04 本轮未重测；N05 单侧撤权拒绝，系统权限和真实宿主另验；N06 独立安装只验证选定包及本地授权，未执行页面；N07 本轮未重测；N08 重连旧选择拒绝，授权后的真实个人输入转交和真机未验。既有平台证据仍以原记录为准，不移作本次结果。
+
+### 2026-12-28：模型结构至共享 Rust 的独立接线（task_3b7e023ba23e）
+
+原始两轮自然语言及本机 MiniCPM 结构化输出保留于 `personal/evidence/plan-d8e6357c/travel.json` 和 `travel-repair.json`；本轮没有重启模型或声称新生成。模型决定参与者、标题、权重、图形绑定及顺序；`prepare_host_plan.py` 校验原始输出和请求语义，`plan_host_compile.py` 人工转译成调用 `pawko.split.open/update` 的 TSX，计算、持久化及签名均由手写可信代码负责，实验 IR 不构成产品组件白名单。复用的第一次输出缺少明确儿童而被拒，反馈后两版分别为等份及儿童半份；本轮另以合成篡改第二版儿童权重验证拒绝且未生成候选目录。
+
+使用 NSH 0.11.1、Linux 包 SHA-256 `e5e0d2682134d42f060d3e081e18db92f96632b795269995d5ddeb85867a2e23` 和现有 TypeScript 工具，在本机镜像 `bbf0c3acf77c`、无网络、只读根、无 capabilities、非 root、1 GiB / 2 CPU 容器重新检查及构建两版，均成功；构建 JS 与此前 host-plan JS 逐字一致。隔离外临时测试签名工具在内存生成密钥并使用官方库验签，官方 macOS 0.11.1 CLI 再次验签，验出 source 与本次构建 bundle 一致。新测试材料只留在 `build/task-3b7e023ba23e-signed`，不覆盖既有包：build 1 文件 SHA-256 `4ba0e64c1625cc6c587ee264ac82b85705a0e8348ef826608f0a250e5ec5c358`，build 2 `9968b257f98b9bfe0ca8617cdeeca3fbde4aaed465ad432767fe818cfc4f8be5`，公开根 `abd0d42bb65009b35929f5fea98aca18c17725914005a6a74bd2f79dc625f16f`；应用 `com.example.pawko.planexperiment`，能力仅 `pawko.split.open` 和 `pawko.split.update`。证书为短期测试证书、密钥未保存，不得用于生产。
+
+新增 `page::dispatch` 在 `ExclusiveHost::execute` 内将两个精确方法分发到既有 Rust `page::handle`，未知方法及错误停用该 owner，调用顺序及责任见 `personal/shared/README.md`。对上述新包的合成测试使用独立验签及测试专用基线（直接种入与验签相符的 build 1 当前行，并非正式首次安装），由测试驱动分别提交 5/10/10、5/5/10、5/5/7 权重，金额均合计 30001 分；错误摘要的候选拒绝后输入不变，恢复并重新授权后验签升级 build 2。另一个新进程取得 `ExclusiveHost`、恢复、重新授权并验签重开，保留 30001 分和 5/5/7，金额 `[8824,8824,12353]`；撤销写入后旧请求拒绝，恢复后原输入不变，未知方法拒绝。模型改版语义检查失败和签名候选摘要错误是两个分别的负例，未证明所有无效改版都被识别。
+
+复现时从新输出路径运行（以下路径均仅是本轮测试输入，不访问现场服务）：
+
+```sh
+export ROOT="$PWD" OUT="$PWD/build/task-3b7e023ba23e"
+export PATH=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc CARGO_TARGET_DIR="$PWD/build/task-3b7e023ba23e-target" CARGO_INCREMENTAL=0
+unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_RUSTC_WRAPPER CC CXX
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s personal -p test_prepare_host_plan.py -v
+PYTHONDONTWRITEBYTECODE=1 python3 personal/prepare_host_plan.py personal/evidence/plan-d8e6357c/travel-repair.json "${OUT}-source-new"
+mkdir "${OUT}-output-new" && chmod 777 "${OUT}-output-new"
+docker run --rm --pull=never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 1g --cpus 2 --user 65534:65534 --tmpfs /tmp:rw,nosuid,nodev,size=256m --mount type=bind,src=/tmp/pawko-nsh-v08-100/linux/nsh,dst=/tool,readonly --mount type=bind,src=/tmp/pawko-nsh-v08-100/typescript-linux-arm64,dst=/compiler,readonly --mount type=bind,src="${OUT}-source-new",dst=/input,readonly --mount type=bind,src="${OUT}-output-new",dst=/output --env HOME=/tmp --env XDG_CACHE_HOME=/tmp/cache --env NSH_TSC=/compiler/package/lib/tsc bbf0c3acf77c /bin/sh -c 'for n in 1 2; do cp -R /input/source-$n /tmp/app-$n && /tool/bin/nsh check /tmp/app-$n --offline && /tool/bin/nsh build /tmp/app-$n --offline -o /output/build-$n || exit; done'
+/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo run --offline --manifest-path personal/plan_signer/Cargo.toml -- "${OUT}-output-new/build-1" "${OUT}-output-new/build-2" "${OUT}-signed-new"
+/tmp/pawko-nsh-v0111.zxAK8q/extracted/nsh/bin/nsh verify "${OUT}-signed-new/plan-1.nshpkg" --root "${OUT}-signed-new/root.pub"
+/tmp/pawko-nsh-v0111.zxAK8q/extracted/nsh/bin/nsh verify "${OUT}-signed-new/plan-2.nshpkg" --root "${OUT}-signed-new/root.pub"
+cmp "${OUT}-signed-new/verified-1.js" "${OUT}-output-new/build-1/bundle.js"
+cmp "${OUT}-signed-new/verified-2.js" "${OUT}-output-new/build-2/bundle.js"
+export PAWKO_FLOW_PACKAGES="${OUT}-signed-new"
+export PAWKO_FLOW_SHA1="$(shasum -a 256 "$PAWKO_FLOW_PACKAGES/plan-1.nshpkg" | cut -d' ' -f1)" PAWKO_FLOW_SHA2="$(shasum -a 256 "$PAWKO_FLOW_PACKAGES/plan-2.nshpkg" | cut -d' ' -f1)"
+/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --manifest-path personal/shared/Cargo.toml host_dispatch_saved_revision_and_denial -- --ignored --test-threads=1
+```
+
+完整共享 Rust 套件使用原 `PAWKO_HOST_PLAN` 测试根及独立 target 串行报告 20 passed；上述新包的定向测试及 Python 拒绝回归各通过。新包签名内容每次不同；复测时须独立核对本次生成的公开根和两包摘要，不能将命令中重新计算的摘要本身视为可信来源。
+
+限制：本轮未加载 NSH 候选，也未让实际页面调用该 Rust 入口；测试驱动传入权重不等于 UI 拖动，Rust 子进程重开不等于平台进程及系统授权，容器构建也不证明宿主视图权限、内存上限或文件隔离实际生效。N01 模型完整现场生成未测，N02 UI 图形及跨层交互未测，N03 用户和跨设备授权未测，N04 非默认输入仅共享 Rust 测试进程持久化，N05 测试票据撤权非系统授权，N06 仅测试根签名与 Rust 升级，N07 运行时限制未测，N08 真机与双端未测；正式动态加载和跨设备传输保持关闭。

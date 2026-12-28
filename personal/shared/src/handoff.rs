@@ -372,6 +372,74 @@ mod tests {
     }
     #[test]
     #[ignore = "requires signed local PAWKO_HOST_PLAN fixture"]
+    fn host_dispatch_saved_revision_and_denial() {
+        let (fixtures, root, approved) = if let Ok(path)=env::var("PAWKO_FLOW_PACKAGES") {
+            let path=PathBuf::from(path);
+            let root=PublicKey::from_base64(fs::read_to_string(path.join("root.pub")).unwrap().trim()).unwrap();
+            let bytes=fs::read(path.join("plan-1.nshpkg")).unwrap();
+            let n=u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+            let header:Value=serde_json::from_slice(&bytes[12..12+n]).unwrap();
+            (path,root,header.get("capabilities").cloned())
+        } else { fixture() };
+        let one = fs::read(fixtures.join("plan-1.nshpkg")).unwrap();
+        let two = fs::read(fixtures.join("plan-2.nshpkg")).unwrap();
+        assert_eq!(digest(&one),env::var("PAWKO_FLOW_SHA1").unwrap_or_else(|_|"09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into()));
+        assert_eq!(digest(&two),env::var("PAWKO_FLOW_SHA2").unwrap_or_else(|_|"171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into()));
+        if let Ok(path)=env::var("PAWKO_DISPATCH_CHILD") {
+            let dir=PathBuf::from(path);
+            let mut h=ExclusiveHost::acquire(&dir,"alice","B").unwrap();h.recover().unwrap();
+            let p=permits(&mut h,"B");
+            let ti=TrustInput {directory:&dir.join("trust"),root:&root,approved:&approved,runtime:"0.11.1"};
+            assert_eq!(h.execute(|s|s.reopen_version(&p.open,APP,&digest(&two),&ti)).unwrap(),Some(two));
+            let ids:Vec<String>=["alice","bob","child"].into_iter().map(String::from).collect();
+            let defaults=json!({"total":30000,"ids":ids,"weights":[10,10,5]});
+            let reply=page::dispatch(&mut h,"pawko.split.open",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).unwrap();
+            assert_eq!(reply["inputs"],json!({"total":30001,"ids":ids,"weights":[5,5,7]}));
+            assert_eq!(reply["amounts"],json!([8824,8824,12353]));
+            return;
+        }
+        let base=env::temp_dir().join(format!("pawko-dispatch-{}",std::process::id()));
+        fs::create_dir(&base).unwrap(); let dir=base.join("installation");
+        let (mut h,mut p)=install(&dir,"B",&root,&approved,&one);
+        let ti=TrustInput {directory:&dir.join("trust"),root:&root,approved:&approved,runtime:"0.11.1"};
+        let ids:Vec<String>=["alice","bob","child"].into_iter().map(String::from).collect();
+        let mut draft=json!({"total":30001,"ids":ids,"weights":[10,10,10]});
+        // Seed model-selected IDs in this synthetic installation; install() created another fixture draft.
+        h.execute(|s|s.save_draft(&p.write,APP,"model plan","synthetic",&draft.to_string())).unwrap();
+        for weights in [[5,10,10],[5,5,10],[5,5,7]] {
+            draft["weights"]=json!(weights);
+            let reply=page::dispatch(&mut h,"pawko.split.update",&p.read,&p.write,&p.calc,APP,"model plan","synthetic",&ids,&draft).unwrap();
+            assert_eq!(reply["inputs"],draft);
+            assert_eq!(reply["amounts"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()).sum::<u64>(),30001);
+        }
+        h.execute(|s|s.enqueue(&p.queue,APP,"upgrade").map(|_|())).unwrap();
+        // A failed candidate is not staged or activated and does not replace inputs.
+        assert!(h.execute(|s|s.preview_candidate(&p.preview,APP,"upgrade",&two,"wrong",&ti)).is_err());
+        h.recover().unwrap();p=permits(&mut h,"B");
+        assert_eq!(h.execute(|s|s.open_draft(&p.read,APP)).unwrap().unwrap().2,draft.to_string());
+        h.execute(|s|s.preview_candidate(&p.preview,APP,"upgrade",&two,&digest(&two),&ti)).unwrap();
+        h.execute(|s|s.prepare_recovery(&p.enable,APP,"upgrade",&digest(&two),&ti)).unwrap();
+        assert!(h.execute(|s|s.resume_recovery(&p.enable,APP,"upgrade",&digest(&two),&ti)).unwrap());
+        drop(h);
+        let status=std::process::Command::new(env::current_exe().unwrap())
+            .args(["--ignored","--exact","handoff::tests::host_dispatch_saved_revision_and_denial","--test-threads=1"])
+            .env("PAWKO_DISPATCH_CHILD",&dir).status().unwrap();
+        assert!(status.success());
+        let mut h=ExclusiveHost::acquire(&dir,"alice","B").unwrap();h.recover().unwrap();p=permits(&mut h,"B");
+        assert_eq!(h.execute(|s|s.reopen_version(&p.open,APP,&digest(&two),&ti)).unwrap(),Some(two));
+        let defaults=json!({"total":30000,"ids":ids,"weights":[10,10,5]});
+        let reply=page::dispatch(&mut h,"pawko.split.open",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).unwrap();
+        assert_eq!(reply["inputs"],draft);
+        assert_eq!(reply["amounts"],json!([8824,8824,12353]));
+        h.execute(|s|s.revoke(&sc("alice","B","draft.write"))).unwrap();
+        assert!(page::dispatch(&mut h,"pawko.split.update",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).is_err());
+        h.recover().unwrap();p=permits(&mut h,"B");
+        assert_eq!(h.execute(|s|s.open_draft(&p.read,APP)).unwrap().unwrap().2,draft.to_string());
+        assert!(page::dispatch(&mut h,"pawko.split.delete",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).is_err());
+        drop(h);fs::remove_dir_all(base).unwrap();
+    }
+    #[test]
+    #[ignore = "requires signed local PAWKO_HOST_PLAN fixture"]
     fn target_version_and_local_rule_without_input_transfer() {
         let (fixtures, root, approved) = fixture();
         let one = fs::read(fixtures.join("plan-1.nshpkg")).unwrap();
