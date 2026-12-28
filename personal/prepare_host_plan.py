@@ -20,6 +20,11 @@ def prepare(record: Path, output: Path):
         if plan != turn["plan"] or turn["error"] is not None:
             raise ValueError("raw response and recorded validated plan differ")
         plans.append(plan)
+    history=turns[1]["messages"]
+    first={"role":"assistant","content":turns[0]["raw"]}
+    revision={"role":"user","content":REVISION}
+    if not any(history[i:i+2]==[first,revision] for i in range(len(history)-1)):
+        raise ValueError("revision does not follow the accepted first model response")
     if [p["id"] for p in plans[0]["members"]] != [p["id"] for p in plans[1]["members"]]:
         raise ValueError("revision changed member ids")
     output.mkdir(mode=0o700, parents=True, exist_ok=False)

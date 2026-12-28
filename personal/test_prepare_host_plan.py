@@ -23,6 +23,12 @@ class PrepareHostPlanTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare(root/'invalid.json',root/'rejected')
             self.assertFalse((root/'rejected').exists())
+            turns=json.loads(RECORD.read_text())
+            turns[1]['messages']=[m for m in turns[1]['messages'] if m.get('content')!=turns[0]['raw']]
+            (root/'unlinked.json').write_text(json.dumps(turns))
+            with self.assertRaisesRegex(ValueError,'revision does not follow'):
+                prepare(root/'unlinked.json',root/'unlinked-output')
+            self.assertFalse((root/'unlinked-output').exists())
 
 if __name__ == '__main__':
     unittest.main()

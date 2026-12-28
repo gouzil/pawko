@@ -370,6 +370,10 @@ mod tests {
         .unwrap();
         (h, p)
     }
+    fn flow_ids() -> Vec<String> {
+        env::var("PAWKO_FLOW_IDS").map(|v| serde_json::from_str(&v).expect("valid test member ids"))
+            .unwrap_or_else(|_| ["alice", "bob", "child"].into_iter().map(String::from).collect())
+    }
     #[test]
     #[ignore = "requires signed local PAWKO_HOST_PLAN fixture"]
     fn host_dispatch_saved_revision_and_denial() {
@@ -391,7 +395,7 @@ mod tests {
             let p=permits(&mut h,"B");
             let ti=TrustInput {directory:&dir.join("trust"),root:&root,approved:&approved,runtime:"0.11.1"};
             assert_eq!(h.execute(|s|s.reopen_version(&p.open,APP,&digest(&two),&ti)).unwrap(),Some(two));
-            let ids:Vec<String>=["alice","bob","child"].into_iter().map(String::from).collect();
+            let ids=flow_ids();
             let defaults=json!({"total":30000,"ids":ids,"weights":[10,10,5]});
             let reply=page::dispatch(&mut h,"pawko.split.open",&p.read,&p.write,&p.calc,APP,"revised plan","synthetic",&ids,&defaults).unwrap();
             assert_eq!(reply["inputs"],json!({"total":30001,"ids":ids,"weights":[5,5,7]}));
@@ -402,7 +406,7 @@ mod tests {
         fs::create_dir(&base).unwrap(); let dir=base.join("installation");
         let (mut h,mut p)=install(&dir,"B",&root,&approved,&one);
         let ti=TrustInput {directory:&dir.join("trust"),root:&root,approved:&approved,runtime:"0.11.1"};
-        let ids:Vec<String>=["alice","bob","child"].into_iter().map(String::from).collect();
+        let ids=flow_ids();
         let mut draft=json!({"total":30001,"ids":ids,"weights":[10,10,10]});
         // Seed model-selected IDs in this synthetic installation; install() created another fixture draft.
         h.execute(|s|s.save_draft(&p.write,APP,"model plan","synthetic",&draft.to_string())).unwrap();
