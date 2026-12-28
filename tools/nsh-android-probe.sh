@@ -21,7 +21,7 @@ git archive cebf314a29a046bc3defa9d77bed46cb78db90ba shared/album shared/album-u
 "$NSH_CLI" build --offline build/shared-cebf314/shared/album-ui/App.tsx --release --out "$PWD/$out/assets/album"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
 CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" \
-  cargo build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
+  RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 "$HOME/.cargo/bin/cargo" build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
 "$ndk/bin/aarch64-linux-android30-clang" -shared android/nsh-bridge/bridge.c \
   build/nsh-bridge-target/aarch64-linux-android/debug/libpawko_android_album_bridge.a \
   -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"

@@ -112,3 +112,19 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-split-test.sh
 相册页面在派发意图前后增加会话存活检查，Engine 持锁时重查页面、身份和任务；响应与关闭也串行化。隔离测试使旧页面回调等待 Engine 锁，关闭视图后释放锁，旧调用返回拒绝且封面仍为第一张；这项是相册回调，不替代个人应用回调验收。
 
 独立网络接力测试追加反向：Android 模拟器 Engine 为原端，暂停并选第二张后交给 Mac JVM Engine 测试进程；Android 原端写入 0 次，Mac 测试目标写入 1 次，提取目标 HTML 中第二张 PNG 的摘要与 Android 输入匹配。测试也保留 Mac JVM 到 Android 的正向断线重连、目标写入 1 次和原端 0 次。二者均为合成数据和 JVM 测试端，不是 Mac 原生应用、两个物理设备或真实用户账户。复测仍使用上节 `tools/nsh-android-host-test.sh` 和 `tools/nsh-android-split-test.sh`。
+
+## 个人应用在途宿主请求撤权探针
+
+在同一独立 Android 15 模拟器新建测试包 `local.pawko.nshpersonal`，加载手写的最小 NSH TSX 测试模块。该模块通过真实 `host.call("fixture.write")` 发请求；宿主只注册这一方法，显式上限也只允许它，设置与分账样例相同的资源限额及无图片磁盘缓存。测试 APK 清单没有系统权限。测试动作只修改宿主内存中的合成计数器，测试身份和设备由宿主指定，页面没有授权入口。共享 Rust `Policy` 来自只读 `cebf314`，JNI 在提交前按用户、设备、动作与 permit 调用 `Policy::current`，宿主同锁串行化复核及计数器修改。
+
+真实 NSH host 调用中：A 获授权执行一次，计数 1；第二次调用已到宿主但实际执行前暂停，撤权后放行，旧请求未执行，计数仍为 1；撤权后的新请求被拒；重新授权后旧 permit 仍被拒，新的请求执行一次，A 计数为 2。随后在另一个 A 请求到达后切换为 B 并销毁旧视图：该旧请求未执行，A 仍为 2、B 为 0；B 默认未授权的新请求被拒，明确授权后新请求执行一次，B 为 1。不同用户、设备和动作的复核均拒绝，旧视图 `send` 返回 false。此项分别证明隔离宿主拒绝、共享 Rust scoped permit 复核和视图销毁后的现象；不代表正式 Pawko 登录、正式个人应用接入、OS 系统权限或独立第三方原生组件已验收。
+
+首次测试用屏幕坐标点击未触发最小模块按钮，报告 `host call not received`；改为对该按钮执行 Android 无障碍点击动作后，逐次确认 host handler 实际接收并完成上述测试。用户数据不参与。复测：
+
+```sh
+NSH_CLI="$PWD/build/nsh-official/nsh/bin/nsh" \\
+NSH_AAR="$PWD/build/nsh-official/extracted/nsh-embed-android/nsh.aar" \\
+NSH_SERIAL=emulator-5598 sh tools/nsh-android-personal-policy-test.sh
+```
+
+后续 Rust 测试脚本直接调用 `~/.cargo/bin/cargo`，清空本进程的 Rust wrapper 设置并禁用增量，target 仅位于本工作区 `build/`，不改全局配置或清理共享缓存。原两个分账签名包与测试根未修改。
