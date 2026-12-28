@@ -3,6 +3,7 @@
 #[cfg(test)]
 mod cross_process;
 pub mod exclusive;
+pub mod delivery;
 pub mod handoff;
 pub mod page;
 #[path = "../../policy.rs"]
