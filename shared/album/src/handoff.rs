@@ -14,12 +14,14 @@ pub struct Lease {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Write { Ready, Submitted { operation: String, agent_epoch: u64, scheduler_epoch: u64 }, Verified { operation: String, digest: String } }
+pub enum Write { Ready, Submitted { operation: String, digest: String, agent_epoch: u64, scheduler_epoch: u64 }, Verified { operation: String, digest: String } }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Token { task: String, agent_epoch: u64, scheduler_epoch: u64 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error { Invalid, Stale, Pending, Complete, Blocked }
+
+fn valid_digest(digest:&str)->bool { digest.len()==43 && digest.bytes().all(|c|c.is_ascii_alphanumeric() || c==b'_' || c==b'-') }
 
 impl Lease {
     pub fn new(task: String, agent: String, scheduler: String) -> Result<Self, Error> {
@@ -46,17 +48,17 @@ impl Lease {
         self.scheduler = name; self.scheduler_epoch = epoch; Ok(())
     }
     /// Persist Submitted before dispatch. An unknown result must never reset this state.
-    pub fn submit(&mut self, token: &Token, operation: String) -> Result<(), Error> {
+    pub fn submit(&mut self, token: &Token, operation: String, digest: String) -> Result<(), Error> {
         self.check(token)?;
-        if operation.is_empty() { return Err(Error::Invalid); }
+        if operation.is_empty() || !valid_digest(&digest) { return Err(Error::Invalid); }
         match self.write { Write::Ready => {}, Write::Submitted { .. } => return Err(Error::Pending), Write::Verified { .. } => return Err(Error::Complete) }
-        self.write = Write::Submitted { operation, agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch }; Ok(())
+        self.write = Write::Submitted { operation, digest, agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch }; Ok(())
     }
     /// An operation dispatched under a previous generation can only be reconciled.
     pub fn check_dispatch(&self, token: &Token, operation: &str) -> Result<(), Error> {
         self.check(token)?;
         match &self.write {
-            Write::Submitted { operation: current, agent_epoch, scheduler_epoch }
+            Write::Submitted { operation: current, agent_epoch, scheduler_epoch, .. }
                 if current == operation && *agent_epoch == token.agent_epoch && *scheduler_epoch == token.scheduler_epoch => Ok(()),
             _ => Err(Error::Stale),
         }
@@ -64,9 +66,9 @@ impl Lease {
     /// Only a trusted host's readback may provide the digest; stale callbacks are rejected.
     pub fn verified(&mut self, token: &Token, operation: &str, digest: String) -> Result<(), Error> {
         self.check(token)?;
-        if digest.is_empty() { return Err(Error::Invalid); }
+        if !valid_digest(&digest) { return Err(Error::Invalid); }
         match &self.write {
-            Write::Submitted { operation: current, .. } if current == operation => {},
+            Write::Submitted { operation: current, digest: expected, .. } if current == operation && expected == &digest => {},
             Write::Verified { .. } => return Err(Error::Complete),
             _ => return Err(Error::Invalid),
         }
@@ -84,18 +86,19 @@ mod tests {
         let encoded=serde_json::to_string(&old).unwrap();
         assert_eq!(serde_json::from_str::<Token>(&encoded).unwrap(),old);
         assert!(serde_json::from_str::<Token>(r#"{"task":"album","agent_epoch":1,"scheduler_epoch":1,"extra":true}"#).is_err());
-        lease.submit(&old, "export".into()).unwrap();
+        lease.submit(&old, "export".into(), "a".repeat(43)).unwrap();
         lease.switch_agent("b".into()).unwrap();
         lease.switch_scheduler("t".into()).unwrap();
-        assert_eq!(lease.verified(&old, "export", "old".into()), Err(Error::Stale));
+        assert_eq!(lease.verified(&old, "export", "a".repeat(43)), Err(Error::Stale));
         let serialized = serde_json::to_string(&lease).unwrap();
         let mut restored: Lease = serde_json::from_str(&serialized).unwrap();
         let current = restored.token();
-        assert_eq!(restored.submit(&current, "export".into()), Err(Error::Pending));
+        assert_eq!(restored.submit(&current, "export".into(), "a".repeat(43)), Err(Error::Pending));
         assert_eq!(restored.check_dispatch(&current, "export"), Err(Error::Stale));
-        assert_eq!(restored.verified(&current, "wrong", "digest".into()), Err(Error::Invalid));
-        restored.verified(&current, "export", "readback".into()).unwrap();
-        assert_eq!(restored.submit(&current, "export".into()), Err(Error::Complete));
-        assert_eq!(restored.verified(&current, "export", "readback".into()), Err(Error::Complete));
+        assert_eq!(restored.verified(&current, "wrong", "a".repeat(43)), Err(Error::Invalid));
+        assert_eq!(restored.verified(&current, "export", "b".repeat(43)), Err(Error::Invalid));
+        restored.verified(&current, "export", "a".repeat(43)).unwrap();
+        assert_eq!(restored.submit(&current, "export".into(), "a".repeat(43)), Err(Error::Complete));
+        assert_eq!(restored.verified(&current, "export", "a".repeat(43)), Err(Error::Complete));
     }
 }

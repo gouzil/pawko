@@ -4,6 +4,7 @@ pub mod services;
 pub mod handoff;
 pub mod render;
 pub mod ffi;
+pub mod task;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]
 pub mod policy;
@@ -86,12 +87,12 @@ impl FencedWrite {
 }
 /// Checkpoint the submission before issuing its only in-memory write permit.
 /// A checkpoint failure requires the host to stop the task and reload trusted storage.
-pub fn authorize_fenced_write<F>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, checkpoint: F) -> Result<FencedWrite, Error>
+pub fn authorize_fenced_write<F>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, checkpoint: F) -> Result<FencedWrite, Error>
 where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
     if lease.task() != state.task_id || scope.action != "export.write" { return Err(Error::ScopeMismatch); }
     let write = authorize_write(policy, scope, state)?;
     let mut next=lease.clone();
-    next.submit(token, operation.into()).map_err(|e| match e {
+    next.submit(token, operation.into(), digest.into()).map_err(|e| match e {
         handoff::Error::Pending | handoff::Error::Complete => Error::AlreadySubmitted,
         _ => Error::Stale,
     })?;
@@ -110,7 +111,7 @@ pub enum WriteOutcome { Written, Denied, Unknown }
 /// The host must bind the operation, task and digest to its own immutable pending write.
 pub fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, host: &mut H) -> WriteOutcome {
     if digest.is_empty() || operation.is_empty() { return WriteOutcome::Denied; }
-    let permit=match authorize_fenced_write(policy,scope,state,lease,token,operation,|next|host.checkpoint(next)) {
+    let permit=match authorize_fenced_write(policy,scope,state,lease,token,operation,digest,|next|host.checkpoint(next)) {
         Ok(permit)=>permit,
         Err(Error::AlreadySubmitted | Error::CheckpointFailed)=>return WriteOutcome::Unknown,
         Err(_)=>return WriteOutcome::Denied,
@@ -256,29 +257,29 @@ mod tests {
         let mut lease=handoff::Lease::new("task".into(),"agent-a".into(),"scheduler-a".into()).unwrap();
         let token=lease.token();
         let clean=serde_json::to_string(&lease).unwrap();
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|_|Err(())),Err(Error::CheckpointFailed)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|_|Err(())),Err(Error::CheckpointFailed)));
         assert_eq!(lease.write(),&handoff::Write::Ready);
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|_|Ok(())),Err(Error::Stale)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|_|Ok(())),Err(Error::Stale)));
         assert_eq!(lease.switch_scheduler("new".into()),Err(handoff::Error::Blocked));
         let mut lease:handoff::Lease=serde_json::from_str(&clean).unwrap();
         let token=lease.token();
         let mut saved=String::new();
-        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|next|{saved=serde_json::to_string(next).unwrap();Ok(())}).unwrap();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|next|{saved=serde_json::to_string(next).unwrap();Ok(())}).unwrap();
         let mut restored:handoff::Lease=serde_json::from_str(&saved).unwrap();
         let current=restored.token();
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut restored,&current,"op",|_|Ok(())),Err(Error::AlreadySubmitted)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut restored,&current,"op",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
         lease.switch_scheduler("scheduler-b".into()).unwrap();
         assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Stale));
         let current=lease.token();
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op",|_|Ok(())),Err(Error::AlreadySubmitted)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
         let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
         let current=lease.token();
-        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",|_|Ok(())).unwrap();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",&"a".repeat(43),|_|Ok(())).unwrap();
         assert_eq!(permit.recheck(&policy,&state,&lease),Ok(()));
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",|_|Ok(())),Err(Error::AlreadySubmitted)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
         let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
         let current=lease.token();
-        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op2",|_|Ok(())).unwrap();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op2",&"a".repeat(43),|_|Ok(())).unwrap();
         policy.revoke(&scope);
         assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Revoked));
     }
@@ -318,13 +319,13 @@ mod tests {
         let mut state=snapshot(); state.status=Status::Running; state.confirmed=true;
         let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
         let token=lease.token(); let mut durable=String::new();
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|next| {
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|next| {
             durable=serde_json::to_string(next).unwrap(); Err(())
         }),Err(Error::CheckpointFailed)));
         assert_eq!(lease.check(&token),Err(handoff::Error::Blocked));
         let mut recovered:handoff::Lease=serde_json::from_str(&durable).unwrap();
         let token=recovered.token();
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut recovered,&token,"op",|_|Ok(())),Err(Error::AlreadySubmitted)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut recovered,&token,"op",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
         assert!(matches!(recovered.write(),handoff::Write::Submitted { operation,.. } if operation=="op"));
     }
     #[test]

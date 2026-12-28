@@ -5,15 +5,15 @@ use pawko_album::handoff::Lease;
 use pawko_album::policy::{Policy,Scope};
 use pawko_album::render::render_album;
 use pawko_album::services::album_exporter;
+use pawko_album::task::{AlbumTask,AlbumTaskHost,TaskError};
 use sha2::{Digest,Sha256};
 use std::io::Write;
 use std::path::PathBuf;
 
 struct Host { dir:PathBuf, bytes:Vec<u8>, writes:u32, fail_before_save:bool, fail_checkpoint_after_save:bool, fail_after_write:bool }
-impl AlbumWriteHost for Host {
-    fn checkpoint(&mut self, lease:&Lease)->Result<(),()> {
+impl Host {
+    fn save(&mut self,data:Vec<u8>)->Result<(),()> {
         if self.fail_before_save {return Err(());}
-        let data=serde_json::to_vec(lease).map_err(|_|())?;
         let temp=self.dir.join("state.tmp"); let dest=self.dir.join("state.json");
         let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(|_|())?;
         file.write_all(&data).map_err(|_|())?;file.sync_all().map_err(|_|())?;
@@ -22,6 +22,9 @@ impl AlbumWriteHost for Host {
         if self.fail_checkpoint_after_save { self.fail_checkpoint_after_save=false; return Err(()); }
         Ok(())
     }
+}
+impl AlbumWriteHost for Host {
+    fn checkpoint(&mut self, lease:&Lease)->Result<(),()> {self.save(serde_json::to_vec(lease).map_err(|_|())?)}
     fn recheck(&mut self)->bool {true}
     fn write_and_readback(&mut self,operation:&str)->Result<String,()> {
         if operation!="operation-1" {return Err(());}
@@ -30,6 +33,15 @@ impl AlbumWriteHost for Host {
         file.write_all(&self.bytes).map_err(|_|())?;file.sync_all().map_err(|_|())?;self.writes+=1;
         if self.fail_after_write {return Err(());}
         Ok(digest(&std::fs::read(path).map_err(|_|())?))
+    }
+}
+impl AlbumTaskHost for Host {
+    fn checkpoint(&mut self,task:&AlbumTask)->Result<(),()> {self.save(serde_json::to_vec(task).map_err(|_|())?)}
+    fn recheck(&mut self)->bool {true}
+    fn write_and_readback(&mut self,operation:&str)->Result<String,()> {AlbumWriteHost::write_and_readback(self,operation)}
+    fn readback(&mut self,operation:&str)->Result<Option<String>,()> {
+        if operation!="operation-1" {return Err(());}
+        match std::fs::read(self.dir.join("album.html")) {Ok(bytes)=>Ok(Some(digest(&bytes))),Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(None),Err(_)=>Err(())}
     }
 }
 fn digest(data:&[u8])->String {URL_SAFE_NO_PAD.encode(Sha256::digest(data))}
@@ -73,12 +85,55 @@ fn saved_but_failed_checkpoint_and_write_without_receipt_do_not_redispatch() {
             if mode==2 {
                 assert_eq!(digest(&std::fs::read(host.dir.join("album.html")).unwrap()),expected);
                 reopened.verified(&current,"operation-1",expected).unwrap();
-                host.checkpoint(&reopened).unwrap();
+                AlbumWriteHost::checkpoint(&mut host,&reopened).unwrap();
                 let recovered:Lease=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
                 assert!(matches!(recovered.write(),pawko_album::handoff::Write::Verified {..}));
                 assert_eq!(host.writes,1);
             } else {assert!(!host.dir.join("album.html").exists());assert_eq!(host.writes,0);}
         }
+        std::fs::remove_dir_all(host.dir).unwrap();
+    }
+}
+
+#[test]
+fn reviewed_task_handoff_and_album_file_share_one_durable_state() {
+    let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("紧凑");
+    snapshot.status=Status::Review;snapshot.confirmed=false;
+    let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
+    let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"unsent draft".into()).unwrap();
+    let old=task.lease().token();
+    let current=task.switch_agent(&policy,&confirm_scope,1,1,"new-agent".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    assert_eq!(task.confirm(&policy,&confirm_scope,1,2,&old,|_|Ok(())),Err(TaskError::Stale));
+    assert_eq!(task.snapshot().cover,2);assert_eq!(task.progress(),2);assert_eq!(task.draft(),"unsent draft");
+    task.confirm(&policy,&confirm_scope,1,2,&current,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    let expected=digest(&host.bytes);
+    assert_eq!(task.execute(&policy,&write_scope,1,3,&current,"operation-1",&expected,&mut host),WriteOutcome::Written);
+    assert_eq!(task.snapshot().status,Status::Done);assert_eq!(task.snapshot().receipt.as_ref().unwrap().digest,expected);
+    assert_eq!(digest(&std::fs::read(host.dir.join("album.html")).unwrap()),expected);assert_eq!(host.writes,1);
+    let mut reopened:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let token=reopened.lease().token();
+    let revision=reopened.snapshot().revision;
+    assert_ne!(reopened.execute(&policy,&write_scope,1,revision,&token,"operation-1",&expected,&mut host),WriteOutcome::Written);
+    assert_eq!(host.writes,1);std::fs::remove_dir_all(host.dir).unwrap();
+}
+
+#[test]
+fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
+    for file_written in [false,true] {
+        let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
+        snapshot.status=Status::Review;snapshot.confirmed=false;
+        let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
+        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();
+        let old=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&old,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        let expected=digest(&host.bytes);host.fail_after_write=file_written;host.fail_checkpoint_after_save=!file_written;
+        assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
+        let mut recovered:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
+        let current=recovered.switch_scheduler(&policy,&write_scope,1,2,"scheduler-b".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        assert_eq!(recovered.reconcile(&policy,&write_scope,1,3,&old,&mut host),WriteOutcome::Denied);
+        let result=recovered.reconcile(&policy,&write_scope,1,3,&current,&mut host);
+        if file_written {
+            assert_eq!(result,WriteOutcome::Written);assert_eq!(recovered.snapshot().status,Status::Done);assert_eq!(host.writes,1);
+            assert_eq!(recovered.snapshot().receipt.as_ref().unwrap().digest,expected);
+        } else {assert_eq!(result,WriteOutcome::Unknown);assert_eq!(host.writes,0);assert_eq!(recovered.snapshot().status,Status::Running);}
         std::fs::remove_dir_all(host.dir).unwrap();
     }
 }
