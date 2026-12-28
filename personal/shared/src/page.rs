@@ -2,7 +2,7 @@
 use crate::{Service, Ticket};
 use serde_json::{json, Value};
 
-fn inputs(value: &Value) -> Result<(u64, Vec<String>, Vec<u64>), String> {
+pub(crate) fn inputs(value: &Value) -> Result<(u64, Vec<String>, Vec<u64>), String> {
     let obj=value.as_object().ok_or("invalid input")?;
     if obj.len()!=3 { return Err("invalid input fields".into()); }
     let total=obj.get("total").and_then(Value::as_u64).ok_or("invalid total")?;
