@@ -447,3 +447,24 @@ No platform UI, Android, signed package or model-generated source was tested.
 Reproduce with the container command above, setting `FIXTURE` to
 `personal/nsh_split_fixture` and appending `/tool/bin/nsh test /tmp/app --offline`
 after the build; its input, output and storage are synthetic and temporary.
+
+### Independent read-only review of Android 7f4ad02
+
+The Android developer's `7f4ad0227064db8392b846dd6ffeb3ac9d328538`
+was inspected through `git show`; no Android code was modified and no emulator
+was rerun by this worker. `PawkoActivity` hides the album copy action using its
+card title, checks `requireCopyAllowed` before the confirmation, and checks it
+again at the start of the old `saveCopy` callback, before `Engine.result`,
+MediaStore query or insertion. That function rejects a stale or closed `Desk`,
+unknown jobs, and album jobs. The display filter is title-based; the execution
+checks are the relevant denial boundary.
+
+`HostProbe` calls both the action and old private callback, uses
+`MediaStore.setIncludePending` when counting matching records, creates a
+synthetic sentinel and reads its original bytes after denial, and repeats after
+`desk` is invalidated. The developer's Android 15 API 35 emulator report says
+these counts and sentinel bytes stayed unchanged; this is their reported run,
+not an independent rerun. Album `export.copy` is temporarily denied, so this
+does not prove an authorized album copy; no real phone or system-selected folder
+was tested. See `docs/ANDROID_NSH_V08_ACCEPTANCE.md` in that commit for their
+fixture, separate APK and exact commands.
