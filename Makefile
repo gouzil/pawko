@@ -1,14 +1,17 @@
 # Native migration: legacy Java targets remain in history but must not run.
 .DEFAULT_GOAL := native
-ifneq ($(strip $(filter-out native native-test,$(MAKECMDGOALS))),)
+ifneq ($(strip $(filter-out native native-test native-example,$(MAKECMDGOALS))),)
 $(error Legacy build and test targets are disabled during the native migration)
 endif
 RUSTUP_CARGO := /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
 RUSTUP_RUSTC := /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
 NATIVE_TARGET := $(CURDIR)/build/native-core-target
-.PHONY: native native-test
+.PHONY: native native-test native-example
 native:
 	env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="$(RUSTUP_RUSTC)" CARGO_TARGET_DIR="$(NATIVE_TARGET)" "$(RUSTUP_CARGO)" build --offline --locked --manifest-path shared/album/Cargo.toml
+native-example: native
+	cc -I shared/album/include shared/album/examples/render.c -L "$(NATIVE_TARGET)/debug" -lpawko_album -Wl,-rpath,"$(NATIVE_TARGET)/debug" -o build/native-album-example
+	build/native-album-example > build/native-album-example.html
 native-test:
 	env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="$(RUSTUP_RUSTC)" CARGO_TARGET_DIR="$(NATIVE_TARGET)" "$(RUSTUP_CARGO)" test --offline --locked --manifest-path shared/album/Cargo.toml
 

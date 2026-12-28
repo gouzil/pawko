@@ -1,4 +1,3 @@
-raise SystemExit("Legacy Java-dependent entry disabled during native migration")
 """Start the locally supplied, loopback-only upstream binary. Never download weights."""
 import argparse
 import os
@@ -19,6 +18,8 @@ mode.add_argument("--progress", action="store_true", help="isolated Mac query an
 mode.add_argument("--clients", action="store_true")
 mode.add_argument("--field", action="store_true", help="authorized physical phone, direct Wi-Fi only")
 args = parser.parse_args()
+if args.test or args.journey or args.progress or args.clients or args.field:
+    raise SystemExit("Legacy Java-dependent test mode disabled during native migration")
 root = args.root.resolve()
 source = (root / "runtime/tools/server/server-omni.cpp").read_text()
 if 'svr.listen("127.0.0.1", params.port);' not in source or 'svr.listen("0.0.0.0"' in source:

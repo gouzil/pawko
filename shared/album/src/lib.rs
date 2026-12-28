@@ -2,6 +2,8 @@
 //! The host owns storage, serialization and the actual export operation.
 pub mod services;
 pub mod handoff;
+pub mod render;
+pub mod ffi;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]
 pub mod policy;
