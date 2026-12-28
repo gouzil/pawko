@@ -43,7 +43,7 @@ pub enum Intent {
 pub enum HostAction { SelectCover { task_id: String, cover: u32 }, ConfirmExport { task_id: String } }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Error { InvalidSnapshot, ScopeMismatch, NotAuthorized, Stale, NotReviewing, InvalidCover, Revoked }
+pub enum Error { InvalidSnapshot, ScopeMismatch, NotAuthorized, Stale, NotReviewing, InvalidCover, Revoked, AlreadySubmitted, CheckpointFailed }
 
 pub enum Decision { Apply(Authorized), AlreadyAccepted, AlreadyComplete(Receipt) }
 
@@ -72,20 +72,29 @@ impl WriteAuthorized {
         Ok(())
     }
 }
-/// The host must persist the lease and hold its task lock through this check and submission.
+/// One in-memory write permit; the host holds its task lock through checkpoint and dispatch.
 pub struct FencedWrite { write: WriteAuthorized, token: handoff::Token, task: String, operation: String }
 impl FencedWrite {
-    pub fn recheck(&self, policy: &Policy, current: &Snapshot, lease: &handoff::Lease) -> Result<(), Error> {
+    /// Consumes the permit even on failure; an uncertain operation must be reconciled.
+    pub fn recheck(self, policy: &Policy, current: &Snapshot, lease: &handoff::Lease) -> Result<(), Error> {
         if lease.task() != self.task { return Err(Error::ScopeMismatch); }
         lease.check_dispatch(&self.token, &self.operation).map_err(|_| Error::Stale)?;
         self.write.recheck(policy, current)
     }
 }
-pub fn authorize_fenced_write(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &handoff::Lease, token: &handoff::Token, operation: &str) -> Result<FencedWrite, Error> {
-    if lease.task() != state.task_id { return Err(Error::ScopeMismatch); }
-    if scope.action != "export.write" { return Err(Error::ScopeMismatch); }
-    lease.check_dispatch(token, operation).map_err(|_| Error::Stale)?;
+/// Checkpoint the submission before issuing its only in-memory write permit.
+/// A checkpoint failure requires the host to stop the task and reload trusted storage.
+pub fn authorize_fenced_write<F>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, checkpoint: F) -> Result<FencedWrite, Error>
+where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
+    if lease.task() != state.task_id || scope.action != "export.write" { return Err(Error::ScopeMismatch); }
     let write = authorize_write(policy, scope, state)?;
+    let mut next=lease.clone();
+    next.submit(token, operation.into()).map_err(|e| match e {
+        handoff::Error::Pending | handoff::Error::Complete => Error::AlreadySubmitted,
+        _ => Error::Stale,
+    })?;
+    checkpoint(&next).map_err(|_| Error::CheckpointFailed)?;
+    *lease=next;
     Ok(FencedWrite { write, token: token.clone(), task: state.task_id.clone(), operation: operation.into() })
 }
 fn write_state(action: &str,state: &Snapshot) -> bool {
@@ -215,24 +224,32 @@ mod tests {
         assert_eq!(permit.recheck(&policy,&state),Err(Error::Revoked));
     }
     #[test]
-    fn fenced_write_rechecks_both_authority_and_task_generation() {
+    fn fenced_write_checkpoints_once_and_rejects_old_writers() {
         let mut policy=Policy::default(); let mut scope=scope("export.write"); scope.resource="private-album".into(); policy.grant(scope.clone());
         let mut state=snapshot(); state.status=Status::Running; state.confirmed=true;
         let mut lease=handoff::Lease::new("task".into(),"agent-a".into(),"scheduler-a".into()).unwrap();
         let token=lease.token();
-        lease.submit(&token,"op".into()).unwrap();
-        let permit=authorize_fenced_write(&policy,&scope,&state,&lease,&token,"op").unwrap();
-        assert_eq!(permit.recheck(&policy,&state,&lease),Ok(()));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|_|Err(())),Err(Error::CheckpointFailed)));
+        assert_eq!(lease.write(),&handoff::Write::Ready);
+        let mut saved=String::new();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",|next|{saved=serde_json::to_string(next).unwrap();Ok(())}).unwrap();
+        let mut restored:handoff::Lease=serde_json::from_str(&saved).unwrap();
+        let current=restored.token();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut restored,&current,"op",|_|Ok(())),Err(Error::AlreadySubmitted)));
         lease.switch_scheduler("scheduler-b".into()).unwrap();
         assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Stale));
         let current=lease.token();
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&lease,&current,"op"),Err(Error::Stale)));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op",|_|Ok(())),Err(Error::AlreadySubmitted)));
         let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
-        let current=lease.token(); lease.submit(&current,"op2".into()).unwrap();
-        let permit=authorize_fenced_write(&policy,&scope,&state,&lease,&current,"op2").unwrap();
+        let current=lease.token();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",|_|Ok(())).unwrap();
+        assert_eq!(permit.recheck(&policy,&state,&lease),Ok(()));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",|_|Ok(())),Err(Error::AlreadySubmitted)));
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
+        let current=lease.token();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op2",|_|Ok(())).unwrap();
         policy.revoke(&scope);
         assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Revoked));
-        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&lease,&token,"op"),Err(Error::Stale)));
     }
     #[test]
     fn external_copy_requires_a_completed_verified_result_and_current_grant() {
