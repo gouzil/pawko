@@ -97,13 +97,21 @@ public final class CooperativeMacTest {
         awaitPeer(()->!desk().e.setting("peer").isEmpty()&&!desk().e.route().equals(Engine.OFF));
         signal("PAIR_CONFIRMED");
     }
-    @SuppressWarnings("unchecked")
-    private static String createAlbum(Path photos) throws Exception {
+    private static byte[] verifyPhotos(Path photos) throws Exception {
         Path first=photos.resolve("1.png"),second=photos.resolve("2.png");
         if(!Files.isRegularFile(first,LinkOption.NOFOLLOW_LINKS)||!Files.isRegularFile(second,LinkOption.NOFOLLOW_LINKS))throw new IOException("missing synthetic images");
+        byte[] secondImage=null;
         for(int i=1;i<=2;i++)try(InputStream fixture=CooperativeMacTest.class.getResourceAsStream("/travel/"+i+".png")){
-            if(fixture==null||!Arrays.equals(fixture.readAllBytes(),Files.readAllBytes(photos.resolve(i+".png"))))throw new IOException("synthetic fixture mismatch");
+            byte[] actual=Files.readAllBytes(photos.resolve(i+".png"));
+            if(fixture==null||!Arrays.equals(fixture.readAllBytes(),actual))throw new IOException("synthetic fixture mismatch");
+            if(i==2)secondImage=actual;
         }
+        return secondImage;
+    }
+    @SuppressWarnings("unchecked")
+    private static String createAlbum(Path photos) throws Exception {
+        verifyPhotos(photos);
+        Path first=photos.resolve("1.png"),second=photos.resolve("2.png");
         stage="ALBUM_PICKER";page(0);action("选照片");
         await("测试文件选择器",()->views().stream().anyMatch(c->c instanceof JFileChooser));
         SwingUtilities.invokeAndWait(()->{for(Component c:views())if(c instanceof JFileChooser){JFileChooser f=(JFileChooser)c;f.setCurrentDirectory(photos.toFile());f.setSelectedFiles(new File[]{first.toFile(),second.toFile()});f.approveSelection();break;}});
@@ -149,7 +157,7 @@ public final class CooperativeMacTest {
         signal(selftest?"SELFTEST_NSH_CONFIRM_PRESSED":"TARGET_NSH_CONFIRM_PRESSED");
     }
     private static long writes(Engine e,String task){return Regression.writes(e,task);}
-    private static void receive(String previous,Path photos) throws Exception {
+    private static void receive(String previous,Path photos,byte[] expectedSecond) throws Exception {
         long end=System.nanoTime()+TimeUnit.MINUTES.toNanos(5);String id="";
         while(System.nanoTime()<end&&id.isEmpty()){
             for(Row j:desk().e.rows("job"))if(!j.is("id",previous)&&j.is("kind",Travel.ALBUM)&&j.is("state",Engine.WAIT)&&!j.is("exec",desk().e.me)){id=j.s("id");break;}
@@ -163,11 +171,17 @@ public final class CooperativeMacTest {
         signal("LOCAL_TRANSFER_GRANTED");
         await("本机相册到达执行节点",()->{Row j=Regression.get(desk().e,task);return j.is("state",Engine.REVIEW)||j.is("state",Engine.DONE)||j.is("state",Engine.CHECK)||j.is("state",Engine.AUTH)||j.is("state",Engine.FAIL);});
         if(!Regression.get(desk().e,task).is("state",Engine.REVIEW))throw new IOException("target review not observed");
+        if(expectedSecond!=null){
+            if(Files.exists(desk().e.vault.path("out_"+task),LinkOption.NOFOLLOW_LINKS))throw new IOException("target output exists before confirmation");
+            if(!Arrays.equals(desk().e.coverImage(task),expectedSecond))throw new IOException("target fixture mismatch");
+            signal("TARGET_FIXTURE_SECOND_MATCH");
+        }
         confirmOnNsh(task,false);
         await("本机执行结果",()->Regression.get(desk().e,task).is("state",Engine.DONE));
         byte[] output=desk().e.result(task),cover=desk().e.coverImage(task);
         String resultDigest=CoverEvidence.firstImageDigest(output);
-        if(Regression.writes(desk().e,task)!=1||Regression.get(desk().e,task).n("cover")!=2||!Arrays.equals(cover,Files.readAllBytes(photos.resolve("2.png")))||!resultDigest.equals(CoverEvidence.digest(cover)))throw new IOException("local readback failed");
+        if(expectedSecond!=null&&!Files.isRegularFile(desk().e.vault.path("out_"+task),LinkOption.NOFOLLOW_LINKS))throw new IOException("missing target output");
+        if(Regression.writes(desk().e,task)!=1||Regression.get(desk().e,task).n("cover")!=2||!Arrays.equals(cover,expectedSecond==null?Files.readAllBytes(photos.resolve("2.png")):expectedSecond)||!resultDigest.equals(CoverEvidence.digest(cover)))throw new IOException("local readback failed");
         System.out.println("SIGNAL SYNTHETIC_MAC_RESULT_FIRST_SHA256="+resultDigest);System.out.flush();
         signal("EXEC_RECEIPT_OK");
     }
@@ -177,7 +191,7 @@ public final class CooperativeMacTest {
             if(!Boolean.getBoolean("pawko.testing")||!"0".equals(System.getProperty("pawko.model.port")))throw new IOException("isolated test settings required");
             Path home=Paths.get(System.getProperty("pawko.data.home"));if(Files.exists(home))throw new IOException("fresh test data required");
             Path photos=Paths.get(Objects.requireNonNull(System.getenv("PAWKO_TEST_PHOTOS"))).toRealPath();
-            String mode=Objects.requireNonNull(System.getenv("PAWKO_TEST_CROSS_MODE"));if(!mode.equals("selftest")&&!mode.equals("cross"))throw new IOException("invalid test mode");
+            String mode=Objects.requireNonNull(System.getenv("PAWKO_TEST_CROSS_MODE"));if(!mode.equals("selftest")&&!mode.equals("cross")&&!mode.equals("receive")&&!mode.equals("receive-selftest"))throw new IOException("invalid test mode");
             app=new Pawko();Method open=Pawko.class.getDeclaredMethod("open");open.setAccessible(true);
             deskField=Pawko.class.getDeclaredField("desk");processField=Pawko.class.getDeclaredField("nativeMain");cardsField=Pawko.class.getDeclaredField("nativeCards");reportField=Pawko.class.getDeclaredField("nativeTestReport");send=Pawko.class.getDeclaredMethod("sendNative",String.class,String.class);
             for(AccessibleObject f:new AccessibleObject[]{deskField,processField,cardsField,reportField,send})f.setAccessible(true);
@@ -187,6 +201,16 @@ public final class CooperativeMacTest {
             SwingUtilities.invokeAndWait(()->{for(Component c:views())if(c instanceof JPasswordField)((JPasswordField)c).setText(temporarySecret);else if(c instanceof JTextField)((JTextField)c).setText("isolated-mac");});
             click("创建本地身份");Field generation=Pawko.class.getDeclaredField("nativeGeneration");generation.setAccessible(true);
             await("主窗口",()->processField.get(app)!=null&&((Process)processField.get(app)).isAlive()&&desk()!=null&&generation.getLong(app)>0);signal("MAIN_READY");
+            if(mode.equals("receive")||mode.equals("receive-selftest")){
+                stage="RECEIVE_SETUP";byte[] expectedSecond=verifyPhotos(photos);
+                if(!desk().e.rows("job").isEmpty())throw new IOException("unexpected local task");
+                signal("RECEIVER_NO_LOCAL_TASK");
+                if(mode.equals("receive-selftest")){
+                    signal("PAIR_NOT_RUN");signal("RECEIVE_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");signal("RECEIVE_SELFTEST_OK");System.exit(0);
+                }
+                stage="PAIR";pair();paired=true;signal("RECEIVER_READY");
+                stage="EXEC";receive("",photos,expectedSecond);System.exit(0);
+            }
             if(mode.equals("cross")){stage="PAIR";pair();paired=true;}else signal("PAIR_NOT_RUN");
             stage="ALBUM";String id=createAlbum(photos);
             if(mode.equals("selftest")){
@@ -194,12 +218,12 @@ public final class CooperativeMacTest {
                 if(writes(desk().e,id)!=1||!CoverEvidence.firstImageDigest(desk().e.result(id)).equals(CoverEvidence.digest(Files.readAllBytes(photos.resolve("2.png")))))throw new IOException("selftest readback failed");
                 signal("SELFTEST_LOCAL_CONFIRM_PASS");signal("EXEC_RECEIPT_NOT_RUN");signal("SELFTEST_OK");System.exit(0);
             }
-            stage="REMOTE";handoff(id);stage="EXEC";receive(id,photos);System.exit(0);
+            stage="REMOTE";handoff(id);stage="EXEC";receive(id,photos,null);System.exit(0);
         }catch(Throwable failure){
             if(stage.equals("START")){signal("LOGIN_REJECTED");signal("MAIN_NOT_RUN");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}
             if(stage.equals("LOGIN")){signal("MAIN_REJECTED");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}
             if(!paired&&stage.equals("PAIR")){signal("PAIR_REJECTED");signal("EXEC_RECEIPT_NOT_RUN");}
-            if(stage.startsWith("ALBUM")||stage.equals("REMOTE")||stage.equals("EXEC"))signal("EXEC_RECEIPT_UNCONFIRMED");
+            if(stage.startsWith("ALBUM")||stage.equals("RECEIVE_SETUP")||stage.equals("REMOTE")||stage.equals("EXEC"))signal("EXEC_RECEIPT_UNCONFIRMED");
             System.err.println("TEST_STOP "+stage+" "+failure.getClass().getSimpleName()+(failure instanceof AssertionError?" "+failure.getMessage():""));System.exit(1);
         }
     }

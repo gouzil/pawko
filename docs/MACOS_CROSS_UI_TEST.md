@@ -33,3 +33,13 @@ FIFO 单次读写最长等待 150 秒，配对核对最长 3 分钟，每方向�
 测试包只接受与其内置合成资源逐字节一致的两张图片；Android 方向也应使用构建入口输出的同一组 1.png / 2.png 合成图。Mac 收到的第二张必须先逐字节等于这份已验证合成图，否则拒绝输出结果摘要。`SYNTHETIC_MAC_SECOND_SHA256` 是本机文件选择器选择的合成第二张，经本机封面回读一致后计算的 SHA-256；`SYNTHETIC_MAC_RESULT_FIRST_SHA256` 是接手后从实际结果首图解码计算的 SHA-256。Android 联测方分别将前者与 Android 结果首图摘要、后者与 Android 原合成第二张摘要比较；这些值仅对应合成测试图，不输出原图或身份。`CoverEvidenceTest` 包含正确/错误封面和不同任务、term、待发 grant 的正反断言。
 
 协议的独立 `ack` / `receipt` 用于远端控制命令和全停/静音，按命令标识匹配；相册交接的 `need`、`provide`、`grant` 及执行摘要并不产生一个可按 offer 匹配的独立执行 ACK。因此不能把 `TRANSFER_SUMMARY_OBSERVED`、`LOCAL_TRANSFER_GRANTED` 或结果摘要称为独立执行回执；需要的两端 ACK 若未出现，应单独标记未验证。
+
+## 仅接收 Android 发起任务
+
+`PAWKO_TEST_SELFTEST_MODE=receive-selftest sh tools/build-mac-cross-test.sh` 在全新隔离包中验证正常登录、独立校验两张内置合成图、无前向任务；按序输出 `LOGIN_READY`、`MAIN_READY`、`RECEIVER_NO_LOCAL_TASK`、`PAIR_NOT_RUN`、`RECEIVE_NOT_RUN`、`EXEC_RECEIPT_NOT_RUN`、`RECEIVE_SELFTEST_OK`。该模式不创建任务、不配对、不监听，也不代表成功接收。
+
+由 Android 联测方协调网络与 42615 后，按前述 build-only 及全新 FIFO 流程启动，唯一改变为 `PAWKO_TEST_CROSS_MODE=receive`。Mac 顺序输出 `LOGIN_READY`、`MAIN_READY`、`RECEIVER_NO_LOCAL_TASK`、`PAIR_CONFIRMED`、`RECEIVER_READY`；只有收到最后一个信号后 Android 才发起并交接独立合成相册。Mac 按现有真实接手与授权对话框完成同一任务的递增 term 检查，依次输出 `LOCAL_TRANSFER_GRANTED`、`TARGET_FIXTURE_SECOND_MATCH`（确认前验证本机接收副本第二张等于独立校验合成图）、`TARGET_NSH_REVIEW_ZERO_WRITES`、`TARGET_NSH_CONFIRM_PRESSED`、`SYNTHETIC_MAC_RESULT_FIRST_SHA256` 和 `EXEC_RECEIPT_OK`。后者只表示同任务本机写一次及结果首图回读，仍需 Android 将结果摘要与发起端第二张比较；它不是独立协议 ACK。
+
+上述配对码与校验值 FIFO 方向、私有权限和 150 秒超时不变，配对等待最长 3 分钟，任务等待最长 5 分钟。缺少信号、身份或校验不符、授权拒绝、接收版本不匹配、封面不匹配、未复核或已有写入均停止；失败输出相应 `PAIR_REJECTED`、`EXEC_RECEIPT_NOT_RUN` 或 `EXEC_RECEIPT_UNCONFIRMED`。只应将真正完成的信号计入证据，任何未进行的接收不报告成功。
+
+该测试入口所用 `core/Engine.java` 与已交接的 `40bdac93b76855c8d12205d1cea523c19b46de38` 内容相同，Git blob 为 `dc7bc3d42f070d192916b6d789fc47ac2b5c9b05`；没有为测试改动任务状态或授权。接收端真机联测尚未运行。
