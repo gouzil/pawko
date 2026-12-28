@@ -317,3 +317,10 @@ page's copy after revocation, a mismatched directory and an unverified digest
 produce zero new writes; report Rust harness, native host and real filesystem
 results separately. These cases are not covered by the earlier export-confirm
 simulation and remain untested.
+
+The transaction test additionally denies an enable through the host policy
+callback and verifies that a freshly root-signed package revocation prevents
+reopening the current version while the synthetic draft input remains intact.
+The local Hugging Face cache directory inventory includes Edge0 and BitNet names,
+but no model files were found in their shallow snapshot paths during this check;
+those names alone are not evidence of a usable independent code model.
