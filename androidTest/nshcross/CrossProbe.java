@@ -16,7 +16,7 @@ import java.util.concurrent.*;
 /** Test-only instrumentation; never included in the normal APK. */
 public final class CrossProbe extends Instrumentation {
     private PawkoActivity activity;
-    private String mode,expectedCover,expectedFirst,phase="start",round;private boolean forwardOnly,reverseOnly,reconnect;private long directionDeadline=Long.MAX_VALUE;
+    private String mode,expectedCover,expectedFirst,phase="start",round,scenario;private boolean forwardOnly,reverseOnly,reconnect;private long directionDeadline=Long.MAX_VALUE;
     private Desk evidenceDesk;private String evidenceId,syntheticReview;
     private void evidence(String stage){if(evidenceDesk==null||evidenceId==null)return;Bundle b=new Bundle();b.putString("evidence",ReadEvidence.snapshot(evidenceDesk.e,evidenceId,stage,expectedCover));sendStatus(0,b);}
     private void signal(String name){Bundle b=new Bundle();b.putString("stage",name);sendStatus(0,b);}
@@ -152,6 +152,22 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->observer.restored(direct(link),syncTime(e),e.paired(peer),e.route().equals(Engine.LAN),link.note.equals("已确认 · "+Engine.LAN)));
         signal("ANDROID_LINK_RESTORED");
     }
+    private boolean releaseReview(Desk d,String id,long term,long revision,String view,String peer,boolean local,ReviewGate gate,String token,int[] clicks) throws Exception {
+        Engine e=d.e;boolean valid;
+        synchronized(e){
+            Row current=findJob(e,id);Method allowed=Engine.class.getDeclaredMethod("allowed",Row.class),export=Engine.class.getDeclaredMethod("canExport",String.class);
+            allowed.setAccessible(true);export.setAccessible(true);
+            valid=current!=null&&current.n("term")==term&&current.n("v")==revision&&view.equals(e.viewId)&&(local||(e.paired(peer)&&!e.route().equals(Engine.OFF)))&&Boolean.TRUE.equals(allowed.invoke(e,current))&&Boolean.TRUE.equals(export.invoke(e,current.s("kind")));
+        }
+        if(!valid)return false;
+        AccessibilityNodeInfo fresh;try{fresh=safeReviewButton(d,id);}catch(AssertionError denied){return false;}
+        return gate.release(token,System.currentTimeMillis(),true,()->{check(fresh.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked");clicks[0]++;});
+    }
+    private String awaitRelease(long deadline) throws Exception {
+        ExecutorService receiver=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"review release");t.setDaemon(true);return t;});
+        try{return receiver.submit(()->readPipe("release")).get(Math.max(1,deadline-System.currentTimeMillis()),TimeUnit.MILLISECONDS);}
+        finally{receiver.shutdownNow();}
+    }
     private void confirmDialog() throws Exception {waitFor(()->{AlertDialog d=dialog();return d!=null&&d.getButton(AlertDialog.BUTTON_POSITIVE)!=null&&"确认".contentEquals(d.getButton(AlertDialog.BUTTON_POSITIVE).getText());});AlertDialog d=dialog();runOnMainSync(()->d.getButton(AlertDialog.BUTTON_POSITIVE).performClick());}
     private void handoffs(Desk d) throws Exception {
         phase="await_incoming";Engine e=d.e;String[] incoming={null};
@@ -166,19 +182,8 @@ public final class CrossProbe extends Instrumentation {
             check(!peer.isEmpty()&&e.paired(peer),"peer unavailable");
             ReviewGate gate=new ReviewGate(round,directionDeadline);
             phase="observe_reconnect";observeReconnect(d,peer);
-            ExecutorService receiver=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"review release");t.setDaemon(true);return t;});
-            try{
-                phase="review_release";Future<String> release=receiver.submit(()->readPipe("release"));
-                String token=release.get(Math.max(1,directionDeadline-System.currentTimeMillis()),TimeUnit.MILLISECONDS);
-                boolean valid;
-                synchronized(e){
-                    Row current=findJob(e,id);Method allowed=Engine.class.getDeclaredMethod("allowed",Row.class),export=Engine.class.getDeclaredMethod("canExport",String.class);
-                    allowed.setAccessible(true);export.setAccessible(true);
-                    valid=current!=null&&current.n("term")==term&&current.n("v")==revision&&view.equals(e.viewId)&&e.paired(peer)&&!e.route().equals(Engine.OFF)&&Boolean.TRUE.equals(allowed.invoke(e,current))&&Boolean.TRUE.equals(export.invoke(e,current.s("kind")));
-                }
-                AccessibilityNodeInfo fresh=safeReviewButton(d,id);
-                check(gate.release(token,System.currentTimeMillis(),valid,()->check(fresh.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked")),"release denied");
-            }finally{receiver.shutdownNow();}
+            phase="review_release";String token=awaitRelease(directionDeadline);
+            check(releaseReview(d,id,term,revision,view,peer,false,gate,token,new int[1]),"release denied");
             signal("ANDROID_NSH_CONFIRM_PRESSED");
         }else{
         check(confirmation.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked");signal("ANDROID_NSH_CONFIRM_PRESSED");
@@ -206,7 +211,7 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->{Row row=findJob(e,origin[0]);return row!=null&&row.is("state",Engine.DONE)&&!row.is("exec",e.me);});
         check(writes(e,origin[0])==0,"origin wrote output");signal("ANDROID_REMOTE_COMPLETION_ZERO_WRITE");
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));reverseOnly="reverse".equals(args.getString("direction",""));reconnect="true".equals(args.getString("reconnect",""));round=args.getString("round","");start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));reverseOnly="reverse".equals(args.getString("direction",""));reconnect="true".equals(args.getString("reconnect",""));round=args.getString("round","");scenario=args.getString("scenario","");start();}
     @Override public void onStart(){
         Bundle result=new Bundle();ExecutorService pool=Executors.newSingleThreadExecutor();
         try{
@@ -269,6 +274,27 @@ public final class CrossProbe extends Instrumentation {
                 boolean wrong=false;try{safeReviewButton(pageDesk,"wrong-synthetic-task");}catch(AssertionError expected){wrong=true;}
                 check(wrong&&writes(pageDesk.e,syntheticReview)==0,"wrong task accepted");
                 result.putString("result","PAGE_DIAGNOSTIC_PASS");finish(0,result);return;
+            }
+            if("localgate".equals(mode)){
+                Desk d=(Desk)desk.get(activity);Engine e=d.e;clickButton("任务");clickButton("选中");clickButton("相册");
+                clickNsh("选择第 2 张封面");waitFor(()->findJob(e,syntheticReview).n("cover")==2);
+                waitFor(()->{try{return safeReviewButton(d,syntheticReview)!=null;}catch(AssertionError ignored){return false;}});
+                Row held=findJob(e,syntheticReview);long term=held.n("term"),revision=held.n("v");String view=e.viewId;
+                byte[] cover=e.coverImage(syntheticReview);long end=System.currentTimeMillis()+8000;ReviewGate gate=new ReviewGate(round,end);int[] clicks={0};
+                signal("LOCAL_GATE_READY");
+                if("revoke".equals(scenario)||"switch".equals(scenario)){
+                    Thread t=new Thread(()->{try{Thread.sleep(500);if("revoke".equals(scenario))e.configure("mode","禁止");else d.c.focus="";signal("LOCAL_GATE_CHANGED");}catch(Exception ex){signal("LOCAL_GATE_CHANGE_FAILED");}});t.start();
+                }
+                String token=null;try{token=awaitRelease(end);}catch(TimeoutException expected){}
+                boolean applied=releaseReview(d,syntheticReview,term,revision,view,"",true,gate,token,clicks);
+                if("ok".equals(scenario)){
+                    check(applied&&clicks[0]==1,"valid release denied");
+                    waitFor(()->findJob(e,syntheticReview).is("state",Engine.DONE));
+                    String html=new String(e.result(syntheticReview),StandardCharsets.UTF_8);check(writes(e,syntheticReview)==1&&html.contains("base64,"+Row.b64(cover)+"\""),"result mismatch");
+                    check(!releaseReview(d,syntheticReview,term,revision,view,"",true,gate,token,clicks)&&clicks[0]==1&&writes(e,syntheticReview)==1,"duplicate release wrote");
+                }else check(!applied&&clicks[0]==0&&writes(e,syntheticReview)==0,"invalid release wrote");
+                Bundle b=new Bundle();b.putString("local_gate",scenario+" clicks="+clicks[0]+" writes="+writes(e,syntheticReview)+" readback="+(applied?"true":"not_applicable"));sendStatus(0,b);
+                result.putString("result","LOCAL_GATE_PASS");finish(0,result);return;
             }
             phase="pair_controls";runOnMainSync(()->click(activity.getWindow().getDecorView(),"设备"));
             waitFor(()->{for(View v:views(activity.getWindow().getDecorView(),Button.class))if("配对".contentEquals(((Button)v).getText())&&v.isShown())return true;return false;});

@@ -16,7 +16,7 @@ shared="build/shared-$commit"
 mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" "$shared"
 git archive "$commit" core shared/album shared/album-ui mac/AlbumGuardImpl.java | tar -x -C "$shared"
 "$NSH_CLI" build --offline "$shared/shared/album-ui/App.tsx" --release --out "$PWD/$out/assets/album"
-CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 "$HOME/.cargo/bin/cargo" build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
+CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0 /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo build --offline --locked --manifest-path android/nsh-bridge/Cargo.toml --target aarch64-linux-android
 "$ndk/bin/aarch64-linux-android30-clang" -shared android/nsh-bridge/bridge.c build/nsh-bridge-target/aarch64-linux-android/debug/libpawko_android_album_bridge.a -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"
 unzip -p "$NSH_AAR" classes.jar > "$out/nsh.jar"
 unzip -p "$NSH_AAR" jni/arm64-v8a/libnsh.so > "$out/lib/arm64-v8a/libnsh.so"
