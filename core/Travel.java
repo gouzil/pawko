@@ -8,10 +8,18 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 final class Travel {
     static final String ALBUM="相册", LIST="清单";
     static final int MAX=6<<20;
-    interface Exporter { String layout(String item,int number); }
+    static final class Exporter {
+        final String id, packageVersion;
+        final int interfaceVersion;
+        final java.util.function.BiFunction<String,Integer,String> layout;
+        Exporter(String id,String packageVersion,int interfaceVersion,java.util.function.BiFunction<String,Integer,String> layout){
+            this.id=id;this.packageVersion=packageVersion;this.interfaceVersion=interfaceVersion;this.layout=layout;
+        }
+        String layout(String item,int number){return layout.apply(item,number);}
+    }
     static final Map<String,Exporter> EXPORTS = Map.of(
-        "画册", (item,n)->"<figure>"+item+"<figcaption>旅行 · "+n+"</figcaption></figure>",
-        "紧凑", (item,n)->"<div>"+item+"<small>#"+n+"</small></div>");
+        "画册", new Exporter("画册","1.0.0",1,(item,n)->"<figure>"+item+"<figcaption>旅行 · "+n+"</figcaption></figure>"),
+        "紧凑", new Exporter("紧凑","1.0.0",1,(item,n)->"<div>"+item+"<small>#"+n+"</small></div>"));
     static final String[] ITEMS={"护照","车票","充电器","水壶","药盒","耳机","帽子","雨伞","防晒霜","相机","地图","毛巾","外套","洗漱包","零钱包","转换插头"};
     static byte[] read(InputStream in,int max) throws IOException {
         if(in==null) throw new IOException("缺少输入");
@@ -101,12 +109,12 @@ final class Travel {
         if(LIST.equals(kind)) return "<li>□ "+item.s("text").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")+"</li>";
         return "<img alt=\"第 "+index+" 张\" src=\"data:image/"+item.s("type")+";base64,"+item.s("img")+"\">";
     }
-    static byte[] render(Row task,List<Row> rows,String plugin) throws IOException {
+    static byte[] render(Row task,List<Row> rows,Exporter exporter) throws IOException {
         String kind=task.s("kind");
         validate(kind,rows);
         boolean album=kind.equals(ALBUM);
         int cover=(int)task.n("cover");
-        if(cover<1 || cover>rows.size() || (album && !EXPORTS.containsKey(plugin))) throw new IOException("缺少封面或导出能力");
+        if(cover<1 || cover>rows.size() || (album && (exporter==null || EXPORTS.get(exporter.id)!=exporter))) throw new IOException("缺少封面或导出能力");
         StringBuilder html=new StringBuilder("<!doctype html><html lang=zh><meta charset=utf-8>"
             +"<meta name=viewport content=\"width=device-width,initial-scale=1\">"
             +"<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">"
@@ -118,7 +126,7 @@ final class Travel {
         for(int j=0;j<rows.size();j++){
             int i=album?(j==0?cover-1:j<cover?j-1:j):j;
             String content=select(kind,rows.get(i),i+1);
-            html.append(album?EXPORTS.get(plugin).layout(content,i+1):content);
+            html.append(album?exporter.layout(content,i+1):content);
         }
         return html.append(album?"</html>":"</ul></html>").toString().getBytes(UTF_8);
     }

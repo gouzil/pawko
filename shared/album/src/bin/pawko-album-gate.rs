@@ -20,6 +20,7 @@ struct CopyData { directory:String, device:u64, inode:u64, name:String, data:Str
 struct Request {
     #[serde(default)] exporter:Option<String>,
     #[serde(default)] exporter_version:Option<u32>,
+    #[serde(default)] exporter_package_version:Option<String>,
     allowed:bool, scope:WireScope, snapshot:Snapshot, intent:Option<Intent>,
     expected_term:u64, expected_revision:u64, expected_view:String, copy:Option<CopyData>,
 }
@@ -74,7 +75,7 @@ fn main() -> io::Result<()> {
                         }
                     }
                 } else if r.expected_term!=r.snapshot.term || r.expected_revision!=r.snapshot.revision || r.expected_view!=r.snapshot.view_id { "deny" }
-                else if scope.action=="export.write" && !matches!((&r.exporter, r.exporter_version), (Some(name),Some(version)) if pawko_album::services::album_exporter(name,version)) { "deny" }
+                else if scope.action=="export.write" && !matches!((&r.exporter, r.exporter_version, &r.exporter_package_version), (Some(name),Some(version),Some(package_version)) if pawko_album::services::album_exporter(name).is_some_and(|binding| binding.interface_version == version && binding.package_version == *package_version)) { "deny" }
                 else if authorize_write(&policy,&scope,&r.snapshot).and_then(|a|a.recheck(&policy,&r.snapshot)).is_err() { "deny" }
                 else if scope.action=="export.copy" {
                     match (r.copy,r.snapshot.receipt.as_ref()) {

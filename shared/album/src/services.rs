@@ -48,16 +48,18 @@ impl Registry {
     }
 }
 
-/// Resolve one of the two host-supplied album layouts at interface version 1.
-pub fn album_exporter(package: &str, version: u32) -> bool {
+/// Trusted built-in declaration. Interface and package versions have different meanings.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AlbumBinding { pub package: String, pub package_version: String, pub interface_version: u32 }
+pub fn album_exporter(package: &str) -> Option<AlbumBinding> {
     let capability = Capability { name: "album.export".into(), version: 1 };
     let mut registry = Registry::default();
     for id in ["画册", "紧凑"] {
         registry.register(Service { package: id.into(), capability: capability.clone(), required: vec![], optional: vec![] }).expect("distinct built-ins");
     }
-    let requested = Capability { name: capability.name.clone(), version };
-    let bindings = HashMap::from([(requested.clone(), package.to_owned())]);
-    registry.resolve(&requested, &bindings).is_ok()
+    let bindings = HashMap::from([(capability.clone(), package.to_owned())]);
+    let service = registry.resolve(&capability, &bindings).ok()?.pop()?;
+    Some(AlbumBinding { package: service.package, package_version: "1.0.0".into(), interface_version: service.capability.version })
 }
 
 #[cfg(test)]
@@ -69,10 +71,13 @@ mod tests {
     }
     #[test]
     fn real_album_implementations_require_the_supported_interface() {
-        assert!(album_exporter("画册", 1));
-        assert!(album_exporter("紧凑", 1));
-        assert!(!album_exporter("停用", 1));
-        assert!(!album_exporter("画册", 2));
+        for name in ["画册", "紧凑"] {
+            let binding=album_exporter(name).unwrap();
+            assert_eq!(binding.package, name);
+            assert_eq!(binding.interface_version, 1);
+            assert_eq!(binding.package_version, "1.0.0");
+        }
+        assert!(album_exporter("停用").is_none());
     }
     #[test]
     fn explicit_binding_missing_cycle_and_removal() {

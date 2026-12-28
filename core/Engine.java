@@ -95,7 +95,10 @@ final class Engine implements Closeable {
             case "sync": case "model": case "dnd": require(value.equals("是")||value.equals("否"),"选项无效"); break;
             default: throw new IOException("设置无效");
         }
+        boolean exporterChanged=key.equals("exporter")&&!config.is("exporter",value);
         config.set(key,value);
+        if(exporterChanged) for(Row j:journalCopy("job"))
+            if(mine(j)&&j.is("kind",ALBUM)&&!terminal(j)) change(j,j.s("state"),j.is("state",CHECK)?"导出实现已变，结果仍待核实":"导出实现已变，请重新确认");
         if(key.equals("mode")&&value.equals("禁止")) {
             pendingCopy=null;
             activeTransfers.clear();
@@ -304,7 +307,13 @@ final class Engine implements Closeable {
     }
     private String albumCheck(Row j,String action,long term,long revision,String expectedView,int cover) throws IOException {
         boolean permission=mine(j)&&allowed(j)&&Files.isDirectory(vault.root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(vault.root);
-        return guardCheck(j.copy().set("guardExporter",config.s("exporter")),action,term,revision,expectedView,cover,permission);
+        return guardCheck(j,action,term,revision,expectedView,cover,permission);
+    }
+    private void albumWriteCheck(Row j,Exporter exporter) throws IOException {
+        require(exporter!=null&&EXPORTS.get(config.s("exporter"))==exporter,"相册导出绑定已变化");
+        boolean permission=mine(j)&&allowed(j)&&Files.isDirectory(vault.root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(vault.root);
+        Row bound=j.copy().set("guardExporter",exporter.id,"guardInterfaceVersion",exporter.interfaceVersion,"guardPackageVersion",exporter.packageVersion);
+        guardCheck(bound,"export.write",j.n("term"),j.n("v"),viewId,(int)j.n("cover"),permission);
     }
     private AlbumGuard albumGuard() throws IOException {
         if(albumGuard==null){
@@ -364,14 +373,15 @@ final class Engine implements Closeable {
                 save();
                 return;
             }
-            if(j.is("kind",ALBUM))albumCheck(j,"export.write",j.n("term"),j.n("v"),viewId,(int)j.n("cover"));
-            String plugin=j.is("kind",ALBUM)?config.s("exporter"):"列表";
-            byte[] html=render(j,rows,plugin);
+            Exporter exporter=j.is("kind",ALBUM)?EXPORTS.get(config.s("exporter")):null;
+            if(j.is("kind",ALBUM))albumWriteCheck(j,exporter);
+            String plugin=j.is("kind",ALBUM)?exporter.id:"列表";
+            byte[] html=render(j,rows,exporter);
             if(!allowed(j)) { change(j,AUTH,"授权已失效"); save(); return; }
             j.set("sha",Vault.hash(html),"plugin",plugin);
             change(j,CHECK,"已记录提交意图，暂未重发");
             save();
-            if(j.is("kind",ALBUM))albumCheck(j,"export.write",j.n("term"),j.n("v"),viewId,(int)j.n("cover"));
+            if(j.is("kind",ALBUM))albumWriteCheck(j,exporter);
             vault.put("out_"+id,html);
             audit(j,"本机写入一次");
             save();

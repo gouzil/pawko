@@ -134,6 +134,16 @@ public final class Regression {
             String second=add(mac,ALBUM,false);run(mac,15);
             check(new String(mac.result(second),UTF_8).contains("<figcaption>旅行 · 2</figcaption>"));
             check(writes(mac,a)==1&&writes(mac,second)==1);
+            String pending=add(mac,ALBUM,true);run(mac,12);
+            mac.chooseCover(pending,2);
+            Row old=get(mac,pending);String view=mac.viewId;
+            mac.configure("exporter","紧凑");
+            denied(()->mac.confirmReview(pending,old.n("term"),old.n("v"),view));
+            check(writes(mac,pending)==0&&get(mac,pending).is("state",REVIEW));
+            mac.confirmReview(pending);run(mac,2);
+            String html=new String(mac.result(pending),UTF_8);
+            check(html.contains("封面 · 第 2 张")&&html.contains("<small>#2</small>")&&!html.contains("<figcaption>"));
+            check(writes(mac,pending)==1);
         });
         test("D07",()->{
             String a=add(mac,ALBUM,false);
