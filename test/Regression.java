@@ -144,6 +144,17 @@ public final class Regression {
             String html=new String(mac.result(pending),UTF_8);
             check(html.contains("封面 · 第 2 张")&&html.contains("<small>#2</small>")&&!html.contains("<figcaption>"));
             check(writes(mac,pending)==1);
+            String checkpoint=add(mac,ALBUM,true);run(mac,12);
+            Row before=get(mac,checkpoint);
+            Path root=mac.vault.root, moved=root.resolveSibling(root.getFileName()+"-moved");
+            Files.move(root,moved);
+            try { denied(()->mac.configure("exporter","画册")); }
+            finally { Files.move(moved,root); }
+            mac=new Engine(home,"甲Mac",pass(),MAC,false);
+            check(mac.setting("exporter").equals("紧凑")&&get(mac,checkpoint).n("v")==before.n("v"));
+            check(get(mac,checkpoint).is("state",REVIEW)&&writes(mac,checkpoint)==0);
+            mac.confirmReview(checkpoint);run(mac,2);
+            check(writes(mac,checkpoint)==1&&new String(mac.result(checkpoint),UTF_8).contains("<small>#2</small>"));
         });
         test("D07",()->{
             String a=add(mac,ALBUM,false);

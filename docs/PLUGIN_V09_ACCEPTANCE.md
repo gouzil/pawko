@@ -4,7 +4,7 @@
 
 本轮基线 dc39cc2517de2b89a37ad40b6a32a520f1bb32b8；工作提交以 git HEAD 为准。Rust 1.99.1、Cargo 1.99.1，离线、禁 wrapper 和增量、独立 target；完整 D 组运行在 JVM 临时身份和生成的测试图上，产物实际写入与回读，语音和跨端为模拟。真实模型、录放、两端真机与联测本轮均未运行；未使用 42615 或 42616。旧版现场失败保留在原记录。构建 release 时 rust-objcopy 因 libLLVM 缺失发出警告，cargo 退出 0；指定基线 dc39cc2 的隔离 release 重建也出现同一警告并退出 0，调试构建及测试未出现该警告。
 
-复测：按 [共享服务说明](../shared/album/SERVICES.md) 运行 Rust 测试；编译仓库 core、mac、relay、test Java 文件及生成 Fixtures 后执行 `java -Djava.awt.headless=true -cp build/classes:build/resources pawko.Regression`。D06 含双布局回读、绑定变更旧快照拒绝与写入计数。Gate 管道测试覆盖缺声明、错误接口及包版本和未知实现。
+复测：按 [共享服务说明](../shared/album/SERVICES.md) 运行 Rust 测试；编译仓库 core、mac、relay、test Java 文件及生成 Fixtures 后执行 `java -Djava.awt.headless=true -cp build/classes:build/resources pawko.Regression`。D06 含双布局回读、绑定变更旧快照拒绝与写入计数。Gate 管道测试覆盖缺声明、错误接口及包版本和未知实现。另在隔离测试中暂时移走测试身份目录，使导出实现切换的存档写入失败；Engine 关闭，恢复目录并重开后仍是原实现与原版本，原有待确认任务零写，重新确认后回读一次。此项仅验证导出绑定，不是 Agent 或调度切换的持久化故障验收。
 
 
 本轮 D06 的三份受控 HTML 分别是紧凑封面 1、画册封面 1、切换后的紧凑封面 2；回读摘要（SHA-256 Base64url）依次为 `2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k`、`cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw`、`6Lt48advkfG4nUAw-kThxm6rw1vJLV9qwpui3X1HHKs`，各一次写。该测试用临时身份的本机任务授权，不涉及系统目录授权。`AlbumGuardTest` 和 `AlbumHandoffReviewTest` 通过，后者是 JVM 模拟设备交接，并非 Agent 或调度插件切换。
