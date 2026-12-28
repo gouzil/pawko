@@ -46,7 +46,8 @@ impl AlbumTaskHost for Host {
 }
 fn digest(data:&[u8])->String {URL_SAFE_NO_PAD.encode(Sha256::digest(data))}
 fn fixture(name:&str)->(Host,Policy,Scope,Snapshot,Lease) {
-    let dir=std::env::temp_dir().join(format!("pawko-native-album-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
+    let dir=std::env::temp_dir().join(format!("pawko-native-album-{}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),NEXT.fetch_add(1,std::sync::atomic::Ordering::Relaxed)));
     std::fs::create_dir(&dir).unwrap();
     let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
     let blue=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap();
@@ -155,4 +156,28 @@ fn revoked_permission_rejects_task_execution_without_a_write() {
     assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&mut host),WriteOutcome::Denied);
     assert_eq!(host.writes,0);assert!(!host.dir.join("album.html").exists());
     std::fs::remove_dir_all(host.dir).unwrap();
+}
+
+#[test]
+fn recovery_rejects_missing_mismatched_or_revoked_output() {
+    for mode in 0..3 {
+        let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
+        snapshot.status=Status::Review;snapshot.confirmed=false;
+        let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
+        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();
+        let token=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&token,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        let expected=digest(&host.bytes);host.fail_after_write=true;
+        assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
+        let mut restored:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let current=restored.lease().token();
+        match mode {
+            0=>std::fs::remove_file(host.dir.join("album.html")).unwrap(),
+            1=>std::fs::write(host.dir.join("album.html"),b"different output").unwrap(),
+            _=>policy.revoke(&write_scope),
+        }
+        let result=restored.reconcile(&policy,&write_scope,1,2,&current,&mut host);
+        assert_eq!(result,if mode==2 {WriteOutcome::Denied} else {WriteOutcome::Unknown});
+        assert_eq!(host.writes,1);assert_eq!(restored.snapshot().status,Status::Running);
+        assert!(restored.snapshot().receipt.is_none());
+        std::fs::remove_dir_all(host.dir).unwrap();
+    }
 }
