@@ -96,6 +96,8 @@ final class Engine implements Closeable {
             default: throw new IOException("设置无效");
         }
         boolean exporterChanged=key.equals("exporter")&&!config.is("exporter",value);
+        if(exporterChanged) for(Row j:journalCopy("job"))
+            if(mine(j)&&j.is("kind",ALBUM)&&!terminal(j)) require(j.n("v")>=0&&j.n("v")<MAX_VERSION,"任务版本已达上限");
         config.set(key,value);
         if(exporterChanged) for(Row j:journalCopy("job"))
             if(mine(j)&&j.is("kind",ALBUM)&&!terminal(j)) change(j,j.s("state"),j.is("state",CHECK)?"导出实现已变，结果仍待核实":"导出实现已变，请重新确认");

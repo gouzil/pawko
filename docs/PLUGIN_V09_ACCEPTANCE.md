@@ -6,6 +6,9 @@
 
 复测：按 [共享服务说明](../shared/album/SERVICES.md) 运行 Rust 测试；编译仓库 core、mac、relay、test Java 文件及生成 Fixtures 后执行 `java -Djava.awt.headless=true -cp build/classes:build/resources pawko.Regression`。D06 含双布局回读、绑定变更旧快照拒绝与写入计数。Gate 管道测试覆盖缺声明、错误接口及包版本和未知实现。
 
+
+本轮 D06 的三份受控 HTML 分别是紧凑封面 1、画册封面 1、切换后的紧凑封面 2；回读摘要（SHA-256 Base64url）依次为 `2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k`、`cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw`、`6Lt48advkfG4nUAw-kThxm6rw1vJLV9qwpui3X1HHKs`，各一次写。该测试用临时身份的本机任务授权，不涉及系统目录授权。`AlbumGuardTest` 和 `AlbumHandoffReviewTest` 通过，后者是 JVM 模拟设备交接，并非 Agent 或调度插件切换。
+
 | 项 | 原操作依据 | 原通过条件 | 本次证据与缺口 |
 | --- | --- | --- | --- |
 | D01 | 清洁环境启动，不输入云密钥，不批准私人目录。见第 03 章 | 可进入示例。明确标记哪些设备、输入和模型为模拟，能重置并重复运行 | 本提交 JVM 隔离回归通过；脚本输入、模拟双端，非真机。 |
