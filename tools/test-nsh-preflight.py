@@ -12,11 +12,11 @@ import time
 
 host, fixtures, store1, store2, work = map(Path, sys.argv[1:])
 kind = os.environ.get("PAWKO_TRUST_TEST_KIND", "split")
-if kind not in ("split", "plan"):
+if kind not in ("split", "plan", "host-plan"):
     raise ValueError("unknown isolated fixture")
-first = fixtures / ("plan-1.nshpkg" if kind == "plan" else "1.nshpkg")
-second = fixtures / ("plan-2.nshpkg" if kind == "plan" else "2.nshpkg")
-fixture = 1 if kind == "plan" else 0
+first = fixtures / ("plan-1.nshpkg" if kind != "split" else "1.nshpkg")
+second = fixtures / ("plan-2.nshpkg" if kind != "split" else "2.nshpkg")
+fixture = {"split": 0, "plan": 1, "host-plan": 2}[kind]
 root = fixtures / "root.pub"
 markers = [store / "input-marker" for store in (store1, store2)]
 for marker in markers:

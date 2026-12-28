@@ -8,13 +8,14 @@ unsafe fn text<'a>(p:*const c_char)->Option<&'a str> {
     unsafe { CStr::from_ptr(p) }.to_str().ok()
 }
 fn check(root:&str,package:&str,store:&str,mode:u32,fixture:u32)->Result<bool,String> {
-    if mode>2||fixture>1{return Ok(false);}
+    if mode>2||fixture>2{return Ok(false);}
     let root=PublicKey::from_base64(fs::read_to_string(root).map_err(|e|e.to_string())?.trim()).map_err(|e|e.to_string())?;
     let data=fs::read(package).map_err(|e|e.to_string())?;
     let mut trust=open_store(Path::new(store),StoreAccess::Existing)?;
     trust.add_root(root);
-    let approved=Some(serde_json::json!({"clipboard":false,"fs":{"read":[],"write":[]},"network":{"hosts":[],"http":[]},"openUrl":false,"picker":false,"process":{"env":[],"execute":[],"exit":false},"statusBar":false}));
-    let id=if mode==1 {"wrong.test.identity"} else if fixture==1 {"com.example.pawko.planexperiment"} else {"com.example.pawko.splitfixture"};
+    let mut approved=Some(serde_json::json!({"clipboard":false,"fs":{"read":[],"write":[]},"network":{"hosts":[],"http":[]},"openUrl":false,"picker":false,"process":{"env":[],"execute":[],"exit":false},"statusBar":false}));
+    if fixture==2 {approved.as_mut().unwrap().as_object_mut().unwrap().insert("host".into(),serde_json::json!(["pawko.split.open","pawko.split.update"]));}
+    let id=if mode==1 {"wrong.test.identity"} else if fixture>=1 {"com.example.pawko.planexperiment"} else {"com.example.pawko.splitfixture"};
     let approved=if mode==2 {None} else {approved};
     Ok(verify(&trust,&data,"",id,&HostProfile::new("0.11.1"),&approved)
         .is_ok_and(|package|package.app.version=="1.0.0"&&matches!(package.app.build,1|2)))

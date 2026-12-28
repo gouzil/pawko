@@ -15,6 +15,10 @@ case "${PAWKO_TRUST_TEST_KIND:-split}" in
     check plan-1.nshpkg 21b608f77f8434a511cda509d2815876078776ce5679022f643ce0defacce0f8
     check plan-2.nshpkg e6420463386c408a8499fd741bb95068ff28999922a5036f09e67b94a89f8156
     check root.pub dd6b39dd003018dd27c8cc3316f1a3505ecbbe770e5425f8bf42b0f83bf09aca ;;
+  host-plan)
+    check plan-1.nshpkg 09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6
+    check plan-2.nshpkg 171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb
+    check root.pub f9cf947b0427603f4708b3830b743ca2d537343e87ecf63afbca1e4292e6bf85 ;;
   *) echo 'Unknown isolated fixture' >&2; exit 1 ;;
 esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/pawko-nsh-trust.XXXXXXXX")
