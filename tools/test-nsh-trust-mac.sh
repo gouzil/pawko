@@ -6,9 +6,17 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 [ "$(git -C "$NSH_SOURCE" rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
 [ -z "$(git -C "$NSH_SOURCE" status --porcelain)" ]
 check() { [ "$(shasum -a 256 "$PAWKO_SIGNED_FIXTURES/$1" | cut -d ' ' -f 1)" = "$2" ]; }
-check 1.nshpkg 8ad6c2945879189efc15970ac1f170b99175db250c288ef64ecc5f7bab63be51
-check 2.nshpkg 909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7
-check root.pub 8c1aeba473be9135e4a5e1ee9a3aea4cdd8ee7da862c4b3087a5f377ebcd40f1
+case "${PAWKO_TRUST_TEST_KIND:-split}" in
+  split)
+    check 1.nshpkg 8ad6c2945879189efc15970ac1f170b99175db250c288ef64ecc5f7bab63be51
+    check 2.nshpkg 909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7
+    check root.pub 8c1aeba473be9135e4a5e1ee9a3aea4cdd8ee7da862c4b3087a5f377ebcd40f1 ;;
+  plan)
+    check plan-1.nshpkg 21b608f77f8434a511cda509d2815876078776ce5679022f643ce0defacce0f8
+    check plan-2.nshpkg e6420463386c408a8499fd741bb95068ff28999922a5036f09e67b94a89f8156
+    check root.pub dd6b39dd003018dd27c8cc3316f1a3505ecbbe770e5425f8bf42b0f83bf09aca ;;
+  *) echo 'Unknown isolated fixture' >&2; exit 1 ;;
+esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/pawko-nsh-trust.XXXXXXXX")
 mkdir -p "$work/trust/src" "$work/harness/src"
 cp "$root/mac/nsh-trust-check/trust.rs" "$work/trust/src/lib.rs"

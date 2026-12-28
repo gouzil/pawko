@@ -15,7 +15,7 @@ private func policyCallback(_ context: UnsafeMutableRawPointer?, _ result: UInt3
     guard let context = context else { return }
     DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().policyResult(result) }
 }
-@_silgen_name("pawko_nsh_test_preflight") func nshPreflight(_ root: UnsafePointer<CChar>, _ package: UnsafePointer<CChar>, _ store: UnsafePointer<CChar>, _ mode: UInt32) -> UInt32
+@_silgen_name("pawko_nsh_test_preflight") func nshPreflight(_ root: UnsafePointer<CChar>, _ package: UnsafePointer<CChar>, _ store: UnsafePointer<CChar>, _ mode: UInt32, _ fixture: UInt32) -> UInt32
 #endif
 @_silgen_name("pawko_nsh_seen") func nshSeen(_ id: UInt64) -> Bool
 @_silgen_name("pawko_nsh_destroy") func nshDestroy(_ id: UInt64)
@@ -130,8 +130,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             if !nshPolicy(Unmanaged.passUnretained(container).toOpaque(), policyCallback, Unmanaged.passUnretained(self).toOpaque()) { emit("test-report", "policy-failed") }
         case "test-preflight":
             let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            if parts.count == 4, let mode = UInt32(parts[3]) {
-                let result = parts[0].withCString { root in parts[1].withCString { package in parts[2].withCString { store in nshPreflight(root, package, store, mode) } } }
+            if parts.count == 5, let mode = UInt32(parts[3]), let fixture = UInt32(parts[4]) {
+                let result = parts[0].withCString { root in parts[1].withCString { package in parts[2].withCString { store in nshPreflight(root, package, store, mode, fixture) } } }
                 emit("test-report", result == 1 ? "verified-execution-denied" : "preflight-rejected")
             }
         #endif

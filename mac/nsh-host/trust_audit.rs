@@ -7,22 +7,23 @@ unsafe fn text<'a>(p:*const c_char)->Option<&'a str> {
     if p.is_null(){return None;}
     unsafe { CStr::from_ptr(p) }.to_str().ok()
 }
-fn check(root:&str,package:&str,store:&str,mode:u32)->Result<bool,String> {
-    if mode>2{return Ok(false);}
+fn check(root:&str,package:&str,store:&str,mode:u32,fixture:u32)->Result<bool,String> {
+    if mode>2||fixture>1{return Ok(false);}
     let root=PublicKey::from_base64(fs::read_to_string(root).map_err(|e|e.to_string())?.trim()).map_err(|e|e.to_string())?;
     let data=fs::read(package).map_err(|e|e.to_string())?;
     let mut trust=open_store(Path::new(store),StoreAccess::Existing)?;
     trust.add_root(root);
     let approved=Some(serde_json::json!({"clipboard":false,"fs":{"read":[],"write":[]},"network":{"hosts":[],"http":[]},"openUrl":false,"picker":false,"process":{"env":[],"execute":[],"exit":false},"statusBar":false}));
-    let id=if mode==1 {"wrong.test.identity"} else {"com.example.pawko.splitfixture"};
+    let id=if mode==1 {"wrong.test.identity"} else if fixture==1 {"com.example.pawko.planexperiment"} else {"com.example.pawko.splitfixture"};
     let approved=if mode==2 {None} else {approved};
-    Ok(verify(&trust,&data,"",id,&HostProfile::new("0.11.1"),&approved).is_ok())
+    Ok(verify(&trust,&data,"",id,&HostProfile::new("0.11.1"),&approved)
+        .is_ok_and(|package|package.app.version=="1.0.0"&&matches!(package.app.build,1|2)))
 }
 /// 0: rejected, 1: signed and approved capabilities but denied execution.
 #[no_mangle]
-pub unsafe extern "C" fn pawko_nsh_test_preflight(root:*const c_char,package:*const c_char,store:*const c_char,mode:u32)->u32 {
+pub unsafe extern "C" fn pawko_nsh_test_preflight(root:*const c_char,package:*const c_char,store:*const c_char,mode:u32,fixture:u32)->u32 {
     let (Some(root),Some(package),Some(store))=(unsafe{text(root)},unsafe{text(package)},unsafe{text(store)}) else{return 0;};
-    if check(root,package,store,mode).unwrap_or(false) {1} else {0}
+    if check(root,package,store,mode,fixture).unwrap_or(false) {1} else {0}
 }
 
 use std::{cell::RefCell, collections::HashMap, ffi::c_void, rc::Rc};
@@ -39,7 +40,8 @@ pub unsafe extern "C" fn pawko_nsh_test_policy(parent:*mut c_void,callback:exter
     bundle.policy.declared=Some(declared);bundle.policy.granted=Some(granted);
     let limits=Limits {memory_bytes:16<<20,stack_bytes:2<<20,max_nodes:1000,max_op_values:10000,max_canvas_ops:1000,..Limits::default()};
     nsh_platform_macos::set_ui_sets(vec![nsh_base::registry()]);
-    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.policytest".into(),..AppOptions::default()});
+    let Some(data_dir)=std::env::var_os("PAWKO_NSH_TEST_DATA") else{return false;};
+    let app=AppView::new(mtm,AppOptions{limits,data_dir:Some(data_dir.into()),cache:nsh_engine::CacheOptions::off(),app_id:"local.pawko.policytest".into(),..AppOptions::default()});
     let channel=app.host();channel.handle("probe.denied",|call|call.resolve(serde_json::Value::Null));
     let context=context as usize;
     channel.handle("probe.report",move |call|{

@@ -10,22 +10,31 @@ import subprocess
 import sys
 import time
 
-host, fixtures, store, work = map(Path, sys.argv[1:])
+host, fixtures, store1, store2, work = map(Path, sys.argv[1:])
+kind = os.environ.get("PAWKO_TRUST_TEST_KIND", "split")
+if kind not in ("split", "plan"):
+    raise ValueError("unknown isolated fixture")
+first = fixtures / ("plan-1.nshpkg" if kind == "plan" else "1.nshpkg")
+second = fixtures / ("plan-2.nshpkg" if kind == "plan" else "2.nshpkg")
+fixture = 1 if kind == "plan" else 0
 root = fixtures / "root.pub"
-marker = store / "input-marker"
-marker.write_text("fixture input preserved", encoding="utf-8")
+markers = [store / "input-marker" for store in (store1, store2)]
+for marker in markers:
+    marker.write_text("fixture input preserved", encoding="utf-8")
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
-tracked = [store / "nsh-trust.json", store / "nsh-trust.json.bak", marker]
+tracked = [store / name for store in (store1, store2) for name in ("nsh-trust.json", "nsh-trust.json.bak", "input-marker")]
 before = [digest(path) for path in tracked]
 tampered = work / "tampered.nshpkg"
-data = bytearray((fixtures / "2.nshpkg").read_bytes())
+data = bytearray(second.read_bytes())
 data[-1] ^= 1
 tampered.write_bytes(data)
 missing = work / "missing-state"
-shutil.copytree(store, missing)
+shutil.copytree(store2, missing)
 (missing / "nsh-trust.json.bak").unlink()
-p = subprocess.Popen([str(host)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+env = os.environ.copy()
+env["PAWKO_NSH_TEST_DATA"] = str(work / "view-data")
+p = subprocess.Popen([str(host)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, env=env)
 sel = selectors.DefaultSelector()
 sel.register(p.stdout, selectors.EVENT_READ)
 def receive():
@@ -39,7 +48,7 @@ def receive():
             return kind, base64.b64decode(payload).decode()
     raise TimeoutError("host did not respond")
 def check(package, target_store, expected, mode=0):
-    value = "\t".join(map(str, (root, package, target_store, mode)))
+    value = "\t".join(map(str, (root, package, target_store, mode, fixture)))
     p.stdin.write("test-preflight\t" + base64.b64encode(value.encode()).decode() + "\n")
     p.stdin.flush()
     while True:
@@ -49,12 +58,14 @@ def check(package, target_store, expected, mode=0):
             break
 try:
     assert receive()[0] == "ready"
-    check(fixtures / "2.nshpkg", store, "verified-execution-denied")
-    check(fixtures / "2.nshpkg", store, "preflight-rejected", 1)
-    check(fixtures / "2.nshpkg", store, "preflight-rejected", 2)
-    check(fixtures / "1.nshpkg", store, "preflight-rejected")
-    check(tampered, store, "preflight-rejected")
-    check(fixtures / "2.nshpkg", missing, "preflight-rejected")
+    check(first, store1, "verified-execution-denied")
+    check(second, store1, "verified-execution-denied")
+    check(second, store2, "verified-execution-denied")
+    check(second, store2, "preflight-rejected", 1)
+    check(second, store2, "preflight-rejected", 2)
+    check(first, store2, "preflight-rejected")
+    check(tampered, store2, "preflight-rejected")
+    check(second, missing, "preflight-rejected")
     p.stdin.write("test-policy\t" + base64.b64encode(b"probe").decode() + "\n")
     p.stdin.flush()
     while True:
