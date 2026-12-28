@@ -51,13 +51,13 @@ side effect or establish its outcome; the test proves only the in-memory check.
 | Case | Observed | Missing for acceptance |
 |---|---|---|
 | N01 | Fixed counter built, signed and verified outside host | Real local model, dialogue, isolated build, two host versions/hashes, actual host verification and load, elapsed times |
-| N02 | Integer calculation and changed weights preserve total in Rust test | Travel page, input preservation, gestures, graph and editable layout |
-| N03 | No test | Durable user-isolated data, reopen, sync, second user and caches |
+| N02 | Integer calculation and changed weights preserve total in Rust test; independent model returned incorrect 100/100/100 text | Travel page, input preservation, gestures, graph and editable layout |
+| N03 | Isolated SQLite draft reopened; another test user saw no row | Durable user-isolated data, reopen, sync, second user and caches |
 | N04 | Default-deny scoped Rust primitive tested | Explicit per-view limits, host registration, actual network/file/native denial and failed configuration |
-| N05 | Revocation invalidates an in-memory permit | Album integration, zero writes, reload, push termination and in-flight result verification |
-| N06 | CLI rejected untrusted, revoked and tampered test packages | Incompatible runtime and denied elevated permissions, actual host rejection and verified rollback with preserved data |
+| N05 | Shared album interface test denied recheck and created zero synthetic files after revocation | Album integration, zero writes, reload, push termination and in-flight result verification |
+| N06 | CLI rejected untrusted, revoked and tampered packages; Rust official store test rejected rollback, capability mismatch and incompatible host | Incompatible runtime and denied elevated permissions, actual host rejection and verified rollback with preserved data |
 | N07 | No test | View resource limits, recovery, independent voice and checklist, real audio |
-| N08 | No test | Offline draft and local rename, reconnect exactly-once activation, independent phone build |
+| N08 | SQLite local rename and duplicate enqueue exercised | Offline draft and local rename, reconnect exactly-once activation, independent phone build |
 
 No Mac signed-package host load or effective runtime permission limit was verified in this worker. The
 [official embedding matrix](https://nsh.dev/docs/embedding) lists Android
@@ -147,3 +147,31 @@ secret path. This is an isolated fixed-sample build, not an instrumented audit
 of every build child, a general-purpose build service or evidence that arbitrary
 untrusted projects are safe. The separate macOS sandbox exit-134 probe remains
 above. Builds and signing were separate; no model or private data was provided.
+
+### Independent local-model attempt: failed
+
+A separate loopback-only process, unrelated to the service on port 42616, used
+MiniCPM-o-4_5 Q4_0 GGUF SHA-256
+`0df3f51f5d6f2342d302f69f0e5426fe6fa3507368c6a847e3163d75d1440947`.
+The existing local LM Studio `llama-server` was version `1.1.0-dev` commit
+`59b7165`, binary SHA-256
+`fb9b7d10a3fa21ae88c55bce6b160433fdcd9dffeb0289acc13e0a91ccc0ac19`.
+It ran with `--host 127.0.0.1`, an independently allocated local port,
+`-t 2 -ngl 0 -c 2048` and was stopped after the test. Only a synthetic request
+and the model's preceding response were sent; no account, signing material or
+private ledger was passed.
+
+To reproduce, start that server with the same arguments and send a local
+`/v1/chat/completions` request with `temperature: 0`, `max_tokens: 450`,
+`chat_template_kwargs: {"enable_thinking": false}` and this user message:
+`/no_think Generate an original Native Shell TSX travel split page, no imports other than nsh, for synthetic total 300 yuan, two adults and one child at half weight. Return code only.`
+Then append its assistant response and ask:
+`Modify your previous page to allow manual title editing; preserve the synthetic amount and weights. Return complete TSX only.`
+The first response took 4.09 s and the second 4.57 s; each stopped normally but
+returned the same plain text, assigning 100, 100, 100 and labeling the child
+half-weight. It was neither TSX nor correct arithmetic, and did not implement
+the requested edit. An initial run with 300 output tokens produced empty visible
+responses. None of these outputs was built or executed. This is a failed real
+model generation and revision attempt, not an accepted generated page. Times
+are single CPU-only observations; model quality and prompt compatibility need
+further work before N01/N02 can pass.
