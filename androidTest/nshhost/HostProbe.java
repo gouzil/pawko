@@ -48,6 +48,24 @@ public final class HostProbe extends Instrumentation {
             if(c==null)throw new AssertionError("cannot query pending copies");return c.getCount();
         }
     }
+    private java.util.Map<String,android.net.Uri> copiesInTestDirectory(){
+        java.util.Map<String,android.net.Uri> result=new java.util.HashMap<>();
+        android.net.Uri base=android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        try(android.database.Cursor c=getTargetContext().getContentResolver().query(android.provider.MediaStore.setIncludePending(base),
+            new String[]{android.provider.MediaStore.Downloads._ID,android.provider.MediaStore.Downloads.DISPLAY_NAME},
+            android.provider.MediaStore.Downloads.RELATIVE_PATH+"=?",new String[]{android.os.Environment.DIRECTORY_DOWNLOADS+"/Pawko/"},null)){
+            if(c==null)throw new AssertionError("cannot query test directory");
+            while(c.moveToNext())result.put(c.getString(1),android.content.ContentUris.withAppendedId(base,c.getLong(0)));
+        }
+        return result;
+    }
+    private void invokeCopy(PawkoActivity activity,Desk desk,String id) throws Exception {
+        Method copy=PawkoActivity.class.getDeclaredMethod("saveCopy",Desk.class,String.class);copy.setAccessible(true);
+        try{copy.invoke(activity,desk,id);}catch(java.lang.reflect.InvocationTargetException ex){throw new AssertionError("copy failed",ex.getCause());}
+    }
+    private byte[] read(android.net.Uri uri) throws Exception {
+        try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(uri)){return in.readAllBytes();}
+    }
     private void deniedCopy(PawkoActivity activity,Desk desk,String id) throws Exception {
         try{activity.operation("另存副本",id);throw new AssertionError("UI copy accepted");}catch(java.io.IOException expected){}
         Method copy=PawkoActivity.class.getDeclaredMethod("saveCopy",Desk.class,String.class);copy.setAccessible(true);
@@ -57,6 +75,7 @@ public final class HostProbe extends Instrumentation {
     @Override public void onCreate(Bundle args){super.onCreate(args);start();}
     @Override public void onStart(){
         Bundle output=new Bundle();Engine e=null;PawkoActivity a=null;android.net.Uri sentinel=null;
+        java.util.List<android.net.Uri> created=new java.util.ArrayList<>();
         try{
             File root=new File(getTargetContext().getFilesDir(),"independent-host-fixture");
             check(root.mkdirs(),"fixture directory exists");
@@ -125,6 +144,29 @@ public final class HostProbe extends Instrumentation {
             deniedCopy(activity,desk,id);
             check(copies(id)==1,"copy inserted record");
             try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(sentinel)){check(Arrays.equals(marker,in.readAllBytes()),"sentinel changed");}
+            String list=e.start(Travel.LIST,Travel.lines("独立清单甲\n独立清单乙"),false,false,"");
+            for(int i=0;i<8 && !job(e,list).is("state",Engine.DONE);i++)e.stepAll();
+            check(job(e,list).is("state",Engine.DONE),"list incomplete");
+            byte[] listBytes=e.result(list);
+            java.util.Map<String,android.net.Uri> beforeList=copiesInTestDirectory();
+            invokeCopy(activity,desk,list);
+            java.util.Map<String,android.net.Uri> afterList=copiesInTestDirectory();
+            String listName="Pawko-"+list+".html";
+            check(!beforeList.containsKey(listName)&&afterList.size()==beforeList.size()+1&&afterList.containsKey(listName),"list copy count");
+            android.net.Uri listCopy=afterList.get(listName);created.add(listCopy);
+            check(Arrays.equals(listBytes,read(listCopy)),"list copy content");
+            invokeCopy(activity,desk,list);
+            check(copiesInTestDirectory().size()==afterList.size()&&Arrays.equals(listBytes,read(listCopy)),"list duplicate changed");
+            byte[] records=e.myData();
+            java.util.Map<String,android.net.Uri> beforeRecords=copiesInTestDirectory();
+            invokeCopy(activity,desk,"");
+            java.util.Map<String,android.net.Uri> afterRecords=copiesInTestDirectory();
+            java.util.Set<String> added=new java.util.HashSet<>(afterRecords.keySet());added.removeAll(beforeRecords.keySet());
+            check(added.size()==1&&afterRecords.size()==beforeRecords.size()+1,"records copy count");
+            String recordName=added.iterator().next();check(recordName.endsWith(".txt"),"records copy type");
+            android.net.Uri recordCopy=afterRecords.get(recordName);created.add(recordCopy);
+            check(Arrays.equals(records,read(recordCopy)),"records copy content");
+            check(copies(id)==1&&Arrays.equals(marker,read(sentinel)),"nonalbum copy altered sentinel");
             String next=e.start(Travel.ALBUM,rows,true,false,"");for(int i=0;i<3;i++)e.stepAll();
             Row old=job(e,next);String oldView=e.viewId;e.configure("mode","禁止");
             try{e.chooseCover(next,2,old.n("term"),old.n("v"),oldView);throw new AssertionError("revoked action accepted");}catch(java.io.IOException expected){}
@@ -139,9 +181,9 @@ public final class HostProbe extends Instrumentation {
             try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(sentinel)){check(Arrays.equals(marker,in.readAllBytes()),"old session altered sentinel");}
             desk.close();
             output.putString("result","ANDROID_HOST_ALBUM_PASS");
-            output.putString("evidence","cover 2; confirmation once; output first image 2 and bytes verified; internal writes 1; revoked 0; old copy callbacks denied; pending-inclusive MediaStore counts unchanged; sentinel unchanged");
+            output.putString("evidence","cover 2; confirmation once; output first image 2 and bytes verified; internal writes 1; revoked 0; old copy callbacks denied; pending-inclusive MediaStore counts unchanged; sentinel unchanged; list and records copied and read back");
         }catch(Throwable ex){output.putString("result","ANDROID_HOST_ALBUM_FAIL "+ex);}
-        finally{if(sentinel!=null)getTargetContext().getContentResolver().delete(sentinel,null,null);if(a!=null){PawkoActivity activity=a;runOnMainSync(activity::finish);}if(e!=null)try{e.close();}catch(Exception ignored){}}
+        finally{for(android.net.Uri uri:created)getTargetContext().getContentResolver().delete(uri,null,null);if(sentinel!=null)getTargetContext().getContentResolver().delete(sentinel,null,null);if(a!=null){PawkoActivity activity=a;runOnMainSync(activity::finish);}if(e!=null)try{e.close();}catch(Exception ignored){}}
         finish(0,output);
     }
 }
