@@ -46,10 +46,21 @@ mod tests {
         assert_eq!(r["amounts"],json!([12000,12000,6000]));
         let defaults=json!({"total":30000,"ids":["alice","bob","child"],"weights":[1,1,1]});
         assert_eq!(handle(&mut s,&read,&write,&calc,"test-app","synthetic","trusted source",&ids,&defaults,false).unwrap()["inputs"],a);
+        for weights in [vec![5,10,10],vec![5,5,10],vec![5,5,7]] {
+            let drag=json!({"total":30001,"ids":["alice","bob","child"],"weights":weights});
+            let receipt=handle(&mut s,&read,&write,&calc,"test-app","synthetic","trusted source",&ids,&drag,true).unwrap();
+            assert_eq!(receipt["amounts"].as_array().unwrap().iter().map(|x|x.as_u64().unwrap()).sum::<u64>(),30001);
+        }
+        let expected=json!({"total":30001,"ids":["alice","bob","child"],"weights":[5,5,7]});
+        assert_eq!(handle(&mut s,&read,&write,&calc,"test-app","revised","trusted source 2",&ids,&defaults,false).unwrap()["inputs"],expected);
         let wrong=json!({"total":30000,"ids":["alice","bob","other"],"weights":[1,1,1]});
         assert!(handle(&mut s,&read,&write,&calc,"test-app","synthetic","trusted source",&ids,&wrong,true).is_err());
         s.revoke(&scope("draft.write"));
         assert!(handle(&mut s,&read,&write,&calc,"test-app","synthetic","trusted source",&ids,&defaults,true).is_err());
+        let new_read={let p=scope("draft.read");s.authorize(p).unwrap()};
+        let saved=s.open_draft(&new_read,"test-app").unwrap().unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&saved.2).unwrap(),expected);
+        assert_eq!(saved.1,"trusted source");
         drop(s);std::fs::remove_dir_all(dir).unwrap();
     }
 }
