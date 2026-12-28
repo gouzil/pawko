@@ -303,3 +303,17 @@ provide that production attestation authority: the test uses a simulated
 callback and locally signed fixtures, and the earlier isolated fixed-sample
 build is not an attestation of the test packages. No generated candidate is
 considered approved on the strength of the diagnostic classifier.
+
+### N05 copy-after-completion boundary (pending interface)
+
+Per the Mac worker's updated contract, `export.copy` must independently use
+`authorize_write` and `WriteAuthorized.recheck`, require a done album and a
+verified digest, and bind `job.guardResource` to the trusted host-selected
+folder's hash and the host's current OS and local policy result. The page cannot
+supply a path; `private-album` is only an internal archive and must not grant a
+copy destination. The formal shared interface commit has not been provided to
+this worker yet. Once available, use its read-only snapshot to test that a stale
+page's copy after revocation, a mismatched directory and an unverified digest
+produce zero new writes; report Rust harness, native host and real filesystem
+results separately. These cases are not covered by the earlier export-confirm
+simulation and remain untested.
