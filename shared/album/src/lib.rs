@@ -8,6 +8,7 @@ pub mod ffi;
 pub mod task;
 pub mod scheduler;
 pub mod agent;
+#[cfg(any(test, feature = "experimental-native-vault"))]
 pub mod vault;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]

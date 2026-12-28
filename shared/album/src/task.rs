@@ -49,6 +49,7 @@ impl AlbumTask {
     pub fn preview_binding(&self)->Option<&Preview> {self.preview.as_ref()}
     pub fn agent_version(&self)->Option<u32> {self.agent_version}
     pub fn scheduler_version(&self)->Option<u32> {self.scheduler_version}
+    #[cfg(any(test, feature = "experimental-native-vault"))]
     pub(crate) fn bound_preview_digest(&self)->Option<&str> {
         if self.plan.as_ref().is_some_and(|plan|plan.bound()) {self.preview.as_ref().map(|preview|preview.digest.as_str())} else {None}
     }
