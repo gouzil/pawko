@@ -16,6 +16,7 @@ final class Engine implements Closeable {
     final String user, side, me;
     final String viewId=Row.id();
     private AlbumGuard albumGuard;
+    private Object pendingCopy;
     private final List<Row> journal;
     private final Row config;
     private boolean closed;
@@ -77,7 +78,7 @@ final class Engine implements Closeable {
     }
     synchronized void revoke() throws IOException {
         check();
-        offline();
+        offline();pendingCopy=null;
         config.set("peer","","peerName","","key","","relay","","token","","sync","否","remoteFence","","remoteExport","","remoteModel","","remoteSync","否");
         activeTransfers.clear();
         for(Row r:journal) if(r.is("t","job") && mine(r) && r.is("state",WAIT)) change(r,PAUSE,"配对已撤销");
@@ -96,6 +97,7 @@ final class Engine implements Closeable {
         }
         config.set(key,value);
         if(key.equals("mode")&&value.equals("禁止")) {
+            pendingCopy=null;
             activeTransfers.clear();
             for(Row j:journalCopy("job")) if(mine(j)&&!terminal(j)&&!j.is("state",CHECK)){
                 j.set("until",0);
@@ -222,22 +224,74 @@ final class Engine implements Closeable {
         require(Vault.hash(b).equals(j.s("sha")),"产物校验失败");
         return b;
     }
-    synchronized void saveCopy(String id,Path folder) throws IOException {
-        byte[] data=result(id);
-        Row current=job(id);
-        Path root=folder;
-        if(current.is("kind",ALBUM)){
-            root=folder.toRealPath();
-            require(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(root)&&!config.is("mode","禁止"),"目标目录不可写或已撤权");
-            Row j=current.copy().set("guardResource","dir-"+Vault.hash(root.toString().getBytes(UTF_8)));
-            guardCheck(j,"export.copy",j.n("term"),j.n("v"),viewId,(int)j.n("cover"),true);
-            require(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(root),"目标目录权限已失效");
+    static final class CopyRequest {
+        private final Engine owner;private final String id,view;private final long term,revision,expires;
+        private CopyRequest(Engine owner,String id,long term,long revision,String view){
+            this.owner=owner;this.id=id;this.term=term;this.revision=revision;this.view=view;this.expires=System.currentTimeMillis()+180000;
         }
-        Path dst=root.resolve("Pawko-"+id+".html");
+    }
+    static final class CopyPermit {
+        private final CopyRequest request;private final Path directory;private final long device,inode;
+        private CopyPermit(CopyRequest request,Path directory,long device,long inode){this.request=request;this.directory=directory;this.device=device;this.inode=inode;}
+    }
+    private Row copyTask(CopyRequest request) throws IOException {
+        check();
+        require(request!=null&&request.owner==this&&viewId.equals(request.view)&&request.expires>=System.currentTimeMillis(),"另存会话已失效");
+        Row j=job(request.id);
+        require(mine(j)&&j.is("kind",ALBUM)&&j.is("state",DONE)&&j.n("term")==request.term&&j.n("v")==request.revision&&!config.is("mode","禁止"),"任务或授权已变化");
+        return j;
+    }
+    synchronized CopyRequest beginCopy(String id,long term,long revision,String expectedView) throws IOException {
+        pendingCopy=null;
+        CopyRequest request=new CopyRequest(this,id,term,revision,expectedView);
+        copyTask(request);result(id);
+        pendingCopy=request;return request;
+    }
+    synchronized void cancelCopy(CopyRequest request){
+        if(pendingCopy==request||(pendingCopy instanceof CopyPermit&&((CopyPermit)pendingCopy).request==request))pendingCopy=null;
+    }
+    synchronized CopyPermit bindCopy(CopyRequest request,Path folder) throws IOException {
+        require(pendingCopy==request,"另存请求已失效");
+        try{
+            copyTask(request);
+            Path root=folder.toRealPath();
+            require(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(root),"目标目录不可写");
+            long device=((Number)Files.getAttribute(root,"unix:dev",LinkOption.NOFOLLOW_LINKS)).longValue();
+            long inode=((Number)Files.getAttribute(root,"unix:ino",LinkOption.NOFOLLOW_LINKS)).longValue();
+            CopyPermit permit=new CopyPermit(request,root,device,inode);pendingCopy=permit;return permit;
+        }catch(IOException|RuntimeException ex){pendingCopy=null;throw new IOException("无法绑定目标目录",ex);}
+    }
+    synchronized void saveCopy(CopyPermit permit) throws IOException {
+        require(permit!=null&&pendingCopy==permit,"另存授权已失效");
+        pendingCopy=null;
+        CopyRequest request=permit.request;
+        Row current=copyTask(request);
+        byte[] data=result(request.id);
+        Path root=permit.directory;
+        require(Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(root),"目标目录权限已失效");
+        String resource="dir-"+Vault.hash((root.toString()+"\0"+Long.toUnsignedString(permit.device)+"\0"+Long.toUnsignedString(permit.inode)).getBytes(UTF_8));
+        Row j=current.copy().set("guardResource",resource);
+        AlbumGuard guard=albumGuard();
+        String answer=guard.copy(user,me,viewId,request.view,j,request.term,request.revision,root,permit.device,permit.inode,data,true);
+        if("written".equals(answer)){
+            try{audit(current,"本人导出 HTML · 回读一致，外部副本无法收回");save();}
+            catch(IOException ex){throw new IOException("副本已写入但回执保存失败，请核实",ex);}
+            return;
+        }
+        if("unverified".equals(answer)){
+            try{audit(current,"外部副本可能已写入，结果待核实");save();}catch(IOException ignored){}
+            throw new IOException("外部副本结果待核实，未重发");
+        }
+        throw new IOException("另存未执行，请检查目录与授权");
+    }
+    synchronized void saveCopy(String id,Path folder) throws IOException {
+        Row j=job(id);
+        require(!j.is("kind",ALBUM),"相册另存需重新选择目录并授权");
+        byte[] data=result(id);
+        Path dst=folder.resolve("Pawko-"+id+".html");
         Files.write(dst,data,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);
         require(Arrays.equals(data,Files.readAllBytes(dst)),"副本校验失败");
-        audit(job(id),"本人导出 HTML · 回读一致，外部副本无法收回");
-        save();
+        audit(j,"本人导出 HTML · 回读一致，外部副本无法收回");save();
     }
     synchronized void verify(String id) throws IOException {
         Row j=job(id);
@@ -252,13 +306,16 @@ final class Engine implements Closeable {
         boolean permission=mine(j)&&allowed(j)&&Files.isDirectory(vault.root,LinkOption.NOFOLLOW_LINKS)&&Files.isWritable(vault.root);
         return guardCheck(j,action,term,revision,expectedView,cover,permission);
     }
-    private String guardCheck(Row j,String action,long term,long revision,String expectedView,int cover,boolean permission) throws IOException {
-        check();
+    private AlbumGuard albumGuard() throws IOException {
         if(albumGuard==null){
             try{albumGuard=(AlbumGuard)Class.forName("pawko.AlbumGuardImpl").getDeclaredConstructor().newInstance();}
             catch(ReflectiveOperationException|LinkageError|RuntimeException ex){throw new IOException("相册共享授权不可用",ex);}
         }
-        String result=albumGuard.check(user,me,viewId,expectedView,j.copy(),action,term,revision,cover,permission);
+        return albumGuard;
+    }
+    private String guardCheck(Row j,String action,long term,long revision,String expectedView,int cover,boolean permission) throws IOException {
+        check();
+        String result=albumGuard().check(user,me,viewId,expectedView,j.copy(),action,term,revision,cover,permission);
         require("apply".equals(result)||("duplicate".equals(result)&&action.equals("export.confirm")&&j.is("reviewConfirmed","yes")),"相册授权、版本或会话已失效");
         return result;
     }
@@ -655,7 +712,7 @@ final class Engine implements Closeable {
     }
     @Override public synchronized void close() throws IOException {
         if(closed) return;
-        closed=true;
+        closed=true;pendingCopy=null;
         voice.interrupt();
         stopSensors.run();
         journal.clear();

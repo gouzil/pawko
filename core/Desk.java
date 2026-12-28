@@ -15,6 +15,9 @@ final class Desk implements Closeable {
         void later(Runnable block);
         void confirm(String description,Step onYes);
         void operation(String action,String id) throws Exception;
+        default void operationAt(String action,String id,long term,long revision,String view) throws Exception {
+            throw new IOException("此平台尚未接入安全另存");
+        }
         void silence();
         void speak(String text);
         void stopCapture();
@@ -310,7 +313,11 @@ final class Desk implements Closeable {
             (mine&&j.is("state",DONE)?"\n本机私有目录 / out_"+id+" · 加密保存":"");
         Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details);
         if(j.is("state",DONE)){
-            if(mine) card.buttonFor("预览",id).buttonFor("另存副本",id);
+            if(mine){
+                card.buttonFor("预览",id);
+                if(kind.equals(ALBUM))card.add("另存副本",()->ui.operationAt("另存副本",id,term,revision,view));
+                else card.buttonFor("另存副本",id);
+            }
             return card;
         }
         if(j.is("state",CHECK)||j.is("state",CANCEL)){

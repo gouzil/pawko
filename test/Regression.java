@@ -119,7 +119,10 @@ public final class Regression {
             String html=new String(phone.result(a),UTF_8);
             check(html.contains("封面 · 第 2 张")&&html.indexOf("第 2 张")<html.indexOf("第 1 张")&&html.contains(sample(ALBUM).get(1).s("img")));
             check(html.split("<img ",-1).length==13);
-            phone.saveCopy(a,home); denied(()->phone.saveCopy(a,home));
+            Row done=get(phone,a);
+            Engine.CopyRequest request=phone.beginCopy(a,done.n("term"),done.n("v"),phone.viewId);
+            Engine.CopyPermit permit=phone.bindCopy(request,home);phone.saveCopy(permit);
+            denied(()->phone.saveCopy(permit));
         });
         test("D06",()->{
             String a=add(mac,ALBUM,false);

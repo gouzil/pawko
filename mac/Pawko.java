@@ -437,6 +437,18 @@ public final class Pawko implements Desk.UI {
         }
         validate(ALBUM,rows);return rows;
     }
+    @Override public void operationAt(String action,String id,long term,long revision,String view) throws Exception {
+        if(!action.equals("另存副本"))throw new IOException("操作不可用");
+        Desk owner=desk;if(owner==null)return;
+        Engine.CopyRequest request=owner.e.beginCopy(id,term,revision,view);
+        try{
+            if(!yes("仅写入选择目录的新文件，副本为明文，无法收回。"))return;
+            File[] folder=select(false,true);if(folder.length==0||desk!=owner)return;
+            Engine.CopyPermit permit=owner.e.bindCopy(request,folder[0].toPath());
+            owner.e.saveCopy(permit);
+            owner.notice="副本已保存并回读核实";
+        }finally{owner.e.cancelCopy(request);}
+    }
     public void operation(String action,String id) throws Exception {
         Desk d=desk;
         switch(action){

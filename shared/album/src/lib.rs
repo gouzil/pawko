@@ -77,12 +77,19 @@ fn write_state(action: &str,state: &Snapshot) -> bool {
         _ => false,
     }
 }
+fn write_resource(action: &str,resource: &str) -> bool {
+    match action {
+        "export.write" => resource == "private-album",
+        "export.copy" => resource.strip_prefix("dir-").is_some_and(|s| s.len() == 43 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')),
+        _ => false,
+    }
+}
 pub fn authorize_write(policy: &Policy, scope: &Scope, state: &Snapshot) -> Result<WriteAuthorized, Error> {
     if state.task_id.is_empty() || state.owner_id.is_empty() || state.executing_device.is_empty() ||
-        state.term == 0 || state.view_id.is_empty() || state.count == 0 || state.count > 60 ||
+        state.term == 0 || state.term > 9_007_199_254_740_991 || state.view_id.is_empty() || state.count == 0 || state.count > 60 ||
         state.cover == 0 || state.cover > state.count { return Err(Error::InvalidSnapshot); }
     if scope.task != state.task_id || scope.user != state.owner_id || scope.device != state.executing_device ||
-        scope.page != "album" || !matches!(scope.action.as_str(), "export.write" | "export.copy") { return Err(Error::ScopeMismatch); }
+        scope.page != "album" || !write_resource(&scope.action,&scope.resource) { return Err(Error::ScopeMismatch); }
     if state.revision >= 9_007_199_254_740_991 ||
         (state.status == Status::Running && state.revision >= 9_007_199_254_740_990) { return Err(Error::InvalidSnapshot); }
     if !write_state(&scope.action,state) { return Err(Error::NotReviewing); }
@@ -180,7 +187,7 @@ mod tests {
     }
     #[test]
     fn write_is_rechecked_after_revocation_or_state_change() {
-        let mut policy=Policy::default();let s=scope("export.write");policy.grant(s.clone());
+        let mut policy=Policy::default();let mut s=scope("export.write");s.resource="private-album".into();policy.grant(s.clone());
         let mut state=snapshot();state.status=Status::Running;state.confirmed=true;
         let permit=authorize_write(&policy,&s,&state).unwrap();
         assert_eq!(permit.recheck(&policy,&state),Ok(()));
@@ -191,8 +198,11 @@ mod tests {
     }
     #[test]
     fn external_copy_requires_a_completed_verified_result_and_current_grant() {
-        let mut policy=Policy::default();let mut s=scope("export.copy");s.resource="dir-fixture".into();policy.grant(s.clone());
-        let mut state=snapshot();state.status=Status::Done;
+        let mut policy=Policy::default();let mut s=scope("export.copy");s.resource="private-album".into();policy.grant(s.clone());
+        let mut state=snapshot();state.status=Status::Done;state.receipt=Some(Receipt{digest:"verified".into()});
+        assert!(matches!(authorize_write(&policy,&s,&state),Err(Error::ScopeMismatch)));
+        s.resource=format!("dir-{}", "a".repeat(43));policy.grant(s.clone());
+        state.receipt=None;
         assert!(matches!(authorize_write(&policy,&s,&state),Err(Error::NotReviewing)));
         state.receipt=Some(Receipt{digest:"verified".into()});
         let permit=authorize_write(&policy,&s,&state).unwrap();
