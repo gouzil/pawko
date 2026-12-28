@@ -135,6 +135,8 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
         let mut recovered:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
         let current=recovered.switch_scheduler(&policy,&write_scope,1,2,"scheduler-b".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        use pawko_album::scheduler::{Candidate,RoundRobin,Scheduler};
+        assert_eq!(RoundRobin::default().choose(&[Candidate{task:&recovered,priority:1}]),None);
         assert_eq!(recovered.reconcile(&policy,&write_scope,1,3,&old,&mut host),WriteOutcome::Denied);
         let result=recovered.reconcile(&policy,&write_scope,1,3,&current,&mut host);
         if file_written {
@@ -179,5 +181,35 @@ fn recovery_rejects_missing_mismatched_or_revoked_output() {
         assert_eq!(host.writes,1);assert_eq!(restored.snapshot().status,Status::Running);
         assert!(restored.snapshot().receipt.is_none());
         std::fs::remove_dir_all(host.dir).unwrap();
+    }
+}
+
+#[test]
+fn two_schedulers_dispatch_actual_album_tasks_in_different_orders() {
+    use pawko_album::scheduler::{built_in,Candidate};
+    assert!(built_in("priority",2).is_none());assert!(built_in("missing",1).is_none());
+    for priority_first in [false,true] {
+        let (mut host_a,mut policy_a,mut write_a,mut snapshot_a,_)=fixture("画册");
+        let (mut host_b,mut policy_b,mut write_b,mut snapshot_b,_)=fixture("紧凑");
+        snapshot_a.task_id="task-a".into();snapshot_b.task_id="task-b".into();write_a.task="task-a".into();write_b.task="task-b".into();
+        policy_a.grant(write_a.clone());policy_b.grant(write_b.clone());
+        snapshot_a.status=Status::Review;snapshot_a.confirmed=false;snapshot_b.status=Status::Review;snapshot_b.confirmed=false;
+        let mut confirm_a=write_a.clone();confirm_a.action="export.confirm".into();policy_a.grant(confirm_a.clone());
+        let mut confirm_b=write_b.clone();confirm_b.action="export.confirm".into();policy_b.grant(confirm_b.clone());
+        let mut task_a=AlbumTask::new(&policy_a,&confirm_a,snapshot_a,Lease::new("task-a".into(),"agent".into(),"scheduler".into()).unwrap(),2,"a".into()).unwrap();
+        let mut task_b=AlbumTask::new(&policy_b,&confirm_b,snapshot_b,Lease::new("task-b".into(),"agent".into(),"scheduler".into()).unwrap(),2,"b".into()).unwrap();
+        let token_a=task_a.lease().token();let token_b=task_b.lease().token();
+        task_a.confirm(&policy_a,&confirm_a,1,1,&token_a,|next|AlbumTaskHost::checkpoint(&mut host_a,next)).unwrap();
+        task_b.confirm(&policy_b,&confirm_b,1,1,&token_b,|next|AlbumTaskHost::checkpoint(&mut host_b,next)).unwrap();
+        let mut scheduler=built_in(if priority_first {"priority"} else {"round-robin"},1).unwrap();
+        for step in 0..2 {
+            let index=scheduler.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]).unwrap();
+            assert_eq!(index,if priority_first {1-step}else{step});
+            if index==0 {let expected=digest(&host_a.bytes);assert_eq!(task_a.execute(&policy_a,&write_a,1,2,&token_a,"operation-1",&expected,&mut host_a),WriteOutcome::Written);}
+            else {let expected=digest(&host_b.bytes);assert_eq!(task_b.execute(&policy_b,&write_b,1,2,&token_b,"operation-1",&expected,&mut host_b),WriteOutcome::Written);}
+        }
+        assert_eq!(host_a.writes,1);assert_eq!(host_b.writes,1);
+        assert_eq!(scheduler.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]),None);
+        std::fs::remove_dir_all(host_a.dir).unwrap();std::fs::remove_dir_all(host_b.dir).unwrap();
     }
 }

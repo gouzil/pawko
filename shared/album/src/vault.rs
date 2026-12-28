@@ -217,16 +217,22 @@ mod tests {
         let key=[9u8;32];let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
         let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
         let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
-        let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
+        let lease=Lease::new(ID.into(),"agent".into(),"round-robin".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
         task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
         let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
         let html=crate::render::render_album(&[&image],1,&crate::services::album_exporter("画册").unwrap()).unwrap();
+        use crate::scheduler::{built_in,Candidate};
+        let mut first=built_in("round-robin",1).unwrap();assert_eq!(first.choose(&[Candidate{task:&task,priority:1}]),Some(0));
         let host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();let mut lost=Lost(host);
         assert_eq!(task.execute(&policy,&write,1,2,&token,"op",&digest,&mut lost),WriteOutcome::Unknown);
         assert_eq!(vault.read_output(ID).unwrap(),html);drop(lost);drop(vault);
         let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();let mut restored=vault.restore(ID).unwrap();
-        let token=restored.lease().token();let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&restored,"op".into(),html).unwrap();
-        assert_eq!(restored.reconcile(&policy,&write,1,2,&token,&mut host),WriteOutcome::Written);
+        let old=restored.lease().token();
+        let token=restored.switch_scheduler(&policy,&write,1,2,"priority".into(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut next=built_in("priority",1).unwrap();assert_eq!(next.choose(&[Candidate{task:&restored,priority:1}]),None);
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&restored,"op".into(),html).unwrap();
+        assert_eq!(restored.reconcile(&policy,&write,1,3,&old,&mut host),WriteOutcome::Denied);
+        assert_eq!(restored.reconcile(&policy,&write,1,3,&token,&mut host),WriteOutcome::Written);
         assert_eq!(restored.snapshot().receipt.as_ref().unwrap().digest,digest);
         assert!(vault.write_output(ID,b"second").is_err());drop(host);drop(vault);
         std::fs::remove_dir_all(dir).unwrap();
@@ -266,6 +272,40 @@ mod tests {
                 assert_eq!(restored.reconcile(&policy,&write,1,2,&token,&mut host),WriteOutcome::Unknown);assert!(vault.read_output(ID).is_err());
             }
             drop(vault);std::fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn built_in_schedulers_select_real_encrypted_album_writes() {
+        use crate::scheduler::{built_in,Candidate};
+        const SECOND:&str="01234567-89ab-cdef-0123-456789abcdee";
+        for priority_first in [false,true] {
+            let dir=std::env::temp_dir().join(format!("pawko-native-scheduler-{}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),priority_first));
+            std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+            let vault=NativeVault::open(File::open(&dir).unwrap(),[6u8;32],"user".into(),"device".into()).unwrap();
+            let mut policy=Policy::default();let confirm_a=scope("export.confirm");let write_a=scope("export.write");
+            let mut confirm_b=confirm_a.clone();confirm_b.task=SECOND.into();let mut write_b=write_a.clone();write_b.task=SECOND.into();
+            for grant in [&confirm_a,&write_a,&confirm_b,&write_b] {policy.grant(grant.clone());}
+            let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
+            let mut other=state.clone();other.task_id=SECOND.into();
+            let mut a=AlbumTask::new(&policy,&confirm_a,state,Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap(),1,"a".into()).unwrap();
+            let mut b=AlbumTask::new(&policy,&confirm_b,other,Lease::new(SECOND.into(),"agent".into(),"scheduler".into()).unwrap(),1,"b".into()).unwrap();
+            let ta=a.lease().token();let tb=b.lease().token();
+            a.confirm(&policy,&confirm_a,1,1,&ta,|t|vault.checkpoint(t).map_err(|_|())).unwrap();b.confirm(&policy,&confirm_b,1,1,&tb,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+            let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
+            let html_a=crate::render::render_album(&[&image],1,&crate::services::album_exporter("画册").unwrap()).unwrap();
+            let html_b=crate::render::render_album(&[&image],1,&crate::services::album_exporter("紧凑").unwrap()).unwrap();
+            let mut host_a=NativeAlbumHost::new(&vault,&policy,write_a.clone(),&a,"op-a".into(),html_a.clone()).unwrap();let da=host_a.digest().to_owned();
+            let mut host_b=NativeAlbumHost::new(&vault,&policy,write_b.clone(),&b,"op-b".into(),html_b.clone()).unwrap();let db=host_b.digest().to_owned();
+            let mut scheduler=built_in(if priority_first {"priority"} else {"round-robin"},1).unwrap();
+            for step in 0..2 {
+                let selected=scheduler.choose(&[Candidate{task:&a,priority:1},Candidate{task:&b,priority:9}]).unwrap();assert_eq!(selected,if priority_first {1-step}else{step});
+                if selected==0 {assert_eq!(a.execute(&policy,&write_a,1,2,&ta,"op-a",&da,&mut host_a),WriteOutcome::Written);}
+                else {assert_eq!(b.execute(&policy,&write_b,1,2,&tb,"op-b",&db,&mut host_b),WriteOutcome::Written);}
+            }
+            assert_eq!(vault.read_output(ID).unwrap(),html_a);assert_eq!(vault.read_output(SECOND).unwrap(),html_b);
+            assert_eq!(scheduler.choose(&[Candidate{task:&a,priority:1},Candidate{task:&b,priority:9}]),None);
+            drop(host_a);drop(host_b);drop(vault);std::fs::remove_dir_all(dir).unwrap();
         }
     }
 

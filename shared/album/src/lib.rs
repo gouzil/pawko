@@ -6,6 +6,7 @@ pub mod render;
 pub mod import;
 pub mod ffi;
 pub mod task;
+pub mod scheduler;
 pub mod vault;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]
