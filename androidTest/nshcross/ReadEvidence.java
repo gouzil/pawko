@@ -20,7 +20,7 @@ final class ReadEvidence {
                     byte[] cover=e.coverImage(id),result=e.result(id);String html=new String(result,StandardCharsets.UTF_8);
                     int first=html.indexOf("<img "),end=html.indexOf('>',first);
                     readback=Boolean.toString(first>=0&&end>first&&html.substring(first,end).contains("base64,"+Row.b64(cover)+"\""));
-                    second=Boolean.toString(job.n("cover")==2&&Vault.hash(cover).equals(expectedHash));
+                    second=SyntheticHash.valid(expectedHash)?Boolean.toString(job.n("cover")==2&&SyntheticHash.matches(cover,expectedHash)):"invalid";
                 }
             }
         }}catch(Exception ignored){}

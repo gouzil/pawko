@@ -94,8 +94,8 @@ public final class CrossProbe extends Instrumentation {
         phase="picker_wait_result";waitFor(()->d.c.photos!=null);
         int count=d.c.photos.size();Bundle selection=new Bundle();selection.putInt("picker_count",count);sendStatus(0,selection);
         check(count==2,"picker count mismatch");phase="picker_bytes";
-        boolean direct=Vault.hash(Row.bytes(d.c.photos.get(0).s("img"))).equals(expectedFirst)&&Vault.hash(Row.bytes(d.c.photos.get(1).s("img"))).equals(expectedCover);
-        boolean reverse=Vault.hash(Row.bytes(d.c.photos.get(0).s("img"))).equals(expectedCover)&&Vault.hash(Row.bytes(d.c.photos.get(1).s("img"))).equals(expectedFirst);
+        boolean direct=SyntheticHash.matches(Row.bytes(d.c.photos.get(0).s("img")),expectedFirst)&&SyntheticHash.matches(Row.bytes(d.c.photos.get(1).s("img")),expectedCover);
+        boolean reverse=SyntheticHash.matches(Row.bytes(d.c.photos.get(0).s("img")),expectedCover)&&SyntheticHash.matches(Row.bytes(d.c.photos.get(1).s("img")),expectedFirst);
         Bundle order=new Bundle();order.putString("picker_order",direct?"expected":reverse?"reversed":"other");sendStatus(0,order);check(direct,"picker order or bytes mismatch");
     }
     private void collectNodes(AccessibilityNodeInfo n,java.util.List<AccessibilityNodeInfo> all){if(n==null)return;all.add(n);for(int i=0;i<n.getChildCount();i++)collectNodes(n.getChild(i),all);}
@@ -144,7 +144,8 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->{Row j=findJob(e,id);return j!=null&&j.is("state",Engine.DONE);});
         phase="readback";evidence("afterconfirm");Row j=findJob(e,id);byte[] bytes=e.result(id),cover=e.coverImage(id);String html=new String(bytes,StandardCharsets.UTF_8);
         int start=html.indexOf("<img "),end=html.indexOf('>',start);
-        check(j.n("cover")==2&&Vault.hash(cover).equals(expectedCover)&&writes(e,id)==1&&start>=0&&end>start&&html.substring(start,end).contains("base64,"+Row.b64(cover)+"\""),"remote readback mismatch");
+        phase="readback_format";check(SyntheticHash.valid(expectedCover),"invalid expected digest");
+        phase="readback_bytes";check(j.n("cover")==2&&SyntheticHash.matches(cover,expectedCover)&&writes(e,id)==1&&start>=0&&end>start&&html.substring(start,end).contains("base64,"+Row.b64(cover)+"\""),"remote readback mismatch");
         signal("ANDROID_REMOTE_WRITE_READBACK_OK");
         if(forwardOnly)return;directionDeadline=System.currentTimeMillis()+260000;
         // A fresh local task uses the application's built-in synthetic numbered photos.
@@ -152,7 +153,7 @@ public final class CrossProbe extends Instrumentation {
         String[] origin={null};waitLong(()->{for(Row row:e.rows("job"))if(!row.is("id",id)&&row.is("kind",Travel.ALBUM)&&row.is("state",Engine.REVIEW)&&row.is("exec",e.me)){origin[0]=row.s("id");return true;}return false;});
         clickButton("选中");clickButton("相册");clickNsh("选择第 2 张封面");
         waitLong(()->findJob(e,origin[0]).n("cover")==2);check(findJob(e,origin[0]).n("count")==2,"two-image picker unavailable");
-        check(Vault.hash(e.coverImage(origin[0])).equals(expectedCover),"source synthetic second mismatch");signal("ANDROID_ORIGIN_COVER_MATCH");clickButton("相册");
+        check(SyntheticHash.matches(e.coverImage(origin[0]),expectedCover),"source synthetic second mismatch");signal("ANDROID_ORIGIN_COVER_MATCH");clickButton("相册");
         clickButton("交接");confirmDialog();waitLong(()->findJob(e,origin[0]).is("state",Engine.WAIT));
         Row offered=findJob(e,origin[0]);long priorTerm=offered.n("term");boolean hadOffer=!offered.s("offer").isEmpty();check(hadOffer,"missing offer");signal("ANDROID_HANDOFF_PENDING");
         waitLong(()->{Row row=findJob(e,origin[0]);return row!=null&&row.is("exec",e.setting("peer"))&&row.n("term")==priorTerm+1&&!e.status(row).contains("原端已封存");});signal("ANDROID_TRANSFER_SUMMARY_OBSERVED");
@@ -169,11 +170,11 @@ public final class CrossProbe extends Instrumentation {
                 click(activity.getWindow().getDecorView(),"创建本地身份");});
             Field desk=PawkoActivity.class.getDeclaredField("desk");desk.setAccessible(true);waitFor(()->desk.get(activity)!=null);
             if(!"cross".equals(mode)){
-                phase="synthetic_review";Engine test=((Desk)desk.get(activity)).e;
+                SyntheticHash.selfTest();phase="synthetic_review";Engine test=((Desk)desk.get(activity)).e;
                 android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
                 bitmap.eraseColor(android.graphics.Color.RED);java.io.ByteArrayOutputStream first=new java.io.ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,first),"fixture first");
                 bitmap.eraseColor(android.graphics.Color.BLUE);java.io.ByteArrayOutputStream second=new java.io.ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,second),"fixture second");bitmap.recycle();
-                java.util.List<Row> copies=Arrays.asList(Travel.photo(first.toByteArray(),1),Travel.photo(second.toByteArray(),2));String expected=Vault.hash(second.toByteArray());
+                java.util.List<Row> copies=Arrays.asList(Travel.photo(first.toByteArray(),1),Travel.photo(second.toByteArray(),2));String expected=SyntheticHash.hex(second.toByteArray());
                 String review=test.start(Travel.ALBUM,copies,true,false,"");syntheticReview=review;
                 for(int i=0;i<30&&!findJob(test,review).is("state",Engine.REVIEW);i++)test.stepAll();
                 check(findJob(test,review).is("state",Engine.REVIEW),"synthetic review unavailable");
@@ -184,13 +185,19 @@ public final class CrossProbe extends Instrumentation {
                 check(findJob(test,earlyId).is("state",Engine.DONE),"synthetic completion unavailable");
                 long beforeEarly=writes(test,earlyId);String early=ReadEvidence.snapshot(test,earlyId,"exit",expected);
                 check(beforeEarly==1&&early.contains("state=done writes=1")&&early.contains("readback=true")&&early.contains("second=false")&&writes(test,earlyId)==beforeEarly,"early evidence changed task");
-                phase="synthetic_unknown";long savedDeadline=directionDeadline;directionDeadline=System.currentTimeMillis()+5;boolean expired=false;
+                phase="synthetic_unknown";String verified=test.start(Travel.ALBUM,copies,true,false,"");
+                for(int i=0;i<30&&!findJob(test,verified).is("state",Engine.REVIEW);i++)test.stepAll();
+                test.chooseCover(verified,2);test.confirmReview(verified);
+                for(int i=0;i<30&&!findJob(test,verified).is("state",Engine.DONE);i++)test.stepAll();
+                String good=ReadEvidence.snapshot(test,verified,"exit",expected),bad=ReadEvidence.snapshot(test,verified,"exit",SyntheticHash.hex(first.toByteArray())),invalid=ReadEvidence.snapshot(test,verified,"exit","");
+                check(good.contains("readback=true second=true")&&bad.contains("second=false")&&invalid.contains("second=invalid")&&writes(test,verified)==1,"image digest evidence");
+                long savedDeadline=directionDeadline;directionDeadline=System.currentTimeMillis()+5;boolean expired=false;
                 try{waitLong(()->false);}catch(AssertionError expectedTimeout){expired=true;}
                 String timely=ReadEvidence.snapshot(test,review,"exit",expected);directionDeadline=savedDeadline;
                 check(expired&&timely.contains("state=review writes=0")&&writes(test,review)==0,"timeout exit evidence");
                 String timeout=ReadEvidence.snapshot(test,"missing-synthetic-task","exit",expected);
                 check(timeout.contains("state=unknown writes=unknown")&&timeout.contains("receipt=unknown"),"timeout evidence");
-                Bundle proof=new Bundle();proof.putString("review_fixture",noReceipt);proof.putString("early_fixture",early);proof.putString("timeout_fixture",timeout);proof.putString("timeout_exit_fixture",timely);proof.putString("stage","EVIDENCE_SELFTEST_PASS");sendStatus(0,proof);
+                Bundle proof=new Bundle();proof.putString("digest_fixture",good);proof.putString("review_fixture",noReceipt);proof.putString("early_fixture",early);proof.putString("timeout_fixture",timeout);proof.putString("timeout_exit_fixture",timely);proof.putString("stage","EVIDENCE_SELFTEST_PASS");sendStatus(0,proof);
             }
             if("picker".equals(mode)){
                 pickSyntheticPhotos((Desk)desk.get(activity));result.putString("result","PICKER_FIXTURE_PASS");finish(0,result);return;
@@ -227,7 +234,7 @@ public final class CrossProbe extends Instrumentation {
                 check("allow".equals(verdict),"verification rejected");
                 waitFor(()->{Desk d=(Desk)desk.get(activity);return d!=null&&!d.e.setting("peer").isEmpty()&&!d.e.route().equals(Engine.OFF);});
                 signal("ANDROID_PAIR_CONFIRMED");directionDeadline=System.currentTimeMillis()+260000;
-                handoffs((Desk)desk.get(activity));result.putString("result",forwardOnly?"ANDROID_FORWARD_COMPLETE":"ANDROID_CROSS_COMPLETE");finish(0,result);return;
+                handoffs((Desk)desk.get(activity));evidence("exit");result.putString("result",forwardOnly?"ANDROID_FORWARD_COMPLETE":"ANDROID_CROSS_COMPLETE");finish(0,result);return;
             }
             // Exercise the exact approval dialog and rejection callback using a synthetic mismatch.
             String local=UUID.randomUUID().toString(),other=UUID.randomUUID().toString();check(!local.equals(other),"synthetic mismatch");

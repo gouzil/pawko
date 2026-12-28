@@ -86,7 +86,7 @@ adb=['adb','-s',serial]; output=queue.Queue(); processes=[]; installed=False; re
 def run(*args,**kw): return subprocess.run([*adb,*args],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,**kw)
 def watch(name,stream):
     for line in iter(stream.readline,''):
-        if name=='ANDROID' and re.fullmatch(r'INSTRUMENTATION_STATUS: evidence=stage=(?:accepted|preconfirm|afterconfirm|exit) state=(?:review|done|other|unknown) writes=(?:[0-9]+|unknown) readback=(?:true|false|unknown) second=(?:true|false|unknown) receipt=unknown',line.strip()):
+        if name=='ANDROID' and re.fullmatch(r'INSTRUMENTATION_STATUS: evidence=stage=(?:accepted|preconfirm|afterconfirm|exit) state=(?:review|done|other|unknown) writes=(?:[0-9]+|unknown) readback=(?:true|false|unknown) second=(?:true|false|invalid|unknown) receipt=unknown',line.strip()):
             print('ANDROID_EVIDENCE '+line.strip().split('evidence=',1)[1],flush=True)
         failure=re.fullmatch(r'INSTRUMENTATION_RESULT: result=(CROSS_CONTROL_FAIL_[A-Z_]+) [A-Za-z]+',line.strip()) if name=='ANDROID' else None
         if failure:print('ANDROID_FAILURE_STAGE '+failure.group(1),flush=True)

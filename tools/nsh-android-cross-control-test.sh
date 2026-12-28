@@ -37,7 +37,7 @@ try:
         raise
     output,_=probe.communicate(timeout=60)
     print(output)
-    if writer.returncode or probe.returncode or any(x not in output for x in ('CROSS_CONTROL_PASS','EVIDENCE_SELFTEST_PASS','stage=preconfirm state=review writes=0','stage=exit state=done writes=1','stage=exit state=unknown writes=unknown')): raise RuntimeError('control test failed')
+    if writer.returncode or probe.returncode or any(x not in output for x in ('CROSS_CONTROL_PASS','EVIDENCE_SELFTEST_PASS','stage=preconfirm state=review writes=0','stage=exit state=done writes=1','readback=true second=true','stage=exit state=unknown writes=unknown')): raise RuntimeError('control test failed')
 finally:
     for proc in (writer,probe):
         if proc.poll() is None: proc.kill();proc.wait()
