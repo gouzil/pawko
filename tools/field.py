@@ -1,3 +1,4 @@
+raise SystemExit("Legacy Java-dependent entry disabled during native migration")
 """Run only against an explicitly selected USB device with our exact development APK."""
 import base64
 import hashlib

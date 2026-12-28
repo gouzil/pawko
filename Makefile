@@ -1,3 +1,14 @@
+# Native migration: legacy targets remain for history but may not execute.
+.DEFAULT_GOAL := native-mac
+ifneq ($(strip $(filter-out native-mac native-mac-test,$(MAKECMDGOALS))),)
+$(error Legacy build and test targets are disabled during native migration)
+endif
+.PHONY: native-mac native-mac-test
+native-mac:
+	sh tools/build-mac-native.sh
+native-mac-test:
+	sh tools/test-mac-native.sh
+
 SHELL := /bin/sh
 JAVA := javac --release 11 -encoding UTF-8
 CP := build/classes:build/resources

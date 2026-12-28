@@ -1,4 +1,6 @@
 #!/bin/sh
+printf "%s\n" "Legacy Java-dependent entry disabled during native migration" >&2
+exit 1
 set -eu
 dest=${PAWKO_MAC_DEST:-build/mac}
 identifier=${PAWKO_MAC_IDENTIFIER:-local.pawko.travel}

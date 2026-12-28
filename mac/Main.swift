@@ -130,7 +130,16 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     #endif
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
-    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { if view == nshId { emit("nsh-action", "\(request)|\(text)") } }
+    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) {
+        guard view == nshId else { return }
+        #if PAWKO_NATIVE_TESTING
+        nativeTestIntent(view, request, text)
+        #elseif PAWKO_NATIVE_STANDALONE
+        nshReply(view, request, false)
+        #else
+        emit("nsh-action", "\(request)|\(text)")
+        #endif
+    }
     #endif
     private var window: NSWindow!
     private let navigation = NSStackView(), list = NSStackView(), detail = NSStackView()
@@ -147,6 +156,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var updating = false, editable = true, sendPending = ""
     private var sendSequence: UInt64 = 0
     private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
+    #if PAWKO_NATIVE_STANDALONE
+    private var statusItem: NSStatusItem?
+    private var companion: Companion?
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
@@ -173,6 +186,24 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         send.target = self; send.action = #selector(sendText)
         input.target = self; input.action = #selector(sendText)
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        #if PAWKO_NATIVE_STANDALONE
+        generation = "1"; editable = false; input.isEnabled = false; send.isEnabled = false
+        status.stringValue = "共享核心尚未连接，任务与语音暂不可用"
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.title = "Pawko"
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "打开 Pawko", action: #selector(showNativeMain), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "伴随侧栏", action: #selector(openCompanion), keyEquivalent: ""))
+        menu.addItem(NSMenuItem.separator())
+        let unavailable = NSMenuItem(title: "任务与语音暂不可用", action: nil, keyEquivalent: ""); unavailable.isEnabled = false; menu.addItem(unavailable)
+        menu.addItem(NSMenuItem(title: "退出 Pawko", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
+        for entry in menu.items where entry.action == #selector(showNativeMain) || entry.action == #selector(openCompanion) { entry.target = self }
+        item.menu = menu; statusItem = item
+        render()
+        #if PAWKO_NATIVE_TESTING
+        beginNativeTest()
+        #endif
+        #else
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
                 let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
@@ -182,9 +213,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
         emit("ready", "")
+        #endif
     }
     private func emit(_ kind: String, _ value: String) {
+        #if PAWKO_NATIVE_STANDALONE
+        if kind == "nav" { render() }
+        #else
         FileHandle.standardOutput.write(Data("\(kind)\t\(Data(value.utf8).base64EncodedString())\n".utf8))
+        #endif
     }
     private func update(_ kind: String, _ value: String) {
         switch kind {
@@ -399,7 +435,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             tasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 0, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
             let payload: [String: Any] = ["generation": generation, "mode": "list", "selected": Int(pawkoSelected(UInt(page), UInt(cards.count))),
                 "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": "", "actions": [String]()] as [String: Any] }]
-            if tasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(tasksId, $0) }) {
+            #if PAWKO_NATIVE_STANDALONE
+            let published = tasksId != 0
+            #else
+            let published = tasksId != 0 && (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) }.map { json in json.withCString { tasksUpdate(tasksId, $0) } } == true
+            #endif
+            if published {
                 tasksContainer = host; listRendered = true
                 let view = tasksId
                 DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
@@ -446,7 +487,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             detail.addArrangedSubview(input); detail.addArrangedSubview(send)
             #endif
         }
+        #if PAWKO_NATIVE_STANDALONE
+        guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "共享核心尚未连接，内容暂不可用")); return }
+        #else
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
+        #endif
         let index = Int(pawkoSelected(UInt(page), UInt(cards.count))), card = cards[index]
         if card.id.isEmpty { selectedTasks.removeValue(forKey: page) } else { selectedTasks[page] = card.id }
         #if PAWKO_NSH
@@ -500,7 +545,18 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     @objc private func navigate(_ sender: NSButton) { page = sender.tag; emit("nav", String(page)) }
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
     @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
-    @objc private func openCompanion() { emit("companion", "") }
+    @objc private func openCompanion() {
+        #if PAWKO_NATIVE_STANDALONE
+        if let companion = companion { companion.show(); return }
+        let side = Companion(); side.onEvent = { [weak self] kind, _ in if kind == "open" { self?.showNativeMain() } }
+        companion = side; side.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        #else
+        emit("companion", "")
+        #endif
+    }
+    #if PAWKO_NATIVE_STANDALONE
+    @objc private func showNativeMain() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    #endif
     @objc private func sendText() {
         guard editable, sendPending.isEmpty, !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 else { return }
@@ -517,6 +573,94 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             split.setPosition(narrow ? 330 : 480, ofDividerAt: 1)
         }
     }
+    #if PAWKO_NATIVE_TESTING
+    private let nativeTestPhotos = [
+        Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")!,
+        Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC")!
+    ]
+    private var nativeTestDone = false
+    private var nativeTestRejected = false
+    private func nativeTestFailure(_ message: String) -> Never {
+        fputs("NATIVE_TEST_FAILED: \(message)\n", stderr); exit(1)
+    }
+    private func nativeTestSnapshot(_ cover: Int, _ revision: Int) {
+        let snapshot: [String: Any] = ["snapshot": ["task_id":"fixture", "owner_id":"test-user", "executing_device":"test-device", "term":1, "revision":revision, "view_id":"test-view", "status":"review", "cover":cover, "count":2, "confirmed":false, "receipt":NSNull()]]
+        guard let data = try? JSONSerialization.data(withJSONObject: snapshot), let json = String(data: data, encoding: .utf8), json.withCString({ nshUpdate(nshId, $0) }) else { nativeTestFailure("snapshot") }
+    }
+    private func nativeTestIntent(_ view: UInt64, _ request: UInt64, _ text: String) {
+        guard !nativeTestDone, text == "select|fixture|1|1|test-view|2" else {
+            if nativeTestDone && text == "confirm|fixture|1|2|test-view|0" { nativeTestRejected = true }
+            nshReply(view, request, false); return
+        }
+        for package in [UInt32(1), UInt32(2)] {
+            var binding = PawkoBinding()
+            guard pawko_album_binding(package, &binding) == 0, binding.package == package, binding.interface_version > 0,
+                  let rendered = NativeAlbum.render(nativeTestPhotos, cover: 2, package: package), let html = String(data: rendered, encoding: .utf8),
+                  let first = html.range(of: nativeTestPhotos[1].base64EncodedString()), let second = html.range(of: nativeTestPhotos[0].base64EncodedString()), first.lowerBound < second.lowerBound,
+                  html.contains(package == 1 ? "<figcaption>旅行 · 2</figcaption>" : "<small>#2</small>"),
+                  NativeAlbum.render(nativeTestPhotos, cover: 2, package: package, version: binding.interface_version + 1) == nil else { nativeTestFailure("render or version") }
+        }
+        var unknown = PawkoBinding()
+        guard pawko_album_binding(3, &unknown) == 1,
+              NativeAlbum.render(Array(repeating: nativeTestPhotos[0], count: 61), cover: 1, package: 1) == nil else { nativeTestFailure("binding or count") }
+        var tooLarge = Data(count: 6 * 1024 * 1024 + 1)
+        tooLarge.replaceSubrange(0..<8, with: [137,80,78,71,13,10,26,10])
+        guard NativeAlbum.render([Data(tooLarge.prefix(6 * 1024 * 1024))], cover: 1, package: 1) != nil else { nativeTestFailure("length boundary") }
+        var output = PawkoBuffer()
+        let denied = tooLarge.withUnsafeBytes { raw -> UInt32 in
+            var photo = PawkoPhoto(data: raw.baseAddress?.assumingMemoryBound(to: UInt8.self), len: raw.count)
+            return pawko_album_render(&photo, 1, 1, 1, 1, &output)
+        }
+        guard denied == 1, output.data == nil else { nativeTestFailure("length") }
+        nativeTestDone = true; nativeTestSnapshot(2, 2); nshReply(view, request, true)
+        let deadline = Date().addingTimeInterval(20)
+        func contains(_ view: NSView) -> Bool {
+            if (view.accessibilityLabel() ?? "").contains("当前封面：第 2 张") || String(describing: view.accessibilityValue() ?? "").contains("当前封面：第 2 张") { return true }
+            return view.subviews.contains(where: contains)
+        }
+        func press(_ view: NSView) -> Bool {
+            if view.accessibilityLabel() == "确认导出" && view.accessibilityPerformPress() { return true }
+            return view.subviews.contains(where: press)
+        }
+        var pressed = false
+        func verify() {
+            if nativeTestRejected {
+                print("NATIVE_NSH_RENDER_PASS: second cover, both bindings, version and length boundary, confirmation denied")
+                fflush(stdout); NSApp.terminate(nil); return
+            }
+            if Date() >= deadline { nativeTestFailure("updated state or denied confirmation") }
+            if !pressed, nshContainer.map(contains) == true { pressed = nshContainer.map(press) == true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: verify)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: verify)
+    }
+    private func beginNativeTest() {
+        guard window.isVisible, let menu = statusItem?.menu, menu.items.count >= 2 else { nativeTestFailure("window or menu") }
+        window.performClose(nil)
+        guard !window.isVisible else { nativeTestFailure("hide") }
+        menu.performActionForItem(at: 0)
+        guard window.isVisible else { nativeTestFailure("menu reopen") }
+        menu.performActionForItem(at: 1)
+        guard companion?.isShowing == true else { nativeTestFailure("companion") }
+        print("NATIVE_WINDOW_PASS: main, menu and companion")
+        cards = [Card(title: "隔离相册", body: "", kind: "相册", id: "fixture", actions: [])]
+        page = 2; generation = "1"; render()
+        guard nshId != 0 else { nativeTestFailure("NSH create") }
+        nativeTestSnapshot(1, 1)
+        let deadline = Date().addingTimeInterval(25)
+        func press(_ view: NSView) -> Bool {
+            if view.accessibilityLabel() == "选择第 2 张封面" && view.accessibilityPerformPress() { return true }
+            return view.subviews.contains(where: press)
+        }
+        func retry() {
+            if nativeTestDone { return }
+            if Date() >= deadline { nativeTestFailure("NSH button timeout") }
+            if nshContainer.map(press) == true { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: retry)
+    }
+    #endif
     #if PAWKO_NSH_PERSONAL_TEST
     func applicationWillTerminate(_ notification: Notification) {
         if personalId != 0 { personalDestroy(personalId); personalId = 0 }
@@ -524,5 +668,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     #endif
     func windowShouldClose(_ sender: NSWindow) -> Bool { window.orderOut(nil); emit("hide", ""); return false }
 }
-let app = NSApplication.shared
-let delegate = MainWindow(); app.delegate = delegate; app.setActivationPolicy(.regular); app.run()
+#if !PAWKO_NATIVE_STANDALONE
+@main
+struct MainEntrypoint {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = MainWindow(); app.delegate = delegate; app.setActivationPolicy(.regular); app.run()
+    }
+}
+#endif

@@ -20,6 +20,12 @@ use pawko_album::{Intent, Snapshot};
 use serde_json::{json, Value};
 
 static NEXT: AtomicU64=AtomicU64::new(1);
+fn private_view_dir(kind:&str,id:u64)->Option<std::path::PathBuf> {
+    use std::os::unix::fs::DirBuilderExt;
+    let time=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+    let path=std::env::temp_dir().join(format!("pawko-{kind}-{}-{id}-{time}",std::process::id()));
+    let mut builder=std::fs::DirBuilder::new();builder.mode(0o700);builder.create(&path).ok()?;Some(path)
+}
 type Callback=extern "C" fn(*mut c_void,u64,u64,*const c_char);
 struct Bridge { snapshot:Mutex<Value>, pending:Mutex<HashMap<u64,HostCall>>, callback:Callback, context:usize, seen:AtomicBool }
 struct View { app:Rc<AppView>, bridge:Arc<Bridge> }
@@ -49,9 +55,10 @@ pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback,
     bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     let limits=Limits { memory_bytes:64<<20, stack_bytes:2<<20, max_nodes:10000, max_op_values:200000, max_canvas_ops:10000, ..Limits::default() };
     set_ui_sets(vec![nsh_base::registry()]);
-    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.album".into(),..AppOptions::default()});
-    let bridge=Arc::new(Bridge{snapshot:Mutex::new(Value::Null),pending:Mutex::new(HashMap::new()),callback,context:context as usize,seen:AtomicBool::new(false)});
     let id=NEXT.fetch_add(1,Ordering::Relaxed);
+    let Some(data_dir)=private_view_dir("album",id) else{return 0;};
+    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.album".into(),data_dir:Some(data_dir),cache:nsh_engine::CacheOptions::off(),..AppOptions::default()});
+    let bridge=Arc::new(Bridge{snapshot:Mutex::new(Value::Null),pending:Mutex::new(HashMap::new()),callback,context:context as usize,seen:AtomicBool::new(false)});
     let host=app.host();let state=bridge.clone();
     host.handle("album.snapshot",move |call|{
         state.seen.store(true,Ordering::Release);let value=state.snapshot.lock().map(|v|v.clone()).unwrap_or(Value::Null);call.resolve(value);

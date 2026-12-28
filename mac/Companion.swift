@@ -1,9 +1,14 @@
 import AppKit
 import Foundation
 
+#if !PAWKO_NATIVE_STANDALONE
 @_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
+#endif
 
 final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
+    #if PAWKO_NATIVE_STANDALONE
+    var onEvent: ((String, String) -> Void)?
+    #endif
     private var window: NSWindow!
     private let draft = NSTextField(string: "")
     private let send = NSButton(title: "发送", target: nil, action: nil)
@@ -46,6 +51,10 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
             history.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40)
         ])
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        #if PAWKO_NATIVE_STANDALONE
+        status.stringValue = "语音服务暂不可用"
+        result.stringValue = "共享核心尚未连接"
+        #else
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
                 let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
@@ -55,10 +64,15 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
         emit("ready", "")
+        #endif
     }
     private func emit(_ kind: String, _ value: String) {
+        #if PAWKO_NATIVE_STANDALONE
+        onEvent?(kind, value)
+        #else
         let encoded = Data(value.utf8).base64EncodedString()
         FileHandle.standardOutput.write(Data("\(kind)\t\(encoded)\n".utf8))
+        #endif
     }
     private func update(_ kind: String, _ value: String) {
         switch kind {
@@ -91,11 +105,26 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     @objc private func muteVoice() { emit("mute", status.stringValue == "语音已静音" ? "resume" : "mute") }
     @objc private func endVoice() { emit("end", "") }
     @objc private func openMain() { emit("open", "") }
+    #if PAWKO_NATIVE_STANDALONE
+    func show() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    #if PAWKO_NATIVE_TESTING
+    var isShowing: Bool { window.isVisible }
+    #endif
+    func windowShouldClose(_ sender: NSWindow) -> Bool { sender.orderOut(nil); return false }
+    #else
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
+    #endif
 }
 
-let app = NSApplication.shared
-let delegate = Companion()
-app.delegate = delegate
-app.setActivationPolicy(.regular)
-app.run()
+#if !PAWKO_NATIVE_STANDALONE
+@main
+struct CompanionEntrypoint {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = Companion()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        app.run()
+    }
+}
+#endif

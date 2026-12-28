@@ -32,7 +32,7 @@ pub unsafe extern "C" fn pawko_chat_create(parent:*mut c_void,callback:Callback,
     let mut bundle=Bundle::source(include_str!(env!("PAWKO_NSH_CHAT_JS")).to_owned());
     bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     nsh_platform_macos::set_ui_sets(vec![nsh_base::registry()]);
-    let id=NEXT.fetch_add(1,Ordering::Relaxed);let data_dir=std::env::temp_dir().join(format!("pawko-chat-view-{}-{id}",std::process::id()));
+    let id=NEXT.fetch_add(1,Ordering::Relaxed);let Some(data_dir)=crate::private_view_dir("chat",id)else{return 0;};
     let app=AppView::new(mtm,AppOptions{data_dir:Some(data_dir),cache:nsh_engine::CacheOptions::off(),limits:Limits{memory_bytes:64<<20,stack_bytes:2<<20,max_nodes:10000,max_op_values:200000,max_canvas_ops:10000,..Limits::default()},app_id:"local.pawko.conversation".into(),..AppOptions::default()});
     let state=Arc::new(State{value:Mutex::new(Value::Null),callback,context:context as usize,seen:AtomicBool::new(false)});
     let host=app.host();let copy=state.clone();

@@ -1,4 +1,6 @@
 #!/bin/sh
+printf "%s\n" "Legacy Java-dependent entry disabled during native migration" >&2
+exit 1
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
