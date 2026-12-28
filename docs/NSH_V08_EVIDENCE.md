@@ -175,3 +175,38 @@ responses. None of these outputs was built or executed. This is a failed real
 model generation and revision attempt, not an accepted generated page. Times
 are single CPU-only observations; model quality and prompt compatibility need
 further work before N01/N02 can pass.
+
+### Repeating the added local checks
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s personal -p test_drafts.py -v
+CARGO_TARGET_DIR=/tmp/pawko-trust-check cargo test --offline --locked --manifest-path personal/trust/Cargo.toml
+```
+
+For the album test, extract only `shared/album` from commit
+`37cb29043547e58d6a69a1ab0d856b499cf16908` into an isolated read-only snapshot,
+create a disposable Cargo project with `pawko-album = { path = ".../shared/album" }`,
+copy `personal/album_n05_test.rs` to its `tests/n05.rs`, and run `cargo test
+--offline` with its target directory outside the snapshot. Do not merge or
+modify the other worker's branch.
+
+For the container probe, extract the SHA-checked Linux NSH archive and the
+SHA-512-checked TypeScript archive to separate read-only directories, and place
+only the official `nsh init` fixed sample in a third. Mount them at `/tool`,
+`/compiler`, and `/input`, respectively, then run the following with the pinned
+local image ID and no other host mounts:
+
+```sh
+docker run --rm --pull=never --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --pids-limit 64 --memory 1g --cpus 2 \
+  --user 65534:65534 --tmpfs /tmp:rw,nosuid,nodev,size=256m \
+  --mount type=bind,src="$NSH_TOOL",dst=/tool,readonly \
+  --mount type=bind,src="$TSC_TOOL",dst=/compiler,readonly \
+  --mount type=bind,src="$FIXTURE",dst=/input,readonly \
+  --env HOME=/tmp --env XDG_CACHE_HOME=/tmp/cache \
+  --env NSH_TSC=/compiler/package/lib/tsc bbf0c3acf77c /bin/sh -c \
+  'cp -R /input /tmp/app && /tool/bin/nsh check /tmp/app --offline && /tool/bin/nsh build /tmp/app --offline -o /tmp/out'
+```
+
+This reproduces the fixed-sample test only. The container output is ephemeral;
+it does not sign, install, activate or export a package.
