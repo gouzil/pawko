@@ -593,3 +593,9 @@ hashes; it does not retain private keys. Verify each with the CLI, compare each
 verified source with its build output, substitute `verified-1.js` and
 `verified-2.js` for the test's two `open` entries, and run `nsh test` inside the
 same isolated container. Do not use this test signer or root in production.
+
+The independent 71 probe was extended to instantiate an `AlbumGuard` that
+implements only `check`: its default `copy` returned `deny`. An unimplemented
+`Desk.UI.operationAt` threw `此平台尚未接入安全另存` with zero new files,
+and did not fall through to the unguarded `operation`; the extended probe
+passed with the same positive and negative results above.

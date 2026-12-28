@@ -43,6 +43,14 @@ public final class N0571Probe {
             check(guard.copy("user","device","now","now",job.copy().set("sha",""),1,4,target,dev,ino,data,true).equals("deny"));
             check(guard.copy("user","device","now","now",job,1,4,target,dev,ino,new byte[]{1},true).equals("deny"));
             check(count(target)==0);
+            AlbumGuard defaultGuard=(u,d,cv,ev,j,act,t,r,c,ok)->"apply";
+            check(defaultGuard.copy("user","device","now","now",job,1,4,target,dev,ino,data,true).equals("deny"));
+            Desk.UI defaultUi=new Desk.UI(){
+                public void later(Runnable b){} public void confirm(String d,Desk.Step y){}
+                public void operation(String a,String i){throw new AssertionError("unguarded UI operation");}
+                public void silence(){} public void speak(String t){} public void stopCapture(){}
+            };
+            mustDeny("default UI copy",()->defaultUi.operationAt("另存副本","task",1,4,"now"),target);
             String answer=guard.copy("user","device","now","now",job,1,4,target,dev,ino,data,true);
             check(answer.equals("written"));Path direct=target.resolve("Pawko-00000000-0000-4000-8000-000000000001.html");
             check(Arrays.equals(data,Files.readAllBytes(direct))&&count(target)==1);
