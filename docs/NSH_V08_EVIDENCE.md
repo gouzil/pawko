@@ -324,3 +324,39 @@ reopening the current version while the synthetic draft input remains intact.
 The local Hugging Face cache directory inventory includes Edge0 and BitNet names,
 but no model files were found in their shallow snapshot paths during this check;
 those names alone are not evidence of a usable independent code model.
+
+### Bounded model repair after semantic feedback
+
+The exact second generated response from the previous synthetic probe was fed
+back to the same independently started local MiniCPM-o Q4_0 server with the
+observed failures: two sliders grouping adults, percentages instead of three
+amounts, no editable total and overwritten inputs. The repair request allowed
+any compatible NSH components, described the real NSH `signal` and async
+`Storage` signatures, and requested independent weights, a calculated
+largest-remainder total, persisted inputs and a half-weight default only for
+new data. The request contained synthetic data only; no signed keys or account
+records were passed. It did not call a Rust bridge: the existing `split.rs`
+function is not registered as an NSH host module in this experiment.
+
+The repair request completed with `stop`, 653 prompt tokens, 646 output tokens,
+zero reported cached prompt tokens and 68.11 seconds, under its 1100-token
+limit. Request SHA-256 was
+`9e4f52165b4882992c8402a8d5505513ad209dda56a6cdfaa7dbb3b1ee86fad8`.
+The model changed the source but still emitted two sliders, used fixed `[2,2,1]`
+in its calculation, returned weights instead of allocating the total, changed
+the total while dragging, destructured `signal` like React, used `Storage`
+without importing it or awaiting reads, and mounted an async initializer rather
+than the page. These are failures of actual generated code, not a fixed sample
+or a successful incremental change. The revised conservative check rejects it as
+`invalid_signal_api`; no source entered a build, was loaded or executed.
+Consequently there is no measured three-person drag, correct 120/120/60 result,
+rounding conservation, or restored user input in a running generated page.
+
+To reproduce, run the preceding two-turn `personal/generate.py` command into a
+new disposable directory and then run the same command with `--repair
+/path/to/first/results.json` and a different new `--out` directory. The probe
+checks that the supplied history matches its own synthetic prompts and records
+both the raw output and its request metadata. `test_generate.py` covers the
+observed incorrect signal and missing storage import as well as the previous
+non-TSX failure. These are rejection checks, not security, dependency or
+behavioral proofs; passing a check does not authorize a build or load.

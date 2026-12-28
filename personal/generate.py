@@ -30,6 +30,35 @@ SECOND = ('Modify the preceding generated TSX to make the child half weight by d
           'be 120, 120, 60. Return the complete revised TSX file.')
 
 
+REPAIR_SYSTEM = ('Create original Native Shell 0.11.1 TSX; use any compatible NSH components '
+                 'and layouts. The inputs are synthetic only. No network, file access, host '
+                 'calls or external packages. signal values are read with x() and changed with '
+                 'x.set(value); Storage.getItem(key) and Storage.setItem(key, text) are async. '
+                 'A Slider from nsh/base supports value and onChange receiving {value}. '
+                 'Return one complete source file; never hardcode calculated results.')
+REPAIR = ('The previous generated page FAILED: it used two sliders for an adult group and '
+          'child, displayed percentages instead of three payable amounts, had no editable '
+          'total, and its revision overwrote state. Repair it: two adults and one child '
+          'must each have independent draggable weights and each show a monetary amount. '
+          'Compute amounts from total and all three weights; rounding must preserve the '
+          'total. Persist and restore the editable total and three weights so a revised '
+          'version keeps user input. Set a child half-weight default only when no saved '
+          'data exists; do not overwrite existing inputs. A synthetic total of 300 and '
+          'weights [2,2,1] yields [120,120,60]; changing weights must preserve 300. '
+          'Include the complete NSH TSX source only.')
+
+
+def classify_repair(text, finish_reason):
+    # There is deliberately no component whitelist or inferred safety decision.
+    if finish_reason != "stop": return "incomplete"
+    if not text or "<" not in text or "mount(" not in text: return "not_tsx"
+    if re.search(r"\b(?:const|let)\s*\[[^]]+\]\s*=\s*signal\s*\(", text):
+        return "invalid_signal_api"
+    if re.search(r"\bStorage\.", text) and not re.search(r"import\s*\{[^}]*\bStorage\b[^}]*\}\s*from\s*[\"\']nsh[\"\']", text):
+        return "missing_storage_import"
+    return "manual_semantic_and_isolation_checks_required"
+
+
 def classify(text, finish_reason):
     """Reject obviously incomplete output; never treat success as safe to run."""
     if finish_reason != "stop":
@@ -49,7 +78,7 @@ def classify(text, finish_reason):
     return "needs_independent_checks"
 
 
-def probe(binary, model, out):
+def probe(binary, model, out, repair=None):
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
@@ -71,12 +100,21 @@ def probe(binary, model, out):
                     time.sleep(1)
             else:
                 raise TimeoutError("local server startup")
-            messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": FIRST}]
+            if repair:
+                prior = json.loads(Path(repair).read_text())
+                if len(prior) != 2 or prior[0]["prompt_messages"] != [{"role": "system", "content": SYSTEM}, {"role": "user", "content": FIRST}]:
+                    raise ValueError("repair input is not this synthetic probe")
+                expected = prior[0]["prompt_messages"] + [{"role": "assistant", "content": prior[0]["output"]}, {"role": "user", "content": SECOND}]
+                if prior[1]["prompt_messages"] != expected or len(prior[1]["output"]) > 20000:
+                    raise ValueError("repair history mismatch")
+                messages = [{"role": "system", "content": REPAIR_SYSTEM}, {"role": "user", "content": "Previous failed source:\n" + prior[1]["output"] + "\n" + REPAIR}]
+            else:
+                messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": FIRST}]
             results = []
-            for turn in range(2):
+            for turn in range(1 if repair else 2):
                 if turn:
                     messages.append({"role": "user", "content": SECOND})
-                payload = {"messages": messages, "max_tokens": 700, "temperature": 0,
+                payload = {"messages": messages, "max_tokens": 1100 if repair else 700, "temperature": 0,
                            "cache_prompt": False, "chat_template_kwargs": {"enable_thinking": False}}
                 encoded = json.dumps(payload, ensure_ascii=False).encode()
                 started = time.monotonic()
@@ -91,7 +129,7 @@ def probe(binary, model, out):
                                 "seconds": round(time.monotonic()-started, 2),
                                 "finish_reason": choice.get("finish_reason"),
                                 "usage": data.get("usage"), "output": text,
-                                "classification": classify(text, choice.get("finish_reason"))})
+                                "classification": (classify_repair if repair else classify)(text, choice.get("finish_reason"))})
                 messages.append({"role": "assistant", "content": text})
             (out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2))
             return [r["classification"] for r in results]
@@ -108,5 +146,6 @@ if __name__ == "__main__":
     parser.add_argument("--server", required=True, help="local llama-server executable")
     parser.add_argument("--model", required=True, help="existing local GGUF")
     parser.add_argument("--out", required=True, type=Path, help="new disposable directory")
+    parser.add_argument("--repair", help="results.json from the preceding synthetic probe")
     args = parser.parse_args()
-    print(json.dumps(probe(args.server, args.model, args.out)))
+    print(json.dumps(probe(args.server, args.model, args.out, args.repair)))
