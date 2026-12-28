@@ -1,3 +1,5 @@
+#[cfg(feature = "personal-audit")]
+mod personal_audit;
 #[cfg(feature = "trust-audit")]
 mod trust;
 #[cfg(feature = "trust-audit")]

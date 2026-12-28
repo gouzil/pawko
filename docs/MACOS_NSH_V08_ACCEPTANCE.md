@@ -73,3 +73,5 @@ sh tools/test-nsh-trust-mac.sh
 独立来源 `1190124d5dda6a93bd1f563bd46f8e6cf3e1b160` 的记录给出 build 1 SHA-256 `09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6`、build 2 `171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb`、测试根 `f9cf947b0427603f4708b3830b743ca2d537343e87ecf63afbca1e4292e6bf85`；本机计算逐项一致。官方 CLI 验签两版均有效，应用 ID `com.example.pawko.planexperiment`、版本 1.0.0、build 1 和 2；签名声明包含且仅包含 host 调用 `pawko.split.open`、`pawko.split.update`，文件、网络、进程等能力为空或关闭。
 
 使用另一组全新测试信任库及独立临时数据，对原包按 floor 1、floor 2 重复执行隔离打包宿主预检：各版本验签成功后仍拒绝执行，旧版、错误身份/能力、篡改及缺失状态被拒绝，信任状态和模拟输入未变化。设置 `PAWKO_TRUST_TEST_KIND=host-plan` 与对应 `PAWKO_SIGNED_FIXTURES`，运行 `sh tools/test-nsh-host-preflight.sh` 复现。该步骤从未运行原包或其生成内容，不代表已接入 Rust 业务页面或开启正式动态加载。
+
+可信内置受控页面调用同版共享 Rust 分账接口的独立打包宿主回归另见 `MACOS_PERSONAL_HOST_TEST.md`；该结果与原包预检、生成页面运行和正式动态加载分开记录。
