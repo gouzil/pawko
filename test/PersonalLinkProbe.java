@@ -29,6 +29,26 @@ public final class PersonalLinkProbe {
             Link.PairedSession old=waitFor(link,null);
             if(!engine.paired(old.peerDevice))throw new IOException("peer not paired");
             PersonalConsent consent=new PersonalConsent(link);
+            final int[] checks={0};
+            PersonalReceiveBoundary gate=null; PersonalConsent.Selection inbound=null;
+            if(!mac && System.getenv("PAWKO_RECEIVE_PROBE")!=null){
+                gate=new PersonalReceiveBoundary(consent,(session,selection)->{
+                    Path probeDir=dir.resolve("receive-probe-"+(checks[0]++));
+                    Process p=new ProcessBuilder(System.getenv("PAWKO_RECEIVE_PROBE"),probeDir.toString(),System.getenv("PAWKO_TEST_ROOT"),user).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                    try(BufferedWriter out=new BufferedWriter(new OutputStreamWriter(p.getOutputStream()))){
+                        out.write(String.join("\t","CHECK",user,session.localDevice,session.peerDevice,selection.app,Long.toString(selection.build),Long.toString(selection.sequence),selection.packageDigest,selection.inputsDigest));out.newLine();
+                    }
+                    String status;try(BufferedReader in=new BufferedReader(new InputStreamReader(p.getInputStream()))){status=in.readLine();}
+                    try {if(!p.waitFor(20,TimeUnit.SECONDS)||p.exitValue()!=0||!"DENIED writes=0".equals(status))throw new IOException("shared refusal failed");}
+                    catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
+                });
+                inbound=new PersonalConsent.Selection(PersonalConsent.Direction.RECEIVE,user,"com.example.test",1,1,old.localDevice,"a".repeat(64),"b".repeat(64));
+                if(gate.inspect(old,inbound)!=PersonalReceiveBoundary.Result.LOCAL_DENIED || checks[0]!=0)throw new IOException("unselected receive reached shared check");
+                PersonalConsent.Selection otherIdentity=new PersonalConsent.Selection(PersonalConsent.Direction.RECEIVE,"other_user","com.example.test",1,1,old.localDevice,"a".repeat(64),"b".repeat(64));
+                if(consent.choose(old,otherIdentity,true)||gate.inspect(old,otherIdentity)!=PersonalReceiveBoundary.Result.LOCAL_DENIED||checks[0]!=0)throw new IOException("wrong identity reached shared check");
+                if(!consent.choose(old,inbound,true)||gate.inspect(old,inbound)!=PersonalReceiveBoundary.Result.SHARED_DENIED||checks[0]!=1)throw new IOException("shared receive failed closed");
+                consent.clear();
+            }
             PersonalConsent.Selection choice=new PersonalConsent.Selection(user,"com.example.test",1,1,old.peerDevice,"a".repeat(64),"b".repeat(64));
             PersonalConsent.Selection wrongOwner=new PersonalConsent.Selection("other_user","com.example.test",1,1,old.peerDevice,"a".repeat(64),"b".repeat(64));
             PersonalConsent.Selection wrongTarget=new PersonalConsent.Selection(user,"com.example.test",1,1,"00000000-0000-0000-0000-000000000000","a".repeat(64),"b".repeat(64));
@@ -40,11 +60,18 @@ public final class PersonalLinkProbe {
             if(!mac){link.close();if(link.currentPairedSession(old))throw new IOException("closed session retained");link.start("127.0.0.1","");}
             Link.PairedSession fresh=waitFor(link,old);
             if(link.currentPairedSession(old)||consent.locallyApproved(old,choice)||consent.locallyApproved(fresh,choice))throw new IOException("old session or approval retained");
+            if(gate!=null){
+                if(gate.inspect(old,inbound)!=PersonalReceiveBoundary.Result.LOCAL_DENIED||gate.inspect(fresh,inbound)!=PersonalReceiveBoundary.Result.LOCAL_DENIED||checks[0]!=1)throw new IOException("stale receive reached shared check");
+                inbound=new PersonalConsent.Selection(PersonalConsent.Direction.RECEIVE,user,"com.example.test",1,1,fresh.localDevice,"a".repeat(64),"b".repeat(64));
+                if(!consent.choose(fresh,inbound,true)||gate.inspect(fresh,inbound)!=PersonalReceiveBoundary.Result.SHARED_DENIED||checks[0]!=2)throw new IOException("fresh receive failed closed");
+            }
             System.out.println("RECONNECTED");System.out.flush();
             if(!"STOP".equals(input.readLine()))throw new IOException("missing command");
-            if(!consent.choose(fresh,choice,true))throw new IOException("fresh selection failed");
+            if(gate!=null && !consent.choose(fresh,inbound,true))throw new IOException("fresh inbound selection failed");
+            if(gate==null && !consent.choose(fresh,choice,true))throw new IOException("fresh selection failed");
             engine.revoke();
             if(link.currentPairedSession(fresh)||consent.locallyApproved(fresh,choice))throw new IOException("revoked session retained");
+            if(gate!=null && (gate.inspect(fresh,inbound)!=PersonalReceiveBoundary.Result.LOCAL_DENIED || checks[0]!=2))throw new IOException("revoked receive reached shared check");
             link.close();if(link.currentPairedSession(fresh))throw new IOException("session survived close");
             System.out.println("STOPPED");System.out.flush();
         }

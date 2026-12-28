@@ -1044,3 +1044,30 @@ This branch adds a process-local `Link.PairedSession` observation and a trusted-
 The first unmet requirement remains a trusted cross-device same-user identity bound to the live Link session; the next requirements are independent per-transfer consent at both hosts, a session/revocation-serialized old-peer-compatible transport and acknowledgment, and a receiver bridge to `ExclusiveHost` and Rust `import_handoff` with independent package and local authorization. The current branch does not implement or mock those assurances. Consequently no 300.01-yuan business data, ticket, key or trust state was sent; no destination import, duplicate/reconnect delivery, receiver restart or positive end-to-end result can be claimed. Precise steps and the no-send boundary are in `personal/LINK_CONSENT_BOUNDARY.md`. The existing default-deny Rust delivery interface and production dynamic loading remain unchanged.
 
 N01 lacks main-dialog generation and two-device view loading; N02 has no new drag or device computation; N03 gains this device-pairing negative identity observation only, not a verified same-user transfer; N04 and N05 gain no new permission or album-write validation; N06 gains no new module loading or policy validation; N07 gains no voice or resource-limit result; N08 has no new authorized offline delivery or reconnect retry. Previously documented local and platform results remain separate.
+
+### 2026-12-28：配对与逐项选择的拒绝链（task_ab0b1c1b6151）
+
+`Vault` 的用户目录是设备本地登记；`Link` 的配对确认只覆盖任务摘要和控制，其 `PairedSession` 只证明设备配对。产品确认目前没有与连接绑定的跨设备同人凭据及个人输入双端逐项授权流程，因此不能以同名、配对、测试布尔值或本地选择放行个人输入。旧协议及相册不变，正式动态加载和个人输入传输继续关闭。
+
+本轮 `PersonalConsent.Direction` 区分本机发送和接收的目标设备；`PersonalReceiveBoundary.inspect` 只返回本地拒绝或共享层拒绝，任何异常均不得视为批准。平台接入时应先由可信宿主取得当前真实配对会话、核实本机解锁身份并发起本次明确选择，再按目标、应用、版本和输入摘要检查；仅本地选择并不证明对方同意。必须在可核实的同人身份、会话绑定的双方授权、断线撤权失效及平台到 Rust 的可信调用链实际存在并复测后，才另行考虑开放，不可将本轮测试回调当作权限提供者。`delivery::receive` 当前使用 `Unavailable` 默认拒绝；`ExclusiveHost` 错误后需停止副作用，重新核实并显式恢复，不能重用旧票据。
+
+复测（仅本机临时合成身份、独立临时目录；无需真机，临时回环端口避开 42615/42616）：
+
+```sh
+export PAWKO_HOST_PLAN=/tmp/pawko-nsh-v08-exchange.2P0kbKov/host-plan-e51875c
+export CARGO_TARGET_DIR="$PWD/build/task-ab0b1c1b6151-target"
+export PATH=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_RUSTC_WRAPPER CC CXX
+/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo build --offline --manifest-path personal/shared/Cargo.toml --example receive_deny_probe
+/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --manifest-path personal/shared/Cargo.toml -- --include-ignored --test-threads=1
+mkdir -p build/task-ab0b1c1b6151-java
+javac --release 11 -encoding UTF-8 -d build/task-ab0b1c1b6151-java core/*.java test/PersonalLinkProbe.java
+PAWKO_RECEIVE_PROBE="$CARGO_TARGET_DIR/debug/examples/receive_deny_probe" PAWKO_TEST_ROOT="$PAWKO_HOST_PLAN/root.pub" java -cp build/task-ab0b1c1b6151-java pawko.PersonalLinkProbe
+```
+
+观察：Rust 19 项通过；两个独立 JVM 经真实 Link 完成设备配对、断开和重连，用户分别为 synthetic_A 与 synthetic_B。本地未选择时不调用共享检查；接收端单侧测试选择后，Java 将会话及选择的合成元数据交给本地 Rust 测试子进程，真实 `delivery::receive` 使用 `Unavailable` 拒绝，已有合成草稿不变且 SQLite `data_version` 无变化。重连使旧会话和旧选择失效，重新单侧选择仍被共享层拒绝，撤权后本地拒绝；Link 未发送个人业务帧。子进程自行构造测试输入，不代表平台 JNI/Swift 接入、双方确认或真实用户身份；身份切换由既有 Rust 单项测试覆盖，本轮未在真实 Link 会话中另测身份切换。无法测试接收前真实传输中途失效，因为未授权时从未发出业务数据。
+
+版本和规则单列：`target_version_and_local_rule_without_input_transfer` 在独立测试安装中用公开根及 NSH 0.11.1 独立验证并接受 build 1，测试辅助代码在独占宿主内建立已验签基线；撤销 `version.open` 后旧票据拒绝，显式恢复并重新授权后可重开相同包。目标端自行提供 30000 分及 2/2/1，Rust 算出 12000/12000/6000 分，未接收其他设备的个人输入。首次测试在拒绝后直接复用停写宿主时得到 `host recovery required`；调整为显式恢复和重新发放票据后通过。这是宿主外包校验及 Rust 规则测试，既非版本网络传递，也未加载 NSH 视图。
+
+N01–N08 本轮边界：N01 真实生成与跨设备完整体验未验；N02 目标端合成默认规则可计算；N03 同人及双方逐项授权缺失，个人输入拒绝；N04 本轮未重测；N05 单侧撤权拒绝，系统权限和真实宿主另验；N06 独立安装只验证选定包及本地授权，未执行页面；N07 本轮未重测；N08 重连旧选择拒绝，授权后的真实个人输入转交和真机未验。既有平台证据仍以原记录为准，不移作本次结果。

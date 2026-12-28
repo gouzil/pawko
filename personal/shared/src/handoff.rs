@@ -372,6 +372,28 @@ mod tests {
     }
     #[test]
     #[ignore = "requires signed local PAWKO_HOST_PLAN fixture"]
+    fn target_version_and_local_rule_without_input_transfer() {
+        let (fixtures, root, approved) = fixture();
+        let one = fs::read(fixtures.join("plan-1.nshpkg")).unwrap();
+        let base = env::temp_dir().join(format!("pawko-version-only-{}", std::process::id()));
+        fs::create_dir(&base).unwrap();
+        let b = base.join("target");
+        let (mut host, p) = install(&b, "B", &root, &approved, &one);
+        let trust = TrustInput { directory: &b.join("trust"), root: &root, approved: &approved, runtime: "0.11.1" };
+        assert_eq!(host.execute(|s| s.reopen_version(&p.open, APP, &digest(&one), &trust)).unwrap(), Some(one.clone()));
+        host.execute(|s| s.revoke(&sc("alice", "B", "version.open"))).unwrap();
+        assert!(host.execute(|s| s.reopen_version(&p.open, APP, &digest(&one), &trust)).is_err());
+        host.recover().unwrap();
+        let p = permits(&mut host, "B");
+        assert_eq!(host.execute(|s| s.reopen_version(&p.open, APP, &digest(&one), &trust)).unwrap(), Some(one));
+        let local = json!({"total":30000,"ids":["a","b","child"],"weights":[2,2,1]});
+        let view=host.execute(|s| page::handle(s, &p.read, &p.write, &p.calc, APP, "local", "local defaults", &ids(), &local, true)).unwrap();
+        assert_eq!(view["amounts"], json!([12000,12000,6000]));
+        drop(host);
+        fs::remove_dir_all(base).unwrap();
+    }
+    #[test]
+    #[ignore = "requires signed local PAWKO_HOST_PLAN fixture"]
     fn selected_inputs_between_independent_installations() {
         let (fixtures, root, approved) = fixture();
         assert_eq!(
