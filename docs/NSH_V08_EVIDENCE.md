@@ -778,3 +778,31 @@ native `cargo` and `rustc` paths, wrappers unset for that process, a minimal
 PATH and `CARGO_TARGET_DIR=$PWD/build/af7847e-verifier`. It did not use mbx,
 change global settings, or remove caches. The whole-store rollback caveat and
 need for a protected external monotonic anchor remain unchanged.
+
+## Additional platform-worker evidence, read-only review
+
+- Android `42517f0a0243e255d06dcfe4ae6556f88525852d`: the Android
+  developer reports one isolated emulator test host with two synthetic identity
+  mappings and separate trust/storage directories. A saved 310.00 and B saved
+  320.00 remained separate on switching and reopening; destroyed old views
+  rejected `send`. This is test-host mapping, not formal Pawko login or a
+  system account isolation test, and the fixed split package made no host call.
+- Android `6828e93c2677e1722285f0c29cf4327fdfdcf961`: a separate hand-written
+  NSH module called `fixture.write` through JNI and the shared Rust `Policy`.
+  The developer reports that a request paused before commit was denied after
+  revocation, a new request was also denied, and an old permit remained denied
+  after regrant; switching identities closed the old view and blocked the
+  in-flight request. The write was a synthetic in-memory counter, not a file or
+  the split package; the split original did not call this interface. The first
+  screen-coordinate attempt failed to invoke the button and was rerun with an
+  accessibility action.
+- Mac `e16c6d2a740ff20effd10f98ed78e9089a61e649`: the Mac developer reports an
+  independent test process using the shared trust snapshot to verify both
+  original split packages, accept build 2, reject build 1 afterward, and deny a
+  missing trust-state file. This verified signatures and version state only;
+  the split page was not loaded or run in Mac AppView.
+
+These are read-only reviews of the respective developers' reports and test
+sources, not reruns by this worker. They do not establish formal login, OS
+permissions, production personal-app integration, external-component authority,
+real split generation or a two-device physical acceptance.
