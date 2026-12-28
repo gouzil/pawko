@@ -18,6 +18,7 @@ final class Desk implements Closeable {
         void silence();
         void speak(String text);
         void stopCapture();
+        default void heard(String text) {}
     }
     static final String[] TABS={"对话","任务","设备","隐私","技能"};
     final class Card {
@@ -50,7 +51,8 @@ final class Desk implements Closeable {
     private final Set<String> offered=new HashSet<>();
     int page;
     Desk(Engine e,UI ui,Link.Approval approval){
-        this.e=e; this.ui=ui; c=new Commands(e);
+        this.e=e; this.ui=ui; c=new Commands(e,!e.side.equals(MAC));
+        if(e.side.equals(MAC))notice="请先选择输入文件并确认副本来源。";
         link=new Link(e,approval,Link.PORT);
         e.stopSensors=()->{
             mic=false;
@@ -66,6 +68,7 @@ final class Desk implements Closeable {
         e.voice.heard=(n,text)->ui.later(()->{
             if(closed||!mic||!e.voice.current(n)) return;
             execute(()->{
+                ui.heard(text);
                 notice="听到「"+text+"」";
                 String s=Commands.normalized(text);
                 boolean preview=Commands.isPreview(s);
@@ -177,8 +180,8 @@ final class Desk implements Closeable {
         return notice;
     }
     String scope(){
-        return e.user+" · "+e.side+" · "+(c.photos==null?"编号示例图":c.photos.size()+" 张选定图片")+"、"+
-            (c.items==null?"示例清单":c.items.size()+" 行选定清单")+
+        return e.user+" · "+e.side+" · "+(c.photos==null?(e.side.equals(MAC)?"未选图片":"编号示例图"):c.photos.size()+" 张选定图片")+"、"+
+            (c.items==null?(e.side.equals(MAC)?"未选清单":"示例清单"):c.items.size()+" 行选定清单")+
             "\n读取选中输入并在本机私有目录制作副本，有效 1 小时。"+(c.review?"导出前等待继续。":"自动导出到本机。");
     }
     String previewInfo(String id){
@@ -229,9 +232,9 @@ final class Desk implements Closeable {
             .add("忽略",()->{onAccept=null;suggestion="";})
             .add("不再建议",()->{onAccept=null;suggestion="";e.configure("mode","仅指令");}));
         if(page==0){
-            cards.add(new Card("旅行工作台",scope())
-                .button("选照片").button("选清单").add("用示例副本",()->{c.photos=null;c.items=null;})
-                .add(c.review?"改为自动导出":"改为导出前复核",()->c.review=!c.review));
+            Card inputs=new Card("旅行工作台",scope()).button("选照片").button("选清单");
+            if(!e.side.equals(MAC))inputs.add("用示例副本",()->{c.photos=null;c.items=null;});
+            cards.add(inputs.add(c.review?"改为自动导出":"改为导出前复核",()->c.review=!c.review));
             Card create=new Card("从这里开始","同一身份，可两端各做一项。默认只在执行端保留原料和结果。");
             for(String kind:new String[]{ALBUM,LIST}) create.add("本机"+kind,()->ui.confirm(scope(),()->{
                 notice=c.start(kind);page=1;
@@ -252,7 +255,7 @@ final class Desk implements Closeable {
             List<Row> jobs=e.rows("job");
             Collections.reverse(jobs);
             for(Row j:jobs) cards.add(jobCard(j));
-            if(cards.isEmpty()) cards.add(new Card("还没有任务","在对话页选照片或直接使用编号示例。").add("去对话",()->page=0));
+            if(cards.isEmpty()) cards.add(new Card("还没有任务",e.side.equals(MAC)?"在首页选择输入文件。":"在对话页选照片或直接使用编号示例。").add("去对话",()->page=0));
         } else if(page==2){
             cards.add(new Card("我的设备 · "+e.setting("name"),e.side+" · "+link.note+"\n"+peer()+" · "+deviceRoute()+
                     " · 最近导出插件 "+e.setting("remoteExport")+" · Mac 推理授权 "+e.setting("remoteModel"))
@@ -313,6 +316,14 @@ final class Desk implements Closeable {
             if(mine&&j.is("state",CHECK)) card.add("核实结果",()->e.verify(id));
             return card;
         }
+        if(e.side.equals(MAC)&&mine&&j.is("state",REVIEW)){
+            if(kind.equals(ALBUM)){
+                card.add("选第一张封面",()->e.chooseCover(id,1));
+                if(j.n("count")>=2) card.add("选第二张封面",()->e.chooseCover(id,2));
+            }
+            card.add("确认导出",()->e.confirmReview(id));
+        }
+        if(e.side.equals(MAC))card.add("补充要求",()->ui.operation("补充要求",id));
         card.add("选中",()->{c.focus=id;notice="已选中"+kind;});
         for(String op:new String[]{"暂停","继续","接管","取消"}) card.add(op,()->{
             if(op.equals("取消")) ui.confirm("取消此任务后续步骤，保留已发生动作。",()->control(id,op));

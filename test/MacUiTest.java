@@ -68,9 +68,13 @@ public final class MacUiTest {
     public static void main(String[] args) throws Exception {
         System.setProperty("user.home",Files.createTempDirectory("pawko-ui").toString());
         try {
-            Pawko.main(args);
+            Pawko app=new Pawko();
+            Method open=Pawko.class.getDeclaredMethod("open");open.setAccessible(true);
+            SwingUtilities.invokeAndWait(()->{try{open.invoke(app);}catch(Exception ex){throw new RuntimeException(ex);}});
             identity();
-            type("制作旅行相册");tap("任务");see("执行中");
+            Field desk=Pawko.class.getDeclaredField("desk");desk.setAccessible(true);
+            ((Desk)desk.get(app)).c.photos=Travel.sample(Travel.ALBUM);
+            tap("主对话");type("制作旅行相册");tap("任务");see("执行中");
             tap("暂停换第二张"); see("继续时用第二张");tap("接管");see("已交还控制");
             tap("继续");see("待确认导出");tap("继续");see("已完成");tap("预览");see("第 2 张");
             tap("仅感知此预览一次 · 本机处理");tap(UIManager.getString("OptionPane.yesButtonText"));see("已读取指定预览");

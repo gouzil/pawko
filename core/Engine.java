@@ -193,6 +193,24 @@ final class Engine implements Closeable {
             save();
         } else throw new IOException("结果待核实，暂未重发");
     }
+    synchronized void chooseCover(String id,int cover) throws IOException {
+        Row j=job(id);
+        require(mine(j)&&j.is("kind",ALBUM)&&j.is("state",REVIEW)&&j.s("reviewConfirmed").isEmpty(),"相册不在本机待复核状态");
+        require(cover>=1&&cover<=j.n("count"),"封面序号无效");
+        if(j.n("cover")==cover) return;
+        j.set("cover",cover);
+        change(j,REVIEW,"已选择封面，等待确认导出");
+        save();
+    }
+    synchronized void confirmReview(String id) throws IOException {
+        Row j=job(id);
+        require(mine(j),"请在执行端确认导出");
+        if(j.is("reviewConfirmed","yes")) return;
+        require(j.is("state",REVIEW)&&allowed(j)&&canExport(j.s("kind")),"任务不在可确认导出状态");
+        j.set("reviewConfirmed","yes","mode","自动");
+        change(j,RUN,"已确认导出");
+        save();
+    }
     synchronized void tick(String id) throws IOException { tick(id,false); }
     synchronized void tick(String id,boolean loseReceipt) throws IOException {
         Row j=job(id);
@@ -266,6 +284,8 @@ final class Engine implements Closeable {
     private void apply(Row j,String op,boolean remote) throws IOException {
         require(mine(j)&&!terminal(j)&&!j.is("state",CHECK),"任务不可变更");
         String id=j.s("id");
+        if(op.contains("换封面")||op.equals("用首图"))
+            require(j.s("reviewConfirmed").isEmpty(),"已确认导出，封面不可再修改");
         if(op.contains("换封面")) require(j.is("kind",ALBUM)&&j.n("count")>=2,"缺少第二张");
         j.set("actor",remote?"配对端":"本人");
         switch(op){
@@ -289,6 +309,7 @@ final class Engine implements Closeable {
                 change(j,RUN,"按已有进度继续"); break;
             case "请求交接": change(j,PAUSE,"对端请求接手，请确认传副本"); break;
             case "交接":
+                require(j.s("reviewConfirmed").isEmpty(),"已确认导出，请先完成或核实结果");
                 require(!remote&&!peer().isEmpty()&&allowed(j),"需本机确认配对与副本授权");
                 j.set("offer",Row.id(),"transferRoute",route().equals(OFF)?LAN:route());
                 change(j,WAIT,"原端已暂停，等待对端检查副本");

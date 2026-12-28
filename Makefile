@@ -60,16 +60,20 @@ build/PawkoSpeech: mac/Speech.swift
 	mkdir -p build
 	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $< -o $@
 
+build/PawkoCompanion: mac/Companion.swift
+	mkdir -p build
+	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -O $< -o $@
+
 echo-test: core mac
 	java -Djava.awt.headless=true -cp build/mac/Pawko.app/Contents/app/Pawko.jar:$(CP) pawko.EchoTest
 
 output-test: core mac
 	java -cp build/mac/Pawko.app/Contents/app/Pawko.jar:$(CP) pawko.OutputTest
 
-run: core build/PawkoSpeech
+run: core build/PawkoSpeech build/PawkoCompanion
 	java -cp $(CP) pawko.Pawko
 
-mac: build/resources/travel/12.png build/PawkoSpeech
+mac: build/resources/travel/12.png build/PawkoSpeech build/PawkoCompanion
 	sh tools/mac.sh
 
 android: build/resources/travel/12.png

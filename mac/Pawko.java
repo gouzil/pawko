@@ -16,6 +16,8 @@ import javax.imageio.ImageIO;
 import javax.sound.sampled.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static pawko.Travel.*;
 
@@ -25,7 +27,16 @@ public final class Pawko implements Desk.UI {
     private final JTextArea header=text("",14),message=text("",14);
     private final JTextField command=new JTextField();
     private final JPanel column=new JPanel();
-    private final JButton[] nav=new JButton[Desk.TABS.length];
+    private static final String[] MAC_TABS={"首页","主对话","任务","设备","隐私","技能"};
+    private final JButton[] nav=new JButton[MAC_TABS.length];
+    private JPanel compose;
+    private JButton sendButton;
+    private boolean mainChat,switchingConversation;
+    private String conversation="";
+    private final Map<String,String> drafts=new HashMap<>();
+    private final Map<String,List<String>> history=new HashMap<>();
+    private final JLabel conversationLabel=new JLabel();
+    private final JTextArea transcript=text("",14);
     private final JScrollPane scroll=new JScrollPane(column);
     private Desk desk;
     private volatile String shown="";
@@ -35,17 +46,22 @@ public final class Pawko implements Desk.UI {
     private volatile Process windowRead;
     private javax.swing.Timer watcher;
     private JDialog preview;
-    private static final Path HOME=Paths.get(System.getProperty("user.home"),"Library","Application Support","Pawko");
+    private TrayIcon tray;
+    private String trayState="";
+    private volatile Process companion;
+    private PrintWriter companionInput;
+    private volatile boolean voiceSession,voiceMuted;
+    private String companionStatus="",companionResult="";
+    private static final Path HOME=Paths.get(System.getProperty("pawko.data.home",Paths.get(System.getProperty("user.home"),"Library","Application Support","Pawko").toString()));
     public static void main(String[] args){
         SwingUtilities.invokeLater(()->new Pawko().open());
     }
     private void open(){
-        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.setMinimumSize(new Dimension(820,640));frame.setSize(990,795);frame.setLocationRelativeTo(null);
         frame.addWindowListener(new WindowAdapter(){
-            public void windowClosed(WindowEvent event){logout();System.exit(0);}
-            public void windowDeactivated(WindowEvent event){
-                if(desk!=null && event.getOppositeWindow()==null){desk.e.voice.interrupt();if(desk.mic) desk.execute(()->desk.pause(false));}
+            public void windowClosing(WindowEvent event){
+                if(tray!=null)frame.setVisible(false);else frame.setState(Frame.ICONIFIED);
             }
         });
         if(Desktop.isDesktopSupported()){
@@ -65,9 +81,149 @@ public final class Pawko implements Desk.UI {
             KeyStroke.getKeyStroke("control shift PERIOD"),JComponent.WHEN_IN_FOCUSED_WINDOW);
         frame.getRootPane().registerKeyboardAction(e->{if(desk!=null)act(()->desk.type("暂停"));},
             KeyStroke.getKeyStroke("control shift P"),JComponent.WHEN_IN_FOCUSED_WINDOW);
+        command.getDocument().addDocumentListener(new DocumentListener(){
+            public void insertUpdate(DocumentEvent e){changed();}
+            public void removeUpdate(DocumentEvent e){changed();}
+            public void changedUpdate(DocumentEvent e){changed();}
+            private void changed(){if(!switchingConversation)drafts.put(conversation,command.getText());sendCompanion("draft",command.getText());}
+        });
+        installTray();
         login();
-        new javax.swing.Timer(450,e->refresh()).start();
+        new javax.swing.Timer(450,e->{refresh();refreshTray();refreshCompanion();}).start();
         frame.setVisible(true);
+    }
+    private void installTray(){
+        if(!SystemTray.isSupported())return;
+        BufferedImage icon=new BufferedImage(18,18,BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g=icon.createGraphics();
+        g.setColor(Color.BLACK);g.fillOval(5,8,8,7);
+        g.fillOval(2,5,4,4);g.fillOval(6,2,4,4);g.fillOval(11,2,4,4);g.fillOval(14,5,4,4);g.dispose();
+        tray=new TrayIcon(icon,"Pawko");tray.setImageAutoSize(true);
+        tray.addActionListener(e->later(this::showMain));
+        try{SystemTray.getSystemTray().add(tray);refreshTray();}
+        catch(AWTException|SecurityException ex){tray=null;}
+    }
+    private void showMain(){frame.setVisible(true);frame.setState(Frame.NORMAL);frame.toFront();}
+    private void showConversation(){
+        String label=conversation.isEmpty()?"主对话":"任务子对话 · "+conversation.substring(0,6);
+        conversationLabel.setText(label+" · 语音属于主对话");
+        transcript.setText(String.join("\n",history.getOrDefault(conversation,Collections.emptyList())));
+        sendCompanion("context",label);sendCompanion("history",transcript.getText());
+    }
+    private void switchConversation(String id){
+        if(companion!=null&&companion.isAlive()){desk.notice="请先收起侧栏再切换对话";return;}
+        drafts.put(conversation,command.getText());conversation=id;switchingConversation=true;
+        try{command.setText(drafts.getOrDefault(id,""));}finally{switchingConversation=false;}
+        mainChat=true;desk.page=0;showConversation();shown="";refresh();showMain();
+    }
+    private void remember(String id,String text){
+        List<String> items=history.computeIfAbsent(id,k->new ArrayList<>());
+        if(items.size()>=100)items.remove(0);
+        items.add(text);if(conversation.equals(id))showConversation();
+    }
+    @Override public void heard(String text){remember("",text);}
+    private void submitText(String value){
+        if(value.isBlank())return;
+        String id=conversation;remember(id,value);command.setText("");
+        if(id.isEmpty()){act(()->desk.type(value));return;}
+        String text=Commands.normalized(value);
+        String op=text.matches("暂停|停一下")?"暂停":text.equals("继续")?"继续":
+            text.matches("换第二张|换第二张封面")?"换封面":text.matches("换第一张|换第一张封面")?"用首图":"";
+        if(op.isEmpty()){desk.notice="未执行：此任务子对话仅支持暂停、继续和更换封面";return;}
+        act(()->desk.notice=desk.e.control(id,op));
+    }
+    private void sendCompanion(String kind,String value){
+        PrintWriter writer=companionInput;
+        if(writer!=null){writer.println(kind+"\t"+Base64.getEncoder().encodeToString(value.getBytes(UTF_8)));writer.flush();}
+    }
+    private void refreshCompanion(){
+        Desk owner=desk;if(owner==null||companion==null)return;
+        String status=voiceSession?(voiceMuted?"语音已静音":"语音会话 · "+owner.e.voice.status):"语音未开启";
+        if(!status.equals(companionStatus)){companionStatus=status;sendCompanion("status",status);sendCompanion("voicecontrols",voiceSession?"1":"0");}
+        String result=owner.feedback();
+        if(!result.equals(companionResult)){companionResult=result;sendCompanion("result",result);}
+    }
+    private void openCompanion(){
+        Desk owner=desk;if(owner==null)return;
+        if(companion!=null&&companion.isAlive()){sendCompanion("show","");return;}
+        String app=System.getProperty("jpackage.app-path");
+        Path executable=System.getProperty("pawko.companion")!=null?Paths.get(System.getProperty("pawko.companion")):
+            app==null?Paths.get("build","PawkoCompanion"):Paths.get(app).resolveSibling("PawkoCompanion");
+        try{
+            Process side=new ProcessBuilder(executable.toString()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            companion=side;command.setEnabled(false);if(sendButton!=null)sendButton.setEnabled(false);companionInput=new PrintWriter(new OutputStreamWriter(side.getOutputStream(),UTF_8));
+            companionStatus="";companionResult="";
+            Link.background(()->{
+                try(BufferedReader in=new BufferedReader(new InputStreamReader(side.getInputStream(),UTF_8))){
+                    for(String line;(line=in.readLine())!=null;){
+                        String[] fields=line.split("\t",2);
+                        if(fields.length!=2||fields[1].length()>65536)continue;
+                        String value;try{value=new String(Base64.getDecoder().decode(fields[1]),UTF_8);}catch(IllegalArgumentException ex){continue;}
+                        String kind=fields[0];
+                        later(()->{
+                            if(companion!=side||desk!=owner)return;
+                            switch(kind){
+                                case "ready":sendCompanion("draft",command.getText());showConversation();refreshCompanion();break;
+                                case "draft":if(!command.getText().equals(value))command.setText(value);break;
+                                case "send":if(!value.isBlank())submitText(value);break;
+                                case "open":showMain();break;
+                                case "mute":act(this::toggleVoice);break;
+                                case "end":stopVoice();break;
+                            }
+                        });
+                    }
+                }catch(IOException ignored){}finally{later(()->{if(companion==side){companion=null;companionInput=null;command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);}});}
+            });
+        }catch(IOException ex){owner.notice="伴随侧栏启动失败，请使用主窗口";}
+    }
+    private void toggleVoice() throws Exception {
+        if(!voiceSession)return;
+        if(voiceMuted){listen();return;}
+        Desk owner=desk;if(owner==null)return;
+        owner.mic=false;owner.e.voice.release();
+        TargetDataLine audio=line;line=null;if(audio!=null)audio.close();
+        voiceMuted=true;owner.e.voice.status="语音已静音";
+    }
+    private void stopVoice(){
+        Desk owner=desk;if(owner==null||!voiceSession)return;
+        owner.mic=false;owner.e.voice.release();
+        TargetDataLine audio=line;line=null;if(audio!=null)audio.close();
+        voiceSession=false;voiceMuted=false;owner.e.voice.status="语音已结束";
+    }
+    private void refreshTray(){
+        if(tray==null)return;
+        Desk current=desk;
+        List<Row> jobs=current==null?Collections.emptyList():current.e.rows("job");
+        String state=(current==null?"locked":current.e.me+"/"+current.mic+"/"+voiceSession+"/"+voiceMuted)+jobs.toString();
+        if(state.equals(trayState))return;
+        trayState=state;
+        PopupMenu menu=new PopupMenu();
+        MenuItem open=new MenuItem("打开 Pawko");open.addActionListener(e->later(this::showMain));menu.add(open);
+        if(current!=null){
+            MenuItem side=new MenuItem("打开伴随侧栏");side.addActionListener(e->later(this::openCompanion));menu.add(side);
+            for(Row job:jobs)if(job.is("state",Engine.RUN)||job.is("state",Engine.PAUSE)){
+                String id=job.s("id"),op=job.is("state",Engine.RUN)?"暂停":"继续";
+                MenuItem action=new MenuItem(op+" "+job.s("kind")+" · "+current.e.status(job));
+                action.addActionListener(e->later(()->{if(desk==current)act(()->current.notice=current.e.control(id,op));}));
+                menu.add(action);
+            }
+            for(Row job:jobs)if(job.is("state",Engine.REVIEW)&&job.is("exec",current.e.me)){
+                String id=job.s("id");
+                MenuItem confirm=new MenuItem("确认导出 "+job.s("kind")+" · 第 "+job.s("cover")+" 张封面");
+                confirm.addActionListener(e->later(()->{if(desk==current)act(()->current.e.confirmReview(id));}));
+                menu.add(confirm);
+            }
+            if(voiceSession){
+                MenuItem mute=new MenuItem(voiceMuted?"继续语音":"静音语音");
+                mute.addActionListener(e->later(()->{if(desk==current)act(this::toggleVoice);}));menu.add(mute);
+                MenuItem end=new MenuItem("结束语音");
+                end.addActionListener(e->later(()->{if(desk==current)stopVoice();}));menu.add(end);
+            }
+        }
+        menu.addSeparator();
+        MenuItem quit=new MenuItem("退出 Pawko");
+        quit.addActionListener(e->later(()->{logout();SystemTray.getSystemTray().remove(tray);tray=null;frame.dispose();System.exit(0);}));
+        menu.add(quit);tray.setPopupMenu(menu);
     }
     private JTextArea text(String s,int size){
         JTextArea t=new JTextArea(s);
@@ -94,7 +250,8 @@ public final class Pawko implements Desk.UI {
             JButton b=button(create?"创建本地身份":"解锁",()->{
                 try {
                     Engine e=new Engine(HOME,name.getText().trim(),pass.getPassword(),Engine.MAC,create);
-                    e.voice.model=new Omni(42616);
+                    int port=Integer.getInteger("pawko.model.port",42616);
+                    if(port>0&&port<=65535)e.voice.model=new Omni(port);
                     desk=new Desk(e,this,this::approve);
                     screen();
                 } catch(Exception ex){error.setText("无法打开，请检查身份、口令和占用状态");}
@@ -107,9 +264,12 @@ public final class Pawko implements Desk.UI {
     private void logout(){
         if(desk==null) return;
         Desk old=desk;desk=null;
+        Process side=companion;companion=null;companionInput=null;if(side!=null)side.destroy();command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);
+        voiceSession=false;voiceMuted=false;companionStatus="";companionResult="";
         try{old.close();}catch(IOException ignored){}
         for(Window w:frame.getOwnedWindows()) w.dispose();
-        header.setText("");message.setText("");column.removeAll();command.setText("");shown="";
+        header.setText("");message.setText("");column.removeAll();command.setText("");shown="";mainChat=false;
+        drafts.clear();history.clear();conversation="";transcript.setText("");
     }
     private void lock(){logout();login();}
     private void screen(){
@@ -118,19 +278,27 @@ public final class Pawko implements Desk.UI {
         JPanel bar=panel(new BorderLayout(),paper,0);
         bar.add(text("Pawko  /  TRAVEL",24));
         JPanel actions=panel(new FlowLayout(FlowLayout.RIGHT,6,0),paper,0);
+        actions.add(button("伴随侧栏",this::openCompanion));
         actions.add(button("暂停感知",()->act(()->desk.pause(false))));
         JButton stop=button("全部停下  ⌃⇧.",()->act(desk::all));
         stop.setForeground(new Color(0xad3324));actions.add(stop);
         actions.add(button("锁定 / 切换",this::lock));bar.add(actions,BorderLayout.EAST);
         top.add(bar,BorderLayout.NORTH);top.add(header,BorderLayout.CENTER);
-        JPanel tabs=panel(new GridLayout(1,5,6,0),paper,0);
-        for(int i=0;i<nav.length;i++){final int page=i;nav[i]=button(Desk.TABS[i],()->{desk.page=page;refresh();});tabs.add(nav[i]);}
+        JPanel tabs=panel(new GridLayout(1,nav.length,6,0),paper,0);
+        for(int i=0;i<nav.length;i++){final int tab=i;nav[i]=button(MAC_TABS[i],()->{
+            if(tab==1&&!conversation.isEmpty()){switchConversation("");return;}
+            mainChat=tab==1;desk.page=tab<2?0:tab-1;refresh();
+        });tabs.add(nav[i]);}
         top.add(tabs,BorderLayout.SOUTH);root.add(top,BorderLayout.NORTH);root.add(scroll);
-        JPanel bottom=panel(new BorderLayout(8,6),Color.WHITE,12);
-        message.setRows(3);
-        JScrollPane log=new JScrollPane(message);log.setBorder(null);bottom.add(log,BorderLayout.NORTH);
+        JPanel bottom=panel(new BorderLayout(8,6),Color.WHITE,12);compose=bottom;
+        message.setRows(3);transcript.setRows(3);
+        JPanel info=panel(new BorderLayout(),Color.WHITE,0);
+        info.add(conversationLabel,BorderLayout.NORTH);
+        info.add(new JScrollPane(transcript));
+        info.add(message,BorderLayout.SOUTH);bottom.add(info,BorderLayout.NORTH);
+        showConversation();
         bottom.add(command);command.setToolTipText("例如：相册停一下，换第二张做封面");
-        JButton send=button("发出指令",()->act(()->{String s=command.getText();command.setText("");desk.type(s);}));
+        JButton send=button("发出指令",()->submitText(command.getText()));sendButton=send;
         bottom.add(send,BorderLayout.EAST);frame.getRootPane().setDefaultButton(send);
         root.add(bottom,BorderLayout.SOUTH);frame.setContentPane(root);refresh();frame.revalidate();frame.repaint();
     }
@@ -140,12 +308,14 @@ public final class Pawko implements Desk.UI {
         if(!header.getText().equals(head)) header.setText(head);
         if(!message.getText().equals(desk.feedback())){ message.setText(desk.notice);message.setCaretPosition(0); }
         List<Desk.Card> cards=desk.cards();
-        String key=desk.page+cards.toString();
+        compose.setVisible(mainChat);
+        String key=desk.page+"/"+mainChat+cards.toString();
         if(key.equals(shown)) return;
         boolean reset=!shown.startsWith(Integer.toString(desk.page));
         shown=key;
         for(int i=0;i<nav.length;i++){
-            nav[i].setText((desk.page==i?"●  ":"")+Desk.TABS[i]);nav[i].setForeground(desk.page==i?accent:ink);
+            boolean selected=i==0?desk.page==0&&!mainChat:i==1?desk.page==0&&mainChat:desk.page==i-1;
+            nav[i].setText((selected?"●  ":"")+MAC_TABS[i]);nav[i].setForeground(selected?accent:ink);
         }
         int y=reset?0:scroll.getVerticalScrollBar().getValue();
         column.removeAll();
@@ -239,11 +409,12 @@ public final class Pawko implements Desk.UI {
                 break;
             }
             case "预览":preview(d,id);break;
+            case "补充要求":later(()->switchConversation(id));break;
             case "单次选窗":
                 confirm("仅从系统选择器选一个窗口，读取一次后立即释放。只在本机检查画面，不传模型、不保留。"
                     +"\n将结束现有感知。无系统授权或选窗失效时停止。",()->pickWindow(d));break;
             case "语音会话":confirm("本次麦克风 → 本机 MiniCPM-o 4.5。音量触发插话，建议佩戴耳机。",this::listen);break;
-            case "退出语音":d.pause(false);break;
+            case "退出语音":stopVoice();break;
             case "目录事件":{
                 if(d.e.setting("mode").matches("禁止|仅指令")) throw new IOException("请先选择建议或自动处理方式");
                 File[] files=select(false,true); if(files.length==0)return;
@@ -377,7 +548,7 @@ public final class Pawko implements Desk.UI {
         Desk d=desk;
         TargetDataLine audio=AudioSystem.getTargetDataLine(new AudioFormat(16000,16,1,true,false));
         audio.open(new AudioFormat(16000,16,1,true,false));
-        try{d.beginMic();audio.start();line=audio;}
+        try{d.beginMic();audio.start();line=audio;voiceSession=true;voiceMuted=false;}
         catch(Exception e){audio.close();d.mic=false;d.e.voice.release();throw e;}
         Voice.Listener listener=d.listener();
         listener.calibrate();
@@ -391,7 +562,7 @@ public final class Pawko implements Desk.UI {
                     if(ref!=null)ref.filter(b,n,(int)((System.nanoTime()-ref.start)/62500));
                     if(d.mic&&line==audio)listener.frame(b,n,ref!=null);
                 }
-            }finally{audio.close();if(line==audio){line=null;d.mic=false;d.e.voice.release();}}
+            }finally{audio.close();if(line==audio){line=null;d.mic=false;voiceSession=false;d.e.voice.release();d.e.voice.status="语音已结束";}}
         });
     }
     public void silence(){Process p=player;player=null;echo=null;if(p!=null)p.destroyForcibly();}
@@ -447,6 +618,7 @@ public final class Pawko implements Desk.UI {
         });
     }
     public void stopCapture(){
+        voiceSession=false;voiceMuted=false;
         Process capture=windowRead;windowRead=null;if(capture!=null)capture.destroyForcibly();
         TargetDataLine audio=line;line=null;if(audio!=null) audio.close();
         if(watcher!=null)watcher.stop();
