@@ -18,4 +18,5 @@ if [ "${PAWKO_TEST_BUILD_ONLY:-}" = 1 ]; then exit 0; fi
 mkfifo -m 600 "$work/fifo-test"
 : > "$work/not-a-fifo"
 PAWKO_TEST_CODE_FIFO="$work/fifo-test" PAWKO_TEST_BAD_FIFO="$work/not-a-fifo" java -cp build/classes:build/resources pawko.CooperativeChannelTest
+java -cp build/classes:build/resources pawko.CoverEvidenceTest
 PAWKO_TEST_CROSS_MODE=selftest PAWKO_TEST_PHOTOS="$root/build/resources/travel" "$work/app/Pawko.app/Contents/MacOS/Pawko"

@@ -101,6 +101,9 @@ public final class CooperativeMacTest {
     private static String createAlbum(Path photos) throws Exception {
         Path first=photos.resolve("1.png"),second=photos.resolve("2.png");
         if(!Files.isRegularFile(first,LinkOption.NOFOLLOW_LINKS)||!Files.isRegularFile(second,LinkOption.NOFOLLOW_LINKS))throw new IOException("missing synthetic images");
+        for(int i=1;i<=2;i++)try(InputStream fixture=CooperativeMacTest.class.getResourceAsStream("/travel/"+i+".png")){
+            if(fixture==null||!Arrays.equals(fixture.readAllBytes(),Files.readAllBytes(photos.resolve(i+".png"))))throw new IOException("synthetic fixture mismatch");
+        }
         stage="ALBUM_PICKER";page(0);action("选照片");
         await("测试文件选择器",()->views().stream().anyMatch(c->c instanceof JFileChooser));
         SwingUtilities.invokeAndWait(()->{for(Component c:views())if(c instanceof JFileChooser){JFileChooser f=(JFileChooser)c;f.setCurrentDirectory(photos.toFile());f.setSelectedFiles(new File[]{first.toFile(),second.toFile()});f.approveSelection();break;}});
@@ -113,32 +116,50 @@ public final class CooperativeMacTest {
         await("测试 NSH 页面",()->{nativeSend("test-nsh","");return "nsh-snapshot-requested".equals(reportField.get(app));});
         await("测试第二张控件",()->{nativeSend("test-nsh-press","选择第 2 张封面");return "nsh-pressed".equals(reportField.get(app));});
         await("测试第二张状态",()->Regression.get(desk().e,id).n("cover")==2);
+        byte[] original=Files.readAllBytes(second);
+        if(!Arrays.equals(original,desk().e.coverImage(id)))throw new IOException("selected fixture mismatch");
+        System.out.println("SIGNAL SYNTHETIC_MAC_SECOND_SHA256="+CoverEvidence.digest(original));System.out.flush();
         return id;
     }
     private static void handoff(String id) throws Exception {
         page(2);action("交接");confirm("暂停并授权将");
-        await("本机已交接",()->Regression.get(desk().e,id).is("state",Engine.WAIT));signal("MAC_HANDOFF_PENDING");
+        await("本机已交接",()->Regression.get(desk().e,id).is("state",Engine.WAIT));
+        Row offered=Regression.get(desk().e,id);long term=offered.n("term");boolean hadOffer=!offered.s("offer").isEmpty(),observed=false;
+        signal("MAC_HANDOFF_PENDING");
         long end=System.nanoTime()+TimeUnit.MINUTES.toNanos(5);
-        while(System.nanoTime()<end){Row j=Regression.get(desk().e,id);if(j.is("state",Engine.DONE)&&!j.s("exec").equals(desk().e.me)){
-            if(Regression.writes(desk().e,id)!=0)throw new IOException("unexpected local write");signal("REMOTE_COMPLETION_OBSERVED");return;}Thread.sleep(250);}
+        while(System.nanoTime()<end){Row j=Regression.get(desk().e,id);
+            boolean pending=desk().e.status(j).contains("原端已封存");
+            if(!observed&&CoverEvidence.transferSummary(j,id,desk().e.setting("peer"),term,pending,hadOffer)){
+                observed=true;signal("TRANSFER_SUMMARY_OBSERVED");
+            }
+            if(observed&&j.is("state",Engine.DONE)&&!j.s("exec").equals(desk().e.me)){
+                if(Regression.writes(desk().e,id)!=0)throw new IOException("unexpected local write");signal("REMOTE_COMPLETION_OBSERVED");return;}
+            Thread.sleep(250);
+        }
         signal("REMOTE_RECEIPT_UNCONFIRMED");throw new IOException("remote receipt not observed");
     }
-    private static void receive(String previous) throws Exception {
+    private static void receive(String previous,Path photos) throws Exception {
         long end=System.nanoTime()+TimeUnit.MINUTES.toNanos(5);String id="";
         while(System.nanoTime()<end&&id.isEmpty()){
             for(Row j:desk().e.rows("job"))if(!j.is("id",previous)&&j.is("kind",Travel.ALBUM)&&j.is("state",Engine.WAIT)&&!j.is("exec",desk().e.me)){id=j.s("id");break;}
             if(id.isEmpty())Thread.sleep(250);
         }
         if(id.isEmpty())throw new IOException("no incoming test handoff");
-        final String task=id;page(2);action("接手");confirm("接收");
-        await("本机收到相册",()->Regression.get(desk().e,task).is("exec",desk().e.me));
-        await("本机相册可确认",()->Regression.get(desk().e,task).is("state",Engine.REVIEW));
-        page(2);selectTask(task);await("本机 NSH 可确认",()->{nativeSend("test-nsh-press","确认导出");return "nsh-pressed".equals(reportField.get(app));});
-        await("本机执行结果",()->Regression.get(desk().e,task).is("state",Engine.DONE));
+        final String task=id;Row incoming=Regression.get(desk().e,task);long term=incoming.n("term");
+        if(incoming.s("offer").isEmpty())throw new IOException("missing test offer");
+        page(2);action("接手");confirm("接收");
+        await("本机收到相册",()->{Row j=Regression.get(desk().e,task);return j.is("exec",desk().e.me)&&j.n("term")==term+1;});
+        signal("LOCAL_TRANSFER_GRANTED");
+        await("本机相册到达执行节点",()->{Row j=Regression.get(desk().e,task);return j.is("state",Engine.REVIEW)||j.is("state",Engine.DONE)||j.is("state",Engine.CHECK)||j.is("state",Engine.AUTH)||j.is("state",Engine.FAIL);});
+        if(Regression.get(desk().e,task).is("state",Engine.REVIEW)){
+            page(2);selectTask(task);await("本机 NSH 可确认",()->{nativeSend("test-nsh-press","确认导出");return "nsh-pressed".equals(reportField.get(app));});
+            await("本机执行结果",()->Regression.get(desk().e,task).is("state",Engine.DONE));
+        }
+        if(!Regression.get(desk().e,task).is("state",Engine.DONE))throw new IOException("local result unconfirmed");
         byte[] output=desk().e.result(task),cover=desk().e.coverImage(task);
-        String html=new String(output,StandardCharsets.UTF_8);int image=html.indexOf("<img "),endImage=html.indexOf('>',image);
-        if(Regression.writes(desk().e,task)!=1||Regression.get(desk().e,task).n("cover")!=2||image<0||endImage<0||
-            !html.substring(image,endImage).contains("base64,"+Row.b64(cover)+"\""))throw new IOException("local readback failed");
+        String resultDigest=CoverEvidence.firstImageDigest(output);
+        if(Regression.writes(desk().e,task)!=1||Regression.get(desk().e,task).n("cover")!=2||!Arrays.equals(cover,Files.readAllBytes(photos.resolve("2.png")))||!resultDigest.equals(CoverEvidence.digest(cover)))throw new IOException("local readback failed");
+        System.out.println("SIGNAL SYNTHETIC_MAC_RESULT_FIRST_SHA256="+resultDigest);System.out.flush();
         signal("EXEC_RECEIPT_OK");
     }
     public static void main(String[] args) {
@@ -160,7 +181,7 @@ public final class CooperativeMacTest {
             if(mode.equals("cross")){stage="PAIR";pair();paired=true;}else signal("PAIR_NOT_RUN");
             stage="ALBUM";String id=createAlbum(photos);
             if(mode.equals("selftest")){signal("EXEC_RECEIPT_NOT_RUN");signal("SELFTEST_OK");System.exit(0);}
-            stage="REMOTE";handoff(id);stage="EXEC";receive(id);System.exit(0);
+            stage="REMOTE";handoff(id);stage="EXEC";receive(id,photos);System.exit(0);
         }catch(Throwable failure){
             if(stage.equals("START")){signal("LOGIN_REJECTED");signal("MAIN_NOT_RUN");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}
             if(stage.equals("LOGIN")){signal("MAIN_REJECTED");signal("PAIR_NOT_RUN");signal("EXEC_RECEIPT_NOT_RUN");}

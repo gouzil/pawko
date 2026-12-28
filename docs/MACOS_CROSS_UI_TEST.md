@@ -25,6 +25,11 @@ PAWKO_TEST_PEER_SAS_FIFO="$TEST_CHANNEL_DIR/peer-sas" \
 "$TEST_APP/Contents/MacOS/Pawko"
 ```
 
-按顺序等待脱敏信号：`LOGIN_READY` 表示登录页控件就绪，`MAIN_READY` 表示创建测试身份后原生主窗已报告就绪；`PAIR_CONFIRMED` 表示双方校验值一致、正常对话框确认且连接建立，失败为 `PAIR_REJECTED`。Mac 选择第二张合成图后从实际任务卡确认交接，`MAC_HANDOFF_PENDING` 表示本机等待接手；`REMOTE_COMPLETION_OBSERVED` 仅表示本机观察到对端完成摘要且本机写入为零，目标设备的实际写入、原图与结果字节及 ACK 仍须 Android 侧核验。Android 向 Mac 交接另一任务后，Mac 经实际确认窗口接手并在 NSH 页面确认；`EXEC_RECEIPT_OK` 表示本机实际写入一次，`Engine.result` 完成摘要核实，结果回读的首图与本机接收到的第二张一致；该名称不表示已观察到对端 ACK，也没有独立证明 Android 原始第二张与接收副本一致。超时或失败输出 `REMOTE_RECEIPT_UNCONFIRMED` / `EXEC_RECEIPT_UNCONFIRMED`，不推断执行成功。
+按顺序等待脱敏信号：`LOGIN_READY` 表示登录页控件就绪，`MAIN_READY` 表示创建测试身份后原生主窗已报告就绪；`PAIR_CONFIRMED` 表示双方校验值一致、正常对话框确认且连接建立，失败为 `PAIR_REJECTED`。Mac 选择第二张合成图后从实际任务卡确认交接，`MAC_HANDOFF_PENDING` 表示本机等待接手；`TRANSFER_SUMMARY_OBSERVED` 表示同一测试任务、已发起交接和递增 term 下收到对端摘要并清除本机待发 grant，是所有权转移的间接观察，不是独立 ACK；`REMOTE_COMPLETION_OBSERVED` 仅表示本机观察到对端完成摘要且本机写入为零，目标设备的实际写入、原图与结果字节及 ACK 仍须 Android 侧核验。Android 向 Mac 交接另一任务后，Mac 经实际确认窗口接手；`LOCAL_TRANSFER_GRANTED` 表示本机已处理对应递增 term 的接手 grant。若任务仍待复核，Mac 在 NSH 页面确认；若协议按既有状态自动继续，则只观察实际结果；`EXEC_RECEIPT_OK` 表示本机实际写入一次，`Engine.result` 完成摘要核实，结果回读的首图与本机接收到的第二张一致；该名称不表示已观察到对端 ACK，也没有独立证明 Android 原始第二张与接收副本一致。超时或失败输出 `REMOTE_RECEIPT_UNCONFIRMED` / `EXEC_RECEIPT_UNCONFIRMED`，不推断执行成功。
 
 FIFO 单次读写最长等待 150 秒，配对核对最长 3 分钟，每方向等待最长 5 分钟；任一方向缺少实际接手、目标写入与回读、原图比对或对端回执时必须分别记录未确认；任何未就绪、身份不符或授权拒绝均应停止，保留脱敏失败阶段，由联测方协调重试，不复用原身份、现场端口或服务。本入口目前只完成本机自检，真实配对、两方向接力与 Android 接口对接仍未测；模拟器结果也不能当成双端真机结果。
+
+
+测试包只接受与其内置合成资源逐字节一致的两张图片；Android 方向也应使用构建入口输出的同一组 1.png / 2.png 合成图。Mac 收到的第二张必须先逐字节等于这份已验证合成图，否则拒绝输出结果摘要。`SYNTHETIC_MAC_SECOND_SHA256` 是本机文件选择器选择的合成第二张，经本机封面回读一致后计算的 SHA-256；`SYNTHETIC_MAC_RESULT_FIRST_SHA256` 是接手后从实际结果首图解码计算的 SHA-256。Android 联测方分别将前者与 Android 结果首图摘要、后者与 Android 原合成第二张摘要比较；这些值仅对应合成测试图，不输出原图或身份。`CoverEvidenceTest` 包含正确/错误封面和不同任务、term、待发 grant 的正反断言。
+
+协议的独立 `ack` / `receipt` 用于远端控制命令和全停/静音，按命令标识匹配；相册交接的 `need`、`provide`、`grant` 及执行摘要并不产生一个可按 offer 匹配的独立执行 ACK。因此不能把 `TRANSFER_SUMMARY_OBSERVED`、`LOCAL_TRANSFER_GRANTED` 或结果摘要称为独立执行回执；需要的两端 ACK 若未出现，应单独标记未验证。
