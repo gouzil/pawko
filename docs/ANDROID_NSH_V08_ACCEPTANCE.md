@@ -142,3 +142,19 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-personal-policy-test.sh
 包是预置在测试 APK 内的原始文件，本项不证明已下载模块缓存、构建端断线后的本地改名、待构建草稿、重连唯一启用或正式个人应用的恢复机制；测试中也没有更改模拟器网络设置。
 
 Mac 同事提供 `6cee720e76a11b408ec0b855a3cc8a6bf795063e` 的窗口就绪检查后，按其针对自身 PID 的方法重试，未改变系统权限。第二次直接启动测试 jpackage 时确认 42615 未监听、模型端口为 0；启动后约 34.37 秒，计算机使用工具按唯一测试包标识仍返回 `cgWindowNotFound`。该 PID 在约 158.25 秒的操作系统窗口元数据中有 layer 0、onscreen=true、990×795 主窗及两个不可见内部窗口，但随后计算机使用工具仍无法定位；针对该 PID 和主窗的另一原生观察工具因无法取得稳定进程启动时间而拒绝观察。由此只能确认操作系统报告存在可见主窗，尚无法读取登录控件或验证登录，不能把它计为 Mac 原生客户端联测。没有读取其他窗口内容。
+
+## Android 测试导入的私有缓存与离线参数
+
+本次在同一独立 Android 15 API 35 arm64 模拟器中构建 `local.pawko.nshsplit` 测试宿主；它没有任何 Android 权限，APK 清单中没有预置 `.nshpkg` 文件。测试通过 ADB instrumentation 将前述已独立核对摘要的原始 build 2 测试包字节注入宿主，不是下载，也不经过桌面构建服务。宿主先写入应用私有临时候选文件，用官方 NSH 0.11.1 `NshTrust.openPackage` 和独立测试根验签，确认 build 2 后原子移到应用私有 `files/imported-module/verified.nshpkg`，缓存字节的 SHA-256 仍为 `909a9c3d635d6955c7f3c29b5e45867af564bb5d6a1a3c8c410fc7b387b995b7`。这是测试宿主的导入验证，不代表正式 Pawko 已实现个人应用安装。
+
+测试直接从私有缓存重新验签并打开原包，将页面本来支持的成人 A 权重拖动作为本地参数配置：原显示为 120/120/60 元，调整后为 218.18/54.55/27.27 元，总额仍为 300 元。force-stop 后不再提供模块包，只重新提供相同的公开测试根；两次新进程均从私有缓存验签、打开并恢复 218.18/54.55/27.27。信任目录和缓存均未清除；测试包仍留在该独立模拟器，以保留信任和缓存证据。本项验证本地配置与重复打开，不是改名，也不是构建请求或激活去重。
+
+共享提交 `356559679f5ccc4bcad9f7fc8606b98854ce5449` 的离线草稿与 `resume` 实现在 Python/SQLite，当前 Android 宿主没有可调用该共享实现的接口，模拟器也未发现 Python 解释器。为避免另写一套生成、签名或启用框架，本次没有声称新增 TSX 的待构建草稿、恢复后唯一启用或手机独立生成/构建通过；这些仍需 Android 共用接口及真实构建端后复测。未进行真实下载、跨端同步或真机测试。
+
+复测命令如下：脚本要求该独立测试包尚未安装，避免覆盖或清除已有信任；成功后故意保留测试包与其数据，重复执行需要另备全新的隔离模拟器，而不是清除当前信任记录。
+
+```sh
+NSH_AAR="$PWD/build/nsh-official/extracted/nsh-embed-android/nsh.aar" \\
+NSH_SPLIT=/tmp/pawko-nsh-v08-exchange.2P0kbKov/split-interaction \\
+NSH_SERIAL=emulator-5598 sh tools/nsh-android-offline-import-test.sh
+```

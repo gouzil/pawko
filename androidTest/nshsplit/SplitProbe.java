@@ -17,8 +17,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public final class SplitProbe extends Instrumentation {
-    private String phase,gestureInfo="",storageName="split-storage",expectedTotal="Total 310.00";
+public class SplitProbe extends Instrumentation {
+    private String phase,gestureInfo="";
+    protected String storageName="split-storage",expectedTotal="Total 310.00";
     private NshView view;
     private SplitActivity activity;
     private final AtomicReference<String> error=new AtomicReference<>();
@@ -36,12 +37,12 @@ public final class SplitProbe extends Instrumentation {
         for(int i=0;i<n.getChildCount();i++)describe(n.getChild(i),b);
     }
     private String tree(){StringBuilder b=new StringBuilder();describe(getUiAutomation().getRootInActiveWindow(),b);return b.toString();}
-    private AccessibilityNodeInfo await(String label) throws Exception {
+    protected AccessibilityNodeInfo await(String label) throws Exception {
         AccessibilityNodeInfo n=null;
         for(int i=0;i<80&&n==null;i++){n=find(getUiAutomation().getRootInActiveWindow(),label);if(n==null)Thread.sleep(250);}
         check(n!=null,"missing "+label+" tree="+tree()+" error="+error.get());return n;
     }
-    private void gesture(String label,boolean drag) throws Exception {
+    protected void gesture(String label,boolean drag) throws Exception {
         AccessibilityNodeInfo n=await(label);android.graphics.Rect b=new android.graphics.Rect();n.getBoundsInScreen(b);
         check(b.width()>0&&b.height()>0,"empty bounds "+label+" "+b);
         gestureInfo="bounds="+b+" class="+n.getClassName()+" range="+n.getRangeInfo()+" actions="+n.getActionList();
@@ -58,7 +59,7 @@ public final class SplitProbe extends Instrumentation {
         }
         return values;
     }
-    private int[] waitAmounts() throws Exception {
+    protected int[] waitAmounts() throws Exception {
         int[] values=null;for(int i=0;i<80&&values==null;i++){values=amounts();if(values==null)Thread.sleep(250);}
         check(values!=null,"no amounts "+tree()+" error="+error.get());return values;
     }
@@ -81,7 +82,7 @@ public final class SplitProbe extends Instrumentation {
         });
         await("Total 300.00");out.putLong(key+"_frame_ms",SystemClock.elapsedRealtime()-begin);
     }
-    private void closeView(){if(view!=null){runOnMainSync(()->{view.destroy();activity.finish();});view=null;}}
+    protected void closeView(){if(view!=null){runOnMainSync(()->{view.destroy();activity.finish();});view=null;}}
     @Override public void onCreate(Bundle args){super.onCreate(args);phase=args.getString("phase","first");start();}
     @Override public void onStart(){
         Bundle out=new Bundle();
@@ -145,7 +146,7 @@ public final class SplitProbe extends Instrumentation {
         finally{closeView();}
         finish(0,out);
     }
-    private void showWithoutInitialTotal(NshTrust trust,File pkg,Bundle out,String key) throws Exception {
+    protected void showWithoutInitialTotal(NshTrust trust,File pkg,Bundle out,String key) throws Exception {
         long start=SystemClock.elapsedRealtime();NshPackage verified=trust.openPackage(pkg);out.putLong(key+"_verify_ms",SystemClock.elapsedRealtime()-start);
         check("com.example.pawko.splitfixture".equals(verified.appId),"wrong app");
         check(verified.build==2,"wrong newer build");
