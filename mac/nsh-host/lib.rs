@@ -1,3 +1,7 @@
+#[cfg(feature = "chat-ui")]
+mod conversation;
+#[cfg(feature = "task-list")]
+pub mod task_intent;
 #[cfg(feature = "task-list")]
 mod tasks;
 #[cfg(feature = "personal-audit")]

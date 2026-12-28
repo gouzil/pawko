@@ -6,6 +6,17 @@ import Foundation
 @_silgen_name("pawko_selected") func pawkoSelected(_ page: UInt, _ count: UInt) -> UInt
 
 #if PAWKO_NSH
+#if PAWKO_NSH_CHAT
+@_silgen_name("pawko_chat_create") func chatCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_chat_update") func chatUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
+@_silgen_name("pawko_chat_seen") func chatSeen(_ id: UInt64) -> Bool
+@_silgen_name("pawko_chat_destroy") func chatDestroy(_ id: UInt64)
+private func chatCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ value: UnsafePointer<CChar>?) {
+    guard let context = context, let value = value else { return }
+    let text = String(cString: value)
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().chatSelect(view, text) }
+}
+#endif
 #if PAWKO_NSH_TASKS
 @_silgen_name("pawko_tasks_create") func tasksCreate(_ parent: UnsafeMutableRawPointer, _ mode: UInt32, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
 @_silgen_name("pawko_tasks_update") func tasksUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
@@ -69,6 +80,38 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     #if PAWKO_NSH_TRUST_TEST
     func policyResult(_ result: UInt32) { emit("test-report", "policy-\(result)") }
     #endif
+    #if PAWKO_NSH_CHAT
+    private var chatId: UInt64 = 0
+    private var chatGeneration = "", chatPayload = "", chatMounted = false, chatUnavailable = false
+    private weak var chatContainer: NSView?
+    private var chatFallback: NSStackView?
+    func chatSelect(_ view: UInt64, _ text: String) {
+        let parts = text.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        guard page == 1, view == chatId, parts.count == 2, String(parts[0]) == chatGeneration else { return }
+        emit("chat-select", text)
+    }
+    private func updateChat() {
+        if chatId != 0 {
+            if !chatPayload.isEmpty && !chatPayload.withCString({ chatUpdate(chatId, $0) }) { chatUnavailable = true; chatMounted = false; render() }
+        } else if let fallback = chatFallback, let data = chatPayload.data(using: .utf8),
+                  let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            clear(fallback)
+            fallback.addArrangedSubview(NSTextField(labelWithString: (state["title"] as? String ?? "主对话") + " · 语音属于主对话"))
+            if let sessions = state["sessions"] as? [[String: String]] {
+                for (i, session) in sessions.enumerated() {
+                    let button = NSButton(title: session["title"] ?? "会话", target: self, action: #selector(fallbackChatSelect(_:)))
+                    button.tag = i; fallback.addArrangedSubview(button)
+                }
+            }
+            fallback.addArrangedSubview(NSTextField(wrappingLabelWithString: state["history"] as? String ?? ""))
+        }
+    }
+    @objc private func fallbackChatSelect(_ sender: NSButton) {
+        guard let data = chatPayload.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let sessions = state["sessions"] as? [[String: String]], sessions.indices.contains(sender.tag), let id = sessions[sender.tag]["id"] else { return }
+        emit("chat-select", chatGeneration + "|" + id)
+    }
+    #endif
     #if PAWKO_NSH_TASKS
     private var tasksId: UInt64 = 0, detailTasksId: UInt64 = 0
     private var tasksUnavailable = false
@@ -101,7 +144,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var cards: [Card] = [], pending: [Card] = []
     private var selectedTasks: [Int: String] = [:]
     private var page = 0, generation = "", pendingGeneration = ""
-    private var updating = false, editable = true
+    private var updating = false, editable = true, sendPending = ""
+    private var sendSequence: UInt64 = 0
     private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -127,6 +171,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         cover.imageScaling = .scaleProportionallyDown; cover.setAccessibilityLabel("当前任务封面预览")
         input.placeholderString = "主对话"; input.delegate = self
         send.target = self; send.action = #selector(sendText)
+        input.target = self; input.action = #selector(sendText)
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
@@ -173,13 +218,20 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let parts = value.split(separator: ","); if parts.count == 2, let request = UInt64(parts[0]), nshId != 0 { nshReply(nshId, request, parts[1] == "1") }
         #endif
         case "status": status.stringValue = value
-        case "contextId": contextId = value; input.isEnabled = false; send.isEnabled = false
-        case "context": contextLabel = value; if page == 1 { render() }
-        case "history": history = value; if page == 1 { render() }
-        case "editable": editable = value == "1"; input.isEnabled = editable; send.isEnabled = editable
+        case "contextId": contextId = value; sendPending = ""; input.isEnabled = false; send.isEnabled = false
+        case "context": contextLabel = value
+        case "history": history = value
+        #if PAWKO_NSH_CHAT
+        case "chat-state":
+            if let data = value.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let gen = state["generation"] as? String {
+                chatPayload = value; chatGeneration = gen; if page == 1 { updateChat() }
+            }
+        #endif
+        case "send-complete": if value == sendPending { sendPending = ""; send.isEnabled = editable }
+        case "editable": editable = value == "1"; input.isEnabled = editable; send.isEnabled = editable && sendPending.isEmpty
         case "draft":
             if input.stringValue != value { updating = true; input.stringValue = value; updating = false }
-            input.isEnabled = editable; send.isEnabled = editable
+            input.isEnabled = editable; send.isEnabled = editable && sendPending.isEmpty
         case "page": if let n = Int(value), pages.indices.contains(n) { page = n }
         case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_TESTING
@@ -272,12 +324,26 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #endif
         case "test-nav": if let n = Int(value), pages.indices.contains(n) { let b = NSButton(); b.tag = n; navigate(b) }
         case "test-send": emit("send", contextId + "\t" + value)
+        case "test-native-send-twice":
+            if page == 1 && editable {
+                input.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+                send.performClick(nil); send.performClick(nil)
+            }
         case "test-edit": if editable { input.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification)) }
         case "test-resize":
             if let width = Double(value) { window.setContentSize(NSSize(width: width, height: 600)) }
         case "test-hide": window.performClose(nil)
         case "test-visible": emit("test-report", window.isVisible ? "visible" : "hidden")
         case "test-layout": emit("test-report", compact ? "compact" : "wide")
+        #if PAWKO_NSH_CHAT
+        case "test-chat-press", "test-chat-has":
+            func contains(_ view: NSView) -> Bool {
+                let matches = (view.accessibilityLabel() ?? "").contains(value) || String(describing: view.accessibilityValue() ?? "").contains(value)
+                if matches && (kind == "test-chat-has" || view.accessibilityPerformPress()) { return true }
+                return view.subviews.contains(where: contains)
+            }
+            emit("test-report", chatContainer.map(contains) == true ? "chat-found" : "chat-not-found")
+        #endif
         case "test-input-visible": emit("test-report", input.superview == nil ? "input-hidden" : "input-visible")
         case "test-report":
             if !cards.isEmpty {
@@ -308,7 +374,15 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if tasksId != 0 { tasksDestroy(tasksId); tasksId = 0 }; tasksContainer = nil
         if detailTasksId != 0 { tasksDestroy(detailTasksId); detailTasksId = 0 }; detailTasksContainer = nil
         #endif
-        clear(list); clear(detail)
+        clear(list)
+        #if PAWKO_NSH_CHAT
+        if page != 1 || !chatMounted {
+            if chatId != 0 { chatDestroy(chatId); chatId = 0 }; chatContainer = nil; chatFallback = nil; chatMounted = false
+            clear(detail)
+        }
+        #else
+        clear(detail)
+        #endif
         let heading = NSTextField(labelWithString: pages[page]); heading.font = .boldSystemFont(ofSize: 20); list.addArrangedSubview(heading)
         var groups: [String] = [], group = ""
         for card in cards {
@@ -344,10 +418,33 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             }
         }
         if page == 1 {
+            #if PAWKO_NSH_CHAT
+            if !chatMounted {
+                chatMounted = true
+                if !chatUnavailable {
+                    let host = NSView(); detail.addArrangedSubview(host)
+                    host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+                    host.heightAnchor.constraint(equalToConstant: 380).isActive = true
+                    chatId = chatCreate(Unmanaged.passUnretained(host).toOpaque(), chatCallback, Unmanaged.passUnretained(self).toOpaque())
+                    if chatId != 0 {
+                        chatContainer = host; let view = chatId
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                            if self.chatId == view && !chatSeen(view) { self.chatUnavailable = true; self.chatMounted = false; self.render() }
+                        }
+                    } else { detail.removeArrangedSubview(host); host.removeFromSuperview(); chatUnavailable = true }
+                }
+                if chatUnavailable {
+                    let fallback = NSStackView(); fallback.orientation = .vertical; fallback.alignment = .leading; fallback.spacing = 8
+                    detail.addArrangedSubview(fallback); chatFallback = fallback
+                }
+                detail.addArrangedSubview(input); detail.addArrangedSubview(send)
+            }
+            updateChat(); return
+            #else
             detail.addArrangedSubview(NSTextField(labelWithString: contextLabel + " · 语音属于主对话"))
             detail.addArrangedSubview(NSTextField(wrappingLabelWithString: history))
-            detail.addArrangedSubview(input)
-            detail.addArrangedSubview(send)
+            detail.addArrangedSubview(input); detail.addArrangedSubview(send)
+            #endif
         }
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
         let index = Int(pawkoSelected(UInt(page), UInt(cards.count))), card = cards[index]
@@ -404,7 +501,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
     @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
     @objc private func openCompanion() { emit("companion", "") }
-    @objc private func sendText() { if editable && pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + input.stringValue) } }
+    @objc private func sendText() {
+        guard editable, sendPending.isEmpty, !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 else { return }
+        sendSequence &+= 1; sendPending = String(sendSequence); send.isEnabled = false
+        emit("send", contextId + "\t" + sendPending + "\t" + input.stringValue)
+    }
     func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + input.stringValue) } }
     func windowDidResize(_ notification: Notification) {
         let narrow = window.frame.width < 800

@@ -72,12 +72,12 @@ build/PawkoPolicy: desktop/policy.rs desktop/state.rs
 	mkdir -p build
 	rustc -O desktop/policy.rs -o $@
 
-build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/trust_audit.rs mac/nsh-trust-check/trust.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/task-ui/App.tsx shared/task-ui/nsh.json mac/nsh-host/tasks.rs shared/album/src/lib.rs
+build/libpawko_nsh_macos_host.a: mac/nsh-host/lib.rs mac/nsh-host/trust_audit.rs mac/nsh-trust-check/trust.rs mac/nsh-host/Cargo.lock tools/build-nsh-macos.sh shared/album-ui/App.tsx shared/album-ui/nsh.json shared/task-ui/App.tsx shared/task-ui/nsh.json shared/task-ui/intent.rs mac/nsh-host/tasks.rs mac/nsh-host/conversation.rs shared/conversation-ui/App.tsx shared/conversation-ui/nsh.json shared/album/src/lib.rs
 	sh tools/build-nsh-macos.sh
 
 build/PawkoMain: mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a
 	mkdir -p build
-	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o $@ -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network
+	swiftc -swift-version 5 -target "$$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o $@ -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network
 
 build/PawkoCompanion: mac/Companion.swift build/libdesktop_state.a
 	mkdir -p build

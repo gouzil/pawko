@@ -6,7 +6,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/pawko-mac-cross.XXXXXXXX")
 make core build/PawkoSpeech build/libdesktop_state.a build/libpawko_nsh_macos_host.a
 frameworks='-framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network'
 # shellcheck disable=SC2086
-swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_TESTING -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o "$work/PawkoMain" $frameworks
+swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -D PAWKO_TESTING -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o "$work/PawkoMain" $frameworks
 swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_TESTING -O mac/Companion.swift build/libdesktop_state.a -o "$work/PawkoCompanion"
 identifier="local.pawko.cross.$(basename "$work" | tr -cd "[:alnum:]")"
 PAWKO_MAC_DEST="$work/app" PAWKO_MAC_IDENTIFIER="$identifier" \

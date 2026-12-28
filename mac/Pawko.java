@@ -52,7 +52,8 @@ public final class Pawko implements Desk.UI {
     private String trayState="";
     private volatile Process nativeMain;
     private PrintWriter nativeInput;
-    private String nativeKey="", nativeSelectedId="";
+    private String nativeKey="", nativeSelectedId="", nativeChatKey="";
+    private long nativeChatGeneration;
     private long nativeGeneration;
     private String nativeTestReport="";
     private volatile long nativeTestActions,nativeTestRejected,nativeTestCardActions;
@@ -170,7 +171,7 @@ public final class Pawko implements Desk.UI {
             app==null?Paths.get("build","PawkoMain"):Paths.get(app).resolveSibling("PawkoMain");
         try{
             Process main=new ProcessBuilder(executable.toString()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
-            nativeMain=main;nativeInput=new PrintWriter(new OutputStreamWriter(main.getOutputStream(),UTF_8));nativeKey="";
+            nativeMain=main;nativeInput=new PrintWriter(new OutputStreamWriter(main.getOutputStream(),UTF_8));nativeKey="";nativeChatKey="";
             Link.background(()->{
                 try(BufferedReader in=new BufferedReader(new InputStreamReader(main.getInputStream(),UTF_8))){
                     for(String line;(line=in.readLine())!=null;){
@@ -233,12 +234,29 @@ public final class Pawko implements Desk.UI {
                                         List<Desk.Step> steps=new ArrayList<>(nativeCards.get(card).actions.values());
                                         if(action>=0&&action<steps.size())act(steps.get(action));
                                     }catch(RuntimeException ignored){}break;
-                                case "draft":case "send":
+                                case "chat-select":
+                                    try{
+                                        int cut=value.indexOf('|');if(cut<0||Long.parseLong(value.substring(0,cut))!=nativeChatGeneration)break;
+                                        String target=value.substring(cut+1);
+                                        boolean allowed=target.isEmpty()||target.equals(conversation);
+                                        if(!allowed&&origins.containsKey(target))for(Row row:owner.e.rows("job"))if(row.is("id",target)){allowed=true;break;}
+                                        if(allowed&&!target.equals(conversation))switchConversation(target);
+                                    }catch(NumberFormatException ignored){}break;
+                                case "draft":
                                     if(companionEditing)break;
                                     int split=value.indexOf('\t');
                                     if(split<0||!conversation.equals(value.substring(0,split)))break;
                                     String text=value.substring(split+1);
-                                    if(kind.equals("draft")){if(!command.getText().equals(text))command.setText(text);}else submitText(text,0);
+                                    if(!command.getText().equals(text))command.setText(text);
+                                    break;
+                                case "send":
+                                    int first=value.indexOf('\t'),second=first<0?-1:value.indexOf('\t',first+1);
+                                    String request=second<0?"":value.substring(first+1,second);
+                                    try{
+                                        if(companionEditing||first<0||!conversation.equals(value.substring(0,first)))break;
+                                        if(second<0){if(Boolean.getBoolean("pawko.testing"))submitText(value.substring(first+1),0);}
+                                        else if(request.matches("[0-9]{1,20}"))submitText(value.substring(second+1),0);
+                                    }finally{if(!request.isEmpty())sendNative("send-complete",request);}
                                     break;
                                 case "companion":openCompanion();break;
                             }
@@ -261,6 +279,25 @@ public final class Pawko implements Desk.UI {
         transcript.setText((origin.isEmpty()?"":"主对话原话："+origin+"\n")+String.join("\n",history.getOrDefault(conversation,Collections.emptyList())));
         sendCompanion("context",label);sendCompanion("history",transcript.getText());
         sendNative("context",label);sendNative("history",transcript.getText());
+        if(desk!=null){
+            StringBuilder sessions=new StringBuilder("[{\"id\":\"\",\"title\":\"主对话\"}");
+            boolean found=conversation.isEmpty();
+            for(Row row:desk.e.rows("job")){
+                String id=row.s("id");if(!origins.containsKey(id)||id.length()<6)continue;
+                sessions.append(",{").append("\"id\":").append(AlbumGuardImpl.quote(id)).append(",\"title\":")
+                    .append(AlbumGuardImpl.quote("任务 "+row.s("kind")+" · "+id.substring(0,6))).append('}');
+                if(id.equals(conversation))found=true;
+            }
+            if(!found)sessions.append(",{").append("\"id\":").append(AlbumGuardImpl.quote(conversation))
+                .append(",\"title\":").append(AlbumGuardImpl.quote(label)).append('}');
+            sessions.append(']');
+            String payload="\"current\":"+AlbumGuardImpl.quote(conversation)+",\"title\":"+AlbumGuardImpl.quote(label)+
+                ",\"history\":"+AlbumGuardImpl.quote(transcript.getText())+",\"sessions\":"+sessions;
+            if(!payload.equals(nativeChatKey)){
+                nativeChatKey=payload;nativeChatGeneration++;
+                sendNative("chat-state","{\"generation\":\""+nativeChatGeneration+"\","+payload+"}");
+            }
+        }
     }
     private boolean saveCurrentDraft(){
         if(desk==null)return true;
@@ -288,7 +325,7 @@ public final class Pawko implements Desk.UI {
         remember("",text);
     }
     @Override public void taskStarted(String id,String text) throws IOException {
-        try{desk.e.taskOrigin(id,text);origins.put(id,text);}
+        try{desk.e.taskOrigin(id,text);origins.put(id,text);showConversation();}
         catch(IOException ex){throw new IOException("任务已创建，但原话保存失败，请查看任务记录",ex);}
     }
     private void submitText(String value,int source){
@@ -473,7 +510,7 @@ public final class Pawko implements Desk.UI {
         if(desk==null) return;
         draftSave.stop();saveCurrentDraft();
         Desk old=desk;desk=null;
-        Process main=nativeMain;nativeMain=null;nativeInput=null;if(main!=null)main.destroy();nativeKey="";nativeCards=Collections.emptyList();nativePage=0;
+        Process main=nativeMain;nativeMain=null;nativeInput=null;if(main!=null)main.destroy();nativeKey="";nativeChatKey="";nativeCards=Collections.emptyList();nativePage=0;
         Process side=companion;companion=null;companionInput=null;if(side!=null)side.destroy();command.setEnabled(true);if(sendButton!=null)sendButton.setEnabled(true);
         voiceSession=false;voiceMuted=false;companionEditing=false;mainEditRequested=false;pendingConversation=null;companionStatus="";companionResult="";
         try{old.close();}catch(IOException ignored){}

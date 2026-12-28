@@ -33,7 +33,9 @@ public final class DesktopNativeTest {
                     String task=rows.stream().filter(r->r.is("t","origin")&&r.is("text","制作旅行相册"))
                         .map(r->r.s("id")).findFirst().orElse("");
                     return !task.isEmpty()&&rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id",task)&&r.is("text","task draft final"))&&
-                        rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id","")&&r.is("text","main draft"));
+                        rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id","")&&r.is("text","main draft"))&&
+                        rows.stream().anyMatch(r->r.is("t","draft")&&r.is("text","second task draft"))&&
+                        rows.stream().anyMatch(r->r.is("t","origin")&&r.is("text","制作旅行清单"));
                 });
                 System.out.println("Desktop packaged restart PASS: encrypted original and independent drafts");System.exit(0);
             }
@@ -81,7 +83,10 @@ public final class DesktopNativeTest {
             until("主对话拆出相册",()->!desk.e.rows("job").isEmpty());
             String id=desk.e.rows("job").get(0).s("id");
             until("相册待确认",()->Regression.get(desk.e,id).is("state",Engine.REVIEW));
-            String otherTask=Regression.add(desk.e,Travel.LIST,true);
+            desk.c.items=Travel.sample(Travel.LIST);
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-send","制作旅行清单");}catch(Exception e){throw new RuntimeException(e);}});
+            until("主对话拆出第二个任务",()->desk.e.rows("job").stream().anyMatch(r->r.is("kind",Travel.LIST)));
+            String otherTask=desk.e.rows("job").stream().filter(r->r.is("kind",Travel.LIST)).findFirst().orElseThrow().s("id");
             SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-nav","2");}catch(Exception e){throw new RuntimeException(e);}});
             Field selected=Pawko.class.getDeclaredField("nativeSelectedId");selected.setAccessible(true);
             for(String task:new String[]{otherTask,id}){
@@ -165,6 +170,10 @@ public final class DesktopNativeTest {
             until("窄屏导航退让",()->{send.invoke(app,"test-layout","");return "compact".equals(report.get(app));});
             SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-resize","1080");}catch(Exception e){throw new RuntimeException(e);}});
             until("恢复宽屏",()->{send.invoke(app,"test-layout","");return "wide".equals(report.get(app));});
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-nav","1");}catch(Exception e){throw new RuntimeException(e);}});
+            until("NSH 主对话历史",()->{send.invoke(app,"test-chat-has","对话历史");return "chat-found".equals(report.get(app));});
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-native-send-twice","查看进度");}catch(Exception e){throw new RuntimeException(e);}});
+            until("原生发送控件只提交一次",()->desk.e.conversations().stream().filter(r->r.is("t","chat")&&r.is("context","")&&r.is("text","查看进度")).count()==1);
             Method side=Pawko.class.getDeclaredMethod("openCompanion");side.setAccessible(true);
             Method sideSend=Pawko.class.getDeclaredMethod("sendCompanion",String.class,String.class);sideSend.setAccessible(true);
             Method change=Pawko.class.getDeclaredMethod("switchConversation",String.class);change.setAccessible(true);
@@ -175,8 +184,10 @@ public final class DesktopNativeTest {
             sideReport.set(app,"");
             until("侧栏就绪",()->{sideSend.invoke(app,"test-voice-state","");return "语音未开启|0|0".equals(sideReport.get(app));});
             Field conversationField=Pawko.class.getDeclaredField("conversation");conversationField.setAccessible(true);
-            SwingUtilities.invokeAndWait(()->{try{change.invoke(app,id);}catch(Exception e){throw new RuntimeException(e);}});
-            until("侧栏切换任务",()->id.equals(conversationField.get(app)));
+            until("NSH 切换相册会话",()->{
+                if(id.equals(conversationField.get(app)))return true;
+                send.invoke(app,"test-chat-press","会话 任务 相册 · "+id.substring(0,6));return false;
+            });
             SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-edit","task draft");side.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
             until("侧栏子任务草稿",()->draft.getText().equals("task draft"));
             until("重复打开不覆盖侧栏草稿",()->{sideSend.invoke(app,"test-draft-state","");return "task draft".equals(sideReport.get(app));});
@@ -188,7 +199,22 @@ public final class DesktopNativeTest {
             until("侧栏取回编辑",()->!draft.isEnabled());
             SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-edit","task draft");}catch(Exception e){throw new RuntimeException(e);}});
             until("侧栏继续子任务草稿",()->draft.getText().equals("task draft"));
-            SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-edit","task draft final");app.heard("simulated main voice");change.invoke(app,"");}catch(Exception e){throw new RuntimeException(e);}});
+            until("NSH 切换清单会话",()->{
+                if(otherTask.equals(conversationField.get(app)))return true;
+                send.invoke(app,"test-chat-press","会话 任务 清单 · "+otherTask.substring(0,6));return false;
+            });
+            SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-edit","second task draft");}catch(Exception e){throw new RuntimeException(e);}});
+            until("第二子任务草稿",()->draft.getText().equals("second task draft"));
+            until("NSH 切回相册会话",()->{
+                if(id.equals(conversationField.get(app)))return true;
+                send.invoke(app,"test-chat-press","会话 任务 相册 · "+id.substring(0,6));return false;
+            });
+            until("第一子任务草稿保留",()->draft.getText().equals("task draft"));
+            SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-edit","task draft final");app.heard("simulated main voice");}catch(Exception e){throw new RuntimeException(e);}});
+            until("NSH 切回主对话",()->{
+                if("".equals(conversationField.get(app)))return true;
+                send.invoke(app,"test-chat-press","会话 主对话");return false;
+            });
             until("侧栏主对话草稿",()->draft.getText().equals("main draft"));
             SwingUtilities.invokeAndWait(()->{try{sideSend.invoke(app,"test-close","");}catch(Exception e){throw new RuntimeException(e);}});
             until("侧栏关闭",draft::isEnabled);
@@ -243,6 +269,8 @@ public final class DesktopNativeTest {
                 return Regression.writes(restored.e,staleTask)==0&&Regression.get(restored.e,staleTask).is("state",Engine.REVIEW)&&
                     !Files.exists(staleOutput,LinkOption.NOFOLLOW_LINKS)&&rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id",id)&&r.is("text","task draft final"))&&
                     rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id","")&&r.is("text","main draft"))&&
+                    rows.stream().anyMatch(r->r.is("t","draft")&&r.is("id",otherTask)&&r.is("text","second task draft"))&&
+                    rows.stream().anyMatch(r->r.is("t","origin")&&r.is("id",otherTask)&&r.is("text","制作旅行清单"))&&
                     rows.stream().anyMatch(r->r.is("t","origin")&&r.is("id",id)&&r.is("text","制作旅行相册"));
             });
             System.out.println("Desktop native PASS: task, tray, B readback, C drafts, voice ownership and reopen");System.exit(0);
