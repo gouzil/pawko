@@ -59,11 +59,10 @@ side effect or establish its outcome; the test proves only the in-memory check.
 | N07 | No test | View resource limits, recovery, independent voice and checklist, real audio |
 | N08 | No test | Offline draft and local rename, reconnect exactly-once activation, independent phone build |
 
-No Mac signed-package host load or runtime permission limit was verified. The
+No Mac signed-package host load or effective runtime permission limit was verified in this worker. The
 [official embedding matrix](https://nsh.dev/docs/embedding) lists Android
 `NshView` with signed packages, while macOS AppKit `AppView` lists Rust roots
-and TSX bundles; the [platform matrix](https://nsh.dev/docs/platforms) says
-macOS desktop AppView uses default limits. Swift desktop has no corresponding
+and TSX bundles; the [platform matrix](https://nsh.dev/docs/platforms) describes the desktop default limits, while its documented table does not list a combined signed-package loader. The v0.11.1 source also exposes `AppOptions.limits`, `AppView::set_limits`, `nsh_engine::verify_package`, `Bundle::from_package` and `Bundle.policy.granted`; these lower-level APIs require integration and real enforcement tests. Swift desktop has no corresponding
 native host view in that matrix. Keep the existing trusted Mac interface until
 both trusted loading and enforceable per-view permissions are demonstrated.
 No Android simulator, real device, disconnected-phone, cross-device test,
@@ -96,3 +95,55 @@ package were rejected. This complements the host-external CLI checks above;
 it has not been independently rerun by this worker. It demonstrates only this
 fixed sample's emulator loading and click, not effective permissions,
 revocation during use, album, travel split, model generation or a real device.
+
+## Additional independent work, 2026-12-28
+
+- Mac worker reports checking the same `0c469e20…` file digest and official CLI
+  verification against the same test root, without executing the sample. AppView
+  loading and effective per-view permissions remain separately under test.
+- Shared album source was read from `git archive 37cb29043547e58d6a69a1ab0d856b499cf16908`
+  into a read-only temporary tree. `personal/album_n05_test.rs` uses its real
+  `decide`/`recheck` interface in a separate Cargo harness. After an authorized
+  preview and a policy revocation, recheck and another submission were denied;
+  the temporary test directory contained zero files, including after an empty
+  policy was reconstructed. One Rust test passed. The harness is a simulated
+  host writing a synthetic local file; no OS permission, real album executor,
+  in-flight operation or cross-device result was tested.
+- `personal/drafts.py` stores authenticated-user-scoped drafts and immutable
+  source snapshots for offline build requests in SQLite. Its test passed for
+  save/reopen, separate user lookup, local rename/input change, duplicate
+  request and rejection of reuse for changed source. It does not authenticate
+  users, enable packages, synchronize data, protect against a hostile OS user,
+  or complete queued work; the embedding host must supply authenticated IDs and
+  OS isolation. No real ledger is needed for this test.
+- `personal/trust` pins official `nsh-package` 0.11.1 and exposes `verify`,
+  `accept` and guarded `open_store`. A single Rust test passed using fresh
+  ephemeral test keys, exercising verified build 2, a persistent reopen,
+  rejection of old build 1, tampering, capability difference, incompatible
+  host, revocation persisted across reopen, and refusal when existing state is
+  missing. The host must attest whether first initialization is allowed using
+  an independent durable protected record. Both NSH state copies must exist
+  and match for existing stores. Neither this check nor NSH can detect an
+  attacker restoring both files to an old matching snapshot without a trusted
+  external monotonic anchor; host serialization and protected storage remain
+  required. This test does not load a view or prove permission enforcement.
+
+### Linux container fixed-sample build
+
+The official NSH v0.11.1 Linux arm64 release archive SHA-256 was
+`e5e0d2682134d42f060d3e081e18db92f96632b795269995d5ddeb85867a2e23`
+and its release checksum passed. TypeScript 7.0.2 Linux arm64 was fetched from
+its public registry outside the container; its SHA-512 matched the digest pinned
+in NSH v0.11.1 `crates/nsh-cli/src/check.rs`. Local image `ubuntu:26.04` image
+ID `bbf0c3acf77c`, Docker 29.10.2 linux/arm64, was run with `--pull=never`,
+`--network none`, read-only root, all capabilities dropped, no-new-privileges,
+UID 65534, 1 GiB memory, 2 CPUs, 64 processes, and a size-limited temporary
+filesystem. Only the official tool, compiler and fixed input were mounted
+read-only; no signing key or host home was mounted. Explicit `nsh check` passed
+and `nsh build` succeeded (CLI reported 5 ms) after copying input into tmpfs.
+A separate child-process probe in the same configuration could not reach
+`1.1.1.1:443`, had no network route, and could not see the host home or test
+secret path. This is an isolated fixed-sample build, not an instrumented audit
+of every build child, a general-purpose build service or evidence that arbitrary
+untrusted projects are safe. The separate macOS sandbox exit-134 probe remains
+above. Builds and signing were separate; no model or private data was provided.

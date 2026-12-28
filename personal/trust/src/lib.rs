@@ -3,6 +3,30 @@
 use nsh_package::{HostProfile, TrustStore, VerifiedPackage};
 use serde_json::Value;
 
+/// The host must derive this from a protected, durable installation record,
+/// not from the presence of files in the directory being checked.
+pub enum StoreAccess { AuthorizedFirstInitialization, Existing }
+
+/// Open a store without silently replacing a missing or inconsistent record.
+/// An existing store is usable only when both official state copies agree;
+/// missing data requires a separately authenticated recovery procedure.
+/// The host must protect the installation record and serialize all store use.
+pub fn open_store(path: &std::path::Path, access: StoreAccess) -> Result<TrustStore, String> {
+    match access {
+        StoreAccess::AuthorizedFirstInitialization => {
+            if path.exists() && std::fs::read_dir(path).map_err(|e| e.to_string())?.next().is_some() {
+                return Err("initialization requires an empty directory".into());
+            }
+        }
+        StoreAccess::Existing => {
+            let state = std::fs::read(path.join("nsh-trust.json")).map_err(|_| "trust state missing")?;
+            let backup = std::fs::read(path.join("nsh-trust.json.bak")).map_err(|_| "trust backup missing")?;
+            if state != backup { return Err("trust copies disagree".into()); }
+        }
+    }
+    TrustStore::open(path).map_err(|e| e.to_string())
+}
+
 /// Checks a candidate, including an exact match against host-approved capabilities.
 /// Pass the same trusted host profile and approval used when the view is configured.
 /// This does not load the code or establish OS or view permissions.
@@ -46,7 +70,7 @@ mod tests {
         let new = make(2);
         let dir = std::env::temp_dir().join(format!("pawko-trust-test-{}-{}", std::process::id(), now));
         std::fs::create_dir(&dir).unwrap();
-        let mut trust = TrustStore::open(&dir).unwrap();
+        let mut trust = open_store(&dir, StoreAccess::AuthorizedFirstInitialization).unwrap();
         trust.add_root(root.public());
         let host = HostProfile::new("0.11.1");
         assert!(verify(&trust, &old, "", "com.example.test", &host, &None).is_ok());
@@ -55,16 +79,20 @@ mod tests {
         assert!(verify(&trust, &old, "", "com.example.test", &host, &Some(serde_json::json!({}))).is_err());
         accept(&mut trust, &new, "", "com.example.test", &host, &None).unwrap();
         drop(trust);
-        let mut trust = TrustStore::open(&dir).unwrap();
+        let mut trust = open_store(&dir, StoreAccess::Existing).unwrap();
         trust.add_root(root.public());
         assert!(verify(&trust, &old, "", "com.example.test", &host, &None).is_err());
         let mut tampered = new.clone(); let last = tampered.len() - 1; tampered[last] ^= 1;
         assert!(verify(&trust, &tampered, "", "com.example.test", &host, &None).is_err());
         trust.update_revocations(revoke(&root, 1, &[key.public().id()], &[])).unwrap();
         drop(trust);
-        let mut trust = TrustStore::open(&dir).unwrap();
+        let mut trust = open_store(&dir, StoreAccess::Existing).unwrap();
         trust.add_root(root.public());
         assert!(verify(&trust, &new, "", "com.example.test", &host, &None).is_err());
-        std::fs::remove_dir_all(dir).unwrap();
+        std::fs::remove_file(dir.join("nsh-trust.json")).unwrap();
+        assert!(open_store(&dir, StoreAccess::Existing).is_err());
+        assert!(open_store(&dir, StoreAccess::AuthorizedFirstInitialization).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(open_store(&dir, StoreAccess::Existing).is_err());
     }
 }
