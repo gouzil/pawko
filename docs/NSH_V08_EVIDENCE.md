@@ -412,3 +412,38 @@ to the read-only `shared/album` and copy `personal/n05_c41_rust.rs` into its
 `tests/` directory, then run `cargo test --offline` with an external target.
 A failing status is expected for c41; retain these cases for the corrected
 commit, without changing the shared implementation in this branch.
+
+### Android legacy copy entry, separate N05 boundary
+
+The coordinator reports that the older Android `PawkoActivity.saveCopy` path
+writes to MediaStore after `Engine.result`. This worker has not inspected an
+Android fix or tested that entry: a Rust or JNI rejection alone does not prove
+it is closed. After Android supplies its local commit and evidence, inspect them
+read-only and separately report temporary denial, authorized successful copy,
+and emulator versus real-device results. No Android changes were made here.
+
+### NSH split control fixture, isolated headless result
+
+`personal/nsh_split_fixture` is a manually authored, synthetic NSH v0.11.1
+test page, not generated code or the official product UI. `split.ts` is a
+bounded integer-cents TS port of the existing `personal/split.rs` largest
+remainder rule; the Rust implementation was not invoked through a host bridge.
+The fixture uses NSH `Storage`, three independently labeled sliders and three
+amount-proportional bars. Its revision 2 reads the same saved input key and
+uses the child-half default only for fresh input.
+
+The previously documented network-disabled Docker environment ran explicit
+`nsh check`, `nsh build` and `nsh test` on this fixture: 3/3 headless tests
+passed. For 300.00, dragging adult A, adult B and child in succession produced
+cents `[20000,5000,5000]`, `[13334,13333,3333]`, and `[10000,10000,10000]`;
+the tested graph widths were 187, 124 and 93 points respectively, matching each
+share within one point, and each total stayed 30000 cents. A fresh revision 2
+showed 120.00, 120.00, 60.00; changing the total to 310.00 and reopening revision
+2 with the test engine's saved `Storage` snapshot preserved total and weights.
+The test runner transfers its storage snapshot between test engines: this is not
+proof of OS-backed persistence across an actual app restart or two devices.
+No platform UI, Android, signed package or model-generated source was tested.
+
+Reproduce with the container command above, setting `FIXTURE` to
+`personal/nsh_split_fixture` and appending `/tool/bin/nsh test /tmp/app --offline`
+after the build; its input, output and storage are synthetic and temporary.
