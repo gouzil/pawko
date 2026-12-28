@@ -2,6 +2,7 @@
 //! service with revocation, session changes, and actual platform operations.
 #[cfg(test)]
 mod cross_process;
+pub mod exclusive;
 pub mod page;
 #[path = "../../policy.rs"]
 pub mod policy;
