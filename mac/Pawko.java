@@ -62,6 +62,7 @@ public final class Pawko implements Desk.UI {
     private volatile Process companion;
     private PrintWriter companionInput;
     private volatile boolean voiceSession,voiceMuted;
+    private volatile long voiceSessionId;
     private String companionStatus="",companionResult="",companionTestReport="";
     private boolean companionEditing,mainEditRequested;
     private long editHandoff;
@@ -427,7 +428,7 @@ public final class Pawko implements Desk.UI {
         if(tray==null)return;
         Desk current=desk;
         List<Row> jobs=current==null?Collections.emptyList():current.e.rows("job");
-        String state=(current==null?"locked":current.e.me+"/"+current.mic+"/"+voiceSession+"/"+voiceMuted)+jobs.toString();
+        String state=(current==null?"locked":current.e.me+"/"+current.mic+"/"+voiceSession+"/"+voiceMuted+"/"+voiceSessionId)+jobs.toString();
         if(state.equals(trayState))return;
         trayState=state;
         PopupMenu menu=new PopupMenu();
@@ -449,11 +450,16 @@ public final class Pawko implements Desk.UI {
                 menu.add(confirm);
             }
             if(voiceSession){
+                long session=voiceSessionId;
+                MenuItem interrupt=new MenuItem("打断播报");
+                interrupt.addActionListener(e->{long turn=current.e.voice.turn();later(()->{synchronized(current.e.voice){
+                    if(desk==current&&voiceSession&&voiceSessionId==session&&current.e.voice.turn()==turn)current.e.voice.interrupt();
+                }});});menu.add(interrupt);
                 boolean wasMuted=voiceMuted;
                 MenuItem mute=new MenuItem(wasMuted?"继续语音":"静音语音");
-                mute.addActionListener(e->later(()->{if(desk==current&&voiceToggleMatches(voiceSession,voiceMuted,wasMuted?"resume":"mute"))act(this::toggleVoice);}));menu.add(mute);
+                mute.addActionListener(e->later(()->{if(desk==current&&voiceSessionId==session&&voiceToggleMatches(voiceSession,voiceMuted,wasMuted?"resume":"mute"))act(this::toggleVoice);}));menu.add(mute);
                 MenuItem end=new MenuItem("结束语音");
-                end.addActionListener(e->later(()->{if(desk==current)stopVoice();}));menu.add(end);
+                end.addActionListener(e->later(()->{if(desk==current&&voiceSessionId==session)stopVoice();}));menu.add(end);
             }
         }
         menu.addSeparator();
@@ -810,7 +816,7 @@ public final class Pawko implements Desk.UI {
         Desk d=desk;
         TargetDataLine audio=AudioSystem.getTargetDataLine(new AudioFormat(16000,16,1,true,false));
         audio.open(new AudioFormat(16000,16,1,true,false));
-        try{d.beginMic();audio.start();line=audio;voiceSession=true;voiceMuted=false;}
+        try{d.beginMic();audio.start();line=audio;if(!voiceSession)voiceSessionId++;voiceSession=true;voiceMuted=false;}
         catch(Exception e){audio.close();d.mic=false;d.e.voice.release();throw e;}
         Voice.Listener listener=d.listener();
         listener.calibrate();

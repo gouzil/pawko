@@ -9,6 +9,7 @@ main_class=pawko.Pawko
 if [ "${PAWKO_MAC_TEST_MODE:-}" = 1 ]; then
   case "${PAWKO_MAC_TEST_MAIN:-desktop}" in
     desktop) main_class=pawko.DesktopNativeTest ;;
+    desktop-fault) main_class=pawko.DesktopFaultTest ;;
     login) main_class=pawko.PackagedLoginTest ;;
     cross) main_class=pawko.CooperativeMacTest ;;
     *) echo 'Unknown isolated test main' >&2; exit 1 ;;
