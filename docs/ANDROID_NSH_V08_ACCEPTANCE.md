@@ -1,15 +1,15 @@
 # Android NSH v0.8：隔离探针与待验收
 
-记录日期：2026-12-28。此记录不是产品验收通过；原有 42 项用例未重新执行，第三方插件仍属二期。真实相册页、正式宿主、跨端接力和个人应用未接通。
+记录日期：2026-12-28。此记录不是产品验收通过；原有 42 项用例未重新执行，第三方插件仍属二期。下方早期探针结果与后续隔离宿主联测分开记录；双端接力和个人应用仍未接通。
 
-## 输入与环境
+## 早期探针：输入与环境
 
 - 官方 [longbridge/nsh v0.11.1](https://github.com/longbridge/nsh/releases/tag/v0.11.1)，CLI 显示 `nsh 0.11.1 (9b9260c)`；官方 Android release AAR SHA-256 `627bfdf9ad89263e30b08ebba48746d41b2d9ca1fb6eb99761e217f63fa0cbe6`，发行 zip SHA-256 `9102f125ad1effbe613f8ba07bb566d066819c179c7f1775907211337ca4e2c8`，已用随发行物提供的 SHA-256 文件校验。ABI 包含 arm64-v8a、armeabi-v7a、x86_64。
 - Android SDK platform 35、build-tools 35.0.0、NDK 27.1.12297006，Rust 1.99.1；隔离模拟器 Android 15、API 35、arm64，独立应用 ID `local.pawko.nshprobe`，无手机连接。模拟器与构建输出均在本工作区 `build/`。
 - 共享输入：`37cb29043547e58d6a69a1ab0d856b499cf16908` 的 `shared/album` 和 `shared/album-ui`，含 `1ed4dcb` 的策略原文；不合并分支。共用相册页离线构建成功，共享 Rust 4 项测试通过，Rust 库 Android arm64 交叉编译成功；共享相册页面在隔离 NshView 中出现「旅行相册」首帧，`album.snapshot` 固定返回 null、没有执行器，这不表示页面已接入业务。
 - 同事的固定计数样例 `com.example.pawkotest` 1.0.0 build 1：包 SHA-256 `0c469e2022f08cfea37e0b15a29f616e1a32bb33b40d80a5df9ac76fb5e9d39b`，测试根公钥 SHA-256 `b0a37baa0dc0edbb341a7e185a9b058dfa5d418d793b1b407c1c531c59bb1f7d`。测试根只用于隔离探针，不是产品信任根。
 
-## 本次观察
+## 早期探针观察
 
 1. 独立 APK 中官方 `NshTrust.openPackage` 接受固定有效包；官方 `NshView` 在显示后的无障碍树出现 `[0][Tap]`，注入一次测试点击后出现 `[1][Tap]`，随后销毁视图，`send` 返回 false。固定样例不是相册页或真实业务。
 2. 无效根被拒；`01 02 03` 包被拒，原因为 `bad magic`；对有效包最后一字节翻转后被拒，原因为 `the signature does not verify`。`setGrantedCapabilities` 对无效 JSON 返回 false、对 `{}` 返回 true，`setLimits(16,512,1000,100,1000)` 可调用；尚未证明实际能力被拒或限额被触发。
@@ -18,7 +18,7 @@
 5. 拟定接口的 Android `AlbumGuardImpl` 在隔离模拟器通过：选择第二张与确认得到 apply，已确认任务返回 duplicate，旧视图、旧 term、旧 revision、错误设备、撤权和越界封面返回 deny。它调用共享 Rust `decide` 和 `recheck`，`export.write` 与 `export.copy` 恒为 deny；已在模拟器以完成状态、测试摘要和目录标识验证未支持的 copy 被拒。后续 copy 必须使用宿主提供的目标目录标识并重查目录权限。此时 `AlbumGuard` 是探针构建时生成的临时接口桩，尚须与事项 96 的正式提交核对；测试调用者自行提供 allowed 和会话等数据，不是实际授权。JNI 返回值仅为测试时点的候选决策，不能当作后续执行授权。桥没有接入 `PawkoActivity`、页面或 `Engine`，正式产品构建没有启用它，保留原有可信界面。需要在可信会话和系统权限基础上与共享 Engine 持同一锁完成授权复核和副作用提交。
 6. 官方 `NshTrust.openPackage` 文档说明接受包时持久推进最高 build。失败后版本回退、新增权限拒绝、丢失信任记录和重开路径未实测，不能通过删除记录绕过防回退；共用 trust `dda089e` 尚未接入。
 
-## 复测
+## 早期探针复测
 
 先使用官方 release zip 和其 `.sha256` 校验文件下载并校验，再解压；准备同事交接的上述固定样例与测试根，测试脚本会核对 AAR、样例和根摘要。先用 Android avdmanager 建立独立 `build/nsh-avd/pawko_nsh_test.avd`，从该工作区启动名称 `pawko_nsh_test` 的模拟器，指定独立 serial；脚本核对模拟器名和路径，拒绝真实设备。脚本会安装并卸载仅供测试的 `local.pawko.nshprobe`。
 
@@ -32,7 +32,7 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-policy-probe.sh
 
 需本仓库可读取上述共享提交、Rust Android target 和已缓存 Cargo 依赖；构建脚本将提交快照提取到 `build/shared-37cb290`，不修改他人工作区。固定样例交接目录是临时输入；失效时需要重新取得相同摘要的文件。未提交任何测试根私钥、包、音频或模型。
 
-## 未完成及验收边界
+## 早期探针时的未完成及验收边界
 
 | 范围 | 状态 |
 | --- | --- |
@@ -46,3 +46,24 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-android-policy-probe.sh
 | 真实模型、Mac、Android 真机 | 本次均未测试；没有连接手机，也未操作麦克风、录屏或系统权限。 |
 
 正式接入还需要事项 96 提供共享 Engine 的可信身份和设备映射、持久 revision、同锁授权复核及提交接口，和双方可用的隔离测试数据与接力设备。仍须以实际执行端回执与产物为准，不由页面判断完成。
+
+
+## c41c279 隔离 Android 宿主增量
+
+从正式共享提交 `c41c279e70feec3f16222474fd75d0516c43be10` 只读导出 `core`、`shared/album` 与唯一相册页；测试 APK 使用独立包标识 `local.pawko.nshhost`、Android 15 API 35 arm64 模拟器及测试账户和生成的两张图片。实际 `PawkoActivity`、`NshView`、JNI、共享 Rust `decide/recheck` 和 `authorize_write/recheck` 及共享 Engine 在该隔离 APK 内运行；没有合并共享分支或安装到真机。原来的 `make android` 本次构建和 v3 验签通过，但默认 APK 不包含 NSH 接入，不能当成此隔离 APK。
+
+NSH 页面获显式权限上限仅 `album.snapshot`、`album.intent`，资源限额已配置；没有开放网络和文件能力。选择已选中本机相册后，页面读取 Engine 实际状态，第二张封面由页面点击提交；再次确认以旧版本重发被拒，内部执行记录写入 1 次，结果文件回读中第一个图片标记为第二张，提取的图片字节与第二张测试 PNG 一致；两张测试 PNG 的内容不同。模拟器以生成的有效 PNG 再次打开原生预览成功；第一次预览试跑失败，原因是测试用 PNG 的 IDAT CRC 错误，已改为 Android Bitmap 生成有效 PNG 后复测通过。另一相册撤权后，旧版本提交被拒且内部新写入为 0；尚未验证从旧 NSH 页实际发出撤权后的请求。
+
+相册旧的 MediaStore 另存入口已在显示层隐藏，并在操作入口及执行前拒绝相册、未知任务和失效会话，拒绝发生在结果读取、MediaStore 查询和创建之前。隔离模拟器对已完成相册的旧入口、旧回调、撤权和旧会话执行测试：按目标名称查询包含 pending 的记录数保持不变，预置测试文件内容不变；确认相册原生预览仍可用。清单与记录的另存分支未改，但本次未独立验证实际外部写入。`export.copy` 在 JNI 一律拒绝，待共享目标目录、发起视图与版本绑定修复后再测试；不使用真实用户目录。
+
+相册页初次接入时将权限上限设为空对象，页面反馈「相册暂不可用」；定位为该页面声明的两个 host 方法未被宿主上限允许，改为只允许这两个方法后，以上完整流程通过。有效固定签名样例和篡改包探针仍通过。模拟测试不能证明真机权限行为、跨设备接力或全部 N01–N08，不能从隔离测试宣称正式产品发布就绪。
+
+复测（共享提交需在本地 Git 对象库可读；AAR 和 CLI 同上）：
+
+```sh
+NSH_CLI="$PWD/build/nsh-official/nsh/bin/nsh" \
+NSH_AAR="$PWD/build/nsh-official/extracted/nsh-embed-android/nsh.aar" \
+NSH_SERIAL=emulator-5598 sh tools/nsh-android-host-test.sh
+```
+
+尚未验证：Mac 与 Android 配对接力、真实 Android 手机、真实录放与系统权限、后台/锁屏回归、真实模型、个人应用 N01–N08。测试仅以反射把独立测试 Engine 装入真实 Activity，尚未通过登录界面建立身份；输出回读的是受控私有存档，不是用户目录。当前 NSH 页面未提供图片预览数据，避免在未建立对应授权时读取图片。

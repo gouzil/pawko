@@ -1,0 +1,147 @@
+package pawko;
+
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+
+public final class HostProbe extends Instrumentation {
+    private static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
+    private static Row job(Engine e,String id){return e.rows("job").stream().filter(r->r.is("id",id)).findFirst().orElseThrow();}
+    private AccessibilityNodeInfo find(AccessibilityNodeInfo n,String text){
+        if(n==null)return null;
+        if(text.contentEquals(n.getText()==null?"":n.getText()) || text.contentEquals(n.getContentDescription()==null?"":n.getContentDescription()))return n;
+        for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo c=find(n.getChild(i),text);if(c!=null)return c;}
+        return null;
+    }
+    private void describe(AccessibilityNodeInfo n,StringBuilder out){
+        if(n==null)return;
+        if(n.getText()!=null)out.append('[').append(n.getText()).append(']');
+        if(n.getContentDescription()!=null)out.append('{').append(n.getContentDescription()).append('}');
+        for(int i=0;i<n.getChildCount();i++)describe(n.getChild(i),out);
+    }
+    private void tap(String label) throws Exception {
+        AccessibilityNodeInfo node=null;
+        for(int i=0;i<80 && node==null;i++){node=find(getUiAutomation().getRootInActiveWindow(),label);if(node==null)Thread.sleep(250);}
+        if(node==null){StringBuilder dump=new StringBuilder();describe(getUiAutomation().getRootInActiveWindow(),dump);throw new AssertionError("missing "+label+" tree="+dump); }
+        android.graphics.Rect box=new android.graphics.Rect();node.getBoundsInScreen(box);
+        long now=SystemClock.uptimeMillis();
+        sendPointerSync(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,box.centerX(),box.centerY(),0));
+        sendPointerSync(MotionEvent.obtain(now,now+50,MotionEvent.ACTION_UP,box.centerX(),box.centerY(),0));
+    }
+    private static void waitCover(Engine e,String id) throws Exception {
+        for(int i=0;i<80;i++){if(job(e,id).n("cover")==2)return;Thread.sleep(250);}throw new AssertionError("cover did not change");
+    }
+    private int copies(String id){
+        android.net.Uri uri=android.provider.MediaStore.setIncludePending(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI);
+        try(android.database.Cursor c=getTargetContext().getContentResolver().query(uri,new String[]{android.provider.MediaStore.Downloads._ID},
+            android.provider.MediaStore.Downloads.DISPLAY_NAME+"=? AND "+android.provider.MediaStore.Downloads.RELATIVE_PATH+"=?",
+            new String[]{"Pawko-"+id+".html",android.os.Environment.DIRECTORY_DOWNLOADS+"/Pawko/"},null)){
+            if(c==null)throw new AssertionError("cannot query pending copies");return c.getCount();
+        }
+    }
+    private void deniedCopy(PawkoActivity activity,Desk desk,String id) throws Exception {
+        try{activity.operation("另存副本",id);throw new AssertionError("UI copy accepted");}catch(java.io.IOException expected){}
+        Method copy=PawkoActivity.class.getDeclaredMethod("saveCopy",Desk.class,String.class);copy.setAccessible(true);
+        try{copy.invoke(activity,desk,id);throw new AssertionError("old callback accepted");}
+        catch(java.lang.reflect.InvocationTargetException ex){check(ex.getCause() instanceof java.io.IOException,"wrong copy failure");}
+    }
+    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    @Override public void onStart(){
+        Bundle output=new Bundle();Engine e=null;PawkoActivity a=null;android.net.Uri sentinel=null;
+        try{
+            File root=new File(getTargetContext().getFilesDir(),"independent-host-fixture");
+            check(root.mkdirs(),"fixture directory exists");
+            e=new Engine(root.toPath(),"isolated-user","isolated-test-password".toCharArray(),Engine.PHONE,true);
+            android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
+            bitmap.eraseColor(android.graphics.Color.RED);
+            java.io.ByteArrayOutputStream first=new java.io.ByteArrayOutputStream();
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,first),"first PNG failed");
+            bitmap.eraseColor(android.graphics.Color.BLUE);
+            java.io.ByteArrayOutputStream second=new java.io.ByteArrayOutputStream();
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,second),"second PNG failed");bitmap.recycle();
+            byte[] firstPng=first.toByteArray(),secondPng=second.toByteArray();
+            check(!Arrays.equals(firstPng,secondPng),"fixture images identical");
+            List<Row> rows=Arrays.asList(Travel.photo(firstPng,1),Travel.photo(secondPng,2));
+            String id=e.start(Travel.ALBUM,rows,true,false,"");
+            for(int i=0;i<3;i++)e.stepAll();
+            check(job(e,id).is("state",Engine.REVIEW),"not in review");
+            a=(PawkoActivity)startActivitySync(new Intent(getTargetContext(),PawkoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            PawkoActivity activity=a;Engine engine=e;Desk desk=new Desk(engine,activity,(description)->false);desk.c.focus=id;
+            runOnMainSync(()->{try{
+                Field f=PawkoActivity.class.getDeclaredField("desk");f.setAccessible(true);f.set(activity,desk);
+                Method screen=PawkoActivity.class.getDeclaredMethod("screen");screen.setAccessible(true);screen.invoke(activity);
+                Method open=PawkoActivity.class.getDeclaredMethod("openAlbum");open.setAccessible(true);open.invoke(activity);
+            }catch(Exception ex){throw new RuntimeException(ex);}});
+            Field af=PawkoActivity.class.getDeclaredField("album");af.setAccessible(true);
+            Object page=af.get(activity);check(page!=null,"album shell unavailable");
+            Method snap=page.getClass().getDeclaredMethod("snapshot");snap.setAccessible(true);
+            output.putString("snapshot",String.valueOf(snap.invoke(page)));
+            tap("选择第 2 张封面");waitCover(e,id);
+            Row selected=job(e,id);long term=selected.n("term"),revision=selected.n("v");String view=e.viewId;
+            tap("确认导出");
+            for(int i=0;i<80 && !job(e,id).is("reviewConfirmed","yes");i++)Thread.sleep(250);
+            check(job(e,id).is("reviewConfirmed","yes"),"confirmation missing");
+            try{e.confirmReview(id,term,revision,view);}catch(java.io.IOException expected){}
+            for(int i=0;i<10&&!job(e,id).is("state",Engine.DONE);i++)e.stepAll();
+            check(job(e,id).is("state",Engine.DONE),"write did not finish");
+            String html=new String(e.result(id),StandardCharsets.UTF_8);
+            check(html.indexOf("<img alt=\"第 2 张\"")>=0 && html.indexOf("<img alt=\"第 2 张\"")<html.indexOf("<img alt=\"第 1 张\""),"cover output incorrect");
+            java.util.regex.Matcher imageData=java.util.regex.Pattern.compile("<img alt=\"第 2 张\" src=\"data:image/png;base64,([^\"]+)\"").matcher(html);
+            check(imageData.find()&&Arrays.equals(secondPng,android.util.Base64.decode(imageData.group(1),android.util.Base64.DEFAULT)),"cover actual bytes incorrect");
+            long writes=e.rows("audit").stream().filter(r->r.is("id",id)&&r.is("action","本机写入一次")).count();
+            check(writes==1,"write count "+writes);
+            runOnMainSync(()->{try{
+                Method close=PawkoActivity.class.getDeclaredMethod("closeAlbum");close.setAccessible(true);close.invoke(activity);
+                desk.page=1;
+                Method refresh=PawkoActivity.class.getDeclaredMethod("refresh");refresh.setAccessible(true);refresh.invoke(activity);
+            }catch(Exception ex){throw new RuntimeException(ex);}});
+            Thread.sleep(500);
+            check(find(getUiAutomation().getRootInActiveWindow(),"另存副本")==null,"album copy remains visible");
+            check(find(getUiAutomation().getRootInActiveWindow(),"预览")!=null,"preview missing");
+            runOnMainSync(()->{try{activity.operation("预览",id);}catch(Exception ex){throw new RuntimeException(ex);}});
+            tap("关闭");
+            check(copies(id)==0,"unexpected preexisting fixture");
+            android.content.ContentValues values=new android.content.ContentValues();
+            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME,"Pawko-"+id+".html");
+            values.put(android.provider.MediaStore.Downloads.MIME_TYPE,"text/html");
+            values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH,android.os.Environment.DIRECTORY_DOWNLOADS+"/Pawko");
+            values.put(android.provider.MediaStore.Downloads.IS_PENDING,1);
+            sentinel=getTargetContext().getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+            check(sentinel!=null,"sentinel insert failed");
+            byte[] marker="independent-sentinel".getBytes(StandardCharsets.UTF_8);
+            try(java.io.OutputStream out=getTargetContext().getContentResolver().openOutputStream(sentinel)){out.write(marker);}
+            values.clear();values.put(android.provider.MediaStore.Downloads.IS_PENDING,0);
+            check(getTargetContext().getContentResolver().update(sentinel,values,null,null)==1,"sentinel publish failed");
+            check(copies(id)==1,"sentinel missing");
+            deniedCopy(activity,desk,id);
+            check(copies(id)==1,"copy inserted record");
+            try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(sentinel)){check(Arrays.equals(marker,in.readAllBytes()),"sentinel changed");}
+            String next=e.start(Travel.ALBUM,rows,true,false,"");for(int i=0;i<3;i++)e.stepAll();
+            Row old=job(e,next);String oldView=e.viewId;e.configure("mode","禁止");
+            try{e.chooseCover(next,2,old.n("term"),old.n("v"),oldView);throw new AssertionError("revoked action accepted");}catch(java.io.IOException expected){}
+            check(e.rows("audit").stream().noneMatch(r->r.is("id",next)&&r.is("action","本机写入一次")),"revoked wrote");
+            check(copies(next)==0,"unexpected revoked fixture");
+            deniedCopy(activity,desk,next);
+            check(copies(next)==0,"revoked copy created record");
+            Field deskField=PawkoActivity.class.getDeclaredField("desk");deskField.setAccessible(true);
+            runOnMainSync(()->{try{deskField.set(activity,null);}catch(Exception ex){throw new RuntimeException(ex);}});
+            deniedCopy(activity,desk,id);
+            check(copies(id)==1 && copies(next)==0,"old session created record");
+            try(java.io.InputStream in=getTargetContext().getContentResolver().openInputStream(sentinel)){check(Arrays.equals(marker,in.readAllBytes()),"old session altered sentinel");}
+            desk.close();
+            output.putString("result","ANDROID_HOST_ALBUM_PASS");
+            output.putString("evidence","cover 2; confirmation once; output first image 2 and bytes verified; internal writes 1; revoked 0; old copy callbacks denied; pending-inclusive MediaStore counts unchanged; sentinel unchanged");
+        }catch(Throwable ex){output.putString("result","ANDROID_HOST_ALBUM_FAIL "+ex);}
+        finally{if(sentinel!=null)getTargetContext().getContentResolver().delete(sentinel,null,null);if(a!=null){PawkoActivity activity=a;runOnMainSync(activity::finish);}if(e!=null)try{e.close();}catch(Exception ignored){}}
+        finish(0,output);
+    }
+}

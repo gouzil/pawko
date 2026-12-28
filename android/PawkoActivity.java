@@ -29,6 +29,7 @@ public final class PawkoActivity extends Activity implements Desk.UI {
     private volatile Desk desk;
     private Desk picking;
     private LinearLayout content;
+    private AlbumShell album;
     private ScrollView scroll;
     private TextView header,message;
     private final Button[] nav=new Button[Desk.TABS.length];
@@ -117,6 +118,7 @@ public final class PawkoActivity extends Activity implements Desk.UI {
         root.addView(error);install(root);
     }
     private void logout(){
+        closeAlbum();
         Desk old=desk;desk=null;picking=null;shown="";
         for(AlertDialog dialog:new ArrayList<>(dialogs)) dialog.dismiss();
         if(old!=null) try{old.close();}catch(IOException ignored){}
@@ -130,12 +132,14 @@ public final class PawkoActivity extends Activity implements Desk.UI {
         cell(bar,label("Pawko",20));
         bar.addView(button("停感知",()->act(()->desk.pause(false))));
         Button stop=button("全部停下",()->act(desk::all));stop.setTextColor(0xffa72c18);bar.addView(stop);
+        try{Class.forName("pawko.AlbumPage",false,getClassLoader());bar.addView(button("相册",this::openAlbum));}
+        catch(ClassNotFoundException|LinkageError ignored){}
         bar.addView(button("锁定",this::lock));root.addView(bar);
         header=label("",12);root.addView(header);
         LinearLayout tabs=box(true,paper,0);
         for(int i=0;i<nav.length;i++){
             final int n=i;
-            nav[i]=button(Desk.TABS[i],()->{desk.page=n;refresh();});cell(tabs,nav[i]);
+            nav[i]=button(Desk.TABS[i],()->{closeAlbum();desk.page=n;refresh();});cell(tabs,nav[i]);
         }
         root.addView(tabs);
         scroll=new ScrollView(this);content=box(false,paper,0);scroll.addView(content);
@@ -154,6 +158,7 @@ public final class PawkoActivity extends Activity implements Desk.UI {
         String info=d.header();
         if(!info.contentEquals(header.getText()))header.setText(info);
         if(!d.feedback().contentEquals(message.getText()))message.setText(d.notice);
+        if(album!=null){album.sync();return;}
         List<Desk.Card> cards=d.cards();
         String next=d.page+cards.toString();
         if(next.equals(shown))return;
@@ -167,12 +172,33 @@ public final class PawkoActivity extends Activity implements Desk.UI {
             TextView body=label(card.body,14);body.setTextIsSelectable(true);panel.addView(body);
             LinearLayout row=null;
             for(Map.Entry<String,Desk.Step> entry:card.actions.entrySet()){
+                if(entry.getKey().equals("另存副本") && card.title.contains("相册"))continue;
                 if(row==null||row.getChildCount()==2){row=box(true,Color.WHITE,0);panel.addView(row);}
                 cell(row,button(entry.getKey(),()->{if(d==desk) act(entry.getValue());}));
             }
             content.addView(panel);content.addView(new Space(this),-1,dp(10));
         }
         scroll.post(()->scroll.scrollTo(0,y));
+    }
+    private void closeAlbum(){
+        if(album!=null){album.close();album=null;shown="";}
+    }
+    private void openAlbum(){
+        Desk d=desk;
+        if(d==null)return;
+        if(album!=null){closeAlbum();refresh();return;}
+        String id=d.c.focus;
+        if(id.isEmpty()){d.notice="请先在任务中选中本机相册";refresh();return;}
+        try{
+            AlbumShell next=(AlbumShell)Class.forName("pawko.AlbumPage").getDeclaredConstructor(PawkoActivity.class,Desk.class,String.class).newInstance(this,d,id);
+            album=next;
+        }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){d.notice="相册页面不可用，请返回任务";shown="";refresh();}
+    }
+    void showAlbum(AlbumShell owner,View view){
+        content.removeAllViews();content.addView(view,new LinearLayout.LayoutParams(-1,dp(600)));
+    }
+    void albumError(AlbumShell owner){
+        runOnUiThread(()->{if(album==owner){closeAlbum();if(desk!=null)desk.notice="相册页面不可用，请返回任务";refresh();}});
     }
     private void act(Desk.Step a){Desk d=desk;if(d!=null){d.execute(a);refresh();}}
     public void later(Runnable block){loop.post(block);}
@@ -228,7 +254,10 @@ public final class PawkoActivity extends Activity implements Desk.UI {
         switch(action){
             case "配对":case "重连":case "改名":case "配置中转":configure(action);break;
             case "本人记录":detail("本机记录",new String(d.e.myData(),UTF_8));break;
-            case "导出记录":case "另存副本":
+            case "导出记录":
+                confirm("新建明文副本到 Download/Pawko，无法收回。",()->saveCopy(d,id));break;
+            case "另存副本":
+                requireCopyAllowed(d,id);
                 confirm("新建明文副本到 Download/Pawko，无法收回。",()->saveCopy(d,id));break;
             case "预览":preview(d,id);break;
             case "选照片":case "选清单":{
@@ -313,7 +342,17 @@ public final class PawkoActivity extends Activity implements Desk.UI {
         }};
         loop.postDelayed(watcher,2500);
     }
+    private void requireCopyAllowed(Desk d,String id) throws IOException {
+        if(d==null || d!=desk || d.closed)throw new IOException("会话已结束");
+        if(id.isEmpty())return;
+        for(Row job:d.e.rows("job"))if(job.is("id",id)){
+            if(job.is("kind",ALBUM))throw new IOException("相册另存暂不可用");
+            return;
+        }
+        throw new IOException("任务不可用");
+    }
     private void saveCopy(Desk d,String id) throws Exception {
+        requireCopyAllowed(d,id);
         byte[] bytes=id.isEmpty()?d.e.myData():d.e.result(id);
         String name="Pawko-"+(id.isEmpty()?Row.id()+".txt":id+".html");
         ContentValues v=new ContentValues();

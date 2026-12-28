@@ -42,7 +42,7 @@ public final class Probe extends Instrumentation {
         Bundle result = new Bundle();
         try {
             pawko.BridgeProbe.run();
-            result.putString("rust_jni", "default-deny stale-revision revoke identity-switch close guarded-adapter PASS");
+            result.putString("rust_jni", "guarded-adapter scope, version, revoke, paused, write and copy-deny PASS");
             runOnMainSync(() -> {
                 NshView view = new NshView(getTargetContext());
                 try {
