@@ -105,7 +105,7 @@ def check_travel(plan, revision=False):
         raise ValueError("travel request participants or total mismatch")
     if not all(n["bar"] for n in plan["layout"] if n["kind"] == "member"):
         raise ValueError("requested graphs missing")
-    children = [p for p in people if "child" in (p["id"] + " " + p["name"]).lower()]
+    children = [p for p in people if any(role in (p["id"] + " " + p["name"]).lower() for role in ("child", "儿童", "孩子", "小孩"))]
     if len(children) != 1:
         raise ValueError("cannot identify the requested child")
     child = children[0]

@@ -33,6 +33,8 @@ class PlanCompilerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"half"): check_travel(p, True)
         p["members"][0]["weight"]=2;p["members"][1]["weight"]=2
         check_travel(p, True)
+        p["members"][2]["name"]="儿童"
+        check_travel(p, True)
         p["members"][2]["name"]="Unidentified"
         with self.assertRaisesRegex(ValueError,"identify"): check_travel(p, True)
 
