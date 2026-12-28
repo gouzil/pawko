@@ -468,3 +468,46 @@ not an independent rerun. Album `export.copy` is temporarily denied, so this
 does not prove an authorized album copy; no real phone or system-selected folder
 was tested. See `docs/ANDROID_NSH_V08_ACCEPTANCE.md` in that commit for their
 fixture, separate APK and exact commands.
+
+### Independent regression of one-shot copy fix 71bfd0b
+
+The complete `71bfd0b1fb894a50ecabd8fd395a53f6d8c8f6b5` snapshot was
+extracted read-only, with Rust, Java classes, fixtures, accounts and output in
+separate temporary directories. No shared code or active workspace was changed.
+The same Rust policy cases from `n05_c41_rust.rs` were rerun via
+`n05_71_rust.rs`, using valid 43-character `dir-` identifiers required by the
+new interface: 2/2 passed, including rejection of `private-album` for copy,
+mismatched explicitly granted resource, missing receipt, stale snapshot and
+revoked permit. The original c41 failure record remains above.
+
+`N0571Probe.java` independently exercised the real Java adapter and the 71
+Rust child. With a canonical temporary directory and synthetic bytes whose
+receipt digest matched, direct copy returned `written`, created exactly one
+file and read back identical bytes. Old expected view, `allowed=false`,
+`private-album` as copy resource, mismatched directory hash, missing digest,
+wrong data digest and duplicate file were denied; the directory remained empty
+before the positive write and the existing file remained unchanged afterward.
+The write action accepted a current-view internal grant and rejected an old
+view. These adapter inputs simulate trusted host identity and permission.
+
+The real `Engine.beginCopy` / `bindCopy` / `saveCopy` chain created exactly one
+file in an independently selected temporary directory, whose contents matched
+`Engine.result`; the previously completed internal write count was one. It
+rejected a reused permit, the legacy album copy entry, old view, old version,
+replaced bound directory (both old and replacement directories had zero new
+files), mode revocation after binding, cancellation, and a version change while
+selecting. The version-change fixture deliberately altered the Engine's
+in-memory task revision by reflection; it is not a production event trace. A
+separate operation left in `CHECK` after one already submitted internal write
+was refused before selection, with zero external files; the prior write remained
+counted. Restarted Engine instances rejected both an old bound permit and an
+old unbound selection request. The earlier legal external file remained intact.
+The worker also reran the snapshot's own `AlbumGuardTest`, which passed.
+
+`N0571Probe` and `n05_71_rust.rs` are the independent reproducible inputs. Use
+the same external-build recipe described for c41 above, replace the commit with
+`71bfd0b1fb894a50ecabd8fd395a53f6d8c8f6b5`, and run `pawko.N0571Probe` and the
+new Rust test. This is Mac JVM/Engine + Rust child on synthetic local paths;
+identity, authorization and picker selection are test fixtures. No system
+permission or native directory picker was changed or exercised, and Android
+and real-device results remain separate.
