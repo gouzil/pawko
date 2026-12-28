@@ -35,3 +35,13 @@ Android 系统选择器当前仍在独立复测：可以进入系统选图及导
 在单端摘要和页面自检通过后，新建独立 Mac 测试包 `47844b3` 和 Android 15 arm64 测试身份，重新检查 42615 与 reverse 空闲，使用测试驱动和一次性私有管道正常配对；不复用前次任务。Mac 正常选入两张合成 PNG，选择第二张，其原始字节 SHA-256 `10e36fdb36d3a16539a893d9c59466b541ea8a3b8ac14bc6ffc738eb1aded639`。Mac 输出 `MAC_HANDOFF_PENDING` 和同任务、term 递增且待发 grant 清除的 `TRANSFER_SUMMARY_OBSERVED`。Android 接手后只读断言为 REVIEW、第二张、目标写入 0；NSH 页面绑定当前任务的完整状态行和唯一可用确认按钮均核对后，由测试驱动点击一次。
 
 Android 完成后及退出前分别输出 `done / writes=1 / readback=true / second=true / receipt=unknown`：实际结果首图回读等于目标封面，目标封面原始字节的十六进制 SHA-256 等于上述 Mac 源第二张。Mac 输出 `REMOTE_COMPLETION_OBSERVED`，表示观察到对端完成摘要并断言自身写入 0。交接无独立执行 ACK，不把完成摘要称作 ACK；PRD 如要求独立执行回执仍是缺口。该轮前向结果是 Mac 打包测试客户端与 Android 模拟器的实际界面及共享 Engine 路径，不是双端真机或断线重连验证；反向未在此轮发起。测试结束只回收本轮进程、测试包与 42615 reverse。
+
+## 系统选择器与 Android→Mac 独立接力
+
+在 Android 15 独立模拟器中，测试构建只读记录实际请求为 `ACTION_OPEN_DOCUMENT`、`image/*`、`EXTRA_ALLOW_MULTIPLE=true`，系统解析器为 `com.google.android.documentsui` 的 PickActivity。Android 官方文档将此动作定义为系统文件选择器，并说明多选使用 `EXTRA_ALLOW_MULTIPLE`：[Android Developers](https://developer.android.com/reference/androidx/documentfile/provider/DocumentFile)。早期长按/逐项点击曾打开 Google Photos 预览，或未取得多选状态，不能计为选中；测试停在选图，没有启动反向任务。
+
+使用新建且核对恰好两张文件的隔离目录后，系统全选与确认自检通过：取消返回无导入；正常回调 `RESULT_OK`、ClipData 数量 2，应用通过所授 URI 按实际返回顺序读到的第一、第二张原始字节 SHA-256 分别为 `a1c86e89e64c30d8f0135d0206daf414ce3bbdbfe43395095c04f30651a1060b`、`10e36fdb36d3a16539a893d9c59466b541ea8a3b8ac14bc6ffc738eb1aded639`，未人工重排。仅测试 APK 记录 Intent 和回调计数，不记录 URI 或图片；正式包没有该钩子。`tools/nsh-android-picker-test.sh` 用 `NSH_SERIAL`、官方 CLI/AAR 及 `TEST_PHOTOS` 复测，校验本轮私有目录与结果，生成与 APK 和图片摘要绑定的成功证明；控制器拒绝没有匹配证明的反向运行。
+
+仅接收 Mac 测试入口为 `c5449d5903e623ac8c5702ebd880cd4590f7c3d2`，其 `core/Engine.java` blob `dc7bc3d42f070d192916b6d789fc47ac2b5c9b05`、SHA-256 `d73a30ca70787d36de69150604633c2d139a528da224cecab895d31e1edf1133`，与 Android 编入的 `40bdac9` 完全相同。`PAWKO_TEST_BUILD_ONLY=1 sh tools/build-mac-cross-test.sh` 在独立只读快照和 Cargo target 构建，仅在系统选图自检通过后以全新身份使用 `tools/nsh-android-cross-run.py <Mac测试App> <合成图目录> --reverse`；`--forward` 是另一方向，不需重做。运行前脚本核验隔离模拟器、包未安装、42615 与 reverse 空闲、私有 FIFO 权限，以及 APK/两图的选图证明；匹配 `RECEIVER_READY` 后才允许 Android 发起。
+
+反向新轮实际配对并通过正常界面选入上述两图，Android 源任务选择第二张且交接前零写。Mac 按序输出 `LOCAL_TRANSFER_GRANTED`、`TARGET_FIXTURE_SECOND_MATCH`、`TARGET_NSH_REVIEW_ZERO_WRITES` 和 `TARGET_NSH_CONFIRM_PRESSED`；测试驱动执行一次 NSH 确认，`EXEC_RECEIPT_OK` 表示目标本机一次写及结果首图回读，其 `SYNTHETIC_MAC_RESULT_FIRST_SHA256` 与 Android 源第二张摘要均为 `10e36fdb36d3a16539a893d9c59466b541ea8a3b8ac14bc6ffc738eb1aded639`。Android 独立观察同任务 term 递增且待发 grant 清除的转移摘要、远端完成摘要，并在退出前输出 `done / writes=0 / receipt=unknown`。交接无独立执行 ACK；两个摘要各自列示，`EXEC_RECEIPT_OK` 不代表协议 ACK。本轮测试进程、测试包、合成目录、42615 及 reverse 均已回收。此为 Mac 测试客户端与 Android 模拟器，断线重连、Android 真机和双端真机尚未验证。

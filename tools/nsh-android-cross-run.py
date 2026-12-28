@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Isolated cross-client runner; pairing values exist only in private pipes and memory."""
-import hashlib, os, pathlib, queue, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import hashlib, json, os, pathlib, queue, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
-MAC_TAGS={'LOGIN_READY','MAIN_READY','PAIR_CONFIRMED','PAIR_REJECTED','MAC_HANDOFF_PENDING','TRANSFER_SUMMARY_OBSERVED','LOCAL_TRANSFER_GRANTED','TARGET_NSH_REVIEW_ZERO_WRITES','TARGET_NSH_CONFIRM_PRESSED','REMOTE_COMPLETION_OBSERVED','REMOTE_RECEIPT_UNCONFIRMED','EXEC_RECEIPT_OK','EXEC_RECEIPT_UNCONFIRMED','TEST_STOP'}
-ANDROID_TAGS={'ANDROID_PAIR_CONFIRMED','ANDROID_FORWARD_COMPLETE','ANDROID_NSH_REVIEW_ZERO_WRITES','ANDROID_NSH_CONFIRM_PRESSED','ANDROID_ORIGIN_COVER_MATCH','ANDROID_TRANSFER_SUMMARY_OBSERVED','ANDROID_REMOTE_WRITE_READBACK_OK','ANDROID_PRECONFIRM_ZERO_WRITE','ANDROID_HANDOFF_PENDING','ANDROID_REMOTE_COMPLETION_ZERO_WRITE','CROSS_CONTROL_FAIL','ANDROID_CROSS_COMPLETE'}
+MAC_TAGS={'LOGIN_READY','MAIN_READY','RECEIVER_NO_LOCAL_TASK','RECEIVER_READY','TARGET_FIXTURE_SECOND_MATCH','PAIR_CONFIRMED','PAIR_REJECTED','MAC_HANDOFF_PENDING','TRANSFER_SUMMARY_OBSERVED','LOCAL_TRANSFER_GRANTED','TARGET_NSH_REVIEW_ZERO_WRITES','TARGET_NSH_CONFIRM_PRESSED','REMOTE_COMPLETION_OBSERVED','REMOTE_RECEIPT_UNCONFIRMED','EXEC_RECEIPT_OK','EXEC_RECEIPT_UNCONFIRMED','TEST_STOP'}
+ANDROID_TAGS={'ANDROID_PAIR_CONFIRMED','ANDROID_REVERSE_COMPLETE','ANDROID_FORWARD_COMPLETE','ANDROID_NSH_REVIEW_ZERO_WRITES','ANDROID_NSH_CONFIRM_PRESSED','ANDROID_ORIGIN_COVER_MATCH','ANDROID_TRANSFER_SUMMARY_OBSERVED','ANDROID_REMOTE_WRITE_READBACK_OK','ANDROID_PRECONFIRM_ZERO_WRITE','ANDROID_HANDOFF_PENDING','ANDROID_REMOTE_COMPLETION_ZERO_WRITE','CROSS_CONTROL_FAIL','ANDROID_CROSS_COMPLETE'}
 FORWARD_REQUIRED={('MAC','MAC_HANDOFF_PENDING'),('MAC','TRANSFER_SUMMARY_OBSERVED'),('MAC','SYNTHETIC_MAC_SECOND_SHA256'),('MAC','REMOTE_COMPLETION_OBSERVED'),('ANDROID','ANDROID_PRECONFIRM_ZERO_WRITE'),('ANDROID','ANDROID_NSH_REVIEW_ZERO_WRITES'),('ANDROID','ANDROID_NSH_CONFIRM_PRESSED'),('ANDROID','ANDROID_REMOTE_WRITE_READBACK_OK')}
 FAIL={'PAIR_REJECTED','REMOTE_RECEIPT_UNCONFIRMED','EXEC_RECEIPT_UNCONFIRMED','CROSS_CONTROL_FAIL','TEST_STOP'}
 def classify(source,line):
@@ -22,6 +22,17 @@ def classify(source,line):
     return m.group(1) if m and m.group(1) in tags else None
 class Evidence:
     def __init__(self,events,expected=None):self.events=events;self.seen=set();self.closed=set();self.expected=expected
+    def observe(self,source,tag):
+        if tag in FAIL:raise RuntimeError('client stopped at '+tag)
+        if tag.startswith('SYNTHETIC_MAC_'):
+            name,digest=tag.split('=',1)
+            if source!='MAC' or self.expected is None or digest!=self.expected:raise RuntimeError('synthetic image mismatch')
+            tag=name
+        prerequisites={('MAC','TARGET_NSH_CONFIRM_PRESSED'):('MAC','TARGET_NSH_REVIEW_ZERO_WRITES'),('ANDROID','ANDROID_NSH_CONFIRM_PRESSED'):('ANDROID','ANDROID_NSH_REVIEW_ZERO_WRITES')}
+        needed=prerequisites.get((source,tag))
+        if needed is not None and needed not in self.seen:raise RuntimeError('confirmation before review evidence')
+        if tag=='EOF':self.closed.add(source)
+        else:self.seen.add((source,tag))
     def wait(self,required,seconds,verbose=True):
         deadline=time.monotonic()+seconds
         while not required<=self.seen:
@@ -31,25 +42,13 @@ class Evidence:
             try:source,tag=self.events.get(timeout=remaining)
             except queue.Empty:raise TimeoutError('missing required signal')
             if verbose:print(source,tag,flush=True)
-            if tag in FAIL:raise RuntimeError('client stopped at '+tag)
-            if tag.startswith('SYNTHETIC_MAC_'):
-                name,digest=tag.split('=',1)
-                if source!='MAC' or self.expected is None or digest!=self.expected:raise RuntimeError('synthetic image mismatch')
-                tag=name
-            if tag=='EOF':self.closed.add(source)
-            else:self.seen.add((source,tag))
+            self.observe(source,tag)
     def flush(self):
         while True:
             try:source,tag=self.events.get_nowait()
             except queue.Empty:return
             print(source,tag,flush=True)
-            if tag in FAIL:raise RuntimeError('client stopped at '+tag)
-            if tag.startswith('SYNTHETIC_MAC_'):
-                name,digest=tag.split('=',1)
-                if source!='MAC' or self.expected is None or digest!=self.expected:raise RuntimeError('synthetic image mismatch')
-                tag=name
-            if tag=='EOF':self.closed.add(source)
-            else:self.seen.add((source,tag))
+            self.observe(source,tag)
     def complete(self):
         return {('MAC','TRANSFER_SUMMARY_OBSERVED'),('MAC','SYNTHETIC_MAC_SECOND_SHA256'),('MAC','SYNTHETIC_MAC_RESULT_FIRST_SHA256'),('MAC','LOCAL_TRANSFER_GRANTED'),('MAC','TARGET_NSH_REVIEW_ZERO_WRITES'),('MAC','TARGET_NSH_CONFIRM_PRESSED'),('ANDROID','ANDROID_ORIGIN_COVER_MATCH'),('ANDROID','ANDROID_TRANSFER_SUMMARY_OBSERVED'),('MAC','REMOTE_COMPLETION_OBSERVED'),('ANDROID','ANDROID_PRECONFIRM_ZERO_WRITE'),('ANDROID','ANDROID_REMOTE_WRITE_READBACK_OK'),('ANDROID','ANDROID_REMOTE_COMPLETION_ZERO_WRITE'),('MAC','EXEC_RECEIPT_OK'),('ANDROID','ANDROID_CROSS_COMPLETE')}<=self.seen
 if sys.argv[1:]==['--self-test']:
@@ -74,12 +73,21 @@ if sys.argv[1:]==['--self-test']:
     q=queue.Queue();q.put(('MAC','SYNTHETIC_MAC_SECOND_SHA256='+'b'*64))
     try:Evidence(q,expected).wait({('MAC','SYNTHETIC_MAC_SECOND_SHA256')},1,False);raise AssertionError('wrong fixture accepted')
     except RuntimeError:pass
+    assert classify('MAC','SIGNAL RECEIVER_READY')=='RECEIVER_READY'
+    assert classify('ANDROID','SIGNAL RECEIVER_READY') is None
+    q=queue.Queue();reverse=Evidence(q,expected)
+    for item in [('MAC','RECEIVER_READY'),('ANDROID','ANDROID_PAIR_CONFIRMED'),('MAC','RECEIVER_NO_LOCAL_TASK'),('MAC','PAIR_CONFIRMED')]:q.put(item)
+    reverse.wait({('MAC','PAIR_CONFIRMED'),('ANDROID','ANDROID_PAIR_CONFIRMED')},1,False)
+    reverse.wait({('MAC','RECEIVER_READY'),('MAC','RECEIVER_NO_LOCAL_TASK')},1,False)
+    q.put(('MAC','TARGET_NSH_CONFIRM_PRESSED'))
+    try:reverse.wait({('MAC','TARGET_NSH_REVIEW_ZERO_WRITES')},1,False);raise AssertionError('reverse missing review accepted')
+    except RuntimeError:pass
     q=queue.Queue();q.put(('MAC','PAIR_REJECTED'))
     try:Evidence(q).wait({('MAC','PAIR_CONFIRMED')},1,False);raise AssertionError('rejection accepted')
     except RuntimeError:pass
     print('SIGNAL_REPLAY_PASS');sys.exit(0)
-if len(sys.argv) not in (3,4) or (len(sys.argv)==4 and sys.argv[3]!='--forward'): raise SystemExit('usage: runner MAC_APP SYNTHETIC_PHOTOS [--forward]')
-forward_only=len(sys.argv)==4
+if len(sys.argv)!=4 or sys.argv[3] not in ('--forward','--reverse'): raise SystemExit('usage: runner MAC_APP SYNTHETIC_PHOTOS --forward|--reverse')
+forward_only=sys.argv[3]=='--forward';reverse_only=sys.argv[3]=='--reverse'
 app,photos=map(pathlib.Path,sys.argv[1:3]); serial='emulator-5598'; pkg='local.pawko.crosscontrol'
 adb=['adb','-s',serial]; output=queue.Queue(); processes=[]; installed=False; reverse=False; fixture=False; work=None
 
@@ -119,6 +127,12 @@ try:
     if run('emu','avd','name',text=True).stdout.splitlines()[0].strip()!='pawko_nsh_test':raise RuntimeError('unexpected AVD')
     if run('emu','avd','path',text=True).stdout.splitlines()[0].strip()!=str(pathlib.Path.cwd()/'build/nsh-avd/pawko_nsh_test.avd'):raise RuntimeError('unexpected AVD directory')
     if 'package:' in subprocess.run([*adb,'shell','pm','path',pkg],capture_output=True,text=True).stdout:raise RuntimeError('test package already installed')
+    if reverse_only:
+        apk_hash=hashlib.sha256(pathlib.Path('build/nsh-cross-control/control.apk').read_bytes()).hexdigest()
+        proof_path=pathlib.Path('build/nsh-cross-control/picker-proof-'+apk_hash+'.json')
+        proof=json.loads(proof_path.read_text())
+        expected={'apk':apk_hash,'first':hashlib.sha256((photos/'1.png').read_bytes()).hexdigest(),'second':hashlib.sha256((photos/'2.png').read_bytes()).hexdigest(),'result':'PICKER_FIXTURE_PASS'}
+        if proof!=expected:raise RuntimeError('picker evidence missing or mismatched')
     fixture_path='/sdcard/Download/pawko-cross-fixture'
     if not forward_only and subprocess.run([*adb,'shell','test','-e',fixture_path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:raise RuntimeError('fixture directory already exists')
     if not forward_only:
@@ -126,9 +140,9 @@ try:
         run('push',str(photos/'1.png'),fixture_path+'/pawko-cross-01.png')
         run('push',str(photos/'2.png'),fixture_path+'/pawko-cross-02.png')
     run('install','build/nsh-cross-control/control.apk');installed=True
-    run('shell',f"run-as {pkg} sh -c 'umask 077; mkdir cross-probe && mkfifo cross-probe/code cross-probe/sas cross-probe/decision'")
-    modes=run('shell',f"run-as {pkg} sh -c 'stat -c %a cross-probe cross-probe/code cross-probe/sas cross-probe/decision'",text=True).stdout.split()
-    if modes != ['700','600','600','600']:raise RuntimeError('private channel mode mismatch')
+    run('shell',f"run-as {pkg} sh -c 'umask 077; mkdir cross-probe && mkfifo cross-probe/code cross-probe/sas cross-probe/decision cross-probe/start'")
+    modes=run('shell',f"run-as {pkg} sh -c 'stat -c %a cross-probe cross-probe/code cross-probe/sas cross-probe/decision cross-probe/start'",text=True).stdout.split()
+    if modes != ['700','600','600','600','600']:raise RuntimeError('private channel mode mismatch')
     run('reverse','--no-rebind','tcp:42615','tcp:42615');reverse=True
     work=pathlib.Path(tempfile.mkdtemp(prefix='pawko-cross-channel-'));os.chmod(work,0o700)
     for name in ('code','mac-sas','peer-sas'):os.mkfifo(work/name,0o600)
@@ -136,9 +150,9 @@ try:
     for name in values:threading.Thread(target=read_fifo,args=(work/name,values[name]),daemon=True).start()
     cover_hash=hashlib.sha256((photos/'2.png').read_bytes()).hexdigest()
     first_hash=hashlib.sha256((photos/'1.png').read_bytes()).hexdigest()
-    android=subprocess.Popen([*adb,'shell','am','instrument','-w','-e','mode','cross','-e','expected_cover',cover_hash,'-e','expected_first',first_hash,'-e','direction','forward' if forward_only else 'both',pkg+'/pawko.CrossProbe'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1);processes.append(android)
+    android=subprocess.Popen([*adb,'shell','am','instrument','-w','-e','mode','cross','-e','expected_cover',cover_hash,'-e','expected_first',first_hash,'-e','direction','forward' if forward_only else 'reverse',pkg+'/pawko.CrossProbe'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1);processes.append(android)
     threading.Thread(target=watch,args=('ANDROID',android.stdout),daemon=True).start()
-    env=os.environ.copy();env.update(PAWKO_TEST_CROSS_MODE='cross',PAWKO_TEST_PHOTOS=str(photos),PAWKO_TEST_CODE_FIFO=str(work/'code'),PAWKO_TEST_SAS_FIFO=str(work/'mac-sas'),PAWKO_TEST_PEER_SAS_FIFO=str(work/'peer-sas'))
+    env=os.environ.copy();env.update(PAWKO_TEST_CROSS_MODE='cross' if forward_only else 'receive',PAWKO_TEST_PHOTOS=str(photos),PAWKO_TEST_CODE_FIFO=str(work/'code'),PAWKO_TEST_SAS_FIFO=str(work/'mac-sas'),PAWKO_TEST_PEER_SAS_FIFO=str(work/'peer-sas'))
     mac=subprocess.Popen([str(app/'Contents/MacOS/Pawko')],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1,start_new_session=True);processes.append(mac)
     threading.Thread(target=watch,args=('MAC',mac.stdout),daemon=True).start()
     evidence=Evidence(output,cover_hash)
@@ -150,16 +164,16 @@ try:
     pipe_write('decision',b'allow\n' if match else b'deny\n');del android_sas,mac_sas
     if not match:raise RuntimeError('verification mismatch')
     evidence.wait({('MAC','PAIR_CONFIRMED'),('ANDROID','ANDROID_PAIR_CONFIRMED')},180)
-    evidence.wait(FORWARD_REQUIRED,300)
     if forward_only:
+        evidence.wait(FORWARD_REQUIRED,300)
         evidence.wait({('ANDROID','ANDROID_FORWARD_COMPLETE')},30)
         evidence.flush();print('MAC_TO_ANDROID_SUMMARY_COMPLETE',flush=True)
     else:
-        evidence.wait({('ANDROID','ANDROID_ORIGIN_COVER_MATCH'),('ANDROID','ANDROID_HANDOFF_PENDING'),('ANDROID','ANDROID_TRANSFER_SUMMARY_OBSERVED'),('MAC','LOCAL_TRANSFER_GRANTED'),('MAC','TARGET_NSH_REVIEW_ZERO_WRITES'),('MAC','TARGET_NSH_CONFIRM_PRESSED')},300)
-        evidence.wait({('MAC','EXEC_RECEIPT_OK'),('MAC','SYNTHETIC_MAC_RESULT_FIRST_SHA256'),('ANDROID','ANDROID_REMOTE_COMPLETION_ZERO_WRITE'),('ANDROID','ANDROID_CROSS_COMPLETE')},300)
-        evidence.flush()
-        if not evidence.complete():raise RuntimeError('incomplete evidence')
-        print('CROSS_CLIENT_SUMMARIES_COMPLETE',flush=True)
+        evidence.wait({('MAC','RECEIVER_NO_LOCAL_TASK'),('MAC','RECEIVER_READY')},150)
+        pipe_write('start',b'go\n')
+        evidence.wait({('ANDROID','ANDROID_ORIGIN_COVER_MATCH'),('ANDROID','ANDROID_HANDOFF_PENDING'),('ANDROID','ANDROID_TRANSFER_SUMMARY_OBSERVED'),('MAC','LOCAL_TRANSFER_GRANTED'),('MAC','TARGET_FIXTURE_SECOND_MATCH'),('MAC','TARGET_NSH_REVIEW_ZERO_WRITES'),('MAC','TARGET_NSH_CONFIRM_PRESSED')},300)
+        evidence.wait({('MAC','EXEC_RECEIPT_OK'),('MAC','SYNTHETIC_MAC_RESULT_FIRST_SHA256'),('ANDROID','ANDROID_REMOTE_COMPLETION_ZERO_WRITE'),('ANDROID','ANDROID_REVERSE_COMPLETE')},300)
+        evidence.flush();print('ANDROID_TO_MAC_SUMMARY_COMPLETE',flush=True)
 
 except Exception as e:
     print('STOP',type(e).__name__,str(e),flush=True);sys.exit(1)

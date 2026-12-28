@@ -5,12 +5,12 @@ case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac
 [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
 [ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
 if adb -s "$NSH_SERIAL" shell pm path local.pawko.crosscontrol | grep -q '^package:'; then echo 'test package already installed' >&2; exit 1; fi
-NSH_BUILD_ONLY=1 NSH_SHARED_COMMIT=40bdac93b76855c8d12205d1cea523c19b46de38 sh tools/nsh-android-host-test.sh
+NSH_BUILD_ONLY=1 NSH_TEST_CROSS=1 NSH_SHARED_COMMIT=40bdac93b76855c8d12205d1cea523c19b46de38 sh tools/nsh-android-host-test.sh
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"; out=build/nsh-cross-control
 mkdir -p "$out/classes" "$out/dex"
-javac --release 11 -encoding UTF-8 -cp "$api:build/nsh-host/nsh.jar:build/nsh-host/classes" -d "$out/classes" androidTest/nshcross/*.java
-jar --create --file "$out/cross.jar" -C build/nsh-host/classes . -C "$out/classes" .
-"$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/cross.jar" build/nsh-host/nsh.jar
+javac --release 11 -encoding UTF-8 -cp "$api:build/nsh-cross-host/nsh.jar:build/nsh-cross-host/classes" -d "$out/classes" androidTest/nshcross/CrossProbe.java androidTest/nshcross/ReadEvidence.java androidTest/nshcross/ReviewSafety.java androidTest/nshcross/SyntheticHash.java
+jar --create --file "$out/cross.jar" -C build/nsh-cross-host/classes . -C "$out/classes" .
+"$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/cross.jar" build/nsh-cross-host/nsh.jar
 python3 - "$out/AndroidManifest.xml" <<'PY'
 import pathlib,sys
 s=pathlib.Path('android/AndroidManifest.xml').read_text().replace('local.pawko.travel','local.pawko.crosscontrol').replace('<application ','<application android:debuggable="true" ').replace('</manifest>','<instrumentation android:name="pawko.CrossProbe" android:targetPackage="local.pawko.crosscontrol"/></manifest>')
@@ -18,9 +18,9 @@ pathlib.Path(sys.argv[1]).write_text(s)
 PY
 "$bt/aapt2" link -I "$api" --manifest "$out/AndroidManifest.xml" -o "$out/resources.apk"
 (cd "$out/dex" && zip -q -0 ../resources.apk classes*.dex)
-(cd build/nsh-host && zip -q -0 -r ../nsh-cross-control/resources.apk lib/arm64-v8a assets/album)
+(cd build/nsh-cross-host && zip -q -0 -r ../nsh-cross-control/resources.apk lib/arm64-v8a assets/album)
 "$bt/zipalign" -f -p 4 "$out/resources.apk" "$out/aligned.apk"
-"$bt/apksigner" sign --ks build/nsh-host/test.jks --ks-pass file:build/nsh-host/test.pass --out "$out/control.apk" "$out/aligned.apk"
+"$bt/apksigner" sign --ks build/nsh-cross-host/test.jks --ks-pass file:build/nsh-cross-host/test.pass --out "$out/control.apk" "$out/aligned.apk"
 [ "${NSH_CROSS_BUILD_ONLY:-}" != 1 ] || exit 0
 adb -s "$NSH_SERIAL" install "$out/control.apk" >/dev/null
 trap 'adb -s "$NSH_SERIAL" uninstall local.pawko.crosscontrol >/dev/null 2>&1 || true' EXIT

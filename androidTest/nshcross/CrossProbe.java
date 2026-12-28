@@ -16,7 +16,7 @@ import java.util.concurrent.*;
 /** Test-only instrumentation; never included in the normal APK. */
 public final class CrossProbe extends Instrumentation {
     private PawkoActivity activity;
-    private String mode,expectedCover,expectedFirst,phase="start";private boolean forwardOnly;private long directionDeadline=Long.MAX_VALUE;
+    private String mode,expectedCover,expectedFirst,phase="start";private boolean forwardOnly,reverseOnly;private long directionDeadline=Long.MAX_VALUE;
     private Desk evidenceDesk;private String evidenceId,syntheticReview;
     private void evidence(String stage){if(evidenceDesk==null||evidenceId==null)return;Bundle b=new Bundle();b.putString("evidence",ReadEvidence.snapshot(evidenceDesk.e,evidenceId,stage,expectedCover));sendStatus(0,b);}
     private void signal(String name){Bundle b=new Bundle();b.putString("stage",name);sendStatus(0,b);}
@@ -64,8 +64,8 @@ public final class CrossProbe extends Instrumentation {
     }
     private AccessibilityNodeInfo contains(AccessibilityNodeInfo n,String needle){
         if(n==null)return null;String a=n.getText()==null?"":n.getText().toString(),b=n.getContentDescription()==null?"":n.getContentDescription().toString();
-        if(a.toLowerCase(java.util.Locale.ROOT).contains(needle)||b.toLowerCase(java.util.Locale.ROOT).contains(needle))return n;
-        for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo found=contains(n.getChild(i),needle);if(found!=null)return found;}return null;
+        for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo found=contains(n.getChild(i),needle);if(found!=null)return found;}
+        return a.toLowerCase(java.util.Locale.ROOT).contains(needle)||b.toLowerCase(java.util.Locale.ROOT).contains(needle)?n:null;
     }
     private boolean activate(AccessibilityNodeInfo n,int action){for(int i=0;n!=null&&i<5;i++,n=n.getParent())if(n.performAction(action))return true;return false;}
     private void pickSyntheticPhotos(Desk d) throws Exception {
@@ -74,26 +74,36 @@ public final class CrossProbe extends Instrumentation {
         phase="picker_first";clickButton("选照片");
         Thread.sleep(1000);StringBuilder diagnostics=new StringBuilder();pickerDiagnostic(getUiAutomation().getRootInActiveWindow(),diagnostics);
         Bundle info=new Bundle();info.putString("picker_controls",diagnostics.toString());sendStatus(0,info);
-        AccessibilityNodeInfo roots=node(getUiAutomation().getRootInActiveWindow(),"Show roots");
-        if(roots!=null){check(roots.performAction(AccessibilityNodeInfo.ACTION_CLICK),"picker roots unavailable");
-            phase="picker_downloads";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"download")!=null||contains(getUiAutomation().getRootInActiveWindow(),"下载")!=null);
-            AccessibilityNodeInfo downloads=contains(getUiAutomation().getRootInActiveWindow(),"download");if(downloads==null)downloads=contains(getUiAutomation().getRootInActiveWindow(),"下载");
-            check(activate(downloads,AccessibilityNodeInfo.ACTION_CLICK),"downloads unavailable");
-            phase="picker_folder";Thread.sleep(1000);StringBuilder afterDownloads=new StringBuilder();pickerDiagnostic(getUiAutomation().getRootInActiveWindow(),afterDownloads);Bundle folderInfo=new Bundle();folderInfo.putString("picker_after_downloads",afterDownloads.toString());sendStatus(0,folderInfo);waitFor(()->node(getUiAutomation().getRootInActiveWindow(),"pawko-cross-fixture")!=null);
-            check(activate(node(getUiAutomation().getRootInActiveWindow(),"pawko-cross-fixture"),AccessibilityNodeInfo.ACTION_CLICK),"fixture folder unavailable");}
-        phase="picker_first";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-01.png")!=null);
-        AccessibilityNodeInfo first=contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-01.png");
-        check(first!=null&&activate(first,AccessibilityNodeInfo.ACTION_LONG_CLICK),"first photo selection unavailable");
-        phase="picker_second";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-02.png")!=null);
-        AccessibilityNodeInfo second=contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-02.png");
-        check(second!=null&&activate(second,AccessibilityNodeInfo.ACTION_CLICK),"second photo selection unavailable");
-        phase="picker_confirm";waitFor(()->{AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();return node(root,"选择")!=null||node(root,"Select")!=null||node(root,"Open")!=null||node(root,"打开")!=null;});
-        AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow(),accept=null;
-        for(String label:new String[]{"选择","Select","Open","打开"}){accept=node(root,label);if(accept!=null)break;}
+        waitFor(()->{AccessibilityNodeInfo active=getUiAutomation().getRootInActiveWindow();return active!=null&&(node(active,"Show roots")!=null||node(active,"pawko-cross-fixture")!=null||contains(active,"pawko-cross-01")!=null);});
+        AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
+        if(contains(root,"pawko-cross-01")==null){
+            AccessibilityNodeInfo folder=node(root,"pawko-cross-fixture");
+            if(folder==null){
+                AccessibilityNodeInfo roots=node(root,"Show roots");check(roots!=null&&activate(roots,AccessibilityNodeInfo.ACTION_CLICK),"picker roots unavailable");
+                phase="picker_downloads";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"download")!=null||contains(getUiAutomation().getRootInActiveWindow(),"下载")!=null);
+                AccessibilityNodeInfo downloads=contains(getUiAutomation().getRootInActiveWindow(),"download");if(downloads==null)downloads=contains(getUiAutomation().getRootInActiveWindow(),"下载");
+                check(activate(downloads,AccessibilityNodeInfo.ACTION_CLICK),"downloads unavailable");
+                phase="picker_folder";waitFor(()->node(getUiAutomation().getRootInActiveWindow(),"pawko-cross-fixture")!=null);folder=node(getUiAutomation().getRootInActiveWindow(),"pawko-cross-fixture");
+            }
+            check(activate(folder,AccessibilityNodeInfo.ACTION_CLICK),"fixture folder unavailable");
+        }
+        Thread.sleep(1000);java.util.List<AccessibilityNodeInfo> observed=new java.util.ArrayList<>();collectNodes(getUiAutomation().getRootInActiveWindow(),observed);int one=0,two=0;
+        for(AccessibilityNodeInfo item:observed){String label=(item.getText()==null?"":item.getText().toString())+" "+(item.getContentDescription()==null?"":item.getContentDescription().toString());
+            if(label.toLowerCase(java.util.Locale.ROOT).contains("pawko-cross-01"))one++;if(label.toLowerCase(java.util.Locale.ROOT).contains("pawko-cross-02"))two++;}
+        Bundle listing=new Bundle();listing.putInt("picker_first_nodes",one);listing.putInt("picker_second_nodes",two);sendStatus(0,listing);
+        phase="picker_first";waitFor(()->contains(getUiAutomation().getRootInActiveWindow(),"pawko-cross-01")!=null);
+        phase="picker_select_all";AccessibilityNodeInfo active=getUiAutomation().getRootInActiveWindow(),menu=node(active,"More options");
+        check(menu!=null&&activate(menu,AccessibilityNodeInfo.ACTION_CLICK),"picker menu unavailable");
+        waitFor(()->node(getUiAutomation().getRootInActiveWindow(),"Select all")!=null||node(getUiAutomation().getRootInActiveWindow(),"全选")!=null);
+        AccessibilityNodeInfo all=node(getUiAutomation().getRootInActiveWindow(),"Select all");if(all==null)all=node(getUiAutomation().getRootInActiveWindow(),"全选");
+        check(activate(all,AccessibilityNodeInfo.ACTION_CLICK),"select all unavailable");signal("PICKER_SELECT_ALL_PRESSED");
+        phase="picker_confirm";waitFor(()->{AccessibilityNodeInfo pickerRoot=getUiAutomation().getRootInActiveWindow();return node(pickerRoot,"选择")!=null||node(pickerRoot,"Select")!=null||node(pickerRoot,"Open")!=null||node(pickerRoot,"打开")!=null||node(pickerRoot,"Done")!=null||node(pickerRoot,"确定")!=null;});
+        AccessibilityNodeInfo rootAfter=getUiAutomation().getRootInActiveWindow(),accept=null;
+        for(String label:new String[]{"选择","Select","Open","打开","Done","确定"}){accept=node(rootAfter,label);if(accept!=null)break;}
         check(accept!=null&&activate(accept,AccessibilityNodeInfo.ACTION_CLICK),"picker confirmation unavailable");
         phase="picker_wait_result";waitFor(()->d.c.photos!=null);
-        int count=d.c.photos.size();Bundle selection=new Bundle();selection.putInt("picker_count",count);sendStatus(0,selection);
-        check(count==2,"picker count mismatch");phase="picker_bytes";
+        int count=d.c.photos.size();Bundle selection=new Bundle();selection.putInt("picker_count",count);selection.putInt("picker_callback_count",PickerCallbackEvidence.count);selection.putBoolean("picker_callback_ok",PickerCallbackEvidence.ok);sendStatus(0,selection);
+        check(PickerCallbackEvidence.ok&&PickerCallbackEvidence.count==2&&count==2,"picker callback or count mismatch");phase="picker_bytes";
         boolean direct=SyntheticHash.matches(Row.bytes(d.c.photos.get(0).s("img")),expectedFirst)&&SyntheticHash.matches(Row.bytes(d.c.photos.get(1).s("img")),expectedCover);
         boolean reverse=SyntheticHash.matches(Row.bytes(d.c.photos.get(0).s("img")),expectedCover)&&SyntheticHash.matches(Row.bytes(d.c.photos.get(1).s("img")),expectedFirst);
         Bundle order=new Bundle();order.putString("picker_order",direct?"expected":reverse?"reversed":"other");sendStatus(0,order);check(direct,"picker order or bytes mismatch");
@@ -148,9 +158,13 @@ public final class CrossProbe extends Instrumentation {
         phase="readback_bytes";check(j.n("cover")==2&&SyntheticHash.matches(cover,expectedCover)&&writes(e,id)==1&&start>=0&&end>start&&html.substring(start,end).contains("base64,"+Row.b64(cover)+"\""),"remote readback mismatch");
         signal("ANDROID_REMOTE_WRITE_READBACK_OK");
         if(forwardOnly)return;directionDeadline=System.currentTimeMillis()+260000;
-        // A fresh local task uses the application's built-in synthetic numbered photos.
+        reverseHandoff(d);
+    }
+    private void reverseHandoff(Desk d) throws Exception {
+        Engine e=d.e;
+        // A fresh local task uses the same two files selected through the system picker.
         clickButton("对话");pickSyntheticPhotos(d);clickButton("本机相册");confirmDialog();
-        String[] origin={null};waitLong(()->{for(Row row:e.rows("job"))if(!row.is("id",id)&&row.is("kind",Travel.ALBUM)&&row.is("state",Engine.REVIEW)&&row.is("exec",e.me)){origin[0]=row.s("id");return true;}return false;});
+        String[] origin={null};waitLong(()->{for(Row row:e.rows("job"))if(row.is("kind",Travel.ALBUM)&&row.is("state",Engine.REVIEW)&&row.is("exec",e.me)){origin[0]=row.s("id");return true;}return false;});evidenceDesk=d;evidenceId=origin[0];evidence("preconfirm");
         clickButton("选中");clickButton("相册");clickNsh("选择第 2 张封面");
         waitLong(()->findJob(e,origin[0]).n("cover")==2);check(findJob(e,origin[0]).n("count")==2,"two-image picker unavailable");
         check(SyntheticHash.matches(e.coverImage(origin[0]),expectedCover),"source synthetic second mismatch");signal("ANDROID_ORIGIN_COVER_MATCH");clickButton("相册");
@@ -160,7 +174,7 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->{Row row=findJob(e,origin[0]);return row!=null&&row.is("state",Engine.DONE)&&!row.is("exec",e.me);});
         check(writes(e,origin[0])==0,"origin wrote output");signal("ANDROID_REMOTE_COMPLETION_ZERO_WRITE");
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));reverseOnly="reverse".equals(args.getString("direction",""));start();}
     @Override public void onStart(){
         Bundle result=new Bundle();ExecutorService pool=Executors.newSingleThreadExecutor();
         try{
@@ -200,7 +214,16 @@ public final class CrossProbe extends Instrumentation {
                 Bundle proof=new Bundle();proof.putString("digest_fixture",good);proof.putString("review_fixture",noReceipt);proof.putString("early_fixture",early);proof.putString("timeout_fixture",timeout);proof.putString("timeout_exit_fixture",timely);proof.putString("stage","EVIDENCE_SELFTEST_PASS");sendStatus(0,proof);
             }
             if("picker".equals(mode)){
-                pickSyntheticPhotos((Desk)desk.get(activity));result.putString("result","PICKER_FIXTURE_PASS");finish(0,result);return;
+                Desk pickerDesk=(Desk)desk.get(activity);int beforeCallbacks=PickerCallbackEvidence.callbacks;phase="picker_cancel_open";clickButton("选照片");
+                waitFor(()->PickerCallbackEvidence.requests>0);check(PickerCallbackEvidence.action&&PickerCallbackEvidence.multiple&&PickerCallbackEvidence.image,"multi intent mismatch");signal("PICKER_INTENT_PASS");
+                waitFor(()->node(getUiAutomation().getRootInActiveWindow(),"Show roots")!=null);phase="picker_cancel_back";
+                for(int i=0;i<4&&PickerCallbackEvidence.callbacks==beforeCallbacks;i++){
+                    AccessibilityNodeInfo active=getUiAutomation().getRootInActiveWindow();String pkg=active==null||active.getPackageName()==null?"":active.getPackageName().toString();
+                    if(!"com.google.android.documentsui".equals(pkg))break;
+                    check(getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK),"cancel unavailable");Thread.sleep(500);
+                }
+                phase="picker_cancel_callback";waitFor(()->PickerCallbackEvidence.callbacks>beforeCallbacks);check(!PickerCallbackEvidence.ok&&PickerCallbackEvidence.count==0&&pickerDesk.c.photos==null,"cancel imported input");signal("PICKER_CANCEL_PASS");
+                pickSyntheticPhotos(pickerDesk);result.putString("result","PICKER_FIXTURE_PASS");finish(0,result);return;
             }
             if("page".equals(mode)){
                 ReviewSafety.selfTest();clickButton("任务");clickButton("选中");clickButton("相册");
@@ -233,8 +256,10 @@ public final class CrossProbe extends Instrumentation {
                 runOnMainSync(()->actual.getButton("allow".equals(verdict)?AlertDialog.BUTTON_POSITIVE:AlertDialog.BUTTON_NEGATIVE).performClick());
                 check("allow".equals(verdict),"verification rejected");
                 waitFor(()->{Desk d=(Desk)desk.get(activity);return d!=null&&!d.e.setting("peer").isEmpty()&&!d.e.route().equals(Engine.OFF);});
-                signal("ANDROID_PAIR_CONFIRMED");directionDeadline=System.currentTimeMillis()+260000;
-                handoffs((Desk)desk.get(activity));evidence("exit");result.putString("result",forwardOnly?"ANDROID_FORWARD_COMPLETE":"ANDROID_CROSS_COMPLETE");finish(0,result);return;
+                signal("ANDROID_PAIR_CONFIRMED");
+                if(reverseOnly){Future<String> start=pool.submit(()->readPipe("start"));check("go".equals(start.get(150,TimeUnit.SECONDS)),"receiver not ready");directionDeadline=System.currentTimeMillis()+260000;reverseHandoff((Desk)desk.get(activity));}
+                else {directionDeadline=System.currentTimeMillis()+260000;handoffs((Desk)desk.get(activity));}
+                evidence("exit");result.putString("result",reverseOnly?"ANDROID_REVERSE_COMPLETE":forwardOnly?"ANDROID_FORWARD_COMPLETE":"ANDROID_CROSS_COMPLETE");finish(0,result);return;
             }
             // Exercise the exact approval dialog and rejection callback using a synthetic mismatch.
             String local=UUID.randomUUID().toString(),other=UUID.randomUUID().toString();check(!local.equals(other),"synthetic mismatch");

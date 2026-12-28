@@ -10,6 +10,7 @@ case "$NSH_SERIAL" in emulator-*) ;; *) exit 1;; esac
 [ "$("$NSH_CLI" --version)" = 'nsh 0.11.1 (9b9260c)' ]
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"; out=build/nsh-host
+[ "${NSH_TEST_CROSS:-}" != 1 ] || out=build/nsh-cross-host
 commit=${NSH_SHARED_COMMIT:-cebf314a29a046bc3defa9d77bed46cb78db90ba}; case "$commit" in cebf314a29a046bc3defa9d77bed46cb78db90ba|40bdac93b76855c8d12205d1cea523c19b46de38) ;; *) echo "unsupported shared snapshot" >&2; exit 1;; esac
 shared="build/shared-$commit"
 mkdir -p "$out/classes" "$out/dex" "$out/lib/arm64-v8a" "$out/assets" "$shared"
@@ -19,7 +20,24 @@ CARGO_TARGET_DIR="$PWD/build/nsh-bridge-target" CARGO_TARGET_AARCH64_LINUX_ANDRO
 "$ndk/bin/aarch64-linux-android30-clang" -shared android/nsh-bridge/bridge.c build/nsh-bridge-target/aarch64-linux-android/debug/libpawko_android_album_bridge.a -llog -ldl -lm -o "$out/lib/arm64-v8a/libpawko_album_bridge.so"
 unzip -p "$NSH_AAR" classes.jar > "$out/nsh.jar"
 unzip -p "$NSH_AAR" jni/arm64-v8a/libnsh.so > "$out/lib/arm64-v8a/libnsh.so"
-javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" "$shared"/core/*.java android/*.java android/nsh-bridge/*.java androidTest/nshhost/HostProbe.java
+if [ "${NSH_TEST_CROSS:-}" = 1 ]; then
+  mkdir -p "$out/test-source"
+  python3 - "$out/test-source/PawkoActivity.java" <<'PYCODE'
+import pathlib,sys
+s=pathlib.Path('android/PawkoActivity.java').read_text()
+needle='super.onActivityResult(code,result,data);'
+assert s.count(needle)==1
+s=s.replace(needle,needle+' PickerCallbackEvidence.record(code,result,data);')
+start='picking=d;startActivityForResult(intent,photos?PHOTO:TEXT);'
+assert s.count(start)==1
+s=s.replace(start,'picking=d;PickerCallbackEvidence.observe(intent);startActivityForResult(intent,photos?PHOTO:TEXT);')
+pathlib.Path(sys.argv[1]).write_text(s)
+PYCODE
+  set --; for source in android/*.java; do [ "$source" = android/PawkoActivity.java ] || set -- "$@" "$source"; done
+  javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" "$shared"/core/*.java "$@" "$out/test-source/PawkoActivity.java" android/nsh-bridge/*.java androidTest/nshhost/HostProbe.java androidTest/nshcross/PickerCallbackEvidence.java
+else
+  javac --release 11 -encoding UTF-8 -cp "$api:$out/nsh.jar" -d "$out/classes" "$shared"/core/*.java android/*.java android/nsh-bridge/*.java androidTest/nshhost/HostProbe.java
+fi
 jar --create --file "$out/app.jar" -C "$out/classes" .
 "$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/app.jar" "$out/nsh.jar"
 python3 - "$out/AndroidManifest.xml" <<'PY'
