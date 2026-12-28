@@ -3,11 +3,18 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use crate::services::{album_exporter, AlbumBinding};
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum RenderError { InvalidPhoto, InvalidCount, InvalidCover, IncompatibleBinding }
+pub enum RenderError { InvalidPhoto, InvalidCount, InvalidCover, IncompatibleBinding, NotAuthorized }
 
 pub fn render_album(photos: &[&[u8]], cover: usize, binding: &AlbumBinding) -> Result<Vec<u8>, RenderError> {
+    let order:Vec<usize>=(0..photos.len()).collect();
+    render_ordered(photos,&order,cover,binding)
+}
+pub(crate) fn render_ordered(photos: &[&[u8]], order:&[usize], cover: usize, binding: &AlbumBinding) -> Result<Vec<u8>, RenderError> {
     if photos.is_empty() || photos.len()>60 || photos.iter().try_fold(0usize,|n,p|n.checked_add(p.len())).map_or(true,|n|n>6*1024*1024) { return Err(RenderError::InvalidCount); }
     if cover==0 || cover>photos.len() { return Err(RenderError::InvalidCover); }
+    if order.len()!=photos.len() {return Err(RenderError::InvalidCount);}
+    let mut seen=vec![false;photos.len()];
+    for &index in order {if index>=photos.len() || seen[index] {return Err(RenderError::InvalidCount);}seen[index]=true;}
     if album_exporter(&binding.package).as_ref()!=Some(binding) { return Err(RenderError::IncompatibleBinding); }
     let mut kinds=Vec::with_capacity(photos.len());
     for photo in photos {
@@ -17,8 +24,7 @@ pub fn render_album(photos: &[&[u8]], cover: usize, binding: &AlbumBinding) -> R
     }
     let mut html=String::from("<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\"><title>旅行相册</title><style>body{max-width:780px;margin:3em auto;padding:1rem;background:#faf8f3;color:#163f39;font:18px/1.8 system-ui}img{width:100%;border-radius:16px}div{display:inline-block;vertical-align:top;width:46%;margin:2%}figure{margin:1em 0}</style><h1>旅行相册</h1>");
     html.push_str(&format!("<header>封面 · 第 {cover} 张</header>"));
-    for position in 0..photos.len() {
-        let index=if position==0 {cover-1} else if position<cover {position-1} else {position};
+    for index in std::iter::once(cover-1).chain(order.iter().copied().filter(|&i|i!=cover-1)) {
         let number=index+1;
         let item=format!("<img alt=\"第 {number} 张\" src=\"data:image/{};base64,{}\">",kinds[index],STANDARD.encode(photos[index]));
         match binding.package.as_str() {

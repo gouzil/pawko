@@ -58,7 +58,7 @@ fn fixture(name:&str)->(Host,Policy,Scope,Snapshot,Lease) {
     let scope=Scope{user:"test-user".into(),device:"test-device".into(),page:"album".into(),action:"export.write".into(),task:"task".into(),resource:"private-album".into()};
     let mut policy=Policy::default();assert!(policy.grant(scope.clone()));
     let snapshot=Snapshot{task_id:"task".into(),owner_id:"test-user".into(),executing_device:"test-device".into(),term:1,revision:1,view_id:"test-view".into(),status:Status::Running,cover:2,count:2,confirmed:true,receipt:None};
-    let lease=Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
+    let lease=Lease::new("task".into(),"original-first".into(),"round-robin".into()).unwrap();
     (host,policy,scope,snapshot,lease)
 }
 #[test]
@@ -109,7 +109,7 @@ fn reviewed_task_handoff_and_album_file_share_one_durable_state() {
     let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
     let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"unsent draft".into()).unwrap();
     let old=task.lease().token();
-    let current=task.switch_agent(&policy,&confirm_scope,1,1,"new-agent".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    let current=task.switch_agent(&policy,&confirm_scope,1,1,"date-first".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
     assert_eq!(task.confirm(&policy,&confirm_scope,1,2,&old,|_|Ok(())),Err(TaskError::Stale));
     assert_eq!(task.snapshot().cover,2);assert_eq!(task.progress(),2);assert_eq!(task.draft(),"unsent draft");
     task.confirm(&policy,&confirm_scope,1,2,&current,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
@@ -134,9 +134,9 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         let expected=digest(&host.bytes);host.fail_after_write=file_written;host.fail_checkpoint_after_save=!file_written;
         assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
         let mut recovered:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
-        let current=recovered.switch_scheduler(&policy,&write_scope,1,2,"scheduler-b".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
-        use pawko_album::scheduler::{Candidate,RoundRobin,Scheduler};
-        assert_eq!(RoundRobin::default().choose(&[Candidate{task:&recovered,priority:1}]),None);
+        let current=recovered.switch_scheduler(&policy,&write_scope,1,2,"priority".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        use pawko_album::scheduler::{built_in,Candidate};
+        assert_eq!(built_in("priority",1).unwrap().choose(&[Candidate{task:&recovered,priority:1}]),None);
         assert_eq!(recovered.reconcile(&policy,&write_scope,1,3,&old,&mut host),WriteOutcome::Denied);
         let result=recovered.reconcile(&policy,&write_scope,1,3,&current,&mut host);
         if file_written {
@@ -196,12 +196,14 @@ fn two_schedulers_dispatch_actual_album_tasks_in_different_orders() {
         snapshot_a.status=Status::Review;snapshot_a.confirmed=false;snapshot_b.status=Status::Review;snapshot_b.confirmed=false;
         let mut confirm_a=write_a.clone();confirm_a.action="export.confirm".into();policy_a.grant(confirm_a.clone());
         let mut confirm_b=write_b.clone();confirm_b.action="export.confirm".into();policy_b.grant(confirm_b.clone());
-        let mut task_a=AlbumTask::new(&policy_a,&confirm_a,snapshot_a,Lease::new("task-a".into(),"agent".into(),"scheduler".into()).unwrap(),2,"a".into()).unwrap();
-        let mut task_b=AlbumTask::new(&policy_b,&confirm_b,snapshot_b,Lease::new("task-b".into(),"agent".into(),"scheduler".into()).unwrap(),2,"b".into()).unwrap();
+        let mut task_a=AlbumTask::new(&policy_a,&confirm_a,snapshot_a,Lease::new("task-a".into(),"original-first".into(),if priority_first {"priority".into()} else {"round-robin".into()}).unwrap(),2,"a".into()).unwrap();
+        let mut task_b=AlbumTask::new(&policy_b,&confirm_b,snapshot_b,Lease::new("task-b".into(),"original-first".into(),if priority_first {"priority".into()} else {"round-robin".into()}).unwrap(),2,"b".into()).unwrap();
         let token_a=task_a.lease().token();let token_b=task_b.lease().token();
         task_a.confirm(&policy_a,&confirm_a,1,1,&token_a,|next|AlbumTaskHost::checkpoint(&mut host_a,next)).unwrap();
         task_b.confirm(&policy_b,&confirm_b,1,1,&token_b,|next|AlbumTaskHost::checkpoint(&mut host_b,next)).unwrap();
         let mut scheduler=built_in(if priority_first {"priority"} else {"round-robin"},1).unwrap();
+        let mut wrong=built_in(if priority_first {"round-robin"} else {"priority"},1).unwrap();
+        assert_eq!(wrong.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]),None);
         for step in 0..2 {
             let index=scheduler.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]).unwrap();
             assert_eq!(index,if priority_first {1-step}else{step});
@@ -212,4 +214,54 @@ fn two_schedulers_dispatch_actual_album_tasks_in_different_orders() {
         assert_eq!(scheduler.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]),None);
         std::fs::remove_dir_all(host_a.dir).unwrap();std::fs::remove_dir_all(host_b.dir).unwrap();
     }
+}
+
+#[test]
+fn distinct_agents_plan_real_album_and_handoff_preserves_existing_plan() {
+    use pawko_album::agent::{built_in,Photo,Sort};
+    let (mut host,mut policy,write_scope,mut snapshot,_)=fixture("画册");
+    let red=std::fs::read(host.dir.join("source-red.png")).unwrap();let blue=std::fs::read(host.dir.join("source-blue.png")).unwrap();
+    let green=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC").unwrap();
+    std::fs::write(host.dir.join("source-green.png"),&green).unwrap();
+    let photos=[Photo{data:&red,captured_at:300},Photo{data:&blue,captured_at:200},Photo{data:&green,captured_at:100}];
+    let mut read_scope=write_scope.clone();read_scope.action="album.read".into();read_scope.resource="approved-source".into();policy.grant(read_scope.clone());
+    let original=built_in("original-first",1).unwrap();let date=built_in("date-first",1).unwrap();
+    assert!(built_in("date-first",2).is_none());assert!(built_in("missing",1).is_none());
+    let original_plan=original.prepare(&photos,Sort::AgentDefault,&policy,&read_scope).unwrap();let date_plan=date.prepare(&photos,Sort::AgentDefault,&policy,&read_scope).unwrap();
+    assert_eq!(original_plan.order(),&[0,1,2]);assert_eq!(date_plan.order(),&[2,1,0]);
+    assert_eq!(original.prepare(&photos,Sort::Date,&policy,&read_scope).unwrap().order(),date_plan.order());
+    assert_eq!(date.prepare(&photos,Sort::Original,&policy,&read_scope).unwrap().order(),original_plan.order());
+    snapshot.status=Status::Review;snapshot.confirmed=false;snapshot.count=3;snapshot.cover=2;
+    let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
+    let lease=Lease::new("task".into(),"original-first".into(),"round-robin".into()).unwrap();
+    let mut task=AlbumTask::new_planned(&policy,&confirm_scope,snapshot,lease,3,"draft".into(),original_plan).unwrap();
+    let binding=album_exporter("画册").unwrap();let old=task.lease().token();
+    assert_eq!(task.confirm(&policy,&confirm_scope,1,1,&old,|_|Ok(())),Err(TaskError::Denied));
+    let expected_preview=original.resume(&task,&photos,&binding,&policy,&read_scope,&old).unwrap();
+    let preview=task.preview(&policy,&confirm_scope,&read_scope,1,1,&old,&photos,&binding,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();assert_eq!(preview,expected_preview);
+    let preview_text=std::str::from_utf8(&preview).unwrap();
+    assert!(preview_text.contains("封面 · 第 2 张"));
+    assert!(preview_text.find(&STANDARD.encode(&blue)).unwrap()<preview_text.find(&STANDARD.encode(&red)).unwrap());
+    assert!(preview_text.find(&STANDARD.encode(&red)).unwrap()<preview_text.find(&STANDARD.encode(&green)).unwrap());
+    assert_eq!(task.switch_agent(&policy,&confirm_scope,1,2,"date-first".into(),2,|_|Ok(())),Err(TaskError::Denied));
+    let current=task.switch_agent(&policy,&confirm_scope,1,2,"date-first".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    assert!(original.resume(&task,&photos,&binding,&policy,&read_scope,&old).is_err());assert_eq!(date.resume(&task,&photos,&binding,&policy,&read_scope,&current).unwrap(),preview);
+    assert!(date.resume(&task,&photos,&binding,&policy,&read_scope,&old).is_err());
+    let changed=[photos[0],photos[1],Photo{data:&red,captured_at:100}];
+    assert!(date.resume(&task,&changed,&binding,&policy,&read_scope,&current).is_err());
+    let mut wrong=read_scope.clone();wrong.resource="other-source".into();
+    assert!(date.resume(&task,&photos,&binding,&policy,&wrong,&current).is_err());
+    policy.revoke(&read_scope);assert!(date.resume(&task,&photos,&binding,&policy,&read_scope,&current).is_err());policy.grant(read_scope.clone());
+    assert_eq!(task.plan().unwrap().order(),&[0,1,2]);assert_eq!(task.draft(),"draft");assert_eq!(task.snapshot().status,Status::Review);
+    assert_eq!(task.confirm(&policy,&confirm_scope,1,3,&old,|_|Ok(())),Err(TaskError::Stale));
+    task.confirm(&policy,&confirm_scope,1,3,&current,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    host.bytes=preview;let expected=digest(&host.bytes);
+    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&"a".repeat(43),&mut host),WriteOutcome::Denied);
+    assert_eq!(host.writes,0);
+    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&mut host),WriteOutcome::Written);
+    assert_eq!(std::fs::read(host.dir.join("album.html")).unwrap(),host.bytes);assert_eq!(host.writes,1);
+    assert_eq!(std::fs::read(host.dir.join("source-red.png")).unwrap(),red);
+    assert_eq!(std::fs::read(host.dir.join("source-blue.png")).unwrap(),blue);
+    assert_eq!(std::fs::read(host.dir.join("source-green.png")).unwrap(),green);
+    std::fs::remove_dir_all(host.dir).unwrap();
 }

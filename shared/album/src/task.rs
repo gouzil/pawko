@@ -12,6 +12,10 @@ pub struct AlbumTask {
     progress: u32,
     draft: String,
     resource: String,
+    #[serde(default)] plan: Option<crate::agent::AlbumPlan>,
+    #[serde(default)] preview: Option<Preview>,
+    #[serde(default)] agent_version: Option<u32>,
+    #[serde(default)] scheduler_version: Option<u32>,
     #[serde(skip)] blocked: bool,
 }
 /// Trusted native host for one bound task and one private output.
@@ -21,12 +25,19 @@ pub trait AlbumTaskHost {
     fn write_and_readback(&mut self, operation:&str)->Result<String,()>;
     fn readback(&mut self, operation:&str)->Result<Option<String>,()>;
 }
+#[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preview {binding:crate::services::AlbumBinding,digest:String}
 #[derive(Debug,PartialEq,Eq)]
 pub enum TaskError { Invalid, Denied, Stale, CheckpointFailed, Blocked }
 impl AlbumTask {
     pub fn new(policy:&Policy,scope:&Scope,snapshot:Snapshot,lease:Lease,progress:u32,draft:String)->Result<Self,TaskError> {
-        if lease.task()!=snapshot.task_id || !matches!(lease.write(),crate::handoff::Write::Ready) || progress!=snapshot.count || draft.len()>16384 || scope.resource.is_empty() {return Err(TaskError::Invalid);}
-        let task=Self{snapshot,lease,progress,draft,resource:scope.resource.clone(),blocked:false};
+        let plan=crate::agent::AlbumPlan::original(snapshot.count as usize).ok_or(TaskError::Invalid)?;
+        Self::new_planned(policy,scope,snapshot,lease,progress,draft,plan)
+    }
+    pub fn new_planned(policy:&Policy,scope:&Scope,snapshot:Snapshot,lease:Lease,progress:u32,draft:String,plan:crate::agent::AlbumPlan)->Result<Self,TaskError> {
+        if crate::agent::built_in(lease.agent(),1).is_none() || crate::scheduler::built_in(lease.scheduler(),1).is_none() || lease.task()!=snapshot.task_id || !matches!(lease.write(),crate::handoff::Write::Ready) || progress!=snapshot.count || draft.len()>16384 || scope.resource.is_empty() || !plan.valid(snapshot.count as usize) || !plan.bound_to(&snapshot) {return Err(TaskError::Invalid);}
+        let task=Self{snapshot,lease,progress,draft,resource:scope.resource.clone(),plan:Some(plan),preview:None,agent_version:Some(1),scheduler_version:Some(1),blocked:false};
         task.authorize_review(policy,scope)?;Ok(task)
     }
     pub fn snapshot(&self)->&Snapshot {&self.snapshot}
@@ -34,41 +45,59 @@ impl AlbumTask {
     pub fn progress(&self)->u32 {self.progress}
     pub fn draft(&self)->&str {&self.draft}
     pub fn resource(&self)->&str {&self.resource}
+    pub fn plan(&self)->Option<&crate::agent::AlbumPlan> {self.plan.as_ref()}
+    pub fn preview_binding(&self)->Option<&Preview> {self.preview.as_ref()}
+    pub fn agent_version(&self)->Option<u32> {self.agent_version}
+    pub fn scheduler_version(&self)->Option<u32> {self.scheduler_version}
     fn authorize_review(&self,policy:&Policy,scope:&Scope)->Result<(),TaskError> {
         if self.blocked {return Err(TaskError::Blocked);}
-        if scope.resource!=self.resource || self.snapshot.status!=Status::Review {return Err(TaskError::Denied);}
+        if scope.resource!=self.resource || self.snapshot.status!=Status::Review || self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) {return Err(TaskError::Denied);}
         let intent=Intent::ConfirmExport{task_id:self.snapshot.task_id.clone(),expected_term:self.snapshot.term,expected_revision:self.snapshot.revision,view_id:self.snapshot.view_id.clone()};
         match decide(policy,scope,&self.snapshot,&intent) {Ok(Decision::Apply(_))=>Ok(()),_=>Err(TaskError::Denied)}
     }
     fn version(&self,term:u64,revision:u64)->Result<(),TaskError> {
         if self.blocked {return Err(TaskError::Blocked);}
-        if self.lease.task()!=self.snapshot.task_id || self.resource.is_empty() || self.draft.len()>16384 ||
-            self.progress>self.snapshot.count || self.snapshot.count==0 || self.snapshot.count>60 ||
+        if self.agent_version.and_then(|v|crate::agent::built_in(self.lease.agent(),v)).is_none() || self.scheduler_version.and_then(|v|crate::scheduler::built_in(self.lease.scheduler(),v)).is_none() || self.lease.task()!=self.snapshot.task_id || self.resource.is_empty() || self.draft.len()>16384 ||
+            self.plan.as_ref().map_or(true,|p|!p.valid(self.snapshot.count as usize) || !p.bound_to(&self.snapshot)) || self.progress>self.snapshot.count || self.snapshot.count==0 || self.snapshot.count>60 ||
             self.snapshot.cover==0 || self.snapshot.cover>self.snapshot.count {return Err(TaskError::Invalid);}
         if self.snapshot.term!=term || self.snapshot.revision!=revision {return Err(TaskError::Stale);}
         if revision>=9_007_199_254_740_991 {return Err(TaskError::Invalid);}
         Ok(())
     }
     /// Caller holds its task lock; no new token is returned before checkpoint succeeds.
-    pub fn switch_agent<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,checkpoint:F)->Result<Token,TaskError>
+    pub fn switch_agent<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;self.authorize_review(policy,scope)?;
-        let mut next=self.clone();next.lease.switch_agent(name).map_err(|_|TaskError::Invalid)?;next.snapshot.revision+=1;
+        if crate::agent::built_in(&name,interface_version).is_none() {return Err(TaskError::Denied);}
+        let mut next=self.clone();next.lease.switch_agent(name).map_err(|_|TaskError::Invalid)?;next.agent_version=Some(interface_version);next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(self.lease.token())
+    }
+    /// Render and persist the exact preview binding before it can be confirmed.
+    pub fn preview<F>(&mut self,policy:&Policy,confirm_scope:&Scope,read_scope:&Scope,term:u64,revision:u64,token:&Token,photos:&[crate::agent::Photo<'_>],binding:&crate::services::AlbumBinding,checkpoint:F)->Result<Vec<u8>,TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
+        self.version(term,revision)?;self.authorize_review(policy,confirm_scope)?;
+        let agent=crate::agent::built_in(self.lease.agent(),self.agent_version.ok_or(TaskError::Denied)?).ok_or(TaskError::Denied)?;
+        let bytes=agent.resume(self,photos,binding,policy,read_scope,token).map_err(|_|TaskError::Denied)?;
+        let mut next=self.clone();next.preview=Some(Preview{binding:binding.clone(),digest:URL_SAFE_NO_PAD.encode(Sha256::digest(&bytes))});next.snapshot.revision+=1;
+        if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
+        *self=next;Ok(bytes)
     }
     /// Confirm the reviewed album only for the currently bound Agent and task version.
     pub fn confirm<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,checkpoint:F)->Result<(),TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;self.authorize_review(policy,scope)?;
         self.lease.check(token).map_err(|_|TaskError::Stale)?;
+        if self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|crate::services::album_exporter(&p.binding.package).as_ref()!=Some(&p.binding)) {return Err(TaskError::Denied);}
         let mut next=self.clone();next.snapshot.status=Status::Running;next.snapshot.confirmed=true;next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(())
     }
     /// Persist the complete task around one synchronous, host-bound write.
     pub fn execute<H:AlbumTaskHost>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,operation:&str,digest:&str,host:&mut H)->WriteOutcome {
-        if self.version(term,revision).is_err() || scope.resource!=self.resource {return WriteOutcome::Denied;}
+        if self.version(term,revision).is_err() || scope.resource!=self.resource || self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) ||
+            self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|p.digest!=digest || crate::services::album_exporter(&p.binding.package).as_ref()!=Some(&p.binding)) {return WriteOutcome::Denied;}
         struct Adapter<'a,H> { base:AlbumTask, host:&'a mut H, committed:Option<AlbumTask> }
         impl<H:AlbumTaskHost> AlbumWriteHost for Adapter<'_,H> {
             fn checkpoint(&mut self,lease:&Lease)->Result<(),()> {
@@ -108,11 +137,11 @@ impl AlbumTask {
         *self=next;WriteOutcome::Written
     }
     /// Pending writes remain pending; switching cannot grant a new permit for them.
-    pub fn switch_scheduler<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,checkpoint:F)->Result<Token,TaskError>
+    pub fn switch_scheduler<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;
-        if scope.resource!=self.resource || authorize_write(policy,scope,&self.snapshot).is_err() {return Err(TaskError::Denied);}
-        let mut next=self.clone();next.lease.switch_scheduler(name).map_err(|_|TaskError::Invalid)?;next.snapshot.revision+=1;
+        if crate::scheduler::built_in(&name,interface_version).is_none() || scope.resource!=self.resource || authorize_write(policy,scope,&self.snapshot).is_err() {return Err(TaskError::Denied);}
+        let mut next=self.clone();next.lease.switch_scheduler(name).map_err(|_|TaskError::Invalid)?;next.scheduler_version=Some(interface_version);next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(self.lease.token())
     }
@@ -125,13 +154,13 @@ mod tests {
     fn fixture()->(AlbumTask,Policy,Scope) {
         let scope=scope("export.confirm");let mut policy=Policy::default();policy.grant(scope.clone());
         let state=Snapshot{task_id:"album".into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:3,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
-        let lease=Lease::new("album".into(),"agent-a".into(),"scheduler-a".into()).unwrap();
+        let lease=Lease::new("album".into(),"original-first".into(),"round-robin".into()).unwrap();
         (AlbumTask::new(&policy,&scope,state,lease,2,"draft".into()).unwrap(),policy,scope)
     }
     #[test]
     fn agent_handoff_retains_review_and_rejects_old_token() {
         let (mut album,policy,scope)=fixture();let old=album.lease().token();let mut saved=String::new();
-        let current=album.switch_agent(&policy,&scope,1,3,"agent-b".into(),|s|{saved=serde_json::to_string(s).unwrap();Ok(())}).unwrap();
+        let current=album.switch_agent(&policy,&scope,1,3,"date-first".into(),1,|s|{saved=serde_json::to_string(s).unwrap();Ok(())}).unwrap();
         let mut restored:AlbumTask=serde_json::from_str(&saved).unwrap();
         assert_eq!(restored.snapshot().cover,2);assert_eq!(restored.progress(),2);assert_eq!(restored.draft(),"draft");
         assert_eq!(restored.resource(),"private-album");assert_eq!(restored.snapshot().status,Status::Review);
@@ -148,7 +177,7 @@ mod tests {
         let old=album.lease.token();album.lease.submit(&old,"op".into(),"a".repeat(43)).unwrap();
         let (other,_,_)=fixture();let other_before=serde_json::to_string(&other).unwrap();
         let mut saved=String::new();
-        let current=album.switch_scheduler(&policy,&write_scope,1,4,"scheduler-b".into(),|s|{saved=serde_json::to_string(s).unwrap();Ok(())}).unwrap();
+        let current=album.switch_scheduler(&policy,&write_scope,1,4,"priority".into(),1,|s|{saved=serde_json::to_string(s).unwrap();Ok(())}).unwrap();
         let restored:AlbumTask=serde_json::from_str(&saved).unwrap();
         assert_eq!(restored.lease.check_dispatch(&old,"op"),Err(crate::handoff::Error::Stale));
         assert_eq!(restored.lease.check_dispatch(&current,"op"),Err(crate::handoff::Error::Stale));
@@ -158,7 +187,7 @@ mod tests {
     #[test]
     fn failed_handoff_blocks_the_live_instance() {
         let (mut album,policy,scope)=fixture();
-        assert_eq!(album.switch_agent(&policy,&scope,1,3,"agent-b".into(),|_|Err(())),Err(TaskError::CheckpointFailed));
-        assert_eq!(album.switch_agent(&policy,&scope,1,3,"agent-c".into(),|_|Ok(())),Err(TaskError::Blocked));
+        assert_eq!(album.switch_agent(&policy,&scope,1,3,"date-first".into(),1,|_|Err(())),Err(TaskError::CheckpointFailed));
+        assert_eq!(album.switch_agent(&policy,&scope,1,3,"original-first".into(),1,|_|Ok(())),Err(TaskError::Blocked));
     }
 }

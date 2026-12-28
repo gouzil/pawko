@@ -2,9 +2,9 @@
 use crate::{handoff::Write,task::AlbumTask,Status};
 
 pub struct Candidate<'a> { pub task:&'a AlbumTask, pub priority:u8 }
-fn ready(candidate:&Candidate<'_>)->bool {
+fn ready(candidate:&Candidate<'_>,scheduler:&str)->bool {
     let lease=candidate.task.lease();
-    candidate.task.snapshot().status==Status::Running && matches!(lease.write(),Write::Ready) && lease.check(&lease.token()).is_ok()
+    candidate.task.lease().scheduler()==scheduler && candidate.task.scheduler_version()==Some(1) && candidate.task.snapshot().status==Status::Running && matches!(lease.write(),Write::Ready) && lease.check(&lease.token()).is_ok()
 }
 pub trait Scheduler { fn choose(&mut self,tasks:&[Candidate<'_>])->Option<usize>; }
 
@@ -15,7 +15,7 @@ impl Scheduler for RoundRobin {
         if tasks.is_empty() {return None;}
         for offset in 0..tasks.len() {
             let index=(self.cursor+offset)%tasks.len();
-            if ready(&tasks[index]) {self.cursor=(index+1)%tasks.len();return Some(index);}
+            if ready(&tasks[index],"round-robin") {self.cursor=(index+1)%tasks.len();return Some(index);}
         }
         None
     }
@@ -24,7 +24,7 @@ impl Scheduler for RoundRobin {
 pub struct Priority;
 impl Scheduler for Priority {
     fn choose(&mut self,tasks:&[Candidate<'_>])->Option<usize> {
-        tasks.iter().enumerate().filter(|(_,task)|ready(task)).max_by_key(|(index,task)|(task.priority,std::cmp::Reverse(*index))).map(|(index,_)|index)
+        tasks.iter().enumerate().filter(|(_,task)|ready(task,"priority")).max_by_key(|(index,task)|(task.priority,std::cmp::Reverse(*index))).map(|(index,_)|index)
     }
 }
 

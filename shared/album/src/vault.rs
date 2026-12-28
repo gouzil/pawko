@@ -68,8 +68,8 @@ impl NativeVault {
         };
         if !transition {return false;}
         if b.revision==a.revision {
-            return a==b && old.progress()==next.progress() && old.draft()==next.draft() && old.resource()==next.resource() &&
-                old.lease().agent()==next.lease().agent() && old.lease().scheduler()==next.lease().scheduler() &&
+            return a==b && old.progress()==next.progress() && old.draft()==next.draft() && old.resource()==next.resource() && old.plan()==next.plan() && old.preview_binding()==next.preview_binding() &&
+                old.lease().agent()==next.lease().agent() && old.lease().scheduler()==next.lease().scheduler() && old.agent_version()==next.agent_version() && old.scheduler_version()==next.scheduler_version() &&
                 (old.lease().write()==next.lease().write() || matches!((old.lease().write(),next.lease().write()),(Write::Ready,Write::Submitted{..})));
         }
         true
@@ -173,7 +173,7 @@ mod tests {
         std::fs::remove_file(dir.join(format!("out_{ID}"))).unwrap();
         let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
         let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
-        let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();
+        let lease=Lease::new(ID.into(),"original-first".into(),"round-robin".into()).unwrap();
         let mut task=AlbumTask::new(&policy,&confirm,state,lease,2,"private draft".into()).unwrap();let token=task.lease().token();
         vault.checkpoint(&task).unwrap();let old=task.clone();
         task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
@@ -217,7 +217,7 @@ mod tests {
         let key=[9u8;32];let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
         let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
         let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
-        let lease=Lease::new(ID.into(),"agent".into(),"round-robin".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
+        let lease=Lease::new(ID.into(),"original-first".into(),"round-robin".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
         task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
         let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
         let html=crate::render::render_album(&[&image],1,&crate::services::album_exporter("画册").unwrap()).unwrap();
@@ -228,7 +228,7 @@ mod tests {
         assert_eq!(vault.read_output(ID).unwrap(),html);drop(lost);drop(vault);
         let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();let mut restored=vault.restore(ID).unwrap();
         let old=restored.lease().token();
-        let token=restored.switch_scheduler(&policy,&write,1,2,"priority".into(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let token=restored.switch_scheduler(&policy,&write,1,2,"priority".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
         let mut next=built_in("priority",1).unwrap();assert_eq!(next.choose(&[Candidate{task:&restored,priority:1}]),None);
         let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&restored,"op".into(),html).unwrap();
         assert_eq!(restored.reconcile(&policy,&write,1,3,&old,&mut host),WriteOutcome::Denied);
@@ -257,7 +257,7 @@ mod tests {
             let key=[5u8;32];let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
             let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
             let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
-            let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
+            let lease=Lease::new(ID.into(),"original-first".into(),"round-robin".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
             task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
             let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
             let html=crate::render::render_album(&[&image],1,&crate::services::album_exporter("画册").unwrap()).unwrap();
@@ -288,8 +288,8 @@ mod tests {
             for grant in [&confirm_a,&write_a,&confirm_b,&write_b] {policy.grant(grant.clone());}
             let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
             let mut other=state.clone();other.task_id=SECOND.into();
-            let mut a=AlbumTask::new(&policy,&confirm_a,state,Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap(),1,"a".into()).unwrap();
-            let mut b=AlbumTask::new(&policy,&confirm_b,other,Lease::new(SECOND.into(),"agent".into(),"scheduler".into()).unwrap(),1,"b".into()).unwrap();
+            let mut a=AlbumTask::new(&policy,&confirm_a,state,Lease::new(ID.into(),"original-first".into(),if priority_first {"priority".into()} else {"round-robin".into()}).unwrap(),1,"a".into()).unwrap();
+            let mut b=AlbumTask::new(&policy,&confirm_b,other,Lease::new(SECOND.into(),"original-first".into(),if priority_first {"priority".into()} else {"round-robin".into()}).unwrap(),1,"b".into()).unwrap();
             let ta=a.lease().token();let tb=b.lease().token();
             a.confirm(&policy,&confirm_a,1,1,&ta,|t|vault.checkpoint(t).map_err(|_|())).unwrap();b.confirm(&policy,&confirm_b,1,1,&tb,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
             let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
@@ -307,6 +307,50 @@ mod tests {
             assert_eq!(scheduler.choose(&[Candidate{task:&a,priority:1},Candidate{task:&b,priority:9}]),None);
             drop(host_a);drop(host_b);drop(vault);std::fs::remove_dir_all(dir).unwrap();
         }
+    }
+
+    #[test]
+    fn built_in_agents_preserve_reviewed_photo_plan_through_encrypted_export() {
+        use crate::agent::{built_in,Photo,Sort};
+        const SECOND:&str="01234567-89ab-cdef-0123-456789abcdee";
+        let dir=std::env::temp_dir().join(format!("pawko-native-agents-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let vault=NativeVault::open(File::open(&dir).unwrap(),[4u8;32],"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let mut read=scope("album.read");read.resource="source".into();
+        let mut confirm_b=confirm.clone();confirm_b.task=SECOND.into();let mut write_b=write.clone();write_b.task=SECOND.into();let mut read_b=read.clone();read_b.task=SECOND.into();
+        let mut policy=Policy::default();for grant in [&confirm,&write,&read,&confirm_b,&write_b,&read_b] {policy.grant(grant.clone());}
+        let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
+        let blue=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap();
+        let green=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC").unwrap();
+        let photos=[Photo{data:&red,captured_at:300},Photo{data:&blue,captured_at:200},Photo{data:&green,captured_at:100}];
+        let first=built_in("original-first",1).unwrap();let next=built_in("date-first",1).unwrap();
+        let first_plan=first.prepare(&photos,Sort::AgentDefault,&policy,&read).unwrap();let date_plan=next.prepare(&photos,Sort::AgentDefault,&policy,&read).unwrap();
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:3,confirmed:false,receipt:None};
+        let lease=Lease::new(ID.into(),"original-first".into(),"round-robin".into()).unwrap();
+        let mut task=AlbumTask::new_planned(&policy,&confirm,state.clone(),lease,3,"unsent draft".into(),first_plan).unwrap();let old=task.lease().token();
+        let binding=crate::services::album_exporter("画册").unwrap();let expected_preview=first.resume(&task,&photos,&binding,&policy,&read,&old).unwrap();
+        vault.checkpoint(&task).unwrap();
+        let preview=task.preview(&policy,&confirm,&read,1,1,&old,&photos,&binding,|t|vault.checkpoint(t).map_err(|_|())).unwrap();assert_eq!(preview,expected_preview);
+        let alternative=AlbumTask::new_planned(&policy,&confirm,state,Lease::new(ID.into(),"date-first".into(),"round-robin".into()).unwrap(),3,"draft".into(),date_plan).unwrap();
+        let alt=next.resume(&alternative,&photos,&binding,&policy,&read,&alternative.lease().token()).unwrap();assert_ne!(preview,alt);
+        let current=task.switch_agent(&policy,&confirm,1,2,"date-first".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        assert!(next.resume(&task,&photos,&binding,&policy,&read,&old).is_err());
+        assert_eq!(next.resume(&task,&photos,&binding,&policy,&read,&current).unwrap(),preview);
+        assert_eq!(task.snapshot().cover,2);assert_eq!(task.progress(),3);assert_eq!(task.draft(),"unsent draft");
+        task.confirm(&policy,&confirm,1,3,&current,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),preview.clone()).unwrap();let digest=host.digest().to_owned();
+        assert_eq!(task.execute(&policy,&write,1,4,&current,"op",&digest,&mut host),WriteOutcome::Written);
+        assert_eq!(vault.read_output(ID).unwrap(),preview);assert!(vault.write_output(ID,b"duplicate").is_err());
+        let restored=vault.restore(ID).unwrap();assert_eq!(restored.snapshot().cover,2);assert_eq!(restored.draft(),"unsent draft");assert_eq!(restored.plan().unwrap().order(),&[0,1,2]);
+        let mut state_b=alternative.snapshot().clone();state_b.task_id=SECOND.into();
+        let plan_b=next.prepare(&photos,Sort::AgentDefault,&policy,&read_b).unwrap();
+        let mut task_b=AlbumTask::new_planned(&policy,&confirm_b,state_b,Lease::new(SECOND.into(),"date-first".into(),"round-robin".into()).unwrap(),3,"other draft".into(),plan_b).unwrap();let token_b=task_b.lease().token();
+        let preview_b=task_b.preview(&policy,&confirm_b,&read_b,1,1,&token_b,&photos,&binding,|t|vault.checkpoint(t).map_err(|_|())).unwrap();assert_eq!(preview_b,alt);
+        task_b.confirm(&policy,&confirm_b,1,2,&token_b,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut host_b=NativeAlbumHost::new(&vault,&policy,write_b.clone(),&task_b,"op-b".into(),preview_b.clone()).unwrap();let digest_b=host_b.digest().to_owned();
+        assert_eq!(task_b.execute(&policy,&write_b,1,3,&token_b,"op-b",&digest_b,&mut host_b),WriteOutcome::Written);
+        assert_eq!(vault.read_output(SECOND).unwrap(),preview_b);assert!(vault.write_output(SECOND,b"duplicate").is_err());
+        drop(host_b);drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
 
 }

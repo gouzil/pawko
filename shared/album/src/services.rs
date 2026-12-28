@@ -49,7 +49,8 @@ impl Registry {
 }
 
 /// Trusted built-in declaration. Interface and package versions have different meanings.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AlbumBinding { pub package: String, pub package_version: String, pub interface_version: u32 }
 pub fn album_exporter(package: &str) -> Option<AlbumBinding> {
     let capability = Capability { name: "album.export".into(), version: 1 };
