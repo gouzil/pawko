@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pawko.nshprobe">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
+    <application android:label="Pawko NSH isolated probe" android:allowBackup="false"><activity android:name="pawko.nshprobe.ProbeActivity" android:exported="false"/></application>
+    <instrumentation android:name="pawko.nshprobe.Probe" android:targetPackage="local.pawko.nshprobe"/>
+</manifest>

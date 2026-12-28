@@ -1,0 +1,12 @@
+[package]
+name = "pawko-android-album-bridge"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+pawko-album = { path = "../../build/shared-37cb290/shared/album" }
+serde_json = "1"
