@@ -47,7 +47,9 @@ public final class BridgeProbe {
         check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "cover.select", 7, 4, 4, true)));
         check("apply".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 4, 0, true)));
         check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.write", 7, 4, 0, true)));
-        job.set("state", "结果待核实", "reviewConfirmed", "yes");
+        job.set("state", "已完成", "reviewConfirmed", "yes", "sha", "test-digest", "guardResource", "test-directory-hash");
+        check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.copy", 7, 4, 0, true)));
+        job.set("state", "结果待核实", "reviewConfirmed", "yes", "sha", "");
         check("duplicate".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 4, 0, true)));
         check("deny".equals(guard.check("test-user", "test-phone", "view-a", "view-a", job, "export.confirm", 7, 3, 0, true)));
     }
