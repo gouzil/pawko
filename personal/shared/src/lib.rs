@@ -3,6 +3,7 @@
 #[path = "../../policy.rs"]
 pub mod policy;
 pub mod page;
+pub mod recovery;
 #[path = "../../split.rs"]
 mod split;
 use policy::{Permit, Policy, Scope};
