@@ -211,6 +211,7 @@ dependencies = [
 name = "pawko-personal-trust"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "nsh-package",
  "serde_json",
 ]

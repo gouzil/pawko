@@ -210,3 +210,40 @@ docker run --rm --pull=never --network none --read-only --cap-drop ALL \
 
 This reproduces the fixed-sample test only. The container output is ephemeral;
 it does not sign, install, activate or export a package.
+
+## Local candidate and version store, subsequent iteration
+
+`personal/versions.py` builds on the draft queue. A candidate is stored
+separately from the current package; preview and enable both call the Rust
+`verify` helper backed by official `nsh-package` 0.11.1. The helper checks the
+signature, supplied root and revocation list, app identity, host compatibility
+and exact approved capability declaration. SQLite serializes a transaction that
+rechecks authorization, verifies again, refuses older or conflicting builds,
+records a request once and switches the current package without changing inputs.
+Reopen verifies the stored package again. This stores an activation decision;
+it does not load a native view or execute a page.
+
+The host must authenticate the user, own the authorization callback and approved
+capabilities, protect the database and verifier executable, maintain trusted
+roots and monotonic revocation lists, and serialize authorization changes with
+activation and loading. SQLite state is not a hardware monotonic anchor: loss
+or rollback of the entire database requires external protected state and fails
+outside this standalone test's guarantees. A declaration of `None` is not a
+permission ceiling: NSH defaults apply unless the host explicitly configures
+one. A preview is a verified stored candidate, not a rendered isolated preview.
+
+Reproduce with a local official `nsh` 0.11.1 binary and a separately built
+verifier (all keys and packages are created in a disposable directory):
+
+```sh
+cargo build --offline --locked --manifest-path personal/trust/Cargo.toml --bin verify
+PAWKO_TEST_NSH=/path/to/nsh PAWKO_TEST_VERIFIER=/path/to/verify \
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s personal -p 'test_*.py' -v
+```
+
+On this Mac both tests passed. The version test signed two synthetic packages
+with independent ephemeral test keys and checked preserved input, another user,
+rejected new capability, approved upgrade, old-build rejection, two concurrent
+activation requests (one change), and retry/reopen in a new Python process.
+Actual system permissions, view loading and malicious rollback of the whole
+store were not exercised.
