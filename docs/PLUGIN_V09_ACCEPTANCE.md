@@ -2,7 +2,7 @@
 
 依据事项 77 附件《Pawko PRD v0.9》第 13–15、20–22 章逐项列出原场景及通过条件；旧构建的结果见 [原验收记录](ACCEPTANCE.md)，不得自动继承到新提交。此表只记录当前工作树的隔离测试，不代表整项交付或发布。
 
-本轮基线 dc39cc2517de2b89a37ad40b6a32a520f1bb32b8；工作提交以 git HEAD 为准。Rust 1.99.1、Cargo 1.99.1，离线、禁 wrapper 和增量、独立 target；完整 D 组运行在 JVM 临时身份和生成的测试图上，产物实际写入与回读，语音和跨端为模拟。真实模型、录放、两端真机与联测本轮均未运行；未使用 42615 或 42616。旧版现场失败保留在原记录。构建 release 时 rust-objcopy 因 libLLVM 缺失发出警告，cargo 退出 0；调试构建及测试未出现该警告。
+本轮基线 dc39cc2517de2b89a37ad40b6a32a520f1bb32b8；工作提交以 git HEAD 为准。Rust 1.99.1、Cargo 1.99.1，离线、禁 wrapper 和增量、独立 target；完整 D 组运行在 JVM 临时身份和生成的测试图上，产物实际写入与回读，语音和跨端为模拟。真实模型、录放、两端真机与联测本轮均未运行；未使用 42615 或 42616。旧版现场失败保留在原记录。构建 release 时 rust-objcopy 因 libLLVM 缺失发出警告，cargo 退出 0；指定基线 dc39cc2 的隔离 release 重建也出现同一警告并退出 0，调试构建及测试未出现该警告。
 
 复测：按 [共享服务说明](../shared/album/SERVICES.md) 运行 Rust 测试；编译仓库 core、mac、relay、test Java 文件及生成 Fixtures 后执行 `java -Djava.awt.headless=true -cp build/classes:build/resources pawko.Regression`。D06 含双布局回读、绑定变更旧快照拒绝与写入计数。Gate 管道测试覆盖缺声明、错误接口及包版本和未知实现。
 
