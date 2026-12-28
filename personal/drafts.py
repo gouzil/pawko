@@ -47,6 +47,7 @@ class Drafts:
         if not request:
             raise ValueError("request required")
         with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
             row = self.db.execute("SELECT source FROM drafts WHERE user=? AND app=?",
                                   (self.user, app)).fetchone()
             if row is None:
