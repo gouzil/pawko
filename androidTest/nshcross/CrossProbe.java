@@ -16,7 +16,7 @@ import java.util.concurrent.*;
 /** Test-only instrumentation; never included in the normal APK. */
 public final class CrossProbe extends Instrumentation {
     private PawkoActivity activity;
-    private String mode,expectedCover,expectedFirst,phase="start";private boolean forwardOnly,reverseOnly;private long directionDeadline=Long.MAX_VALUE;
+    private String mode,expectedCover,expectedFirst,phase="start",round;private boolean forwardOnly,reverseOnly,reconnect;private long directionDeadline=Long.MAX_VALUE;
     private Desk evidenceDesk;private String evidenceId,syntheticReview;
     private void evidence(String stage){if(evidenceDesk==null||evidenceId==null)return;Bundle b=new Bundle();b.putString("evidence",ReadEvidence.snapshot(evidenceDesk.e,evidenceId,stage,expectedCover));sendStatus(0,b);}
     private void signal(String name){Bundle b=new Bundle();b.putString("stage",name);sendStatus(0,b);}
@@ -141,6 +141,17 @@ public final class CrossProbe extends Instrumentation {
     }
     private Row findJob(Engine e,String id){return e.rows("job").stream().filter(j->j.is("id",id)).findFirst().orElse(null);}
     private long writes(Engine e,String id){return e.rows("audit").stream().filter(r->r.is("id",id)&&r.is("action","本机写入一次")).count();}
+    private Object direct(Link link) throws Exception {Field f=Link.class.getDeclaredField("direct");f.setAccessible(true);return f.get(link);}
+    private long syncTime(Engine e) throws Exception {Field f=Engine.class.getDeclaredField("lastSync");f.setAccessible(true);synchronized(e){return f.getLong(e);}}
+    private void observeReconnect(Desk d,String peer) throws Exception {
+        Engine e=d.e;Link link=d.link;Object original=direct(link);long sync=syncTime(e);
+        LinkObservation observer=new LinkObservation(original,sync,e.paired(peer),e.route().equals(Engine.LAN)&&link.note.equals("已确认 · "+Engine.LAN));
+        signal("ANDROID_LINK_BASELINE");
+        waitLong(()->observer.down(direct(link),e.paired(peer),e.route().equals(Engine.OFF),link.note.equals("连接中断 · 保留进度")));
+        signal("ANDROID_LINK_DOWN");
+        waitLong(()->observer.restored(direct(link),syncTime(e),e.paired(peer),e.route().equals(Engine.LAN),link.note.equals("已确认 · "+Engine.LAN)));
+        signal("ANDROID_LINK_RESTORED");
+    }
     private void confirmDialog() throws Exception {waitFor(()->{AlertDialog d=dialog();return d!=null&&d.getButton(AlertDialog.BUTTON_POSITIVE)!=null&&"确认".contentEquals(d.getButton(AlertDialog.BUTTON_POSITIVE).getText());});AlertDialog d=dialog();runOnMainSync(()->d.getButton(AlertDialog.BUTTON_POSITIVE).performClick());}
     private void handoffs(Desk d) throws Exception {
         phase="await_incoming";Engine e=d.e;String[] incoming={null};
@@ -150,7 +161,28 @@ public final class CrossProbe extends Instrumentation {
         phase="preconfirm";evidence("preconfirm");Row before=findJob(e,id);check(before.is("state",Engine.REVIEW)&&before.n("cover")==2&&writes(e,id)==0,"pre-confirm state or write violation");signal("ANDROID_PRECONFIRM_ZERO_WRITE");
         phase="nsh_review";clickButton("选中");clickButton("相册");waitLong(()->{try{return safeReviewButton(d,id)!=null;}catch(AssertionError ignored){return false;}});
         AccessibilityNodeInfo confirmation=safeReviewButton(d,id);signal("ANDROID_NSH_REVIEW_ZERO_WRITES");
+        if(reconnect){
+            Row held=findJob(e,id);long term=held.n("term"),revision=held.n("v");String view=e.viewId,peer=e.setting("peer");
+            check(!peer.isEmpty()&&e.paired(peer),"peer unavailable");
+            ReviewGate gate=new ReviewGate(round,directionDeadline);
+            phase="observe_reconnect";observeReconnect(d,peer);
+            ExecutorService receiver=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"review release");t.setDaemon(true);return t;});
+            try{
+                phase="review_release";Future<String> release=receiver.submit(()->readPipe("release"));
+                String token=release.get(Math.max(1,directionDeadline-System.currentTimeMillis()),TimeUnit.MILLISECONDS);
+                boolean valid;
+                synchronized(e){
+                    Row current=findJob(e,id);Method allowed=Engine.class.getDeclaredMethod("allowed",Row.class),export=Engine.class.getDeclaredMethod("canExport",String.class);
+                    allowed.setAccessible(true);export.setAccessible(true);
+                    valid=current!=null&&current.n("term")==term&&current.n("v")==revision&&view.equals(e.viewId)&&e.paired(peer)&&!e.route().equals(Engine.OFF)&&Boolean.TRUE.equals(allowed.invoke(e,current))&&Boolean.TRUE.equals(export.invoke(e,current.s("kind")));
+                }
+                AccessibilityNodeInfo fresh=safeReviewButton(d,id);
+                check(gate.release(token,System.currentTimeMillis(),valid,()->check(fresh.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked")),"release denied");
+            }finally{receiver.shutdownNow();}
+            signal("ANDROID_NSH_CONFIRM_PRESSED");
+        }else{
         check(confirmation.performAction(AccessibilityNodeInfo.ACTION_CLICK),"confirmation not clicked");signal("ANDROID_NSH_CONFIRM_PRESSED");
+        }
         waitLong(()->{Row j=findJob(e,id);return j!=null&&j.is("state",Engine.DONE);});
         phase="readback";evidence("afterconfirm");Row j=findJob(e,id);byte[] bytes=e.result(id),cover=e.coverImage(id);String html=new String(bytes,StandardCharsets.UTF_8);
         int start=html.indexOf("<img "),end=html.indexOf('>',start);
@@ -174,7 +206,7 @@ public final class CrossProbe extends Instrumentation {
         waitLong(()->{Row row=findJob(e,origin[0]);return row!=null&&row.is("state",Engine.DONE)&&!row.is("exec",e.me);});
         check(writes(e,origin[0])==0,"origin wrote output");signal("ANDROID_REMOTE_COMPLETION_ZERO_WRITE");
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));reverseOnly="reverse".equals(args.getString("direction",""));start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args.getString("mode","selftest");expectedCover=args.getString("expected_cover","");expectedFirst=args.getString("expected_first","");forwardOnly="forward".equals(args.getString("direction",""));reverseOnly="reverse".equals(args.getString("direction",""));reconnect="true".equals(args.getString("reconnect",""));round=args.getString("round","");start();}
     @Override public void onStart(){
         Bundle result=new Bundle();ExecutorService pool=Executors.newSingleThreadExecutor();
         try{
@@ -184,7 +216,7 @@ public final class CrossProbe extends Instrumentation {
                 click(activity.getWindow().getDecorView(),"创建本地身份");});
             Field desk=PawkoActivity.class.getDeclaredField("desk");desk.setAccessible(true);waitFor(()->desk.get(activity)!=null);
             if(!"cross".equals(mode)){
-                SyntheticHash.selfTest();phase="synthetic_review";Engine test=((Desk)desk.get(activity)).e;
+                SyntheticHash.selfTest();ReviewGate.selfTest();LinkObservation.selfTest();signal("REVIEW_GATE_SELFTEST_PASS");phase="synthetic_review";Engine test=((Desk)desk.get(activity)).e;
                 android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
                 bitmap.eraseColor(android.graphics.Color.RED);java.io.ByteArrayOutputStream first=new java.io.ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,first),"fixture first");
                 bitmap.eraseColor(android.graphics.Color.BLUE);java.io.ByteArrayOutputStream second=new java.io.ByteArrayOutputStream();check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,second),"fixture second");bitmap.recycle();

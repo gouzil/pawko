@@ -51,6 +51,20 @@ class Evidence:
             self.observe(source,tag)
     def complete(self):
         return {('MAC','TRANSFER_SUMMARY_OBSERVED'),('MAC','SYNTHETIC_MAC_SECOND_SHA256'),('MAC','SYNTHETIC_MAC_RESULT_FIRST_SHA256'),('MAC','LOCAL_TRANSFER_GRANTED'),('MAC','TARGET_NSH_REVIEW_ZERO_WRITES'),('MAC','TARGET_NSH_CONFIRM_PRESSED'),('ANDROID','ANDROID_ORIGIN_COVER_MATCH'),('ANDROID','ANDROID_TRANSFER_SUMMARY_OBSERVED'),('MAC','REMOTE_COMPLETION_OBSERVED'),('ANDROID','ANDROID_PRECONFIRM_ZERO_WRITE'),('ANDROID','ANDROID_REMOTE_WRITE_READBACK_OK'),('ANDROID','ANDROID_REMOTE_COMPLETION_ZERO_WRITE'),('MAC','EXEC_RECEIPT_OK'),('ANDROID','ANDROID_CROSS_COMPLETE')}<=self.seen
+
+class ReconnectGate:
+    def __init__(self,round_id,deadline):
+        if not re.fullmatch(r'[a-f0-9]{32}',round_id):raise ValueError('invalid round')
+        self.round=round_id;self.deadline=deadline;self.state={'MAC':0,'ANDROID':0};self.released=False
+    def observe(self,round_id,source,tag):
+        if round_id!=self.round or source not in self.state:raise RuntimeError('wrong round or source')
+        phase=self.state[source];expected=(source+'_LINK_DOWN',source+'_LINK_RESTORED')
+        if phase>=2 or tag!=expected[phase]:raise RuntimeError('duplicate or out of order link signal')
+        self.state[source]+=1
+    def release(self,round_id,now,preconditions,send):
+        if self.released or round_id!=self.round or now>=self.deadline or self.state!={'MAC':2,'ANDROID':2} or not preconditions:return False
+        self.released=True;send((self.round+'\n').encode());return True
+
 if sys.argv[1:]==['--self-test']:
     assert classify('MAC','SIGNAL PAIR_CONFIRMED')=='PAIR_CONFIRMED'
     assert classify('MAC','SIGNAL ANDROID_PAIR_CONFIRMED') is None
@@ -85,6 +99,16 @@ if sys.argv[1:]==['--self-test']:
     q=queue.Queue();q.put(('MAC','PAIR_REJECTED'))
     try:Evidence(q).wait({('MAC','PAIR_CONFIRMED')},1,False);raise AssertionError('rejection accepted')
     except RuntimeError:pass
+    sent=[];round_id='a'*32;gate=ReconnectGate(round_id,100)
+    assert not gate.release(round_id,1,True,sent.append) and not sent
+    try:gate.observe(round_id,'MAC','MAC_LINK_RESTORED');raise AssertionError('out of order accepted')
+    except RuntimeError:pass
+    for src,tag in [('MAC','MAC_LINK_DOWN'),('ANDROID','ANDROID_LINK_DOWN'),('ANDROID','ANDROID_LINK_RESTORED'),('MAC','MAC_LINK_RESTORED')]:gate.observe(round_id,src,tag)
+    assert not gate.release('b'*32,1,True,sent.append) and not gate.release(round_id,100,True,sent.append) and not gate.release(round_id,1,False,sent.append) and not sent
+    assert gate.release(round_id,2,True,sent.append) and not gate.release(round_id,3,True,sent.append) and len(sent)==1
+    for bad in [(round_id,'MAC','MAC_LINK_RESTORED'),('b'*32,'ANDROID','ANDROID_LINK_DOWN')]:
+        try:gate.observe(*bad);raise AssertionError('duplicate or wrong round accepted')
+        except RuntimeError:pass
     print('SIGNAL_REPLAY_PASS');sys.exit(0)
 if len(sys.argv)!=4 or sys.argv[3] not in ('--forward','--reverse'): raise SystemExit('usage: runner MAC_APP SYNTHETIC_PHOTOS --forward|--reverse')
 forward_only=sys.argv[3]=='--forward';reverse_only=sys.argv[3]=='--reverse'

@@ -8,7 +8,7 @@ if adb -s "$NSH_SERIAL" shell pm path local.pawko.crosscontrol | grep -q '^packa
 NSH_BUILD_ONLY=1 NSH_TEST_CROSS=1 NSH_SHARED_COMMIT=40bdac93b76855c8d12205d1cea523c19b46de38 sh tools/nsh-android-host-test.sh
 sdk=${ANDROID_HOME:-"$HOME/Library/Android/sdk"}; bt="$sdk/build-tools/35.0.0"; api="$sdk/platforms/android-35/android.jar"; out=build/nsh-cross-control
 mkdir -p "$out/classes" "$out/dex"
-javac --release 11 -encoding UTF-8 -cp "$api:build/nsh-cross-host/nsh.jar:build/nsh-cross-host/classes" -d "$out/classes" androidTest/nshcross/CrossProbe.java androidTest/nshcross/ReadEvidence.java androidTest/nshcross/ReviewSafety.java androidTest/nshcross/SyntheticHash.java
+javac --release 11 -encoding UTF-8 -cp "$api:build/nsh-cross-host/nsh.jar:build/nsh-cross-host/classes" -d "$out/classes" androidTest/nshcross/CrossProbe.java androidTest/nshcross/ReadEvidence.java androidTest/nshcross/ReviewSafety.java androidTest/nshcross/ReviewGate.java androidTest/nshcross/LinkObservation.java androidTest/nshcross/SyntheticHash.java
 jar --create --file "$out/cross.jar" -C build/nsh-cross-host/classes . -C "$out/classes" .
 "$bt/d8" --lib "$api" --min-api 30 --output "$out/dex" "$out/cross.jar" build/nsh-cross-host/nsh.jar
 python3 - "$out/AndroidManifest.xml" <<'PY'
@@ -37,7 +37,7 @@ try:
         raise
     output,_=probe.communicate(timeout=60)
     print(output)
-    if writer.returncode or probe.returncode or any(x not in output for x in ('CROSS_CONTROL_PASS','EVIDENCE_SELFTEST_PASS','stage=preconfirm state=review writes=0','stage=exit state=done writes=1','readback=true second=true','stage=exit state=unknown writes=unknown')): raise RuntimeError('control test failed')
+    if writer.returncode or probe.returncode or any(x not in output for x in ('CROSS_CONTROL_PASS','REVIEW_GATE_SELFTEST_PASS','EVIDENCE_SELFTEST_PASS','stage=preconfirm state=review writes=0','stage=exit state=done writes=1','readback=true second=true','stage=exit state=unknown writes=unknown')): raise RuntimeError('control test failed')
 finally:
     for proc in (writer,probe):
         if proc.poll() is None: proc.kill();proc.wait()
