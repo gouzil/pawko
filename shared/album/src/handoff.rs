@@ -15,7 +15,8 @@ pub struct Lease {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Write { Ready, Submitted { operation: String, agent_epoch: u64, scheduler_epoch: u64 }, Verified { operation: String, digest: String } }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Token { task: String, agent_epoch: u64, scheduler_epoch: u64 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error { Invalid, Stale, Pending, Complete, Blocked }
@@ -80,6 +81,9 @@ mod tests {
     fn switching_rejects_old_writer_and_unknown_survives_restart() {
         let mut lease = Lease::new("album".into(), "a".into(), "s".into()).unwrap();
         let old = lease.token();
+        let encoded=serde_json::to_string(&old).unwrap();
+        assert_eq!(serde_json::from_str::<Token>(&encoded).unwrap(),old);
+        assert!(serde_json::from_str::<Token>(r#"{"task":"album","agent_epoch":1,"scheduler_epoch":1,"extra":true}"#).is_err());
         lease.submit(&old, "export".into()).unwrap();
         lease.switch_agent("b".into()).unwrap();
         lease.switch_scheduler("t".into()).unwrap();
