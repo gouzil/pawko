@@ -60,7 +60,7 @@ public final class Pawko implements Desk.UI {
     private volatile Process companion;
     private PrintWriter companionInput;
     private volatile boolean voiceSession,voiceMuted;
-    private String companionStatus="",companionResult="";
+    private String companionStatus="",companionResult="",companionTestReport="";
     private static final Path HOME=Paths.get(System.getProperty("pawko.data.home",Paths.get(System.getProperty("user.home"),"Library","Application Support","Pawko").toString()));
     public static void main(String[] args){
         SwingUtilities.invokeLater(()->new Pawko().open());
@@ -94,7 +94,7 @@ public final class Pawko implements Desk.UI {
             public void insertUpdate(DocumentEvent e){changed();}
             public void removeUpdate(DocumentEvent e){changed();}
             public void changedUpdate(DocumentEvent e){changed();}
-            private void changed(){if(!switchingConversation){drafts.put(conversation,command.getText());draftSave.restart();sendCompanion("draft",command.getText());sendNative("draft",command.getText());}}
+            private void changed(){if(!switchingConversation&&desk!=null){drafts.put(conversation,command.getText());draftSave.restart();sendCompanion("draft",command.getText());sendNative("draft",command.getText());}}
         });
         draftSave.setRepeats(false);
         installTray();
@@ -146,7 +146,7 @@ public final class Pawko implements Desk.UI {
         nativeKey=key;nativeSelectedId="";nativeCards=cards;nativeGeneration++;
         sendNative("page",Integer.toString(nativePage));sendNative("begin",Long.toString(nativeGeneration));
         for(Desk.Card card:cards){
-            StringBuilder data=new StringBuilder(nativeField(card.title)).append('|').append(nativeField(card.body)).append('|').append(nativeField(card.taskKind));
+            StringBuilder data=new StringBuilder(nativeField(card.title)).append('|').append(nativeField(card.body)).append('|').append(nativeField(card.taskKind)).append('|').append(nativeField(card.jobId));
             for(String action:card.actions.keySet())data.append('|').append(nativeField(action));
             sendNative("card",data.toString());
         }
@@ -317,6 +317,7 @@ public final class Pawko implements Desk.UI {
                         later(()->{
                             if(companion!=side||desk!=owner)return;
                             switch(kind){
+                                case "test-report":if(Boolean.getBoolean("pawko.testing"))companionTestReport=value;break;
                                 case "ready":sendCompanion("contextId",conversation);sendCompanion("draft",command.getText());showConversation();refreshCompanion();break;
                                 case "draft":case "send":
                                     int split=value.indexOf('\t');
@@ -325,7 +326,7 @@ public final class Pawko implements Desk.UI {
                                     if(kind.equals("draft")){if(!command.getText().equals(text))command.setText(text);}else submitText(text,1);
                                     break;
                                 case "open":showMain();break;
-                                case "mute":act(this::toggleVoice);break;
+                                case "mute":if(voiceToggleMatches(voiceSession,voiceMuted,value))act(this::toggleVoice);break;
                                 case "end":stopVoice();break;
                             }
                         });
@@ -334,6 +335,11 @@ public final class Pawko implements Desk.UI {
             });
         }catch(IOException ex){owner.notice="伴随侧栏启动失败，请使用主窗口";}
     }
+    static boolean voiceToggleMatches(boolean active,boolean muted,String intent){
+        return active&&((intent.equals("resume")&&muted)||(intent.equals("mute")&&!muted));
+    }
+    @Override public boolean voiceSession(){return voiceSession;}
+    @Override public boolean voiceMuted(){return voiceMuted;}
     private void toggleVoice() throws Exception {
         if(!voiceSession)return;
         if(voiceMuted){listen();return;}
@@ -374,8 +380,9 @@ public final class Pawko implements Desk.UI {
                 menu.add(confirm);
             }
             if(voiceSession){
-                MenuItem mute=new MenuItem(voiceMuted?"继续语音":"静音语音");
-                mute.addActionListener(e->later(()->{if(desk==current)act(this::toggleVoice);}));menu.add(mute);
+                boolean wasMuted=voiceMuted;
+                MenuItem mute=new MenuItem(wasMuted?"继续语音":"静音语音");
+                mute.addActionListener(e->later(()->{if(desk==current&&voiceToggleMatches(voiceSession,voiceMuted,wasMuted?"resume":"mute"))act(this::toggleVoice);}));menu.add(mute);
                 MenuItem end=new MenuItem("结束语音");
                 end.addActionListener(e->later(()->{if(desk==current)stopVoice();}));menu.add(end);
             }
@@ -597,7 +604,9 @@ public final class Pawko implements Desk.UI {
                 confirm("仅从系统选择器选一个窗口，读取一次后立即释放。只在本机检查画面，不传模型、不保留。"
                     +"\n将结束现有感知。无系统授权或选窗失效时停止。",()->pickWindow(d));break;
             case "语音会话":confirm("本次麦克风 → 本机 MiniCPM-o 4.5。音量触发插话，建议佩戴耳机。",this::listen);break;
-            case "退出语音":stopVoice();break;
+            case "退出语音":case "结束语音":stopVoice();break;
+            case "静音语音":if(voiceToggleMatches(voiceSession,voiceMuted,"mute"))toggleVoice();break;
+            case "继续语音":if(voiceToggleMatches(voiceSession,voiceMuted,"resume"))toggleVoice();break;
             case "目录事件":{
                 if(d.e.setting("mode").matches("禁止|仅指令")) throw new IOException("请先选择建议或自动处理方式");
                 File[] files=select(false,true); if(files.length==0)return;
@@ -728,6 +737,7 @@ public final class Pawko implements Desk.UI {
         window.setSize(620,610);window.setLocationRelativeTo(frame);window.setVisible(true);
     }
     private void listen() throws Exception {
+        if(voiceSession&&!voiceMuted)return;
         Desk d=desk;
         TargetDataLine audio=AudioSystem.getTargetDataLine(new AudioFormat(16000,16,1,true,false));
         audio.open(new AudioFormat(16000,16,1,true,false));

@@ -74,13 +74,14 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         #if PAWKO_TESTING
         case "test-edit": draft.stringValue = value; emit("draft", contextId + "\t" + value)
         case "test-close": window.performClose(nil)
+        case "test-voice-state": emit("test-report", status.stringValue + "|" + (mute.isEnabled ? "1" : "0") + "|" + (end.isEnabled ? "1" : "0"))
         #endif
         default: break
         }
     }
     func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + draft.stringValue) } }
     @objc private func sendText() { if pawkoRoute(1, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + draft.stringValue) } }
-    @objc private func muteVoice() { emit("mute", "") }
+    @objc private func muteVoice() { emit("mute", status.stringValue == "语音已静音" ? "resume" : "mute") }
     @objc private func endVoice() { emit("end", "") }
     @objc private func openMain() { emit("open", "") }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }

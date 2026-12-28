@@ -23,6 +23,8 @@ final class Desk implements Closeable {
         void stopCapture();
         default void heard(String text) throws IOException {}
         default void taskStarted(String id,String text) throws IOException {}
+        default boolean voiceSession(){return false;}
+        default boolean voiceMuted(){return false;}
     }
     static final String[] TABS={"对话","任务","设备","隐私","技能"};
     final class Card {
@@ -40,7 +42,7 @@ final class Desk implements Closeable {
             String value=e.setting(key).equals("是")?"否":"是";
             return add(label,()->e.configure(key,value));
         }
-        public String toString(){return title+body+taskKind+actions.keySet();}
+        public String toString(){return jobId+title+body+taskKind+actions.keySet();}
     }
     final UI ui;
     final Engine e;
@@ -255,9 +257,11 @@ final class Desk implements Closeable {
                 type("Mac做旅行相册，手机整理清单");page=1;
             }));
             cards.add(create);
-            cards.add(new Card("指令与语音","可说“暂停相册”“换第二张做封面”“别说话”“全部停下”。明确指定任务，交接在卡片上确认。"+
-                "\n已选 "+(c.focus.isEmpty()?"无":c.focus.substring(0,6))+" · 麦克风仅当次，云推理关闭")
-                .button(mic?"退出语音":"语音会话").add("先别说话",()->type("别说话"))
+            Card voiceCard=new Card("指令与语音","可说“暂停相册”“换第二张做封面”“别说话”“全部停下”。明确指定任务，交接在卡片上确认。"+
+                "\n已选 "+(c.focus.isEmpty()?"无":c.focus.substring(0,6))+" · 麦克风仅当次，云推理关闭");
+            if(e.side.equals(MAC)&&ui.voiceSession())voiceCard.button(ui.voiceMuted()?"继续语音":"静音语音").button("结束语音");
+            else voiceCard.button(mic?"退出语音":"语音会话");
+            cards.add(voiceCard.add("先别说话",()->type("别说话"))
                 .add("解除选中",()->c.focus="").add("查看进度",()->type("进度")));
         } else if(page==1){
             for(Row r:e.rows("request")) cards.add(new Card(peer()+" 请求本机制作"+r.s("kind"),scope())

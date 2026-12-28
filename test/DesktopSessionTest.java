@@ -11,6 +11,9 @@ public final class DesktopSessionTest {
     public static void main(String[] args) throws Exception {
         if(!ConversationPolicy.allows(0,true)||!ConversationPolicy.allows(1,true)||
            !ConversationPolicy.allows(2,false)||ConversationPolicy.allows(2,true))throw new AssertionError("Rust routing rule");
+        if(!Pawko.voiceToggleMatches(true,false,"mute")||Pawko.voiceToggleMatches(true,true,"mute")||
+           !Pawko.voiceToggleMatches(true,true,"resume")||Pawko.voiceToggleMatches(false,true,"resume"))
+            throw new AssertionError("stale voice intent");
         Path dir=Files.createTempDirectory("pawko-session-test-");
         try {
             String task;

@@ -43,6 +43,32 @@ public final class DesktopNativeTest {
             Desk desk=(Desk)deskField.get(app);
             desk.c.photos=Travel.sample(Travel.ALBUM);
             Method send=Pawko.class.getDeclaredMethod("sendNative",String.class,String.class);send.setAccessible(true);
+            Field voiceSession=Pawko.class.getDeclaredField("voiceSession"),voiceMuted=Pawko.class.getDeclaredField("voiceMuted");
+            voiceSession.setAccessible(true);voiceMuted.setAccessible(true);
+            SwingUtilities.invokeAndWait(()->{try{voiceSession.setBoolean(app,true);desk.mic=true;}catch(Exception e){throw new RuntimeException(e);}});
+            Method voiceSide=Pawko.class.getDeclaredMethod("openCompanion");voiceSide.setAccessible(true);
+            Method voiceSideSend=Pawko.class.getDeclaredMethod("sendCompanion",String.class,String.class);voiceSideSend.setAccessible(true);
+            Field sideReport=Pawko.class.getDeclaredField("companionTestReport");sideReport.setAccessible(true);
+            SwingUtilities.invokeAndWait(()->{try{voiceSide.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
+            Field commandField=Pawko.class.getDeclaredField("command");commandField.setAccessible(true);
+            JTextField voiceDraft=(JTextField)commandField.get(app);
+            until("语音侧栏打开",()->!voiceDraft.isEnabled());
+            Field cardsField=Pawko.class.getDeclaredField("nativeCards");cardsField.setAccessible(true);
+            until("主窗静音控件",()->((java.util.List<Desk.Card>)cardsField.get(app)).stream().anyMatch(c->c.actions.containsKey("静音语音")));
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-action","静音语音");}catch(Exception e){throw new RuntimeException(e);}});
+            until("主窗静音后状态一致",()->voiceMuted.getBoolean(app)&&!desk.mic&&
+                ((java.util.List<Desk.Card>)cardsField.get(app)).stream().anyMatch(c->c.actions.containsKey("继续语音")&&c.actions.containsKey("结束语音")));
+            until("菜单显示继续语音",()->{
+                for(TrayIcon icon:SystemTray.getSystemTray().getTrayIcons())if(icon.getPopupMenu()!=null)
+                    for(int i=0;i<icon.getPopupMenu().getItemCount();i++)if(icon.getPopupMenu().getItem(i).getLabel().equals("继续语音"))return true;
+                return false;
+            });
+            until("侧栏显示静音",()->{voiceSideSend.invoke(app,"test-voice-state","");return "语音已静音|1|1".equals(sideReport.get(app));});
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-action","结束语音");}catch(Exception e){throw new RuntimeException(e);}});
+            until("主窗结束语音",()->!voiceSession.getBoolean(app)&&!voiceMuted.getBoolean(app));
+            until("侧栏显示结束",()->{voiceSideSend.invoke(app,"test-voice-state","");return "语音未开启|0|0".equals(sideReport.get(app));});
+            SwingUtilities.invokeAndWait(()->{try{voiceSideSend.invoke(app,"test-close","");}catch(Exception e){throw new RuntimeException(e);}});
+            until("语音侧栏关闭",voiceDraft::isEnabled);
             SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-send","制作旅行相册");}catch(Exception e){throw new RuntimeException(e);}});
             until("主对话拆出相册",()->!desk.e.rows("job").isEmpty());
             String id=desk.e.rows("job").get(0).s("id");
@@ -52,6 +78,8 @@ public final class DesktopNativeTest {
             until("NSH 页面请求状态",()->{send.invoke(app,"test-nsh","");return "nsh-snapshot-requested".equals(report.get(app));});
             until("NSH 无障碍按钮选第二张",()->{send.invoke(app,"test-nsh-press","选择第 2 张封面");return "nsh-pressed".equals(report.get(app));});
             until("原生窗口选择封面",()->Regression.get(desk.e,id).n("cover")==2);
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"test-hide","");}catch(Exception e){throw new RuntimeException(e);}});
+            until("主窗收起",()->{send.invoke(app,"test-visible","");return "hidden".equals(report.get(app));});
             until("菜单栏确认",()->{
                 TrayIcon[] icons=SystemTray.getSystemTray().getTrayIcons();if(icons.length!=1)return false;
                 PopupMenu menu=icons[0].getPopupMenu();if(menu==null)return false;
@@ -67,6 +95,8 @@ public final class DesktopNativeTest {
                 }return false;
             });
             until("结果完成",()->Regression.get(desk.e,id).is("state",Engine.DONE));
+            SwingUtilities.invokeAndWait(()->{try{send.invoke(app,"show","");}catch(Exception e){throw new RuntimeException(e);}});
+            until("主窗重开",()->{send.invoke(app,"test-visible","");return "visible".equals(report.get(app));});
             if(Regression.writes(desk.e,id)!=1||!new String(desk.e.result(id),java.nio.charset.StandardCharsets.UTF_8).contains("封面 · 第 2 张")||
                !java.util.Arrays.equals(desk.e.coverImage(id),Row.bytes(Travel.sample(Travel.ALBUM).get(1).s("img"))))
                 throw new AssertionError("回读或写入次数错误");
@@ -99,6 +129,17 @@ public final class DesktopNativeTest {
                 throw new AssertionError("原话或语音归属错误");
             Method lock=Pawko.class.getDeclaredMethod("lock");lock.setAccessible(true);
             Method show=Pawko.class.getDeclaredMethod("showMain");show.setAccessible(true);
+            SwingUtilities.invokeAndWait(()->{try{lock.invoke(app);show.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
+            until("切换身份",()->views().stream().anyMatch(c->text(c).contains("本地身份")));
+            SwingUtilities.invokeAndWait(()->{for(Component c:views()){
+                if(c instanceof JPasswordField)((JPasswordField)c).setText("temporary-test-only");
+                else if(c instanceof JTextField)((JTextField)c).setText("other-test");
+            }});
+            tap("创建本地身份");
+            until("第二身份启动",()->deskField.get(app)!=null&&processField.get(app)!=null&&((Process)processField.get(app)).isAlive());
+            Desk other=(Desk)deskField.get(app);
+            if(!other.e.conversations().isEmpty()||!draft.getText().isEmpty())throw new AssertionError("切换身份泄露会话");
+            SwingUtilities.invokeAndWait(()->draft.setText("other identity draft"));
             SwingUtilities.invokeAndWait(()->{try{lock.invoke(app);show.invoke(app);}catch(Exception e){throw new RuntimeException(e);}});
             until("重新解锁身份",()->views().stream().anyMatch(c->text(c).contains("本地身份")));
             SwingUtilities.invokeAndWait(()->{for(Component c:views()){

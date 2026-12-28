@@ -14,4 +14,6 @@ swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_TESTING 
 PAWKO_MAC_DEST="$work/app" PAWKO_MAC_IDENTIFIER=local.pawko.nshisolatedtest \
  PAWKO_MAC_DATA_HOME="$work/data" PAWKO_MAC_DISABLE_MODEL=1 PAWKO_MAC_TEST_MODE=1 \
  PAWKO_MAC_MAIN_BINARY="$work/PawkoMain" PAWKO_MAC_COMPANION_BINARY="$work/PawkoCompanion" sh tools/mac.sh
+python3 tools/test-native-selection.py "$work/app/Pawko.app/Contents/MacOS/PawkoMain"
 "$work/app/Pawko.app/Contents/MacOS/Pawko"
+JAVA_TOOL_OPTIONS=-Dpawko.reopen.check=true "$work/app/Pawko.app/Contents/MacOS/Pawko"

@@ -47,7 +47,7 @@ private func nshCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ 
     DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().nshIntent(view, request, text) }
 }
 #endif
-struct Card { let title: String; let body: String; let kind: String; let actions: [String] }
+struct Card { let title: String; let body: String; let kind: String; let id: String; let actions: [String] }
 final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
     #if PAWKO_NSH
     #if PAWKO_NSH_PERSONAL_TEST
@@ -72,6 +72,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private let send = NSButton(title: "发送", target: nil, action: nil)
     private var contextId = "", contextLabel = "主对话", history = ""
     private var cards: [Card] = [], pending: [Card] = []
+    private var selectedTasks: [Int: String] = [:]
     private var page = 0, generation = "", pendingGeneration = ""
     private var updating = false, editable = true
     private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
@@ -118,8 +119,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "begin": pending = []; pendingGeneration = value
         case "card":
             let parts = value.split(separator: "|", omittingEmptySubsequences: false).compactMap { Data(base64Encoded: String($0)).flatMap { String(data: $0, encoding: .utf8) } }
-            if parts.count >= 3 { pending.append(Card(title: parts[0], body: parts[1], kind: parts[2], actions: Array(parts.dropFirst(3)))) }
-        case "end": cards = pending; generation = pendingGeneration; render()
+            if parts.count >= 4 { pending.append(Card(title: parts[0], body: parts[1], kind: parts[2], id: parts[3], actions: Array(parts.dropFirst(4)))) }
+        case "end":
+            cards = pending; generation = pendingGeneration
+            if let id = selectedTasks[page] {
+                if let index = cards.firstIndex(where: { $0.id == id }) { pawkoSelect(UInt(page), UInt(index)) }
+                else { selectedTasks.removeValue(forKey: page); pawkoSelect(UInt(page), 0) }
+            }
+            render()
         case "image":
             let fields = value.split(separator: ",", maxSplits: 2, omittingEmptySubsequences: false)
             if fields.count == 3, String(fields[0]) == generation, Int(fields[1]) == Int(pawkoSelected(UInt(page), UInt(cards.count))) {
@@ -146,7 +153,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "draft":
             if input.stringValue != value { updating = true; input.stringValue = value; updating = false }
             input.isEnabled = editable; send.isEnabled = editable
-        case "page": if let n = Int(value), pages.indices.contains(n) { page = n; render() }
+        case "page": if let n = Int(value), pages.indices.contains(n) { page = n }
         case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_TESTING
         #if PAWKO_NSH
@@ -231,7 +238,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "test-send": emit("send", contextId + "\t" + value)
         case "test-resize":
             if let width = Double(value) { window.setContentSize(NSSize(width: width, height: 600)) }
+        case "test-hide": window.performClose(nil)
+        case "test-visible": emit("test-report", window.isVisible ? "visible" : "hidden")
         case "test-layout": emit("test-report", compact ? "compact" : "wide")
+        case "test-input-visible": emit("test-report", input.superview == nil ? "input-hidden" : "input-visible")
         case "test-report":
             if !cards.isEmpty {
                 let i = Int(pawkoSelected(UInt(page), UInt(cards.count)))
@@ -276,6 +286,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
         let index = Int(pawkoSelected(UInt(page), UInt(cards.count))), card = cards[index]
+        if card.id.isEmpty { selectedTasks.removeValue(forKey: page) } else { selectedTasks[page] = card.id }
         #if PAWKO_NSH
         if card.kind == "相册" {
             let host = NSView(); detail.addArrangedSubview(host)
