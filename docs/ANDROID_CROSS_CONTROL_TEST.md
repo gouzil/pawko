@@ -29,3 +29,9 @@ Android 系统选择器当前仍在独立复测：可以进入系统选图及导
 后续一轮使用 40bdac9 / 47844b3：两端配对，Mac 输出同任务转移摘要；Android 在待复核、第二张、零写状态下由测试驱动操作唯一 NSH 确认按钮，目标实际完成一次写入且结果首图等于目标封面。测试随后输出 `second=false` 并停止，Mac 完成摘要未观察。只读排查确认该比较把 `Vault.hash` 的 Base64URL 与 Mac 信号的十六进制 SHA-256 直接作字符串比较，必然失败；该轮跨端字节对照无效，不能认定图像不同，也不能从源夹具反推已清理的目标结果。该任务未重提。
 
 测试端现对原始图片字节计算小写十六进制 SHA-256，Vault 和协议保持原格式。独立 Android 合成自检验证同一图的 Base64URL 解码后与十六进制摘要一致、另一张图不匹配、空和畸形摘要拒绝；同一张真实结果的目标封面与首图正例输出 `readback=true second=true`，不同图为 false，无效摘要单列 invalid。页面角色、唯一性和错误任务反例及 260 秒内退出断言自检同时通过；这些为单端合成测试。
+
+## 40bdac9 新身份前向复验
+
+在单端摘要和页面自检通过后，新建独立 Mac 测试包 `47844b3` 和 Android 15 arm64 测试身份，重新检查 42615 与 reverse 空闲，使用测试驱动和一次性私有管道正常配对；不复用前次任务。Mac 正常选入两张合成 PNG，选择第二张，其原始字节 SHA-256 `10e36fdb36d3a16539a893d9c59466b541ea8a3b8ac14bc6ffc738eb1aded639`。Mac 输出 `MAC_HANDOFF_PENDING` 和同任务、term 递增且待发 grant 清除的 `TRANSFER_SUMMARY_OBSERVED`。Android 接手后只读断言为 REVIEW、第二张、目标写入 0；NSH 页面绑定当前任务的完整状态行和唯一可用确认按钮均核对后，由测试驱动点击一次。
+
+Android 完成后及退出前分别输出 `done / writes=1 / readback=true / second=true / receipt=unknown`：实际结果首图回读等于目标封面，目标封面原始字节的十六进制 SHA-256 等于上述 Mac 源第二张。Mac 输出 `REMOTE_COMPLETION_OBSERVED`，表示观察到对端完成摘要并断言自身写入 0。交接无独立执行 ACK，不把完成摘要称作 ACK；PRD 如要求独立执行回执仍是缺口。该轮前向结果是 Mac 打包测试客户端与 Android 模拟器的实际界面及共享 Engine 路径，不是双端真机或断线重连验证；反向未在此轮发起。测试结束只回收本轮进程、测试包与 42615 reverse。
