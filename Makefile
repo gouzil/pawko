@@ -8,7 +8,7 @@ RUSTUP_RUSTC := /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/
 NATIVE_TARGET := $(CURDIR)/build/native-core-target
 .PHONY: native native-test native-example
 native:
-	env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="$(RUSTUP_RUSTC)" CARGO_TARGET_DIR="$(NATIVE_TARGET)" "$(RUSTUP_CARGO)" build --offline --locked --manifest-path shared/album/Cargo.toml
+	env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="$(RUSTUP_RUSTC)" CARGO_TARGET_DIR="$(NATIVE_TARGET)" "$(RUSTUP_CARGO)" build --offline --locked --manifest-path shared/album/Cargo.toml --lib
 native-example: native
 	cc -I shared/album/include shared/album/examples/render.c -L "$(NATIVE_TARGET)/debug" -lpawko_album -Wl,-rpath,"$(NATIVE_TARGET)/debug" -o build/native-album-example
 	build/native-album-example > build/native-album-example.html

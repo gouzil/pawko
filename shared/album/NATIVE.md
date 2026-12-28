@@ -10,7 +10,7 @@ Rust tests: use the native rustup Cargo and rustc absolute paths in `SERVICES.md
 
 ## Build entry during migration
 
-`make` builds the native crate and `make native-test` runs its tests using the native rustup toolchain and a workspace-local target directory. Other Make targets and the legacy Java-dependent shell and Python entry scripts fail immediately with a diagnostic; their previous contents remain in place for historical reference. As a consequence the previous desktop/Android packaging, device tests, model test modes, and field scripts are unavailable from these entry points until native replacements are implemented. This guard does not uninstall software, alter system configuration, change other worktrees, or remove historical artifacts. The native crate build alone does not establish a working app or two-device integration.
+`make` builds only the native Rust library (not the legacy gate executable), and `make native-test` runs its tests using the native rustup toolchain and a workspace-local target directory. Other Make targets and the legacy Java-dependent shell and Python entry scripts fail immediately with a diagnostic; their previous contents remain in place for historical reference. As a consequence the previous desktop/Android packaging, device tests, model test modes, and field scripts are unavailable from these entry points until native replacements are implemented. This guard does not uninstall software, alter system configuration, change other worktrees, or remove historical artifacts. The native crate build alone does not establish a working app or two-device integration.
 
 ## Available native C ABI
 
