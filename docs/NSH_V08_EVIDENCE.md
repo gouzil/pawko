@@ -333,7 +333,7 @@ observed failures: two sliders grouping adults, percentages instead of three
 amounts, no editable total and overwritten inputs. The repair request allowed
 any compatible NSH components, described the real NSH `signal` and async
 `Storage` signatures, and requested independent weights, a calculated
-largest-remainder total, persisted inputs and a half-weight default only for
+amount with rounding that preserves the total, persisted inputs and a half-weight default only for
 new data. The request contained synthetic data only; no signed keys or account
 records were passed. It did not call a Rust bridge: the existing `split.rs`
 function is not registered as an NSH host module in this experiment.
@@ -342,6 +342,7 @@ The repair request completed with `stop`, 653 prompt tokens, 646 output tokens,
 zero reported cached prompt tokens and 68.11 seconds, under its 1100-token
 limit. Request SHA-256 was
 `9e4f52165b4882992c8402a8d5505513ad209dda56a6cdfaa7dbb3b1ee86fad8`.
+The resulting source SHA-256 was `0f121d4c5fa17e1b49658d735950e697e7f29500f1d3afc5df1bda26963cd5d0`.
 The model changed the source but still emitted two sliders, used fixed `[2,2,1]`
 in its calculation, returned weights instead of allocating the total, changed
 the total while dragging, destructured `signal` like React, used `Storage`
