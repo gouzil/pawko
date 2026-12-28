@@ -17,6 +17,7 @@ pub struct AlbumTask {
     #[serde(default)] agent_version: Option<u32>,
     #[serde(default)] scheduler_version: Option<u32>,
     #[serde(skip)] blocked: bool,
+    #[serde(skip)] session_live: bool,
 }
 /// Trusted native host for one bound task and one private output.
 pub trait AlbumTaskHost {
@@ -37,7 +38,7 @@ impl AlbumTask {
     }
     pub fn new_planned(policy:&Policy,scope:&Scope,snapshot:Snapshot,lease:Lease,progress:u32,draft:String,plan:crate::agent::AlbumPlan)->Result<Self,TaskError> {
         if crate::agent::built_in(lease.agent(),1).is_none() || crate::scheduler::built_in(lease.scheduler(),1).is_none() || lease.task()!=snapshot.task_id || !matches!(lease.write(),crate::handoff::Write::Ready) || progress!=snapshot.count || draft.len()>16384 || scope.resource.is_empty() || !plan.valid(snapshot.count as usize) || !plan.bound_to(&snapshot) {return Err(TaskError::Invalid);}
-        let task=Self{snapshot,lease,progress,draft,resource:scope.resource.clone(),plan:Some(plan),preview:None,agent_version:Some(1),scheduler_version:Some(1),blocked:false};
+        let task=Self{snapshot,lease,progress,draft,resource:scope.resource.clone(),plan:Some(plan),preview:None,agent_version:Some(1),scheduler_version:Some(1),blocked:false,session_live:true};
         task.authorize_review(policy,scope)?;Ok(task)
     }
     pub fn snapshot(&self)->&Snapshot {&self.snapshot}
@@ -49,6 +50,7 @@ impl AlbumTask {
     pub fn preview_binding(&self)->Option<&Preview> {self.preview.as_ref()}
     pub fn agent_version(&self)->Option<u32> {self.agent_version}
     pub fn scheduler_version(&self)->Option<u32> {self.scheduler_version}
+    pub fn session_live(&self)->bool {self.session_live && !self.blocked}
     #[cfg(any(test, feature = "experimental-native-vault"))]
     pub(crate) fn bound_preview_digest(&self)->Option<&str> {
         if self.plan.as_ref().is_some_and(|plan|plan.bound()) {self.preview.as_ref().map(|preview|preview.digest.as_str())} else {None}
@@ -59,7 +61,7 @@ impl AlbumTask {
         let intent=Intent::ConfirmExport{task_id:self.snapshot.task_id.clone(),expected_term:self.snapshot.term,expected_revision:self.snapshot.revision,view_id:self.snapshot.view_id.clone()};
         match decide(policy,scope,&self.snapshot,&intent) {Ok(Decision::Apply(_))=>Ok(()),_=>Err(TaskError::Denied)}
     }
-    fn version(&self,term:u64,revision:u64)->Result<(),TaskError> {
+    fn version_raw(&self,term:u64,revision:u64)->Result<(),TaskError> {
         if self.blocked {return Err(TaskError::Blocked);}
         if self.agent_version.and_then(|v|crate::agent::built_in(self.lease.agent(),v)).is_none() || self.scheduler_version.and_then(|v|crate::scheduler::built_in(self.lease.scheduler(),v)).is_none() || self.lease.task()!=self.snapshot.task_id || self.resource.is_empty() || self.draft.len()>16384 ||
             self.plan.as_ref().map_or(true,|p|!p.valid(self.snapshot.count as usize) || !p.bound_to(&self.snapshot)) || self.progress>self.snapshot.count || self.snapshot.count==0 || self.snapshot.count>60 ||
@@ -67,6 +69,25 @@ impl AlbumTask {
         if self.snapshot.term!=term || self.snapshot.revision!=revision {return Err(TaskError::Stale);}
         if revision>=9_007_199_254_740_991 {return Err(TaskError::Invalid);}
         Ok(())
+    }
+    fn version(&self,term:u64,revision:u64)->Result<(),TaskError> {
+        if !self.session_live {return Err(TaskError::Blocked);}
+        self.version_raw(term,revision)
+    }
+    /// Restored state cannot act until the trusted host authenticates a fresh view and checkpoints it.
+    pub fn rebind_view<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,view:String,checkpoint:F)->Result<Token,TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
+        self.version_raw(term,revision)?;
+        if self.session_live || view.is_empty() || view.len()>256 || view==self.snapshot.view_id ||
+            !matches!(self.snapshot.status,Status::Review|Status::Running|Status::Verifying) ||
+            scope.user!=self.snapshot.owner_id || scope.device!=self.snapshot.executing_device || scope.task!=self.snapshot.task_id ||
+            scope.page!="album" || scope.action!="session.rebind" || scope.resource!=self.resource || policy.authorize(scope).is_none() {return Err(TaskError::Denied);}
+        let mut next=self.clone();
+        next.lease.switch_agent(self.lease.agent().to_owned()).map_err(|_|TaskError::Invalid)?;
+        next.lease.switch_scheduler(self.lease.scheduler().to_owned()).map_err(|_|TaskError::Invalid)?;
+        next.snapshot.view_id=view;next.snapshot.revision+=1;next.session_live=true;
+        if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
+        *self=next;Ok(self.lease.token())
     }
     /// Caller holds its task lock; no new token is returned before checkpoint succeeds.
     pub fn switch_agent<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
@@ -156,7 +177,7 @@ mod tests {
     use super::*;
     fn scope(action:&str)->Scope { Scope{user:"user".into(),device:"device".into(),page:"album".into(),action:action.into(),task:"album".into(),resource:"private-album".into()} }
     fn fixture()->(AlbumTask,Policy,Scope) {
-        let scope=scope("export.confirm");let mut policy=Policy::default();policy.grant(scope.clone());
+        let scope=scope("export.confirm");let mut policy=Policy::default();policy.grant(scope.clone());policy.grant(self::scope("session.rebind"));
         let state=Snapshot{task_id:"album".into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:3,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
         let lease=Lease::new("album".into(),"original-first".into(),"round-robin".into()).unwrap();
         (AlbumTask::new(&policy,&scope,state,lease,2,"draft".into()).unwrap(),policy,scope)
@@ -168,10 +189,22 @@ mod tests {
         let mut restored:AlbumTask=serde_json::from_str(&saved).unwrap();
         assert_eq!(restored.snapshot().cover,2);assert_eq!(restored.progress(),2);assert_eq!(restored.draft(),"draft");
         assert_eq!(restored.resource(),"private-album");assert_eq!(restored.snapshot().status,Status::Review);
-        assert_eq!(restored.confirm(&policy,&scope,1,4,&old,|_|Ok(())),Err(TaskError::Stale));
-        restored.confirm(&policy,&scope,1,4,&current,|_|Ok(())).unwrap();
+        assert_eq!(restored.confirm(&policy,&scope,1,4,&old,|_|Ok(())),Err(TaskError::Blocked));
+        let rebound=restored.rebind_view(&policy,&self::scope("session.rebind"),1,4,"view-new".into(),|_|Ok(())).unwrap();
+        assert_eq!(restored.confirm(&policy,&scope,1,5,&current,|_|Ok(())),Err(TaskError::Stale));
+        restored.confirm(&policy,&scope,1,5,&rebound,|_|Ok(())).unwrap();
         assert_eq!(restored.snapshot().status,Status::Running);assert!(restored.snapshot().confirmed);
-        assert_eq!(restored.confirm(&policy,&scope,1,4,&current,|_|Ok(())),Err(TaskError::Stale));
+        assert_eq!(restored.confirm(&policy,&scope,1,5,&rebound,|_|Ok(())),Err(TaskError::Stale));
+    }
+    #[test]
+    fn restored_view_requires_current_identity_and_fresh_checkpoint() {
+        let (album,mut policy,_)=fixture();let saved=serde_json::to_string(&album).unwrap();
+        let mut restored:AlbumTask=serde_json::from_str(&saved).unwrap();let session=scope("session.rebind");
+        let mut wrong=session.clone();wrong.user="other".into();policy.grant(wrong.clone());
+        assert_eq!(restored.rebind_view(&policy,&wrong,1,3,"new-view".into(),|_|Ok(())),Err(TaskError::Denied));
+        assert_eq!(restored.rebind_view(&policy,&session,1,3,"view".into(),|_|Ok(())),Err(TaskError::Denied));
+        assert_eq!(restored.rebind_view(&policy,&session,1,3,"new-view".into(),|_|Err(())),Err(TaskError::CheckpointFailed));
+        assert_eq!(restored.rebind_view(&policy,&session,1,3,"new-view".into(),|_|Ok(())),Err(TaskError::Blocked));
     }
     #[test]
     fn scheduler_switch_fences_inflight_operation_and_keeps_other_task() {

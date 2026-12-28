@@ -4,7 +4,7 @@ use crate::{handoff::Write,task::AlbumTask,Status};
 pub struct Candidate<'a> { pub task:&'a AlbumTask, pub priority:u8 }
 fn ready(candidate:&Candidate<'_>,scheduler:&str)->bool {
     let lease=candidate.task.lease();
-    candidate.task.lease().scheduler()==scheduler && candidate.task.scheduler_version()==Some(1) && candidate.task.snapshot().status==Status::Running && matches!(lease.write(),Write::Ready) && lease.check(&lease.token()).is_ok()
+    candidate.task.session_live() && candidate.task.lease().scheduler()==scheduler && candidate.task.scheduler_version()==Some(1) && candidate.task.snapshot().status==Status::Running && matches!(lease.write(),Write::Ready) && lease.check(&lease.token()).is_ok()
 }
 pub trait Scheduler { fn choose(&mut self,tasks:&[Candidate<'_>])->Option<usize>; }
 

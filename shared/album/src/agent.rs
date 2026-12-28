@@ -50,7 +50,7 @@ pub trait Agent {
     fn prepare(&self,photos:&[Photo<'_>],sort:Sort,policy:&Policy,scope:&Scope)->Option<AlbumPlan>;
     /// A replacement must have current read authority and use the persisted source binding and plan.
     fn resume(&self,task:&AlbumTask,photos:&[Photo<'_>],binding:&AlbumBinding,policy:&Policy,scope:&Scope,token:&Token)->Result<Vec<u8>,RenderError> {
-        if task.lease().agent()!=self.id() || task.agent_version()!=Some(1) || task.lease().check(token).is_err() || task.snapshot().count as usize!=photos.len() {return Err(RenderError::NotAuthorized);}
+        if !task.session_live() || task.lease().agent()!=self.id() || task.agent_version()!=Some(1) || task.lease().check(token).is_err() || task.snapshot().count as usize!=photos.len() {return Err(RenderError::NotAuthorized);}
         let plan=task.plan().ok_or(RenderError::NotAuthorized)?;
         if !plan.authorized(task.snapshot(),photos,policy,scope) {return Err(RenderError::NotAuthorized);}
         plan.render(photos,task.snapshot().cover as usize,binding)

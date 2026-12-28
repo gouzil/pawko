@@ -134,11 +134,13 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         let expected=digest(&host.bytes);host.fail_after_write=file_written;host.fail_checkpoint_after_save=!file_written;
         assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
         let mut recovered:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
-        let current=recovered.switch_scheduler(&policy,&write_scope,1,2,"priority".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        let mut session=write_scope.clone();session.action="session.rebind".into();policy.grant(session.clone());
+        let _fresh=recovered.rebind_view(&policy,&session,1,2,"view-reopened".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        let current=recovered.switch_scheduler(&policy,&write_scope,1,3,"priority".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         use pawko_album::scheduler::{built_in,Candidate};
         assert_eq!(built_in("priority",1).unwrap().choose(&[Candidate{task:&recovered,priority:1}]),None);
-        assert_eq!(recovered.reconcile(&policy,&write_scope,1,3,&old,&mut host),WriteOutcome::Denied);
-        let result=recovered.reconcile(&policy,&write_scope,1,3,&current,&mut host);
+        assert_eq!(recovered.reconcile(&policy,&write_scope,1,4,&old,&mut host),WriteOutcome::Denied);
+        let result=recovered.reconcile(&policy,&write_scope,1,4,&current,&mut host);
         if file_written {
             assert_eq!(result,WriteOutcome::Written);assert_eq!(recovered.snapshot().status,Status::Done);assert_eq!(host.writes,1);
             assert_eq!(recovered.snapshot().receipt.as_ref().unwrap().digest,expected);
@@ -170,13 +172,15 @@ fn recovery_rejects_missing_mismatched_or_revoked_output() {
         let token=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&token,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         let expected=digest(&host.bytes);host.fail_after_write=true;
         assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
-        let mut restored:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let current=restored.lease().token();
+        let mut restored:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
+        let mut session=write_scope.clone();session.action="session.rebind".into();policy.grant(session.clone());
+        let current=restored.rebind_view(&policy,&session,1,2,"view-reopened".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         match mode {
             0=>std::fs::remove_file(host.dir.join("album.html")).unwrap(),
             1=>std::fs::write(host.dir.join("album.html"),b"different output").unwrap(),
             _=>policy.revoke(&write_scope),
         }
-        let result=restored.reconcile(&policy,&write_scope,1,2,&current,&mut host);
+        let result=restored.reconcile(&policy,&write_scope,1,3,&current,&mut host);
         assert_eq!(result,if mode==2 {WriteOutcome::Denied} else {WriteOutcome::Unknown});
         assert_eq!(host.writes,1);assert_eq!(restored.snapshot().status,Status::Running);
         assert!(restored.snapshot().receipt.is_none());
