@@ -36,9 +36,9 @@ mod tests {
     fn host_adapter_persists_inputs_and_rejects_revoked_writes() {
         let dir=std::env::temp_dir().join(format!("pawko-page-test-{}",std::process::id()));
         std::fs::create_dir(&dir).unwrap();
-        let mut s=Service::open(&dir.join("state.sqlite"),"alice","test-device").unwrap();
+        let mut s=Service::initialize(&dir.join("state.sqlite"),"alice","test-device").unwrap();
         let scope=|action:&str|Scope{user:"alice".into(),device:"test-device".into(),page:"test-view".into(),action:action.into(),task:"test-task".into(),resource:"test-app".into()};
-        let mut issue=|action|{let p=scope(action);s.grant(p.clone());s.authorize(p).unwrap()};
+        let mut issue=|action|{let p=scope(action);s.grant(p.clone()).unwrap();s.authorize(p).unwrap()};
         let read=issue("draft.read");let write=issue("draft.write");let calc=issue("split.calculate");
         let ids=vec!["alice".to_owned(),"bob".to_owned(),"child".to_owned()];
         let a=json!({"total":30000,"ids":["alice","bob","child"],"weights":[2,2,1]});
@@ -55,7 +55,7 @@ mod tests {
         assert_eq!(handle(&mut s,&read,&write,&calc,"test-app","revised","trusted source 2",&ids,&defaults,false).unwrap()["inputs"],expected);
         let wrong=json!({"total":30000,"ids":["alice","bob","other"],"weights":[1,1,1]});
         assert!(handle(&mut s,&read,&write,&calc,"test-app","synthetic","trusted source",&ids,&wrong,true).is_err());
-        s.revoke(&scope("draft.write"));
+        s.revoke(&scope("draft.write")).unwrap();
         assert!(handle(&mut s,&read,&write,&calc,"test-app","synthetic","trusted source",&ids,&defaults,true).is_err());
         let new_read={let p=scope("draft.read");s.authorize(p).unwrap()};
         let saved=s.open_draft(&new_read,"test-app").unwrap().unwrap();

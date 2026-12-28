@@ -1,6 +1,6 @@
 //! Experimental serialized recovery. Platform protection and authenticated
 //! session/authorization remain host responsibilities; this does not load views.
-use crate::{Service, Ticket};
+use crate::{Service, Ticket, check_authority};
 use nsh_package::{HostProfile, PublicKey};
 use pawko_personal_trust::{StoreAccess, accept, open_store, verify};
 use rusqlite::{OptionalExtension, TransactionBehavior, params};
@@ -48,7 +48,6 @@ impl Service {
         t: &TrustInput<'_>,
     ) -> Result<(), String> {
         self.check(ticket, "version.preview", app)?;
-        schema(&self.db)?;
         if hash(package) != attested_sha256 {
             return Err("build attestation mismatch".into());
         }
@@ -56,6 +55,8 @@ impl Service {
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
         let exists: bool = tx
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM requests WHERE user=?1 AND app=?2 AND request=?3)",
@@ -100,11 +101,12 @@ impl Service {
         t: &TrustInput<'_>,
     ) -> Result<(), String> {
         self.check(ticket, "version.enable", app)?;
-        schema(&self.db)?;
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
         let (bytes,id,build):(Vec<u8>,String,i64)=tx.query_row("SELECT package,identity,build FROM candidates WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"candidate missing")?;
         if hash(&bytes) != attested_sha256 {
             return Err("candidate attestation mismatch".into());
@@ -193,11 +195,12 @@ impl Service {
         t: &TrustInput<'_>,
     ) -> Result<Option<Vec<u8>>, String> {
         self.check(ticket, "version.open", app)?;
-        schema(&self.db)?;
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
         let row: Option<(Vec<u8>, String, i64)> = tx
             .query_row(
                 "SELECT package,identity,build FROM current_versions WHERE user=?1 AND app=?2",
@@ -264,11 +267,14 @@ impl Service {
         hook: impl FnOnce(),
     ) -> Result<bool, String> {
         self.check(ticket, "version.enable", app)?;
-        schema(&self.db)?;
+        #[cfg(test)]
+        crate::test_pause("version.enable");
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
         let prior: Option<(String, i64)> = tx
             .query_row(
                 "SELECT identity,build FROM activations WHERE user=?1 AND app=?2 AND request=?3",
@@ -367,7 +373,7 @@ mod tests {
     }
     fn grant(s: &mut Service, action: &str) -> Ticket {
         let p = scope(action);
-        s.grant(p.clone());
+        s.grant(p.clone()).unwrap();
         s.authorize(p).unwrap()
     }
     fn fixture() -> Option<(std::path::PathBuf, PublicKey, Option<Value>)> {
@@ -415,7 +421,24 @@ mod tests {
                     std::process::exit(72)
                 }
             });
-            assert!(result.is_ok(), "{result:?}");
+            if env::var("PAWKO_RECOVERY_EXPECT_DENIED").is_ok() {
+                use std::io::{Read, Write};
+                assert!(result.is_err());
+                assert!(s.authorize(scope("version.enable")).is_err());
+                let mut stream =
+                    std::os::unix::net::UnixStream::connect(env::var("PAWKO_SYNC_SOCKET").unwrap())
+                        .unwrap();
+                stream.write_all(b"D").unwrap();
+                let mut b = [0];
+                stream.read_exact(&mut b).unwrap();
+                assert!(
+                    s.resume_recovery(&enable, APP, "upgrade", &hash(&two), &ti)
+                        .is_err()
+                );
+                assert!(s.authorize(scope("version.enable")).is_ok());
+            } else {
+                assert!(result.is_ok(), "{result:?}");
+            }
             return;
         }
         let d = env::temp_dir().join(format!("pawko-rust-recovery-{}", std::process::id()));
@@ -434,7 +457,7 @@ mod tests {
             approved: &approved,
             runtime: "0.11.1",
         };
-        let mut s = Service::open(&path, "alice", "test-device").unwrap();
+        let mut s = Service::initialize(&path, "alice", "test-device").unwrap();
         schema(&s.db).unwrap();
         s.db.execute(
             "INSERT INTO current_versions VALUES (?1,?2,?3,?4,?5,?6)",
@@ -458,6 +481,53 @@ mod tests {
             .unwrap();
         s.prepare_recovery(&e, APP, "upgrade", &hash(&two), &ti)
             .unwrap();
+        use std::io::{Read, Write};
+        for switched in [false, true] {
+            let socket = d.join(format!("recovery-sync-{switched}.sock"));
+            let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+            let mut child = Command::new(env::current_exe().unwrap())
+                .args([
+                    "--ignored",
+                    "--exact",
+                    "recovery::tests::host_plan_restart_and_concurrent_recovery",
+                ])
+                .env("PAWKO_RECOVERY_CHILD", &d)
+                .env("PAWKO_HOST_PLAN", &fixture)
+                .env("PAWKO_RECOVERY_EXPECT_DENIED", "1")
+                .env("PAWKO_SYNC_ACTION", "version.enable")
+                .env("PAWKO_SYNC_SOCKET", &socket)
+                .env("PAWKO_SYNC_SWITCH", if switched { "yes" } else { "no" })
+                .stdout(Stdio::null())
+                .spawn()
+                .unwrap();
+            let (mut paused, _) = listener.accept().unwrap();
+            let mut b = [0];
+            paused.read_exact(&mut b).unwrap();
+            assert_eq!(&b, b"R");
+            if switched {
+                s.switch_identity("bob", "test-device").unwrap();
+            } else {
+                s.revoke(&scope("version.enable")).unwrap();
+            }
+            paused.write_all(b"X").unwrap();
+            let (mut denied, _) = listener.accept().unwrap();
+            denied.read_exact(&mut b).unwrap();
+            assert_eq!(&b, b"D");
+            assert_eq!(
+                s.db.query_row("SELECT count(*) FROM activations", [], |r| r
+                    .get::<_, u32>(0))
+                    .unwrap(),
+                0
+            );
+            assert_eq!(current(&s.db, "alice", APP).unwrap().unwrap().1, 1);
+            assert_eq!(trust(&ti).unwrap().accepted_build(APP), Some(1));
+            if switched {
+                s.switch_identity("alice", "test-device").unwrap();
+            }
+            grant(&mut s, "version.enable");
+            denied.write_all(b"X").unwrap();
+            assert!(child.wait().unwrap().success());
+        }
         drop(s);
         let exe = env::current_exe().unwrap();
         let spawn = |crash: bool| {
@@ -529,7 +599,7 @@ mod tests {
             s.resume_recovery(&enable, APP, "upgrade", &hash(&two), &absent)
                 .is_err()
         );
-        s.revoke(&scope("version.enable"));
+        s.revoke(&scope("version.enable")).unwrap();
         assert!(
             s.resume_recovery(&enable, APP, "upgrade", &hash(&two), &ti)
                 .is_err()
@@ -539,6 +609,7 @@ mod tests {
             s.resume_recovery(&enable, APP, "upgrade", &hash(&two), &ti)
                 .is_err()
         );
+        s.switch_identity("alice", "test-device").unwrap();
         drop(s);
         let mut a = spawn(false);
         let mut b = spawn(false);

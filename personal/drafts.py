@@ -17,6 +17,9 @@ class Drafts:
         fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
         os.close(fd)
         self.db = sqlite3.connect(path)
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='authority'").fetchone():
+            self.db.close()
+            raise PermissionError("protected installation requires the shared Rust service")
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS drafts (
                 user TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL,
