@@ -1,0 +1,206 @@
+//! Encrypted native storage primitive. Opening a directory is not user authorization.
+use aes_gcm::{Aes256Gcm, aead::{Aead, KeyInit, Payload, Nonce}};
+use std::{ffi::CString, fs::File, io::{self, Read, Write}, os::{fd::{AsRawFd,FromRawFd}, unix::fs::MetadataExt}};
+use zeroize::Zeroizing;
+use crate::task::AlbumTask;
+
+const MAX:usize=24*1024*1024;
+const MAGIC:&[u8;4]=b"PV01";
+
+/// The trusted native host supplies a private, approved directory descriptor and a random secret key.
+/// This type does not authenticate a user or create a grant.
+pub struct NativeVault { dir:File, key:Zeroizing<[u8;32]>, owner:String, device:String }
+fn invalid()->io::Error {io::Error::new(io::ErrorKind::InvalidData,"native vault rejected data")}
+fn task_name(prefix:&str,id:&str)->io::Result<String> {
+    if id.len()!=36 || !id.bytes().enumerate().all(|(i,c)| if [8,13,18,23].contains(&i) {c==b'-'} else {c.is_ascii_digit() || (b'a'..=b'f').contains(&c)}) {return Err(invalid());}
+    Ok(format!("{prefix}_{id}"))
+}
+impl NativeVault {
+    pub fn open(dir:File,key:[u8;32],owner:String,device:String)->io::Result<Self> {
+        let m=dir.metadata()?;
+        if !m.is_dir() || m.uid()!=unsafe{libc::geteuid()} || m.mode()&0o077!=0 || m.mode()&0o700!=0o700 || owner.is_empty() || device.is_empty() || owner.len()>256 || device.len()>256 || owner.contains('\0') || device.contains('\0') {return Err(invalid());}
+        if unsafe{libc::flock(dir.as_raw_fd(),libc::LOCK_EX|libc::LOCK_NB)}!=0 {return Err(io::Error::last_os_error());}
+        Ok(Self{dir,key:Zeroizing::new(key),owner,device})
+    }
+    fn current(&self)->bool {
+        self.dir.metadata().is_ok_and(|m|m.is_dir() && m.uid()==unsafe{libc::geteuid()} && m.mode()&0o077==0 && m.mode()&0o700==0o700)
+    }
+    fn aad(&self,name:&str)->Vec<u8> {format!("pawko-native-v1\0{}\0{}\0{}",self.owner,self.device,name).into_bytes()}
+    fn seal(&self,name:&str,data:&[u8])->io::Result<Vec<u8>> {
+        if data.len()>MAX {return Err(invalid());}
+        let mut bytes=[0u8;12];getrandom::fill(&mut bytes).map_err(|_|invalid())?;
+        let nonce:Nonce<Aes256Gcm>=bytes.into();
+        let cipher=Aes256Gcm::new_from_slice(self.key.as_ref()).map_err(|_|invalid())?;
+        let encrypted=cipher.encrypt(&nonce,Payload{msg:data,aad:&self.aad(name)}).map_err(|_|invalid())?;
+        let mut result=Vec::with_capacity(16+encrypted.len());result.extend_from_slice(MAGIC);result.extend_from_slice(&bytes);result.extend_from_slice(&encrypted);Ok(result)
+    }
+    fn unseal(&self,name:&str,data:&[u8])->io::Result<Vec<u8>> {
+        if data.len()<32 || data.len()>MAX+32 || &data[..4]!=MAGIC {return Err(invalid());}
+        let mut bytes=[0u8;12];bytes.copy_from_slice(&data[4..16]);let nonce:Nonce<Aes256Gcm>=bytes.into();
+        let cipher=Aes256Gcm::new_from_slice(self.key.as_ref()).map_err(|_|invalid())?;
+        cipher.decrypt(&nonce,Payload{msg:&data[16..],aad:&self.aad(name)}).map_err(|_|invalid())
+    }
+    fn create(&self,name:&str)->io::Result<File> {
+        let name=CString::new(name).map_err(|_|invalid())?;
+        let fd=unsafe{libc::openat(self.dir.as_raw_fd(),name.as_ptr(),libc::O_RDWR|libc::O_CREAT|libc::O_EXCL|libc::O_NOFOLLOW|libc::O_CLOEXEC,0o600)};
+        if fd<0 {return Err(io::Error::last_os_error());}Ok(unsafe{File::from_raw_fd(fd)})
+    }
+    fn read(&self,name:&str)->io::Result<Vec<u8>> {
+        let name=CString::new(name).map_err(|_|invalid())?;
+        let fd=unsafe{libc::openat(self.dir.as_raw_fd(),name.as_ptr(),libc::O_RDONLY|libc::O_NOFOLLOW|libc::O_CLOEXEC)};
+        if fd<0 {return Err(io::Error::last_os_error());}
+        let file=unsafe{File::from_raw_fd(fd)};let m=file.metadata()?;
+        if !m.is_file() || m.uid()!=unsafe{libc::geteuid()} || m.mode()&0o077!=0 || m.nlink()!=1 || m.len()>MAX as u64+32 {return Err(invalid());}
+        let mut data=Vec::new();file.take(MAX as u64+33).read_to_end(&mut data)?;Ok(data)
+    }
+    /// A checkpoint error can occur after rename; callers must stop and reload before continuing.
+    pub fn checkpoint(&self,task:&AlbumTask)->io::Result<()> {
+        let s=task.snapshot();
+        if s.owner_id!=self.owner || s.executing_device!=self.device {return Err(invalid());}
+        let name=task_name("task",&s.task_id)?;
+        let plain=Zeroizing::new(serde_json::to_vec(task).map_err(|_|invalid())?);
+        let data=self.seal(&name,&plain)?;
+        let mut random=[0u8;16];getrandom::fill(&mut random).map_err(|_|invalid())?;
+        let temporary=format!("tmp_{}",random.iter().map(|b|format!("{b:02x}")).collect::<String>());
+        let mut file=self.create(&temporary)?;file.write_all(&data)?;file.sync_all()?;
+        let from=CString::new(temporary).map_err(|_|invalid())?;let to=CString::new(name).map_err(|_|invalid())?;
+        if unsafe{libc::renameat(self.dir.as_raw_fd(),from.as_ptr(),self.dir.as_raw_fd(),to.as_ptr())}!=0 {return Err(io::Error::last_os_error());}
+        self.dir.sync_all()
+    }
+    pub fn restore(&self,id:&str)->io::Result<AlbumTask> {
+        let name=task_name("task",id)?;let plain=Zeroizing::new(self.unseal(&name,&self.read(&name)?)?);
+        let task:AlbumTask=serde_json::from_slice(&plain).map_err(|_|invalid())?;let s=task.snapshot();
+        if s.task_id!=id || s.owner_id!=self.owner || s.executing_device!=self.device || task.lease().task()!=id {return Err(invalid());}
+        Ok(task)
+    }
+    /// Internal output is immutable. A failed write may have created a partial file: do not retry blindly.
+    pub(crate) fn write_output(&self,id:&str,data:&[u8])->io::Result<()> {
+        let name=task_name("out",id)?;let sealed=self.seal(&name,data)?;let mut file=self.create(&name)?;
+        file.write_all(&sealed)?;file.sync_all()?;self.dir.sync_all()
+    }
+    pub(crate) fn read_output(&self,id:&str)->io::Result<Vec<u8>> {let name=task_name("out",id)?;self.unseal(&name,&self.read(&name)?)}
+}
+
+/// A native-only host bound to one task, operation, and immutable output.
+/// The caller must establish user consent and OS directory authorization before construction.
+pub struct NativeAlbumHost<'a> {
+    vault:&'a NativeVault, policy:&'a crate::policy::Policy, scope:crate::policy::Scope,
+    task:String, operation:String, data:Zeroizing<Vec<u8>>, digest:String, used:bool,
+}
+impl<'a> NativeAlbumHost<'a> {
+    pub fn new(vault:&'a NativeVault,policy:&'a crate::policy::Policy,scope:crate::policy::Scope,task:&AlbumTask,operation:String,data:Vec<u8>)->io::Result<Self> {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
+        let state=task.snapshot();
+        if state.task_id!=scope.task || state.owner_id!=vault.owner || state.executing_device!=vault.device ||
+            scope.user!=vault.owner || scope.device!=vault.device || scope.page!="album" || scope.action!="export.write" ||
+            scope.resource!="private-album" || operation.is_empty() || operation.len()>128 || data.len()>MAX || policy.authorize(&scope).is_none() || !vault.current() {return Err(invalid());}
+        task_name("out",&state.task_id)?;
+        let digest=URL_SAFE_NO_PAD.encode(Sha256::digest(&data));
+        Ok(Self{vault,policy,scope,task:state.task_id.clone(),operation,data:Zeroizing::new(data),digest,used:false})
+    }
+    pub fn digest(&self)->&str {&self.digest}
+}
+impl crate::task::AlbumTaskHost for NativeAlbumHost<'_> {
+    fn checkpoint(&mut self,task:&AlbumTask)->Result<(),()> {
+        if task.snapshot().task_id!=self.task || !self.recheck() {return Err(());}
+        self.vault.checkpoint(task).map_err(|_|())
+    }
+    fn recheck(&mut self)->bool {self.vault.current() && self.policy.authorize(&self.scope).is_some()}
+    fn write_and_readback(&mut self,operation:&str)->Result<String,()> {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
+        if self.used || operation!=self.operation || !self.recheck() {return Err(());}
+        self.used=true;self.vault.write_output(&self.task,&self.data).map_err(|_|())?;
+        let data=Zeroizing::new(self.vault.read_output(&self.task).map_err(|_|())?);
+        Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice())))
+    }
+    fn readback(&mut self,operation:&str)->Result<Option<String>,()> {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
+        if operation!=self.operation || !self.recheck() {return Err(());}
+        match self.vault.read_output(&self.task) {
+            Ok(data)=>{let data=Zeroizing::new(data);Ok(Some(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice()))))},
+            Err(e) if e.kind()==io::ErrorKind::NotFound=>Ok(None),Err(_)=>Err(()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Snapshot,Status,WriteOutcome};
+    use crate::policy::{Policy,Scope};
+    use crate::task::AlbumTask;
+    use crate::handoff::Lease;
+    use base64::{engine::general_purpose::STANDARD,Engine as _};
+    use std::os::unix::fs::PermissionsExt;
+    const ID:&str="01234567-89ab-cdef-0123-456789abcdef";
+    fn scope(action:&str)->Scope {Scope{user:"user".into(),device:"device".into(),page:"album".into(),action:action.into(),task:ID.into(),resource:"private-album".into()}}
+    #[test]
+    fn encrypted_native_album_persists_reads_back_and_rejects_tampering() {
+        let dir=std::env::temp_dir().join(format!("pawko-native-vault-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let key=[7u8;32];let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
+        assert!(NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).is_err());
+        let victim=dir.join("victim");std::fs::write(&victim,b"untouched").unwrap();
+        std::os::unix::fs::symlink("victim",dir.join(format!("out_{ID}"))).unwrap();
+        assert!(vault.write_output(ID,b"unexpected").is_err());assert_eq!(std::fs::read(&victim).unwrap(),b"untouched");
+        std::fs::remove_file(dir.join(format!("out_{ID}"))).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
+        let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();
+        let mut task=AlbumTask::new(&policy,&confirm,state,lease,2,"private draft".into()).unwrap();let token=task.lease().token();
+        task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
+        let blue=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap();
+        let html=crate::render::render_album(&[&red,&blue],2,&crate::services::album_exporter("紧凑").unwrap()).unwrap();
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
+        std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o500)).unwrap();
+        assert_eq!(task.execute(&policy,&write,1,2,&token,"op",&digest,&mut host),WriteOutcome::Unknown);
+        assert!(!dir.join(format!("out_{ID}")).exists());
+        std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();drop(host);
+        task=vault.restore(ID).unwrap();let token=task.lease().token();
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();
+        assert_eq!(task.execute(&policy,&write,1,2,&token,"op",&digest,&mut host),WriteOutcome::Written);
+        assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(vault.restore(ID).unwrap().snapshot().status,Status::Done);
+        let ciphertext=std::fs::read(dir.join(format!("out_{ID}"))).unwrap();assert!(!ciphertext.windows(15).any(|w|w==b"<!doctype html>"));
+        let state_cipher=std::fs::read(dir.join(format!("task_{ID}"))).unwrap();assert!(!state_cipher.windows(13).any(|w|w==b"private draft"));
+        assert!(vault.write_output(ID,b"different").is_err());drop(host);drop(vault);
+        let reopened=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
+        assert_eq!(reopened.restore(ID).unwrap().snapshot().receipt.as_ref().unwrap().digest,digest);
+        assert_eq!(reopened.read_output(ID).unwrap(),html);drop(reopened);
+        let wrong=NativeVault::open(File::open(&dir).unwrap(),[8u8;32],"user".into(),"device".into()).unwrap();assert!(wrong.restore(ID).is_err());drop(wrong);
+        let wrong_owner=NativeVault::open(File::open(&dir).unwrap(),key,"other".into(),"device".into()).unwrap();assert!(wrong_owner.restore(ID).is_err());drop(wrong_owner);
+        let path=dir.join(format!("task_{ID}"));let mut bytes=std::fs::read(&path).unwrap();let last=bytes.len()-1;bytes[last]^=1;std::fs::write(&path,bytes).unwrap();
+        let tampered=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();assert!(tampered.restore(ID).is_err());drop(tampered);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn encrypted_output_is_reconciled_after_lost_write_result() {
+        use crate::task::AlbumTaskHost;
+        struct Lost<'a>(NativeAlbumHost<'a>);
+        impl AlbumTaskHost for Lost<'_> {
+            fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()>{self.0.checkpoint(t)}
+            fn recheck(&mut self)->bool{self.0.recheck()}
+            fn write_and_readback(&mut self,op:&str)->Result<String,()>{let _=self.0.write_and_readback(op)?;Err(())}
+            fn readback(&mut self,op:&str)->Result<Option<String>,()>{self.0.readback(op)}
+        }
+        let dir=std::env::temp_dir().join(format!("pawko-native-lost-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let key=[9u8;32];let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:1,confirmed:false,receipt:None};
+        let lease=Lease::new(ID.into(),"agent".into(),"scheduler".into()).unwrap();let mut task=AlbumTask::new(&policy,&confirm,state,lease,1,"draft".into()).unwrap();let token=task.lease().token();
+        task.confirm(&policy,&confirm,1,1,&token,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let image=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
+        let html=crate::render::render_album(&[&image],1,&crate::services::album_exporter("画册").unwrap()).unwrap();
+        let host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();let mut lost=Lost(host);
+        assert_eq!(task.execute(&policy,&write,1,2,&token,"op",&digest,&mut lost),WriteOutcome::Unknown);
+        assert_eq!(vault.read_output(ID).unwrap(),html);drop(lost);drop(vault);
+        let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();let mut restored=vault.restore(ID).unwrap();
+        let token=restored.lease().token();let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&restored,"op".into(),html).unwrap();
+        assert_eq!(restored.reconcile(&policy,&write,1,2,&token,&mut host),WriteOutcome::Written);
+        assert_eq!(restored.snapshot().receipt.as_ref().unwrap().digest,digest);
+        assert!(vault.write_output(ID,b"second").is_err());drop(host);drop(vault);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+}

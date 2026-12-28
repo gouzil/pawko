@@ -25,7 +25,7 @@ fn valid_digest(digest:&str)->bool { digest.len()==43 && digest.bytes().all(|c|c
 
 impl Lease {
     pub fn new(task: String, agent: String, scheduler: String) -> Result<Self, Error> {
-        if task.is_empty() || agent.is_empty() || scheduler.is_empty() { return Err(Error::Invalid); }
+        if task.is_empty() || agent.is_empty() || scheduler.is_empty() || task.len()>256 || agent.len()>256 || scheduler.len()>256 { return Err(Error::Invalid); }
         Ok(Self { task, agent, scheduler, agent_epoch: 1, scheduler_epoch: 1, write: Write::Ready, blocked: false })
     }
     pub fn task(&self) -> &str { &self.task }
@@ -37,20 +37,20 @@ impl Lease {
     pub(crate) fn block(&mut self) { self.blocked=true; }
     pub fn switch_agent(&mut self, name: String) -> Result<(), Error> {
         if self.blocked { return Err(Error::Blocked); }
-        if name.is_empty() { return Err(Error::Invalid); }
+        if name.is_empty() || name.len()>256 { return Err(Error::Invalid); }
         let epoch = self.agent_epoch.checked_add(1).ok_or(Error::Invalid)?;
         self.agent = name; self.agent_epoch = epoch; Ok(())
     }
     pub fn switch_scheduler(&mut self, name: String) -> Result<(), Error> {
         if self.blocked { return Err(Error::Blocked); }
-        if name.is_empty() { return Err(Error::Invalid); }
+        if name.is_empty() || name.len()>256 { return Err(Error::Invalid); }
         let epoch = self.scheduler_epoch.checked_add(1).ok_or(Error::Invalid)?;
         self.scheduler = name; self.scheduler_epoch = epoch; Ok(())
     }
     /// Persist Submitted before dispatch. An unknown result must never reset this state.
     pub fn submit(&mut self, token: &Token, operation: String, digest: String) -> Result<(), Error> {
         self.check(token)?;
-        if operation.is_empty() || !valid_digest(&digest) { return Err(Error::Invalid); }
+        if operation.is_empty() || operation.len()>128 || !valid_digest(&digest) { return Err(Error::Invalid); }
         match self.write { Write::Ready => {}, Write::Submitted { .. } => return Err(Error::Pending), Write::Verified { .. } => return Err(Error::Complete) }
         self.write = Write::Submitted { operation, digest, agent_epoch: self.agent_epoch, scheduler_epoch: self.scheduler_epoch }; Ok(())
     }

@@ -5,6 +5,7 @@ pub mod handoff;
 pub mod render;
 pub mod ffi;
 pub mod task;
+pub mod vault;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]
 pub mod policy;
