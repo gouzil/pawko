@@ -15,8 +15,14 @@ pawko-personal-trust = { path = "../trust" }
 [features]
 recovery-test-hooks = []
 offline-model-test = []
+startup-test = []
 
 [[test]]
 name = "offline_model"
 path = "tests/offline_model.rs"
 required-features = ["offline-model-test"]
+
+[[test]]
+name = "startup_failures"
+path = "tests/startup_failures.rs"
+required-features = ["startup-test"]

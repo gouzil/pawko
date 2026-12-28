@@ -1207,3 +1207,7 @@ Android 同事本地提交 `f33a93b` 的 `docs/ANDROID_NSH_SIGNED_SPLIT_20261228
 方案 C 的首个固定共享提交 `408a834d08a3692ddb4300f018ebc10963811d94` 通过 `git archive` 在本工作区建立只读快照，`shared/album/src/services.rs` SHA-256 `31f69f4af0859bcd70f535712e78d26e33af477baa972762c534616c2432dbff`。`run-registry.sh <新的绝对输出目录>` 用合成个人生成/模型能力名称消费该原文件，验证缺失依赖、接口版本不匹配、选定注册、单能力注销及已有 `Policy` 独立拒绝/授权/撤权；3/3 包括共享原文件与策略各一项原有测试。此注册表只解析静态声明，未运行相册或插件、没有确定版本的实际激活状态、未验证监听清理，也不能替代授权；合成能力名不是核心已承诺的正式契约。
 
 P05 记忆迁移、受限读取和删除墓碑；P07 测试鉴权的缺失/超时/拒绝、鉴权后目录撤权与无重放；P09 新增联网拒绝后的停用、卸载重装和监听清理，均等待事项 105 提供对应固定接口，本轮没有伪造核心或将注册表探针冒充通过。N05 相册真实目录、N06 平台权限及可信回退、N07 真正资源限额和语音仍需分别验收；N03 分列已选应用/规则独立复用与个人输入跨设备关闭，不能判整项通过。只读核对 Android `f33a93b` 是三批其他固定包在独立模拟器的 NshView/JNI/Rust 测试，Mac `dc39cc2` 是可信内置页面、主对话/相册及 `f397c3c` 共享队列的隔离测试；均不是本轮两包的真实平台加载、真人录放或双端真机验收。原 50 项证据未重跑或替换。
+
+### N06 / P09: isolated startup receipt and antirollback probe
+
+See `personal/evidence/task-baf4e3c74ea9/RESULTS.md` for reproducible commands, the initial fixture type-check failure, signed test builds and five fault scenarios. New capability requests were rejected in the synthetic policy test; previously accepted build 2 with failed or unconfirmed startup could not reopen or restart, while separately approved build 3 preserved the synthetic input and activated once. The marker-write failure has no durable state of its own and requires an independent platform gate; no platform execution or system authorization was verified. This does not establish completion of N06 or P09.
