@@ -1,0 +1,614 @@
+//! Host-authorized main-conversation queue; this does not call a model or load a view.
+use crate::{Service, Ticket, check_authority, exclusive::ExclusiveHost, recovery::TrustInput};
+use nsh_package::HostProfile;
+use pawko_personal_trust::{StoreAccess, open_store};
+use rusqlite::{OptionalExtension, TransactionBehavior, params};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BaseVersion {
+    pub build: u64,
+    pub package_sha256: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Request {
+    pub prompt: String,
+    pub base: Option<BaseVersion>,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Record {
+    pub request: Request,
+    pub status: String,
+}
+
+fn request_id(id: &str) -> Result<(), String> {
+    if id.is_empty()
+        || id.len() > 128
+        || !id
+            .bytes()
+            .all(|x| x.is_ascii_alphanumeric() || b"._-".contains(&x))
+    {
+        return Err("invalid request id".into());
+    }
+    Ok(())
+}
+fn check_context(s: &Service, t: &Ticket, action: &str, app: &str, id: &str) -> Result<(), String> {
+    request_id(id)?;
+    if t.scope.task != id {
+        return Err("request scope mismatch".into());
+    }
+    s.check(t, action, app)
+}
+fn same_view(a: &Ticket, b: &Ticket) -> Result<(), String> {
+    if a.scope.user != b.scope.user
+        || a.scope.device != b.scope.device
+        || a.scope.page != b.scope.page
+        || a.scope.task != b.scope.task
+        || a.scope.resource != b.scope.resource
+    {
+        return Err("view scope mismatch".into());
+    }
+    Ok(())
+}
+fn encode(r: &Request) -> Result<String, String> {
+    if r.prompt.trim().is_empty() || r.prompt.len() > 8192 || r.prompt.contains('\0') {
+        return Err("invalid prompt".into());
+    }
+    let base = match &r.base {
+        None => Value::Null,
+        Some(b) => {
+            if b.build == 0
+                || b.package_sha256.len() != 64
+                || !b
+                    .package_sha256
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+            {
+                return Err("invalid base version".into());
+            }
+            json!({"build":b.build,"sha256":b.package_sha256})
+        }
+    };
+    Ok(json!({"kind":"personal.conversation.v1","prompt":r.prompt,"base":base}).to_string())
+}
+fn decode(source: &str) -> Result<Request, String> {
+    let v: Value = serde_json::from_str(source).map_err(|_| "invalid queued request")?;
+    let o = v.as_object().ok_or("invalid queued request")?;
+    if o.len() != 3 || o.get("kind").and_then(Value::as_str) != Some("personal.conversation.v1") {
+        return Err("not a conversation request".into());
+    }
+    let prompt = o
+        .get("prompt")
+        .and_then(Value::as_str)
+        .ok_or("invalid prompt")?
+        .to_owned();
+    let base = match o.get("base").ok_or("missing base")? {
+        Value::Null => None,
+        Value::Object(m) if m.len() == 2 => Some(BaseVersion {
+            build: m
+                .get("build")
+                .and_then(Value::as_u64)
+                .ok_or("invalid build")?,
+            package_sha256: m
+                .get("sha256")
+                .and_then(Value::as_str)
+                .ok_or("invalid digest")?
+                .to_owned(),
+        }),
+        _ => return Err("invalid base".into()),
+    };
+    let request = Request { prompt, base };
+    if encode(&request)? != source {
+        return Err("noncanonical queued request".into());
+    }
+    Ok(request)
+}
+fn checked_base(
+    s: &mut Service,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    base: &Option<BaseVersion>,
+    trust: &TrustInput<'_>,
+) -> Result<(), String> {
+    check_context(s, version, "version.open", app, id)?;
+    let digest = base
+        .as_ref()
+        .map(|b| b.package_sha256.as_str())
+        .unwrap_or("");
+    let bytes = s.reopen_version(version, app, digest, trust)?;
+    let mut tr = open_store(trust.directory, StoreAccess::Existing)?;
+    tr.add_root(trust.root.clone());
+    match (base, bytes) {
+        (None, None) if tr.accepted_build(app).is_none() => Ok(()),
+        (Some(b), Some(bytes)) => {
+            let v = pawko_personal_trust::verify(
+                &tr,
+                &bytes,
+                "",
+                app,
+                &HostProfile::new(trust.runtime),
+                trust.approved,
+            )?;
+            if v.app.build != b.build {
+                return Err("base build mismatch".into());
+            }
+            Ok(())
+        }
+        _ => Err("base version or trust state mismatch".into()),
+    }
+}
+fn hash(source: &str) -> String {
+    format!("{:x}", Sha256::digest(source.as_bytes()))
+}
+
+/// Queue once. A duplicate with the same content has no effects; conflicts fail closed.
+pub fn enqueue(
+    host: &mut ExclusiveHost,
+    queue: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    request: &Request,
+    trust: &TrustInput<'_>,
+) -> Result<bool, String> {
+    host.execute(|s| {
+        check_context(s, queue, "conversation.queue", app, id)?;
+        same_view(queue, version)?;
+        check_context(s, version, "version.open", app, id)?;
+        let source = encode(request)?;
+        let digest = hash(&source);
+        let old: Option<(String, String)> =
+            s.db.query_row(
+                "SELECT source,digest FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+                params![s.user, app, id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if let Some((prior, prior_hash)) = old {
+            return if prior == source && prior_hash == digest {
+                Ok(false)
+            } else {
+                Err("request conflict".into())
+            };
+        }
+        checked_base(s, version, app, id, &request.base, trust)?;
+        let tx =
+            s.db.transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(|e| e.to_string())?;
+        check_authority(&tx, queue)?;
+        check_authority(&tx, version)?;
+        tx.execute(
+            "INSERT INTO requests VALUES (?1,?2,?3,?4,?5,'chat_pending')",
+            params![s.user, app, id, source, digest],
+        )
+        .map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(true)
+    })
+}
+/// Read the exact queued request only after host authentication and a fresh read grant.
+pub fn open(
+    host: &mut ExclusiveHost,
+    read: &Ticket,
+    app: &str,
+    id: &str,
+) -> Result<Option<Record>, String> {
+    host.execute(|s| {
+        check_context(s, read, "conversation.read", app, id)?;
+        let tx = s.db.unchecked_transaction().map_err(|e| e.to_string())?;
+        check_authority(&tx, read)?;
+        let row: Option<(String, String, String)> = tx
+            .query_row(
+                "SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+                params![s.user, app, id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        let record = match row {
+            None => None,
+            Some((source, digest, status)) => {
+                if hash(&source) != digest {
+                    return Err("queued request corrupt".into());
+                }
+                if !matches!(status.as_str(), "chat_pending" | "chat_claimed" | "enabled") {
+                    return Err("unknown queued state".into());
+                }
+                Some(Record {
+                    request: decode(&source)?,
+                    status,
+                })
+            }
+        };
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(record)
+    })
+}
+/// Claim commits before returning a prompt. Claimed/unknown work is never auto-retried.
+pub fn claim<F>(
+    host: &mut ExclusiveHost,
+    generate: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    trust: &TrustInput<'_>,
+    send: F,
+) -> Result<bool, String>
+where
+    F: FnOnce(&Request) -> Result<(), String>,
+{
+    host.execute(|s|{
+        check_context(s,generate,"conversation.generate",app,id)?;same_view(generate,version)?;check_context(s,version,"version.open",app,id)?;
+        let (source,digest,status):(String,String,String)=s.db.query_row("SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",params![s.user,app,id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"queued request missing")?;
+        if hash(&source)!=digest {return Err("queued request corrupt".into());}
+        let request=decode(&source)?;
+        if status=="chat_claimed" || status=="enabled" { return Ok(false); }
+        if status!="chat_pending" {return Err("unknown queued state".into());}
+        checked_base(s,version,app,id,&request.base,trust)?;
+        let tx=s.db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e|e.to_string())?;
+        check_authority(&tx,generate)?;check_authority(&tx,version)?;
+        if tx.execute("UPDATE requests SET status='chat_claimed' WHERE user=?1 AND app=?2 AND request=?3 AND status='chat_pending' AND digest=?4",params![s.user,app,id,digest]).map_err(|e|e.to_string())?!=1 {return Err("claim changed".into());}
+        tx.commit().map_err(|e|e.to_string())?;
+        // The host must keep its platform session/revocation gate closed to races
+        // while this callback hands the authorized prompt to the local generator.
+        send(&request)?;Ok(true)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::policy::Scope;
+    use nsh_package::{App, Contents, HostProfile, SecretKey, build, certify};
+    use pawko_personal_trust::{StoreAccess, accept, open_store};
+    use std::{
+        env, fs,
+        os::unix::fs::OpenOptionsExt,
+        path::Path,
+        process::Command,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    const APP: &str = "com.example.chat-split";
+    const CREATE: &str = "做一个旅行分账工具，三人可独立调整比例";
+    const REVISE: &str = "把孩子设置为半份并显示每个人的图形";
+    fn scope(user: &str, id: &str, action: &str) -> Scope {
+        Scope {
+            user: user.into(),
+            device: "test-device".into(),
+            page: "main-conversation".into(),
+            action: action.into(),
+            task: id.into(),
+            resource: APP.into(),
+        }
+    }
+    fn issue(h: &mut ExclusiveHost, user: &str, id: &str, action: &str) -> Ticket {
+        let p = scope(user, id, action);
+        h.execute(|s| {
+            s.grant(p.clone())?;
+            s.authorize(p)
+        })
+        .unwrap()
+    }
+    fn lock(path: &Path) {
+        drop(
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(path.join("authority.lock"))
+                .unwrap(),
+        );
+    }
+    fn read_root(path: &Path) -> nsh_package::PublicKey {
+        nsh_package::PublicKey::from_base64(
+            fs::read_to_string(path.join("root.pub")).unwrap().trim(),
+        )
+        .unwrap()
+    }
+    fn child(dir: &Path) {
+        let root = read_root(dir);
+        let approved = None;
+        let trust = TrustInput {
+            directory: &dir.join("trust"),
+            root: &root,
+            approved: &approved,
+            runtime: "0.11.1",
+        };
+        let mut host = ExclusiveHost::acquire(dir, "alice", "test-device").unwrap();
+        host.recover().unwrap();
+        let read = issue(&mut host, "alice", "revision", "conversation.read");
+        let generate = issue(&mut host, "alice", "revision", "conversation.generate");
+        let version = issue(&mut host, "alice", "revision", "version.open");
+        let record = open(&mut host, &read, APP, "revision").unwrap().unwrap();
+        assert_eq!(record.request.prompt, REVISE);
+        let count = dir.join("fake-model-count");
+        let expect_first = env::var("PAWKO_CHAT_FIRST").is_ok();
+        let sent = claim(
+            &mut host,
+            &generate,
+            &version,
+            APP,
+            "revision",
+            &trust,
+            |job| {
+                assert!(expect_first);
+                assert_eq!(job.prompt, REVISE);
+                fs::write(&count, b"one synthetic dispatch").map_err(|e| e.to_string())
+            },
+        )
+        .unwrap();
+        assert_eq!(sent, expect_first);
+        assert_eq!(fs::read(&count).unwrap(), b"one synthetic dispatch");
+    }
+    #[test]
+    fn conversation_queue_recovers_without_duplicate_or_cross_identity() {
+        if let Ok(path) = env::var("PAWKO_CHAT_CHILD") {
+            child(Path::new(&path));
+            return;
+        }
+        let dir = env::temp_dir().join(format!("pawko-chat-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let root = SecretKey::generate().unwrap();
+        let release = SecretKey::generate().unwrap();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let cert = certify(
+            &root,
+            &release.public(),
+            &[APP.into(), "com.example.other".into()],
+            now - 60,
+            now + 3600,
+        );
+        let pack = |id: &str| {
+            build(
+                &Contents::new(
+                    App {
+                        id: id.into(),
+                        name: "test".into(),
+                        version: "1".into(),
+                        build: 1,
+                    },
+                    "synthetic test module",
+                ),
+                &release,
+                &cert,
+            )
+            .unwrap()
+        };
+        let other = pack("com.example.other");
+        let one = pack(APP);
+        let digest = format!("{:x}", Sha256::digest(&one));
+        let mut store = open_store(
+            &dir.join("trust"),
+            StoreAccess::AuthorizedFirstInitialization,
+        )
+        .unwrap();
+        store.add_root(root.public());
+        accept(
+            &mut store,
+            &other,
+            "",
+            "com.example.other",
+            &HostProfile::new("0.11.1"),
+            &None,
+        )
+        .unwrap();
+        drop(store);
+        fs::write(dir.join("root.pub"), root.public().to_base64()).unwrap();
+        drop(Service::initialize(&dir.join("state.sqlite"), "alice", "test-device").unwrap());
+        lock(&dir);
+        let approved = None;
+        let public = root.public();
+        let trust = TrustInput {
+            directory: &dir.join("trust"),
+            root: &public,
+            approved: &approved,
+            runtime: "0.11.1",
+        };
+        let mut h = ExclusiveHost::acquire(&dir, "alice", "test-device").unwrap();
+        h.recover().unwrap();
+        let q = issue(&mut h, "alice", "create", "conversation.queue");
+        let r = issue(&mut h, "alice", "create", "conversation.read");
+        let g = issue(&mut h, "alice", "create", "conversation.generate");
+        let v = issue(&mut h, "alice", "create", "version.open");
+        let request = Request {
+            prompt: CREATE.into(),
+            base: None,
+        };
+        assert!(enqueue(&mut h, &q, &v, APP, "create", &request, &trust).unwrap());
+        assert!(!enqueue(&mut h, &q, &v, APP, "create", &request, &trust).unwrap());
+        assert_eq!(
+            open(&mut h, &r, APP, "create").unwrap().unwrap().request,
+            request
+        );
+        let mut calls = 0;
+        assert!(claim(&mut h,&g,&v,APP,"create",&trust,|job|{
+            use std::io::Write;
+            use std::process::Stdio;
+            calls+=1;assert_eq!(job.prompt,CREATE);
+            let script=Path::new(env!("CARGO_MANIFEST_DIR")).join("../chat_fake_worker.py");
+            let mut child=Command::new("/usr/bin/python3").arg(script).env("PYTHONDONTWRITEBYTECODE","1").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().map_err(|e|e.to_string())?;
+            child.stdin.take().ok_or("missing test stdin")?.write_all(json!({"prompt":job.prompt,"base":null}).to_string().as_bytes()).map_err(|e|e.to_string())?;
+            let output=child.wait_with_output().map_err(|e|e.to_string())?;
+            if !output.status.success() || serde_json::from_slice::<Value>(&output.stdout).map_err(|e|e.to_string())?["validated"]!="person" {return Err("fake generator failed".into());}
+            Ok(())
+        }).unwrap());
+        assert!(
+            !claim(&mut h, &g, &v, APP, "create", &trust, |_| {
+                calls += 1;
+                Ok(())
+            })
+            .unwrap()
+        );
+        assert_eq!(calls, 1);
+        // Explicit, test-only approval establishes a verified current version.
+        let preview = issue(&mut h, "alice", "create", "version.preview");
+        let enable = issue(&mut h, "alice", "create", "version.enable");
+        h.execute(|s| s.preview_candidate(&preview, APP, "create", &one, &digest, &trust))
+            .unwrap();
+        h.execute(|s| s.prepare_recovery(&enable, APP, "create", &digest, &trust))
+            .unwrap();
+        assert!(
+            h.execute(|s| s.resume_recovery(&enable, APP, "create", &digest, &trust))
+                .unwrap()
+        );
+        let write = issue(&mut h, "alice", "saved", "draft.write");
+        let read = issue(&mut h, "alice", "saved", "draft.read");
+        let inputs = r#"{"total":30001,"ids":["a","b","child"],"weights":[5,5,7]}"#;
+        h.execute(|s| s.save_draft(&write, APP, "synthetic", "approved source", inputs))
+            .unwrap();
+        let q = issue(&mut h, "alice", "revision", "conversation.queue");
+        let v = issue(&mut h, "alice", "revision", "version.open");
+        let r = issue(&mut h, "alice", "revision", "conversation.read");
+        let revision = Request {
+            prompt: REVISE.into(),
+            base: Some(BaseVersion {
+                build: 1,
+                package_sha256: digest.clone(),
+            }),
+        };
+        assert!(enqueue(&mut h, &q, &v, APP, "revision", &revision, &trust).unwrap());
+        assert_eq!(
+            open(&mut h, &r, APP, "revision").unwrap().unwrap().status,
+            "chat_pending"
+        );
+        // Ordinary draft readers must not enumerate conversation prompts.
+        assert!(h.execute(|s| s.pending(&read, APP)).unwrap().is_empty());
+        assert_eq!(
+            h.execute(|s| s.open_draft(&read, APP)).unwrap().unwrap().2,
+            inputs
+        );
+        let stale = issue(&mut h, "alice", "revision", "conversation.generate");
+        let missing = TrustInput {
+            directory: &dir.join("missing-trust"),
+            root: &public,
+            approved: &approved,
+            runtime: "0.11.1",
+        };
+        assert!(
+            claim(&mut h, &stale, &v, APP, "revision", &missing, |_| panic!(
+                "missing trust sent prompt"
+            ))
+            .is_err()
+        );
+        h.recover().unwrap();
+        let stale = issue(&mut h, "alice", "revision", "conversation.generate");
+        let v = issue(&mut h, "alice", "revision", "version.open");
+        h.execute(|s| s.revoke(&scope("alice", "revision", "conversation.generate")))
+            .unwrap();
+        assert!(
+            claim(&mut h, &stale, &v, APP, "revision", &trust, |_| panic!(
+                "revoked prompt sent"
+            ))
+            .is_err()
+        );
+        h.recover().unwrap();
+        let r = issue(&mut h, "alice", "revision", "conversation.read");
+        assert_eq!(
+            open(&mut h, &r, APP, "revision").unwrap().unwrap().status,
+            "chat_pending"
+        );
+        drop(h);
+        for first in [true, false] {
+            let mut c = Command::new(env::current_exe().unwrap());
+            c.args(["--exact","conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity","--test-threads=1"]).env("PAWKO_CHAT_CHILD",&dir);
+            if first {
+                c.env("PAWKO_CHAT_FIRST", "1");
+            }
+            assert!(c.status().unwrap().success());
+        }
+        let mut h = ExclusiveHost::acquire(&dir, "alice", "test-device").unwrap();
+        h.recover().unwrap();
+        let read = issue(&mut h, "alice", "saved", "draft.read");
+        assert_eq!(
+            h.execute(|s| s.open_draft(&read, APP)).unwrap().unwrap().2,
+            inputs
+        );
+        let q = issue(&mut h, "alice", "revision", "conversation.queue");
+        let v = issue(&mut h, "alice", "revision", "version.open");
+        let conflict = Request {
+            prompt: "a different request".into(),
+            base: revision.base.clone(),
+        };
+        assert!(enqueue(&mut h, &q, &v, APP, "revision", &conflict, &trust).is_err());
+        h.recover().unwrap();
+        let r = issue(&mut h, "alice", "revision", "conversation.read");
+        assert_eq!(
+            open(&mut h, &r, APP, "revision").unwrap().unwrap().request,
+            revision
+        );
+        let g = issue(&mut h, "alice", "blocked", "conversation.generate");
+        let v = issue(&mut h, "alice", "blocked", "version.open");
+        assert!(
+            claim(&mut h, &g, &v, APP, "blocked", &trust, |_| panic!(
+                "unapproved prompt"
+            ))
+            .is_err()
+        );
+        h.recover().unwrap();
+        let q = issue(&mut h, "alice", "failure", "conversation.queue");
+        let v = issue(&mut h, "alice", "failure", "version.open");
+        let g = issue(&mut h, "alice", "failure", "conversation.generate");
+        let failure = Request {
+            prompt: "Change the displayed title".into(),
+            base: Some(BaseVersion {
+                build: 1,
+                package_sha256: digest.clone(),
+            }),
+        };
+        assert!(enqueue(&mut h, &q, &v, APP, "failure", &failure, &trust).unwrap());
+        assert!(
+            claim(&mut h, &g, &v, APP, "failure", &trust, |_| Err(
+                "synthetic handoff failure".into()
+            ))
+            .is_err()
+        );
+        h.recover().unwrap();
+        let g = issue(&mut h, "alice", "failure", "conversation.generate");
+        let v = issue(&mut h, "alice", "failure", "version.open");
+        let r = issue(&mut h, "alice", "failure", "conversation.read");
+        assert_eq!(
+            open(&mut h, &r, APP, "failure").unwrap().unwrap().status,
+            "chat_claimed"
+        );
+        assert!(
+            !claim(&mut h, &g, &v, APP, "failure", &trust, |_| panic!(
+                "uncertain call retried"
+            ))
+            .unwrap()
+        );
+        let q = issue(&mut h, "alice", "bad", "conversation.queue");
+        let v = issue(&mut h, "alice", "bad", "version.open");
+        let bad = Request {
+            prompt: "change layout".into(),
+            base: Some(BaseVersion {
+                build: 1,
+                package_sha256: "0".repeat(64),
+            }),
+        };
+        assert!(enqueue(&mut h, &q, &v, APP, "bad", &bad, &trust).is_err());
+        h.recover().unwrap();
+        let old = issue(&mut h, "alice", "revision", "conversation.read");
+        h.execute(|s| s.switch_identity("bob", "test-device"))
+            .unwrap();
+        assert!(open(&mut h, &old, APP, "revision").is_err());
+        h.recover().unwrap();
+        let bob = issue(&mut h, "bob", "revision", "conversation.read");
+        assert!(open(&mut h, &bob, APP, "revision").unwrap().is_none());
+        h.execute(|s| s.switch_identity("alice", "test-device"))
+            .unwrap();
+        h.recover().unwrap();
+        let read = issue(&mut h, "alice", "saved", "draft.read");
+        assert_eq!(
+            h.execute(|s| s.open_draft(&read, APP)).unwrap().unwrap().2,
+            inputs
+        );
+        drop(h);
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
