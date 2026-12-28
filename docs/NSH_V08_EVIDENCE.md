@@ -361,3 +361,54 @@ both the raw output and its request metadata. `test_generate.py` covers the
 observed incorrect signal and missing storage import as well as the previous
 non-TSX failure. These are rejection checks, not security, dependency or
 behavioral proofs; passing a check does not authorize a build or load.
+
+## N05 independent probe of c41c279, 2026-12-28
+
+A complete `git archive c41c279e70feec3f16222474fd75d0516c43be10` was
+extracted into a read-only temporary tree. Its Rust gate and unmodified Java
+Engine/adapter were built in separate temporary directories. Inputs were
+synthetic; `allowed` in the adapter probes is a simulated trusted-host answer,
+not an OS permission change. No system permission was granted or revoked.
+
+| Probe | Observed | Boundary |
+|---|---|---|
+| Rust copy, granted `dir-good`, done and receipt | `authorize_write` and recheck succeed | Positive, no file written by Rust itself |
+| Rust copy, only `dir-good` granted but `dir-other` requested | `NotAuthorized` | Correct scope-bound policy denial |
+| Rust copy, changed view after permit / revoked permit / missing receipt | `Stale` / `Revoked` / `NotReviewing` | Rust recheck and decision tests |
+| Rust copy, `private-album` granted as copy resource | accepted; rejection assertion fails | Shared primitive does not independently forbid this resource |
+| Java adapter copy/write, current view, `allowed=true` | `apply`, synthetic executor created one file | Positive adapter and simulated executor |
+| Java adapter copy/write, `allowed=false` | `deny`, zero new files | Simulated revocation; no OS change |
+| Java adapter copy/write, old expected view, `allowed=true` | `apply`, synthetic executor created one file | Expected rejection failed; old view is not checked for these write actions |
+| Java adapter copy with `private-album`, `allowed=true` | `apply`, synthetic executor created one file | Expected rejection failed under the deliberately supplied internal resource |
+| Java adapter copy with `dir-other`, `allowed=false` / `true` | `deny` / `apply`, zero / one new files | Adapter trusts the host permission boolean; this does not prove Engine supplies a mismatched trusted directory |
+| Java adapter copy without completed receipt | `deny`, zero new files | Adapter + simulated executor |
+| Actual Engine completed copy to writable test directory | one new file; bytes matched verified result; one prior internal write | Real Engine + Rust child + synthetic filesystem |
+| Actual Engine after mode set to prohibit | zero new files; `目标目录不可写或已撤权` | Engine policy simulation, not system permission revocation |
+| Actual Engine after write with deliberately unconfirmed receipt | zero new copy files; `结果不可用，请在执行端核对`; one prior internal write | In-flight write is not misreported as absent |
+| Actual Engine after corrupting disposable encrypted result | zero new copy files; `口令错误或数据未通过校验`; prior external copy remained byte-for-byte intact | Synthetic corruption in isolated test tree |
+
+The actual Engine `saveCopy(id, folder)` supplies its current `viewId` and
+constructs `dir-` plus the selected canonical directory hash; it has no old-view
+argument or internal-resource copy entry point. The adapter probes therefore do
+not establish that a real old page or internal resource can reach those values
+through Engine. They expose missing independent checks in the adapter/shared
+boundary under trusted-host inputs. The directory-mismatch `allowed=true` probe
+intentionally supplies an inconsistent host decision; the interface has no
+independent expected-directory argument. The original `AlbumGuardTest` passed,
+but these new checks found four adapter cases outside its coverage. Rust probe
+had one pass and one expected failure; Java probe exited 1 after reporting the
+four unexpected adapter decisions. Existing bytes and the one prior in-flight
+write were counted separately from new writes after denial.
+
+Reproduce in a disposable directory: extract the exact commit with `git archive`
+and make it read-only; build `shared/album` with its locked Cargo manifest and
+an external `CARGO_TARGET_DIR`; compile its `core/*.java`, `mac/*.java`,
+`relay/*.java`, `test/*.java`, and `personal/N05C41Probe.java` into a temporary
+classes directory; generate the synthetic resources with `tools/Fixtures.java`;
+place the built `pawko-album-gate` at the temporary working directory's
+`build/PawkoAlbumGate`, then run `pawko.N05C41Probe` with classes/resources on
+the classpath. For Rust, create a temporary Cargo harness pointing `pawko-album`
+to the read-only `shared/album` and copy `personal/n05_c41_rust.rs` into its
+`tests/` directory, then run `cargo test --offline` with an external target.
+A failing status is expected for c41; retain these cases for the corrected
+commit, without changing the shared implementation in this branch.
