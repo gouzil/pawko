@@ -49,6 +49,9 @@ impl AlbumTask {
     pub fn preview_binding(&self)->Option<&Preview> {self.preview.as_ref()}
     pub fn agent_version(&self)->Option<u32> {self.agent_version}
     pub fn scheduler_version(&self)->Option<u32> {self.scheduler_version}
+    pub(crate) fn bound_preview_digest(&self)->Option<&str> {
+        if self.plan.as_ref().is_some_and(|plan|plan.bound()) {self.preview.as_ref().map(|preview|preview.digest.as_str())} else {None}
+    }
     fn authorize_review(&self,policy:&Policy,scope:&Scope)->Result<(),TaskError> {
         if self.blocked {return Err(TaskError::Blocked);}
         if scope.resource!=self.resource || self.snapshot.status!=Status::Review || self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) {return Err(TaskError::Denied);}

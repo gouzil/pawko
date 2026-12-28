@@ -256,6 +256,9 @@ fn distinct_agents_plan_real_album_and_handoff_preserves_existing_plan() {
     assert_eq!(task.confirm(&policy,&confirm_scope,1,3,&old,|_|Ok(())),Err(TaskError::Stale));
     task.confirm(&policy,&confirm_scope,1,3,&current,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
     host.bytes=preview;let expected=digest(&host.bytes);
+    policy.revoke(&read_scope);
+    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&mut host),WriteOutcome::Denied);
+    assert_eq!(host.writes,0);policy.grant(read_scope.clone());
     assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&"a".repeat(43),&mut host),WriteOutcome::Denied);
     assert_eq!(host.writes,0);
     assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&mut host),WriteOutcome::Written);
