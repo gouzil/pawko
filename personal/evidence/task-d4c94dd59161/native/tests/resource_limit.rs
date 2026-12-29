@@ -24,6 +24,7 @@ use std::{
 const GOOD: &str = "com.example.n07.healthy";
 const BAD: &str = "com.example.n07.limited";
 const TASK_APP: &str = "com.example.n07.task";
+const ACT_APP: &str = "com.example.n07.activation";
 fn digest(b: &[u8]) -> String {
     format!("{:x}", Sha256::digest(b))
 }
@@ -207,6 +208,11 @@ fn restart_owner_after_timeout() {
 fn restart_recovery_after_timeout() {
     restart_recover();
 }
+#[test]
+#[ignore = "requires recovered synthetic installation"]
+fn restart_verify_business_deduplication() {
+    restart_verify();
+}
 fn exercise_limit(mode: &str) {
     let restart = mode.starts_with("restart-");
     let job = env::var("PAWKO_N07_DIR").unwrap();
@@ -297,6 +303,49 @@ fn exercise_limit(mode: &str) {
     }
     let mut first_task = issue_task(&mut h, "checklist-first");
     enqueue_task(&mut h, &first_task, "checklist-first", &trust);
+    if restart {
+        fs::write(job.join("test-root.pub"), root.public().to_base64()).unwrap();
+        let act_release = SecretKey::generate().unwrap();
+        let act_cert = certify(
+            &root,
+            &act_release.public(),
+            &[ACT_APP.into()],
+            now - 60,
+            now + 3600,
+        );
+        let package = build(
+            &Contents::new(
+                App {
+                    id: ACT_APP.into(),
+                    name: "synthetic activation".into(),
+                    version: "1".into(),
+                    build: 1,
+                },
+                "seed",
+            ),
+            &act_release,
+            &act_cert,
+        )
+        .unwrap();
+        fs::write(job.join("activation.nshpkg"), &package).unwrap();
+        let w = issue(&mut h, ACT_APP, "activation", "draft.write");
+        h.execute(|s| s.save_draft(&w, ACT_APP, "activation", "synthetic", "{}"))
+            .unwrap();
+        let q = issue(&mut h, ACT_APP, "activation", "draft.enqueue");
+        h.execute(|s| s.enqueue(&q, ACT_APP, "activation-1").map(|_| ()))
+            .unwrap();
+        let p = issue(&mut h, ACT_APP, "activation", "version.preview");
+        let e = issue(&mut h, ACT_APP, "activation", "version.enable");
+        let hash = digest(&package);
+        h.execute(|s| s.preview_candidate(&p, ACT_APP, "activation-1", &package, &hash, &trust))
+            .unwrap();
+        h.execute(|s| s.prepare_recovery(&e, ACT_APP, "activation-1", &hash, &trust))
+            .unwrap();
+        assert!(
+            h.execute(|s| s.resume_recovery(&e, ACT_APP, "activation-1", &hash, &trust))
+                .unwrap()
+        );
+    }
     let state = Arc::new(Mutex::new(Shared {
         h,
         good,
@@ -650,6 +699,11 @@ fn restart_finish(
     let failed = mode == "restart-failure";
     fs::write(job.join("owner.pid"), std::process::id().to_string()).unwrap();
     let mut queued = held.lock().unwrap()[0].data().clone();
+    fs::write(
+        job.join("old-inflight.json"),
+        serde_json::to_vec(&queued).unwrap(),
+    )
+    .unwrap();
     queued["weights"][1] = json!(7);
     fs::write(
         job.join("old-request.json"),
@@ -799,7 +853,12 @@ fn restart_recover() {
     let good = issue_view(&mut h, GOOD, "good");
     let queue = issue(&mut h, GOOD, "good", "draft.enqueue");
     let first_task = issue_task(&mut h, "checklist-first");
-    let root = SecretKey::generate().unwrap().public();
+    let root = nsh_package::PublicKey::from_base64(
+        fs::read_to_string(job.join("test-root.pub"))
+            .unwrap()
+            .trim(),
+    )
+    .unwrap();
     let trust_dir = install.join("trust");
     let trust = TrustInput {
         directory: &trust_dir,
@@ -807,7 +866,72 @@ fn restart_recover() {
         approved: &None,
         runtime: "0.11.1",
     };
+    let old = Request {
+        prompt: "synthetic checklist task".into(),
+        base: None,
+    };
+    assert!(
+        !conversation::enqueue(
+            &mut h,
+            &first_task.queue,
+            &first_task.version,
+            TASK_APP,
+            "checklist-first",
+            &old,
+            &trust
+        )
+        .unwrap()
+    );
     run_task_again(&mut h, &first_task, &trust);
+    let second = issue_task(&mut h, "checklist-same-content");
+    assert!(
+        conversation::enqueue(
+            &mut h,
+            &second.queue,
+            &second.version,
+            TASK_APP,
+            "checklist-same-content",
+            &old,
+            &trust
+        )
+        .unwrap()
+    );
+    let mut handed_off = 0;
+    assert!(
+        conversation::claim(
+            &mut h,
+            &second.generate,
+            &second.version,
+            TASK_APP,
+            "checklist-same-content",
+            &trust,
+            |_| {
+                handed_off += 1;
+                Ok(())
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(handed_off, 1);
+    assert!(
+        !conversation::claim(
+            &mut h,
+            &second.generate,
+            &second.version,
+            TASK_APP,
+            "checklist-same-content",
+            &trust,
+            |_| panic!("repeat same-content task")
+        )
+        .unwrap()
+    );
+    let act = issue(&mut h, ACT_APP, "activation", "version.enable");
+    let package = fs::read(job.join("activation.nshpkg")).unwrap();
+    let hash = digest(&package);
+    assert!(
+        !h.execute(|s| s.resume_recovery(&act, ACT_APP, "activation-1", &hash, &trust))
+            .unwrap()
+    );
     let saved = h
         .execute(|s| s.open_draft(&bad.read, BAD))
         .unwrap()
@@ -836,10 +960,118 @@ fn restart_recover() {
         .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
         .unwrap();
     assert_eq!(before, after, "restart did not replay old requests");
+    let old_inflight: Value =
+        serde_json::from_slice(&fs::read(job.join("old-inflight.json")).unwrap()).unwrap();
+    page.drag(
+        "label:成人A weight",
+        Point::new(Points(30.), Points(0.)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    page.wait_for("Ready").unwrap();
+    let saved: String = db
+        .query_row("SELECT inputs FROM drafts WHERE app=?1", [BAD], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&saved).unwrap(),
+        old_inflight,
+        "new user gesture has same content as old in-flight update"
+    );
+    let after_new: i64 = db
+        .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(after_new, after + 1, "explicit new gesture writes once");
+    println!("NEW_GESTURE same content as old in-flight update, exactly one write");
     println!(
         "RECOVERY pid={} failure={} blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes={}",
         std::process::id(),
         failed,
         after
+    );
+}
+
+fn restart_verify() {
+    let job = env::var("PAWKO_N07_DIR").unwrap();
+    let job = Path::new(&job);
+    let install = job.join("install");
+    let failed = env::var("PAWKO_REVOKE_CASE").unwrap() == "failure";
+    let mut h = ExclusiveHost::acquire(&install, "alice", "isolated").unwrap();
+    assert!(h.execute(|_| Ok(())).is_err());
+    h.recover().unwrap();
+    let root = nsh_package::PublicKey::from_base64(
+        fs::read_to_string(job.join("test-root.pub"))
+            .unwrap()
+            .trim(),
+    )
+    .unwrap();
+    let trust_dir = install.join("trust");
+    let trust = TrustInput {
+        directory: &trust_dir,
+        root: &root,
+        approved: &None,
+        runtime: "0.11.1",
+    };
+    let request = Request {
+        prompt: "synthetic checklist task".into(),
+        base: None,
+    };
+    for id in ["checklist-first", "checklist-same-content"] {
+        let t = issue_task(&mut h, id);
+        assert!(
+            !conversation::enqueue(&mut h, &t.queue, &t.version, TASK_APP, id, &request, &trust)
+                .unwrap()
+        );
+        assert!(
+            !conversation::claim(
+                &mut h,
+                &t.generate,
+                &t.version,
+                TASK_APP,
+                id,
+                &trust,
+                |_| panic!("old task replayed")
+            )
+            .unwrap()
+        );
+        assert_eq!(
+            conversation::open(&mut h, &t.read, TASK_APP, id)
+                .unwrap()
+                .unwrap()
+                .status,
+            "chat_claimed"
+        );
+    }
+    let enable = issue(&mut h, ACT_APP, "activation", "version.enable");
+    let package = fs::read(job.join("activation.nshpkg")).unwrap();
+    assert!(
+        !h.execute(|s| s.resume_recovery(
+            &enable,
+            ACT_APP,
+            "activation-1",
+            &digest(&package),
+            &trust
+        ))
+        .unwrap()
+    );
+    let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+    let count: i64 = db
+        .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(count, if failed { 1 } else { 2 });
+    let activations: i64 = db
+        .query_row(
+            "SELECT count(*) FROM activations WHERE app=?1 AND request='activation-1'",
+            [ACT_APP],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(activations, 1);
+    let requests: i64 = db.query_row("SELECT count(*) FROM requests WHERE app=?1 AND request IN ('checklist-first','checklist-same-content') AND status='chat_claimed'", [TASK_APP], |r| r.get(0)).unwrap();
+    assert_eq!(requests, 2);
+    println!(
+        "VERIFY pid={} old/new task claims once each, activation once, no extra draft writes",
+        std::process::id()
     );
 }

@@ -1271,3 +1271,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N07: explicit exit and cross-process authority recovery
 
 [The process takeover evidence](../personal/evidence/task-e90e46a5eeee/RESULTS.md) follows a real Headless call interruption with successful revocation or an injected authority-gate persistence failure. Cooperating takeover begins unready and requires explicit recovery; the failed case retains an old grant until recovery and blocks the other page and task host, whereas the successful case allows the other page after fresh tickets. Original synthetic input and claimed-task status persist without automatic replay, but deliberate rebinding of saved payloads to fresh authority and platform-protected recovery remain open.
+
+### Business operation identity after N07 recovery
+
+[The personal operation evidence](../personal/evidence/task-121b7c5185e0/RESULTS.md) retries existing task and activation IDs across three processes without duplicate claim or activation, and a distinct task ID with the same prompt is claimed once. A new real split-page gesture with the same content as an old in-flight update writes once; the page has no durable update ID or old-operation replay entry, so rebinding old payloads to fresh authority remains outside the established boundary.
