@@ -90,6 +90,21 @@ impl AlbumTask {
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(self.lease.token())
     }
+    /// A restored, unsubmitted task must be reviewed and confirmed again.
+    pub fn reopen_review<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<(),TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
+        self.version(term,revision)?;
+        let state=&self.snapshot;
+        if state.status!=Status::Running || !state.confirmed || !matches!(self.lease.write(),crate::handoff::Write::Ready) ||
+            scope.user!=state.owner_id || scope.device!=state.executing_device || scope.task!=state.task_id ||
+            scope.page!="album" || scope.action!="export.confirm" || scope.resource!=self.resource || policy.authorize(scope).is_none() ||
+            self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) || self.lease.check(token).is_err() ||
+            !access.permits(policy,self,self.preview.as_ref().map(|p|&p.binding)) {return Err(TaskError::Denied);}
+        let mut next=self.clone();next.snapshot.status=Status::Review;next.snapshot.confirmed=false;next.snapshot.revision+=1;
+        next.preview=None;next.preview_authority=None;
+        if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
+        *self=next;Ok(())
+    }
     /// Caller holds its task lock; no new token is returned before checkpoint succeeds.
     pub fn switch_agent<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
@@ -253,6 +268,7 @@ mod tests {
             album.confirm(&policy,&confirm,1,3,&token,&ctx.access(),|_|Ok(())).unwrap();
             let write=scope("export.write");policy.grant(write.clone());
             album.lease.submit(&token,"op".into(),"a".repeat(43)).unwrap();
+            assert_eq!(album.reopen_review(&policy,&confirm,1,4,&token,&ctx.access(),|_|Ok(())),Err(TaskError::Denied));
             let mut host=Host{valid:phase!=0,revoke_on_read:phase==1,revoke_on_checkpoint:phase==2,reads:0};
             assert_eq!(album.reconcile(&policy,&write,1,4,&token,&mut host),if phase==0 {WriteOutcome::Denied}else{WriteOutcome::Unknown});
             assert_eq!(host.reads,if phase==0 {0}else{1});assert!(album.snapshot.receipt.is_none());

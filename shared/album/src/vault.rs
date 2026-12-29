@@ -203,19 +203,35 @@ mod tests {
         let ctx=Context::new(policy,&read,layout);let token=task.lease().token();let preview=task.preview(policy,confirm,&read,1,1,&token,&photos,&crate::services::album_exporter(layout).unwrap(),&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
         (task,preview,ctx)
     }
+    fn repreview(vault:&NativeVault,policy:&Policy,confirm:&Scope,task:&mut AlbumTask,token:&crate::handoff::Token,ctx:&Context,layout:&str)->Vec<u8> {
+        use crate::agent::Photo;
+        let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
+        let blue=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap();
+        let photos:Vec<Photo<'_>>=(0..task.snapshot().count).map(|i|Photo{data:if i%2==0 {&red} else {&blue},captured_at:i as i64}).collect();
+        let mut read=confirm.clone();read.action="album.read".into();read.resource="fixture-source".into();let revision=task.snapshot().revision;
+        task.preview(policy,confirm,&read,1,revision,token,&photos,&crate::services::album_exporter(layout).unwrap(),&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap()
+    }
     #[test]
     fn disabled_runtime_rejects_old_business_confirmation() {
         let dir=std::env::temp_dir().join(format!("pawko-runtime-regression-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
         std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
         let vault=NativeVault::open(File::open(&dir).unwrap(),[31;32],"user".into(),"device".into()).unwrap();
-        let confirm=scope("export.confirm");let mut policy=Policy::default();policy.grant(confirm.clone());
+        let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
         let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
-        let (mut task,_,mut ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let token=task.lease().token();
+        let (mut task,html,mut ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let token=task.lease().token();
         let mut read=confirm.clone();read.action="album.read".into();read.resource="fixture-source".into();
         ctx.runtime.disable();
         assert!(!ctx.runtime.current(&ctx.ticket,&policy));
         assert!(task.confirm(&policy,&confirm,1,2,&token,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).is_err());
         assert!(!dir.join(format!("out_{ID}")).exists());assert!(!task.snapshot().confirmed);
+        let new_ticket=ctx.runtime.activate("画册",&policy,&read).unwrap();
+        assert!(task.confirm(&policy,&confirm,1,2,&token,&ctx.access(),|_|Ok(())).is_err());
+        ctx.ticket=new_ticket;assert_eq!(repreview(&vault,&policy,&confirm,&mut task,&token,&ctx,"画册"),html);
+        task.confirm(&policy,&confirm,1,3,&token,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
+        assert_eq!(task.execute(&policy,&write,1,4,&token,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
+        assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
+        drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn synthetic_authority_gates_encrypted_write_and_recovery() {
@@ -293,7 +309,13 @@ mod tests {
         std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();drop(host);
         task=vault.restore(ID).unwrap();let token=rebind(&vault,&mut policy,&mut task);
         let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();
-        assert_eq!(task.execute(&policy,&write,1,4,&token,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
+        assert_eq!(task.execute(&policy,&write,1,4,&token,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Denied);
+        assert!(!dir.join(format!("out_{ID}")).exists());drop(host);
+        task.reopen_review(&policy,&confirm,1,4,&token,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        assert_eq!(repreview(&vault,&policy,&confirm,&mut task,&token,&ctx,"紧凑"),html);
+        task.confirm(&policy,&confirm,1,6,&token,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();
+        assert_eq!(task.execute(&policy,&write,1,7,&token,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
         assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(vault.restore(ID).unwrap().snapshot().status,Status::Done);
         let ciphertext=std::fs::read(dir.join(format!("out_{ID}"))).unwrap();assert!(!ciphertext.windows(15).any(|w|w==b"<!doctype html>"));
         let state_cipher=std::fs::read(dir.join(format!("task_{ID}"))).unwrap();assert!(!state_cipher.windows(13).any(|w|w==b"private draft"));
@@ -461,7 +483,7 @@ mod tests {
         let vault=NativeVault::open(File::open(&dir).unwrap(),[12u8;32],"user".into(),"device".into()).unwrap();
         let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
         let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
-        let (mut task,html,ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","旅途草稿");let old=task.lease().token();
+        let (mut task,html,mut ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","旅途草稿");let old=task.lease().token();
         let first=crate::agent::built_in("original-first",1).unwrap();let second=crate::agent::built_in("date-first",1).unwrap();
         let first_answer=first.respond(&task,&policy,&confirm,&old,"草稿和确认步骤？").unwrap();assert!(first_answer.contains("旅途草稿"));
         assert!(first.respond(&task,&policy,&confirm,&old,"封面是哪张？").unwrap().contains("第 2 张"));
@@ -476,12 +498,16 @@ mod tests {
         let answer=second.respond(&task,&policy,&confirm,&current,"草稿和确认步骤？").unwrap();
         assert_ne!(first_answer,answer);assert!(answer.contains("第 2 张") && answer.contains("旅途草稿") && answer.contains("待确认"));
         let mut read=confirm.clone();read.action="album.read".into();read.resource="fixture-source".into();policy.revoke(&read);
-        assert!(second.respond(&task,&policy,&confirm,&current,"草稿").is_err());policy.grant(read);
+        assert!(second.respond(&task,&policy,&confirm,&current,"草稿").is_err());policy.grant(read.clone());
+        assert_eq!(task.confirm(&policy,&confirm,1,3,&current,&ctx.access(),|_|Ok(())),Err(crate::task::TaskError::Denied));
+        assert!(!dir.join(format!("out_{ID}")).exists());
+        ctx.ticket=ctx.runtime.activate("画册",&policy,&read).unwrap();
+        assert_eq!(repreview(&vault,&policy,&confirm,&mut task,&current,&ctx,"画册"),html);
         assert_eq!(task.progress(),2);assert_eq!(task.resource(),"private-album");assert_eq!(task.snapshot().cover,2);assert!(!task.snapshot().confirmed);
-        task.confirm(&policy,&confirm,1,3,&current,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        task.confirm(&policy,&confirm,1,4,&current,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
         segments.send("访谈第三段").unwrap();assert_eq!(done.recv().unwrap(),3);
         let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
-        assert_eq!(task.execute(&policy,&write,1,4,&current,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
+        assert_eq!(task.execute(&policy,&write,1,5,&current,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
         drop(segments);assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(interview.join().unwrap(),["访谈第一段","访谈第二段","访谈第三段"]);
         assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
         assert!(attempt_test_write(&vault,ID,b"late").is_err());drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
