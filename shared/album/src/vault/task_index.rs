@@ -33,6 +33,55 @@ pub trait HeadStore: HeadReader {
     fn advance(&self, scope: &Scope, expected: Option<&Head>, next: &Head) -> Result<(), ()>;
 }
 
+/// Trusted host boundary for an immutable record staged outside the album.
+/// This operation only publishes a version and digest in an independent slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PublishError {
+    /// Another protected head was observed before any write was attempted.
+    Conflict,
+    /// Cannot establish protected history, format or a valid next version.
+    Unavailable,
+    /// CAS or its acknowledgement is ambiguous. Reconcile before any retry.
+    Unknown,
+}
+
+/// Keep the installation lock from the authenticated load through publication and delivery.
+/// Use page `protected-record`, action `record.head`, task = stable domain, resource = installation slot.
+/// The host stages the immutable candidate first, binds all scope fields and next version into the digest,
+/// and must namespace the CAS slot separately from task, conversation and replay heads.
+/// A raw CAS error cannot prove a conflict, even if a subsequent read shows the old head.
+pub fn publish_record(
+    store: &dyn HeadStore,
+    scope: &Scope,
+    expected: Option<&Head>,
+    digest: [u8; 32],
+) -> Result<Head, PublishError> {
+    use PublishError::*;
+    if scope.action != "record.head" || scope.page != "protected-record" ||
+       [&scope.user, &scope.device, &scope.task, &scope.resource].iter()
+           .any(|s| s.is_empty() || s.len() > 256 || s.contains('\0')) {
+        return Err(Unavailable);
+    }
+    let current = store.load(scope).map_err(|_| Unavailable)?;
+    if matches!(expected, Some(Head::Pending { .. })) {return Err(Unknown);}
+    let version = match current.as_ref() {
+        None if expected.is_none() => 1,
+        None | Some(Head::Current { version: 0, .. }) => return Err(Unavailable),
+        Some(Head::Pending { .. }) => return Err(Unknown),
+        Some(actual @ Head::Current { version, .. }) => {
+            if Some(actual) != expected {return Err(Conflict);}
+            version.checked_add(1).ok_or(Unavailable)?
+        }
+    };
+    let next = Head::Current { version, digest };
+    store.advance(scope, expected, &next).map_err(|_| Unknown)?;
+    if store.load(scope).map_err(|_| Unknown)?.as_ref() != Some(&next) { return Err(Unknown); }
+    Ok(next)
+}
+
+#[cfg(test)]
+mod record_tests;
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Slot {
