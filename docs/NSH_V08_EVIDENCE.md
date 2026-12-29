@@ -1251,3 +1251,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P05: experimental memory in a synthetic personal host
 
 [The personal P05 evidence](../personal/evidence/task-51a2f6b7c8dd/RESULTS.md) composes the fixed shared `950cd0b` experimental memory protocol with a personal `ExclusiveHost`: known switch failure preserves the confirmed preference, unknown commit requires reconciliation, and deleted/revoked or unauthorized records do not reappear through reopen and provider rollback. Torn test-anchor updates remain blocked. The independently protected platform anchor, real identity and permissions, and production memory integration are not verified.
+
+### N07: real NSH node quota in an isolated personal host
+
+[The node-limit evidence](../personal/evidence/task-0133fcc15a66/RESULTS.md) runs two actual NSH Headless pages and observes the engine stop the limited page at five nodes. The other page remained interactive, a synthetic local task queue and handoff continued, synthetic revocation denied the old ticket, and dropped view senders closed. This covers a startup node quota, not real-device audio, platform lifecycle or task cancellation; N07 remains open.

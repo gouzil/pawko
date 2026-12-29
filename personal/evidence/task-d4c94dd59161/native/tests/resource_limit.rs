@@ -1,0 +1,376 @@
+//! Synthetic N07 probe: two real NSH pages plus a cooperating personal host.
+use nsh_core::{Point, Points};
+use nsh_engine::{Bundle, EngineConfig, HostCall, HostChannel, HostSender};
+use nsh_package::{App, Contents, HostProfile, SecretKey, build, certify};
+use nsh_testing::{DragOptions, Headless};
+use pawko_personal_shared::{
+    Service, Ticket,
+    conversation::{self, Request},
+    exclusive::ExclusiveHost,
+    page,
+    policy::Scope,
+    recovery::TrustInput,
+};
+use pawko_personal_trust::{StoreAccess, accept, open_store};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    env, fs,
+    os::unix::fs::OpenOptionsExt,
+    path::Path,
+    sync::{Arc, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
+};
+const GOOD: &str = "com.example.n07.healthy";
+const BAD: &str = "com.example.n07.limited";
+const TASK_APP: &str = "com.example.n07.task";
+fn digest(b: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(b))
+}
+fn scope(app: &str, view: &str, action: &str) -> Scope {
+    Scope {
+        user: "alice".into(),
+        device: "isolated".into(),
+        page: view.into(),
+        action: action.into(),
+        task: "n07".into(),
+        resource: app.into(),
+    }
+}
+fn issue(h: &mut ExclusiveHost, app: &str, view: &str, action: &str) -> Ticket {
+    h.execute(|s| {
+        let sc = scope(app, view, action);
+        s.grant(sc.clone())?;
+        s.authorize(sc)
+    })
+    .unwrap()
+}
+struct Tickets {
+    read: Ticket,
+    write: Ticket,
+    calc: Ticket,
+}
+fn issue_view(h: &mut ExclusiveHost, app: &str, view: &str) -> Tickets {
+    Tickets {
+        read: issue(h, app, view, "draft.read"),
+        write: issue(h, app, view, "draft.write"),
+        calc: issue(h, app, view, "split.calculate"),
+    }
+}
+struct TaskTickets {
+    queue: Ticket,
+    version: Ticket,
+    generate: Ticket,
+    read: Ticket,
+}
+fn issue_task(h: &mut ExclusiveHost, id: &str) -> TaskTickets {
+    let mut make = |action: &str| {
+        h.execute(|s| {
+            let mut v = scope(TASK_APP, "task-list", action);
+            v.task = id.into();
+            s.grant(v.clone())?;
+            s.authorize(v)
+        })
+        .unwrap()
+    };
+    TaskTickets {
+        queue: make("conversation.queue"),
+        version: make("version.open"),
+        generate: make("conversation.generate"),
+        read: make("conversation.read"),
+    }
+}
+fn enqueue_task(h: &mut ExclusiveHost, t: &TaskTickets, id: &str, trust: &TrustInput<'_>) {
+    let request = Request {
+        prompt: "synthetic checklist task".into(),
+        base: None,
+    };
+    assert!(conversation::enqueue(h, &t.queue, &t.version, TASK_APP, id, &request, trust).unwrap());
+}
+fn run_task(h: &mut ExclusiveHost, t: &TaskTickets, id: &str, trust: &TrustInput<'_>) {
+    let mut delivered = 0;
+    assert!(
+        conversation::claim(h, &t.generate, &t.version, TASK_APP, id, trust, |r| {
+            assert_eq!(r.prompt, "synthetic checklist task");
+            delivered += 1;
+            Ok(())
+        })
+        .unwrap()
+    );
+    assert_eq!(delivered, 1);
+    assert!(
+        !conversation::claim(h, &t.generate, &t.version, TASK_APP, id, trust, |_| panic!(
+            "task repeated"
+        ))
+        .unwrap()
+    );
+    assert_eq!(
+        conversation::open(h, &t.read, TASK_APP, id)
+            .unwrap()
+            .unwrap()
+            .status,
+        "chat_claimed"
+    );
+}
+struct Shared {
+    h: ExclusiveHost,
+    good: Tickets,
+    bad: Tickets,
+    queue: Ticket,
+}
+fn channel(
+    state: Arc<Mutex<Shared>>,
+    good: bool,
+    sender: Arc<Mutex<Option<HostSender>>>,
+) -> HostChannel {
+    let channel = HostChannel::new();
+    for method in ["pawko.split.open", "pawko.split.update"] {
+        let state = state.clone();
+        let sender = sender.clone();
+        channel.handle(method, move |call: HostCall| {
+            *sender.lock().unwrap() = Some(call.sender());
+            let bytes = serde_json::to_vec(call.data()).unwrap();
+            let mut guard = state.lock().unwrap();
+            let Shared {
+                h, good: g, bad: b, ..
+            } = &mut *guard;
+            let (tickets, app) = if good { (g, GOOD) } else { (b, BAD) };
+            let ids = vec!["adult1".into(), "adult2".into(), "child".into()];
+            match page::dispatch_json(
+                h,
+                call.name(),
+                call.is_post(),
+                &tickets.read,
+                &tickets.write,
+                &tickets.calc,
+                app,
+                "synthetic",
+                "trusted fixture",
+                &ids,
+                &bytes,
+            ) {
+                Ok(bytes) => call.resolve(serde_json::from_slice::<Value>(&bytes).unwrap()),
+                Err(e) => call.reject(e),
+            }
+        });
+    }
+    channel
+}
+fn bundle(source: &str, caps: &str) -> Bundle {
+    Bundle::source(source.into())
+        .with_capabilities_json(Some(caps))
+        .unwrap()
+}
+#[test]
+#[ignore = "requires a previously built synthetic page"]
+fn node_limit_isolates_personal_page() {
+    let job = env::var("PAWKO_N07_DIR").unwrap();
+    let job = Path::new(&job);
+    let source = fs::read(job.join("bundle.js")).unwrap();
+    assert_eq!(
+        digest(&source),
+        "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
+    );
+    let source = String::from_utf8(source).unwrap();
+    let caps = fs::read_to_string(job.join("capabilities.json")).unwrap();
+    assert_eq!(
+        digest(caps.as_bytes()),
+        "03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc"
+    );
+    let install = job.join("install");
+    fs::create_dir(&install).unwrap();
+    drop(Service::initialize(&install.join("state.sqlite"), "alice", "isolated").unwrap());
+    drop(
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(install.join("authority.lock"))
+            .unwrap(),
+    );
+    let root = SecretKey::generate().unwrap();
+    let release = SecretKey::generate().unwrap();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let cert = certify(
+        &root,
+        &release.public(),
+        &["com.example.n07.seed".into()],
+        now - 60,
+        now + 3600,
+    );
+    let seed = build(
+        &Contents::new(
+            App {
+                id: "com.example.n07.seed".into(),
+                name: "synthetic".into(),
+                version: "1".into(),
+                build: 1,
+            },
+            "seed",
+        ),
+        &release,
+        &cert,
+    )
+    .unwrap();
+    let trust_dir = install.join("trust");
+    let mut store = open_store(&trust_dir, StoreAccess::AuthorizedFirstInitialization).unwrap();
+    store.add_root(root.public());
+    accept(
+        &mut store,
+        &seed,
+        "",
+        "com.example.n07.seed",
+        &HostProfile::new("0.11.1"),
+        &None,
+    )
+    .unwrap();
+    drop(store);
+    let public = root.public();
+    let trust = TrustInput {
+        directory: &trust_dir,
+        root: &public,
+        approved: &None,
+        runtime: "0.11.1",
+    };
+    let mut h = ExclusiveHost::acquire(&install, "alice", "isolated").unwrap();
+    h.recover().unwrap();
+    let good = issue_view(&mut h, GOOD, "good");
+    let bad = issue_view(&mut h, BAD, "bad");
+    let queue = issue(&mut h, GOOD, "good", "draft.enqueue");
+    let input = json!({"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]});
+    h.execute(|s| s.save_draft(&good.write, GOOD, "good", "source", &input.to_string()))
+        .unwrap();
+    h.execute(|s| s.save_draft(&bad.write, BAD, "bad", "source", &input.to_string()))
+        .unwrap();
+    h.execute(|s| s.enqueue(&queue, GOOD, "task-one").map(|_| ()))
+        .unwrap();
+    let first_task = issue_task(&mut h, "checklist-first");
+    enqueue_task(&mut h, &first_task, "checklist-first", &trust);
+    let state = Arc::new(Mutex::new(Shared {
+        h,
+        good,
+        bad,
+        queue,
+    }));
+    let good_sender = Arc::new(Mutex::new(None));
+    let bad_sender = Arc::new(Mutex::new(None));
+    let registry = nsh_base::registry();
+    let mut cfg = EngineConfig::new(bundle(&source, &caps));
+    cfg.ui_sets = vec![registry.clone()];
+    cfg.host = channel(state.clone(), true, good_sender.clone());
+    let mut healthy = Headless::start(cfg).unwrap();
+    healthy.wait_for("Ready").unwrap();
+    let mut cfg = EngineConfig::new(bundle(&source, &caps));
+    cfg.ui_sets = vec![registry];
+    cfg.host = channel(state.clone(), false, bad_sender.clone());
+    cfg.limits.max_nodes = 5;
+    let mut limited = Headless::start(cfg).unwrap();
+    let error = limited.first_render().unwrap_err();
+    assert!(
+        error.contains("more than 5 nodes") && error.contains("stopped"),
+        "unexpected failure: {error}"
+    );
+    println!("REAL_LIMIT {error}");
+    // A distinct real NSH engine remains interactive after the first was stopped.
+    healthy
+        .drag(
+            "label:成人A weight",
+            Point::new(Points(30.), Points(0.)),
+            DragOptions::default(),
+        )
+        .unwrap();
+    healthy.wait_for("Ready").unwrap();
+    {
+        let mut g = state.lock().unwrap();
+        let Shared { h, good, bad, .. } = &mut *g;
+        let saved = h
+            .execute(|s| s.open_draft(&good.read, GOOD))
+            .unwrap()
+            .unwrap();
+        let value: Value = serde_json::from_str(&saved.2).unwrap();
+        assert_ne!(value, input);
+        assert_eq!(h.execute(|s| s.pending(&good.read, GOOD)).unwrap().len(), 1);
+        run_task(h, &first_task, "checklist-first", &trust);
+        assert_eq!(
+            h.execute(|s| s.calculate(&good.calc, GOOD, 30000, 0, &[5, 6, 7]))
+                .unwrap(),
+            vec![8333, 10000, 11667]
+        );
+        h.execute(|s| s.revoke(&scope(BAD, "bad", "draft.write")))
+            .unwrap();
+        let denied = h
+            .execute(|s| {
+                Ok(s.save_draft(
+                    &bad.write,
+                    BAD,
+                    "bad",
+                    "source",
+                    &json!({"forbidden":true}).to_string(),
+                ))
+            })
+            .unwrap();
+        assert!(denied.is_err());
+        *good = issue_view(h, GOOD, "good");
+    }
+    drop(limited);
+    let sender = bad_sender
+        .lock()
+        .unwrap()
+        .clone()
+        .expect("limited page HostCall before quota stop");
+    assert!(sender.is_closed());
+    assert!(!sender.send("probe", json!(null)).unwrap());
+    println!("LIMITED_SENDER captured and closed");
+    healthy
+        .drag(
+            "label:成人B weight",
+            Point::new(Points(30.), Points(0.)),
+            DragOptions::default(),
+        )
+        .unwrap();
+    healthy.wait_for("Ready").unwrap();
+    {
+        let mut g = state.lock().unwrap();
+        let Shared {
+            h,
+            good,
+            bad,
+            queue,
+        } = &mut *g;
+        *queue = issue(h, GOOD, "good", "draft.enqueue");
+        h.execute(|s| s.enqueue(queue, GOOD, "task-two").map(|_| ()))
+            .unwrap();
+        let tasks = h.execute(|s| s.pending(&good.read, GOOD)).unwrap();
+        assert_eq!(tasks.len(), 2);
+        let second_task = issue_task(h, "checklist-second");
+        enqueue_task(h, &second_task, "checklist-second", &trust);
+        run_task(h, &second_task, "checklist-second", &trust);
+        let bad_read = issue(h, BAD, "bad", "draft.read");
+        let saved = h
+            .execute(|s| s.open_draft(&bad_read, BAD))
+            .unwrap()
+            .unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&saved.2).unwrap(), input);
+        let denied = h
+            .execute(|s| Ok(s.save_draft(&bad.write, BAD, "bad", "source", "{}")))
+            .unwrap();
+        assert!(denied.is_err());
+    }
+    drop(healthy);
+    let sender = good_sender
+        .lock()
+        .unwrap()
+        .clone()
+        .expect("actual healthy HostCall");
+    assert!(sender.is_closed());
+    assert!(!sender.send("probe", json!(null)).unwrap());
+    let mut g = state.lock().unwrap();
+    let Shared { h, good, .. } = &mut *g;
+    assert_eq!(h.execute(|s| s.pending(&good.read, GOOD)).unwrap().len(), 2);
+    println!(
+        "N07_NODE_LIMIT actual NSH max_nodes=5 stopped one engine; other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, stopped sender checked"
+    );
+}
