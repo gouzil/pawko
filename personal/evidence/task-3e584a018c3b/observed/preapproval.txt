@@ -1,0 +1,14 @@
+
+running 1 test
+
+thread 'offline_n08::n08_offline_phase' (44117728) panicked at tests/offline_n08.rs:515:13:
+unknown result requires reconciliation
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test offline_n08::n08_offline_phase ... FAILED
+
+failures:
+
+failures:
+    offline_n08::n08_offline_phase
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s

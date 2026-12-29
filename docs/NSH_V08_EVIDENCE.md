@@ -1287,3 +1287,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N08: actual disposable builder-process restart
 
 [The builder outage evidence and public package handoff](../personal/evidence/task-f17736b8fd57/RESULTS.md) reuse the prior successful model result without inference. A real isolated local builder child is terminated, is unreachable while the cached page, local title and pending request remain available, then restarts to build once; the same request is claimed and explicitly test-approved once, and a real Headless reopen preserves input. This is process recovery on a Unix socket, not physical device disconnection, production builder recovery or independent phone generation.
+
+### N08: build output without success receipt
+
+[The interrupted-builder evidence](../personal/evidence/task-3e584a018c3b/RESULTS.md) stops a real isolated build child after its unsigned output and test association record are written, but before its success response. Same-ID retries stay claimed and the old real Headless page remains usable until a test host explicitly reconciles and simulates approval; a subsequent duplicate signed result produces no second activation. This adds the pre-receipt boundary absent from the prior preview/trust-floor interruption tests, but its result gate and record are not platform-protected or production approval.

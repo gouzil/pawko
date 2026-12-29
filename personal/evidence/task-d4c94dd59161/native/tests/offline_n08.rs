@@ -6,6 +6,9 @@ use pawko_personal_trust::verify;
 use std::os::unix::fs::PermissionsExt;
 const TITLE: &str = "家庭旅行本地标题";
 const REV: &str = "offline-revision";
+fn interrupted_mode() -> bool {
+    env::var("PAWKO_N08_INTERRUPTED").as_deref() == Ok("1")
+}
 fn model_mode() -> bool {
     env::var("PAWKO_N08_MODEL").as_deref() == Ok("1")
 }
@@ -355,6 +358,9 @@ fn n08_offline_phase() {
         };
         assert!(conversation::enqueue(h, &q, &v, GOOD, REV, &r, &t).unwrap());
         assert!(!conversation::enqueue(h, &q, &v, GOOD, REV, &r, &t).unwrap());
+        if interrupted_mode() {
+            rusqlite::Connection::open(install.join("state.sqlite")).unwrap().execute_batch("CREATE TABLE n08_audit(event TEXT NOT NULL); CREATE TRIGGER n08_claim AFTER UPDATE OF status ON requests WHEN NEW.request='offline-revision' AND OLD.status='chat_pending' AND NEW.status='chat_claimed' BEGIN INSERT INTO n08_audit VALUES ('claim'); END; CREATE TRIGGER n08_approval AFTER INSERT ON recovery_intents WHEN NEW.request='offline-revision' BEGIN INSERT INTO n08_audit VALUES ('approval'); END; CREATE TRIGGER n08_enable AFTER INSERT ON activations WHEN NEW.request='offline-revision' BEGIN INSERT INTO n08_audit VALUES ('enable'); END;").unwrap();
+        }
         println!("N08 offline cached page reopened and revision pending, no build or claim");
         return;
     }
@@ -389,6 +395,78 @@ fn n08_offline_phase() {
         );
         return;
     }
+    if phase == "inspect-unknown" {
+        assert!(interrupted_mode());
+        let (_page, shared) = start(job, h, 1);
+        let mut state = shared.lock().unwrap();
+        let Shared { h, good, .. } = &mut *state;
+        let saved = h
+            .execute(|s| s.open_draft(&good.read, GOOD))
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.0, TITLE);
+        assert_eq!(
+            saved.2,
+            fs::read_to_string(job.join("expected-input.json")).unwrap()
+        );
+        let q = task(h, "conversation.queue");
+        let v = task(h, "version.open");
+        let g = task(h, "conversation.generate");
+        let read = task(h, "conversation.read");
+        let req = Request {
+            prompt: revision_prompt().into(),
+            base: Some(BaseVersion {
+                build: 1,
+                package_sha256: one_hash.clone(),
+            }),
+        };
+        assert!(!conversation::enqueue(h, &q, &v, GOOD, REV, &req, &t).unwrap());
+        assert_eq!(
+            conversation::open(h, &read, GOOD, REV)
+                .unwrap()
+                .unwrap()
+                .status,
+            "chat_claimed"
+        );
+        assert!(
+            !conversation::claim(h, &g, &v, GOOD, REV, &t, |_| panic!(
+                "unknown result redelivered"
+            ))
+            .unwrap()
+        );
+        let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+        for table in ["candidates", "activations"] {
+            let n: i64 = db
+                .query_row(
+                    &format!("SELECT count(*) FROM {table} WHERE app=?1 AND request=?2"),
+                    [GOOD, REV],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 0);
+        }
+        let claims: i64 = db
+            .query_row(
+                "SELECT count(*) FROM n08_audit WHERE event='claim'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(claims, 1);
+        let decisions: i64 = db
+            .query_row(
+                "SELECT count(*) FROM n08_audit WHERE event IN ('approval','enable')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(decisions, 0);
+        println!(
+            "UNKNOWN_INSPECT pid={} old page title/input valid; retry not delivered; claim=1 approval=0 activation=0",
+            std::process::id()
+        );
+        return;
+    }
     if phase == "claim" {
         assert!(model_mode());
         let q = task(&mut h, "conversation.queue");
@@ -416,17 +494,36 @@ fn n08_offline_phase() {
             .unwrap()
         );
         assert_eq!(delivered, 1);
+        if interrupted_mode() {
+            fs::write(job.join("claim.pid"), std::process::id().to_string()).unwrap();
+        }
         assert!(
             !conversation::claim(&mut h, &g, &v, GOOD, REV, &t, |_| panic!(
                 "duplicate model claim"
             ))
             .unwrap()
         );
-        println!("MODEL_REVISION claimed once after simulated builder recovery");
+        println!(
+            "MODEL_REVISION claimed once pid={} after builder recovery",
+            std::process::id()
+        );
         return;
     }
     if phase == "sign" {
         assert!(model_mode());
+        if interrupted_mode() {
+            assert!(
+                job.join("reconciled.json").is_file(),
+                "unknown result requires reconciliation"
+            );
+            assert_eq!(
+                fs::read_to_string(job.join("synthetic-approval"))
+                    .ok()
+                    .as_deref(),
+                Some("approved-after-reconciliation"),
+                "unknown result requires explicit reconciliation and approval"
+            );
+        }
         let record: Value =
             serde_json::from_slice(&fs::read(job.join("model.json")).unwrap()).unwrap();
         assert_eq!(record["accepted"], true);
@@ -559,8 +656,45 @@ fn n08_offline_phase() {
             !h.execute(|s| s.resume_recovery(&e, GOOD, REV, &hash, &t))
                 .unwrap()
         );
+        if interrupted_mode() {
+            fs::write(job.join("enable.pid"), std::process::id().to_string()).unwrap();
+        }
         println!(
-            "N08 simulated reconnect claimed once, separately approved verified candidate enabled once"
+            "N08 pid={} verified candidate enabled once after separate test approval",
+            std::process::id()
+        );
+        return;
+    }
+    if phase == "late" {
+        assert!(interrupted_mode());
+        let two = fs::read(job.join("v2.nshpkg")).unwrap();
+        let hash = digest(&two);
+        let p = ticket(&mut h, "version.preview");
+        let e = ticket(&mut h, "version.enable");
+        h.execute(|s| s.preview_candidate(&p, GOOD, REV, &two, &hash, &t))
+            .unwrap();
+        h.execute(|s| s.prepare_recovery(&e, GOOD, REV, &hash, &t))
+            .unwrap();
+        assert!(
+            !h.execute(|s| s.resume_recovery(&e, GOOD, REV, &hash, &t))
+                .unwrap()
+        );
+        let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+        for event in ["claim", "approval", "enable"] {
+            let n: i64 = db
+                .query_row(
+                    "SELECT count(*) FROM n08_audit WHERE event=?1",
+                    [event],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 1, "event {event}");
+        }
+        assert_eq!(fs::read_to_string(job.join("builder-count")).unwrap(), "1");
+        assert_eq!(digest(&fs::read(job.join("v1.nshpkg")).unwrap()), one_hash);
+        println!(
+            "LATE_RESULT pid={} duplicate candidate accepted idempotently; build=1 claim=1 approval=1 enable=1",
+            std::process::id()
         );
         return;
     }
