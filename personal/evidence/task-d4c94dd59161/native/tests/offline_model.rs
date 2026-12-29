@@ -867,6 +867,13 @@ fn signed_pages_without_model() {
             (n + 1) as u64,
             if n == 0 { "create" } else { "revision" },
         );
+        if n == 0 {
+            if let Ok(mode) = env::var("PAWKO_CROSS_MODE") {
+                assert!(mode == "upgrade" || mode == "upgrade-revoke");
+                view::across_upgrade(&d, &packages, mode == "upgrade-revoke");
+                return;
+            }
+        }
     }
     let mut h = host(&d);
     let r = issue(&mut h, "inspection", "draft.read");

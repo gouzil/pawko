@@ -49,7 +49,7 @@ fn answer(shared: Arc<Mutex<ViewHost>>, call: HostCall) {
             call.resolve(result)
         }
         Err(e) => {
-            s.calls.push((call.name().into(), json!({"rejected":true})));
+            s.calls.push((call.name().into(), json!({"rejected":true,"error":e})));
             call.reject(e)
         }
     }
@@ -266,4 +266,333 @@ pub(super) fn run(d: &Path, installation: &Path, number: u64, mode: &str) {
     } else {
         panic!("unknown mode")
     }
+}
+
+// A real old HostCall is held in the host across the version commit.
+pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
+    let public = root(d);
+    let approved = caps();
+    let trust_dir = d.join("trust");
+    let t = TrustInput {
+        directory: &trust_dir,
+        root: &public,
+        approved: &approved,
+        runtime: "0.11.1",
+    };
+    let verified_bundle = |number: usize| {
+        let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+        tr.add_root(public.clone());
+        let p = pawko_personal_trust::verify(
+            &tr,
+            &packages[number - 1],
+            "",
+            APP,
+            &HostProfile::new("0.11.1"),
+            &approved,
+        )
+        .unwrap();
+        assert_eq!(
+            p.source.as_bytes(),
+            fs::read(d.join(format!("output-{number}/build/bundle.js"))).unwrap()
+        );
+        Bundle::source(p.source)
+            .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
+            .unwrap()
+    };
+    let db = Connection::open(d.join("state.sqlite")).unwrap();
+    db.execute_batch("CREATE TABLE write_audit (id INTEGER PRIMARY KEY); CREATE TRIGGER count_draft_writes AFTER UPDATE ON drafts BEGIN INSERT INTO write_audit VALUES (NULL); END;").unwrap();
+    drop(db);
+    let count = || -> i64 {
+        Connection::open_with_flags(
+            d.join("state.sqlite"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap()
+        .query_row("SELECT count(*) FROM write_audit", [], |r| r.get(0))
+        .unwrap()
+    };
+    let mut h = host(d);
+    let st = issue(&mut h, "view", "version.start");
+    let op = issue(&mut h, "view", "version.open");
+    let prepared = h
+        .execute(|s| s.begin_start(&st, &op, APP, &digest(&packages[0]), "old-inflight", &t))
+        .unwrap();
+    let r = issue(&mut h, "view", "draft.read");
+    let w = issue(&mut h, "view", "draft.write");
+    let c = issue(&mut h, "view", "split.calculate");
+    let ids: Vec<String> = input(d)["ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().into())
+        .collect();
+    let state = Arc::new(Mutex::new(ViewHost {
+        h,
+        read: r,
+        write: w,
+        calc: c,
+        ids,
+        calls: vec![],
+    }));
+    let held: Arc<Mutex<Vec<HostCall>>> = Arc::new(Mutex::new(Vec::new()));
+    let old_channel = HostChannel::new();
+    let open_state = state.clone();
+    old_channel.handle("pawko.split.open", move |call| {
+        answer(open_state.clone(), call)
+    });
+    let held_calls = held.clone();
+    old_channel.handle("pawko.split.update", move |call| {
+        held_calls.lock().unwrap().push(call)
+    });
+    let mut cfg = EngineConfig::new(verified_bundle(1));
+    cfg.ui_sets = vec![nsh_base::registry()];
+    cfg.host = old_channel;
+    let mut old = Headless::start(cfg).unwrap();
+    old.wait_for("Ready").unwrap();
+    {
+        let mut s = state.lock().unwrap();
+        s.h.execute(|h| h.finish_start(&st, &prepared.lease, StartupOutcome::Healthy, &t))
+            .unwrap();
+        let q = issue(&mut s.h, "upgrade", "draft.enqueue");
+        s.h.execute(|h| h.enqueue(&q, APP, "cross-upgrade").map(|_| ()))
+            .unwrap();
+        let p = issue(&mut s.h, "upgrade", "version.preview");
+        s.h.execute(|h| {
+            h.preview_candidate(
+                &p,
+                APP,
+                "cross-upgrade",
+                &packages[1],
+                &digest(&packages[1]),
+                &t,
+            )
+        })
+        .unwrap();
+        let e = issue(&mut s.h, "upgrade", "version.enable");
+        s.h.execute(|h| h.prepare_recovery(&e, APP, "cross-upgrade", &digest(&packages[1]), &t))
+            .unwrap();
+    }
+    old.drag(
+        "label:成人A weight",
+        Point::new(Points(30.), Points(0.)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        held.lock().unwrap().len(),
+        1,
+        "actual HostCall must be in flight"
+    );
+    let mut queued = held.lock().unwrap()[0].data().clone();
+    queued["weights"][1] = json!(7);
+    // Another edit is pending inside the old page while its first call is unresolved.
+    let before = old
+        .screen()
+        .accessibility(Some("label:成人B weight"))
+        .unwrap()
+        .unwrap()
+        .value;
+    old.drag(
+        "label:成人B weight",
+        Point::new(Points(30.), Points(0.)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(held.lock().unwrap().len(), 1);
+    let after = old
+        .screen()
+        .accessibility(Some("label:成人B weight"))
+        .unwrap()
+        .unwrap()
+        .value;
+    assert_eq!(before.as_deref(), Some("6"));
+    assert_eq!(after.as_deref(), Some("7"));
+    println!("PENDING_SLIDER before={before:?} after={after:?}");
+    {
+        let mut s = state.lock().unwrap();
+        let e = issue(&mut s.h, "upgrade", "version.enable");
+        assert!(
+            s.h.execute(|h| h.resume_recovery(&e, APP, "cross-upgrade", &digest(&packages[1]), &t))
+                .unwrap()
+        );
+        if revoke {
+            s.h.execute(|h| h.revoke(&scope("view", "draft.write")))
+                .unwrap();
+        }
+        let ViewHost {
+            h,
+            read,
+            write,
+            calc,
+            ids,
+            ..
+        } = &mut *s;
+        for _ in 0..2 {
+            let result = h
+                .execute(|h| {
+                    Ok(page::handle(
+                        h, read, write, calc, APP, "old", "old", ids, &queued, true,
+                    ))
+                })
+                .unwrap();
+            let error = result.unwrap_err();
+            assert_eq!(
+                error,
+                if revoke {
+                    "stale or denied"
+                } else {
+                    "view version changed"
+                }
+            );
+        }
+        let direct = h
+            .execute(|h| Ok(h.save_draft(write, APP, "old", "old", &queued.to_string())))
+            .unwrap();
+        let error = direct.unwrap_err();
+        assert_eq!(
+            error,
+            if revoke {
+                "stale or denied"
+            } else {
+                "view version changed"
+            }
+        );
+    }
+    assert_eq!(count(), 0, "old queued and direct requests wrote nothing");
+    let call = held.lock().unwrap().pop().unwrap();
+    answer(state.clone(), call);
+    old.wait_for("Update denied").unwrap();
+    old.wait(std::time::Duration::from_millis(250)).unwrap();
+    let rejected = state.lock().unwrap().calls.last().unwrap().1.clone();
+    assert_eq!(rejected["rejected"], true);
+    assert_eq!(
+        rejected["error"],
+        if revoke {
+            "stale or denied"
+        } else {
+            "view version changed"
+        }
+    );
+    assert_eq!(
+        held.lock().unwrap().len(),
+        0,
+        "pending old page edit must not replay"
+    );
+    assert_eq!(count(), 0, "late real HostCall wrote nothing");
+    {
+        let mut s = state.lock().unwrap();
+        assert!(s.h.execute(|_| Ok(())).is_err());
+        s.h.recover().unwrap();
+        let ViewHost { h, write, .. } = &mut *s;
+        assert!(
+            h.execute(|h| Ok(h.save_draft(write, APP, "old", "old", &queued.to_string())))
+                .unwrap()
+                .is_err()
+        );
+    }
+    assert_eq!(count(), 0, "old entry after recovery wrote nothing");
+    drop(old);
+    drop(state);
+    let mut h = host(d);
+    let st = issue(&mut h, "view", "version.start");
+    let op = issue(&mut h, "view", "version.open");
+    let prepared = h
+        .execute(|s| {
+            s.begin_start(
+                &st,
+                &op,
+                APP,
+                &digest(&packages[1]),
+                "new-after-upgrade",
+                &t,
+            )
+        })
+        .unwrap();
+    let r = issue(&mut h, "view", "draft.read");
+    let w = issue(&mut h, "view", "draft.write");
+    let c = issue(&mut h, "view", "split.calculate");
+    let ids: Vec<String> = input(d)["ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().into())
+        .collect();
+    let state = Arc::new(Mutex::new(ViewHost {
+        h,
+        read: r,
+        write: w,
+        calc: c,
+        ids,
+        calls: vec![],
+    }));
+    let mut cfg = EngineConfig::new(verified_bundle(2));
+    cfg.ui_sets = vec![nsh_base::registry()];
+    cfg.host = channel(state.clone(), Arc::new(AtomicBool::new(false)));
+    let mut new = Headless::start(cfg).unwrap();
+    new.wait_for("Ready").unwrap();
+    {
+        let mut s = state.lock().unwrap();
+        assert_eq!(s.calls[0].1["inputs"], input(d));
+        s.h.execute(|h| h.finish_start(&st, &prepared.lease, StartupOutcome::Healthy, &t))
+            .unwrap();
+    }
+    new.drag(
+        "label:成人A weight",
+        Point::new(Points(30.), Points(0.)),
+        DragOptions::default(),
+    )
+    .unwrap();
+    new.wait_for("Ready").unwrap();
+    new.wait(std::time::Duration::from_millis(250)).unwrap();
+    let s = state.lock().unwrap();
+    let updates = s
+        .calls
+        .iter()
+        .filter(|(name, _)| name == "pawko.split.update")
+        .count();
+    assert_eq!(
+        count(),
+        1,
+        "new view must write exactly once; calls={updates}"
+    );
+    assert_eq!(updates, 1);
+    assert_eq!(
+        s.calls
+            .iter()
+            .filter(|(name, _)| name == "pawko.split.open")
+            .count(),
+        1
+    );
+    let db = Connection::open_with_flags(
+        d.join("state.sqlite"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let activations: i64 = db
+        .query_row(
+            "SELECT count(*) FROM activations WHERE user='alice' AND app=?1",
+            [APP],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(activations, 2);
+    assert_ne!(s.calls.last().unwrap().1["inputs"], input(d));
+    let saved: String = Connection::open_with_flags(
+        d.join("state.sqlite"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap()
+    .query_row(
+        "SELECT inputs FROM drafts WHERE user='alice' AND app=?1",
+        [APP],
+        |r| r.get(0),
+    )
+    .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&saved).unwrap(),
+        s.calls.last().unwrap().1["inputs"]
+    );
+    println!(
+        "CROSS_UPGRADE revoke={revoke} real old HostCall rejected, queued edit cancelled, replay/direct denied, zero old writes, new real callback wrote once"
+    );
 }

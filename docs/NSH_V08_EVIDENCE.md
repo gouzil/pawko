@@ -1231,3 +1231,7 @@ See [the isolated replay and limitations](../personal/evidence/task-4fa6a0097dd9
 | P09 | Synthetic capability rejection, version fence and startup failure checks passed; actual stop, uninstall/reinstall and listener cleanup remain open. |
 
 Personal verification now rejects certificates outside their current validity window even when NSH accepts their signing timestamp. This depends on a trustworthy clock and occurs at verification, not continuously. Formal dynamic loading remains disabled.
+
+### Actual HostCall across a personal version upgrade
+
+[The isolated cross-upgrade replay](../personal/evidence/task-ba4045bb649e/RESULTS.md) holds a real NSH HostCall across the build-2 commit, with a separate upgrade-plus-revocation run. Both runs rejected the delayed call and old direct/queued handler requests with zero old writes; a newly started view read the preserved input and produced exactly one successful update and write. The old page's second edit was buffered and cancelled on rejection; the separate queued handler request was synthetic, and production lifecycle and listener cleanup remain open.
