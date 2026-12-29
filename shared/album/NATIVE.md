@@ -1,5 +1,9 @@
 # Native album execution contract (initial slice)
 
+## Service inventory contract
+
+`services::built_in_album_declarations()` returns metadata for the two compiled-in album exporters. `services::inspect(declarations, selected, effective)` is a pure Rust query returning source, location, package and interface versions, required and optional capabilities, availability, choice and effective observation separately; it never starts a service. `effective` must come from trusted runtime observation, not page input or merely a saved choice. A remote declaration never becomes locally effective, and disabled or incompatible declarations cannot be reported locally effective. The function does not discover devices, authenticate remote reports, implement lifecycle, grant rights or expose a C ABI; unsupported platform facts must be reported as unavailable rather than invented.
+
 ## Session authority boundary
 
 `session::{Authority, Evidence, Session, Denied}` is a Rust-only integration contract. A trusted native adapter obtains the existing unlocked session, current scoped system consent and expiry, and an independently protected checkpoint version; `Authority::current` returns `None` if any cannot be verified. `Session::bind` and `recheck` reject absent evidence, a different scope, expired evidence and missing or unequal checkpoint versions. Recheck under the task lock immediately before any sensitive operation, and bind a fresh session after a legitimate version advance. Session and grant identifiers, a platform string, descriptor, key or boolean are not themselves proof of identity or consent. Trusted native adapter code must authenticate the evidence and serialize revocation with the operation; this trait cannot make an untrusted implementation trustworthy.
