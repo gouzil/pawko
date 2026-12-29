@@ -42,6 +42,29 @@ fn counts(v: &NativeVault) -> io::Result<Counts> {
     }
 }
 
+// The single-change fixture checkpoints every review revision starting at 2.
+// Counts can veto a conflicting snapshot, never authorize a handoff or restore a grant.
+pub(super) fn check_review(v: &NativeVault, task: &AlbumTask) -> io::Result<()> {
+    let c = counts(v)?;
+    if c.checkpoints.checked_add(1) != Some(task.snapshot().revision)
+        || c.exports != 0
+        || c.original.is_some()
+    {
+        return Err(invalid());
+    }
+    match (task.lease().agent(), load(v, "original-agent")?) {
+        ("original-first", None) => Ok(()),
+        ("date-first", Some(saved)) => {
+            let old: Token = serde_json::from_slice(&saved)?;
+            if task.lease().check(&old) != Err(Error::Stale) {
+                return Err(invalid());
+            }
+            Ok(())
+        }
+        _ => Err(invalid()),
+    }
+}
+
 // Capture the actual submitter before the process can exit without returning stdout.
 pub(in crate::vault) fn record(
     v: &NativeVault,

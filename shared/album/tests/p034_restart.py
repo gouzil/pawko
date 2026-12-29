@@ -117,21 +117,88 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     assert before["agent"] == "original-first" and before["scheduler"] == "round-robin"
     assert before["progress"] == 2 and not before["confirmed"] and not before["exports"]
     assert before["checkpoints"] == 1 and before["revision"] == 2
+    incomplete = scenario in ("--agent-rebind", "--agent-staged")
+    if incomplete:
+        checkpoint, = folder.glob("task_*")
+        prior = checkpoint.read_bytes()
     request = phone("request", change="agent")["frame"]
-    if scenario in ("--agent-rebind", "--agent-staged"):
+    if incomplete:
         mac("switch-agent", frame=request, review=old, point=scenario[2:])
         gap = inspect("agent_uncommitted")
         assert gap["revision"] == 3 and gap["agent"] == before["agent"]
-        assert gap["state"] == "ready" and not gap["confirmed"] and gap["preview"] == before["preview"]
-        assert check()["status"] == "unknown"
-        mac("resume-review", revision=3, code=2)
-        mac("resume-review", revision=before["revision"], code=2)
-        mac("approve", review=old, code=2)
-        mac("reject", review=old, code=2)
-        mac("switch-agent", frame=request, review=old, code=2)
-        assert mac("stats") == gap and counts == {"checkpoints": 2, "exports": 0}
-        assert not list(folder.glob("out_*")) and (sends, deliveries, payload) == (1, 1, 138)
-        print("P034 incomplete review blocked stale_approval=denied redelivery=0", counts)
+        for key in ("task", "scheduler", "state", "confirmed", "cover", "progress", "draft",
+                    "preview", "resource", "received_scope"):
+            assert gap[key] == before[key]
+        assert gap["state"] == "ready" and gap["received_scope"] == "received-selection"
+        staged = scenario == "--agent-staged"
+        assert (folder / "original-agent").is_file() == staged
+        assert (folder / "transcript").is_file() == staged
+
+        def sealed_files():
+            return {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+
+        def blocked():
+            # Each action opens a fresh executor. Check both old and proposed review generations.
+            sealed = sealed_files()
+            assert check() == {"status": "unknown", "write_calls": 0}
+            for revision in (2, 3, 4):
+                mac("resume-review", revision=revision, code=2)
+            for action in ("approve", "approve-loss", "reject"):
+                mac(action, review=old, code=2)
+            mac("switch-agent", frame=request, review=old, code=2)
+            assert sealed_files() == sealed and not list(folder.glob("out_*"))
+            assert counts == {"checkpoints": 2, "exports": 0}
+
+        blocked()
+        blocked()
+        assert mac("stats") == gap
+        # A local denial is not a new executor grant. Recovery only sends a query.
+        assert phone("revoked")["status"] == "denied"
+        assert phone("send")["status"] == "pending"
+        blocked()
+        print("reopened checks=3 status=unknown old_approval=denied scope=equal draft=equal",
+              "cover=2 progress=2 sealed_unchanged=1", counts)
+
+        # Only the saved task is reverted. Independent evidence still describes the later handoff.
+        current = checkpoint.read_bytes()
+        checkpoint.write_bytes(prior)
+        blocked()
+        # An absent independent counter must not make the prior approval valid again.
+        saved_counts = Path(tmp) / "counts"
+        (folder / "counts").rename(saved_counts)
+        blocked()
+        saved_counts.rename(folder / "counts")
+        checkpoint.write_bytes(current)
+        assert mac("stats") == gap
+        for name in ("counts", "received", "original-agent", "transcript"):
+            path = folder / name
+            if not path.exists():
+                continue
+            held = Path(tmp) / "withheld"
+            path.rename(held)
+            blocked()
+            # Preserve the vault's file mode, so only the record binding conflicts.
+            held.rename(path)
+            saved = path.read_bytes()
+            path.write_bytes((folder / "received").read_bytes() if name != "received" else current)
+            blocked()
+            path.write_bytes(saved)
+        blocked()
+        print("task_only_rollback=blocked missing_and_conflicting_records=blocked new_approval=0")
+        if staged:
+            # Separate, explicit interview action after the read-only probes.
+            transcript = mac("interview")
+            assert transcript["segments"] == ["a1", "b1", "a2"] and not transcript["duplicate"]
+            assert transcript["revision"] == 3 and transcript["status"] == "active"
+            assert mac("interview")["duplicate"]
+            print("interview persisted=2 independent_append=1 duplicate_ignored=1")
+        else:
+            mac("interview", code=2)
+            assert not (folder / "transcript").exists()
+            print("interview persisted=0 fabricated=0")
+        blocked()
+        assert mac("stats") == gap and (sends, deliveries, payload) == (1, 1, 138)
+        print("P034 incomplete review blocked", len(roles), "processes redelivery=0", counts)
         sys.exit(0)
     if interrupt:
         mac("switch-agent", frame=request, review=old, point="agent-checkpoint")
@@ -162,6 +229,14 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     assert review["cover"] == 2 and review["write_calls"] == 0 and review["task"] == before["task"]
     assert review["required"] == offer["required"] and review["operation"] == offer["operation"]
     replacement = review["review"]
+    if interrupt:
+        # Only the complete handoff has a current review. Reopening it cannot approve it.
+        retired = folder / "original-agent"
+        retired.rename(Path(tmp) / "retired")
+        mac("resume-review", revision=switched["revision"], code=2)
+        mac("approve", review=replacement, code=2)
+        (Path(tmp) / "retired").rename(retired)
+        assert mac("stats") == switched and not list(folder.glob("out_*"))
     assert mac("resume-review", revision=switched["revision"]) == review
     assert mac("stats") == switched
     mac("switch-agent", frame=request, review=replacement, code=2)

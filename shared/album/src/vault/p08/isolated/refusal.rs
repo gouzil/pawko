@@ -27,6 +27,7 @@ pub(super) fn review_revision(v: &NativeVault, task: &AlbumTask) -> io::Result<u
     {
         return Err(invalid());
     }
+    handoff::check_review(v, task)?;
     match v.read(&task_name("out", ID)?) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(generation),
         _ => Err(invalid()),
