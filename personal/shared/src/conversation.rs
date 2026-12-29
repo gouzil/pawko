@@ -559,20 +559,44 @@ mod tests {
             fake_one
         };
         let digest = format!("{:x}", Sha256::digest(&one));
-        // Explicit, test-only approval establishes a verified current version.
+        // Conversation activation stays closed without a protected build authority.
         let preview = issue(&mut h, "alice", "create", "version.preview");
-        let enable = issue(&mut h, "alice", "create", "version.enable");
-        h.execute(|s| s.preview_candidate(&preview, APP, "create", &one, &digest, &trust))
+        assert_eq!(
+            h.execute(|s| Ok(s.preview_candidate(&preview, APP, "create", &one, &digest, &trust)))
+                .unwrap()
+                .unwrap_err(),
+            "conversation build authority unavailable"
+        );
+        // Reset only this synthetic fixture before the separate built-in queue tests.
+        h.execute(|s| {
+            s.db.execute(
+                "DELETE FROM requests WHERE user=?1 AND app=?2 AND request='create'",
+                params![s.user, APP],
+            )
+            .map_err(|e| e.to_string())?;
+            Ok(())
+        })
+        .unwrap();
+        // A separate built-in fixture establishes the base for queue tests.
+        let bootstrap_write = issue(&mut h, "alice", "bootstrap", "draft.write");
+        h.execute(|s| s.save_draft(&bootstrap_write, APP, "synthetic", "trusted fixture", "{}"))
+            .unwrap();
+        let bootstrap_queue = issue(&mut h, "alice", "bootstrap", "draft.enqueue");
+        h.execute(|s| s.enqueue(&bootstrap_queue, APP, "bootstrap").map(|_| ()))
+            .unwrap();
+        let preview = issue(&mut h, "alice", "bootstrap", "version.preview");
+        let enable = issue(&mut h, "alice", "bootstrap", "version.enable");
+        h.execute(|s| s.preview_candidate(&preview, APP, "bootstrap", &one, &digest, &trust))
             .unwrap();
         assert!(
             h.execute(|s| s.reopen_version(&v, APP, "", &trust))
                 .unwrap()
                 .is_none()
         );
-        h.execute(|s| s.prepare_recovery(&enable, APP, "create", &digest, &trust))
+        h.execute(|s| s.prepare_recovery(&enable, APP, "bootstrap", &digest, &trust))
             .unwrap();
         assert!(
-            h.execute(|s| s.resume_recovery(&enable, APP, "create", &digest, &trust))
+            h.execute(|s| s.resume_recovery(&enable, APP, "bootstrap", &digest, &trust))
                 .unwrap()
         );
         let write = issue(&mut h, "alice", "saved", "draft.write");

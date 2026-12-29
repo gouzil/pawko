@@ -69,3 +69,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### P09 independent-process recovery update
 
 [跨进程组合证据](../task-aeb165eb6b57/RESULTS.md)在同一隔离安装中经三个独立进程核对失败候选、显式恢复并批准更高版、再次重开；另一真实页面先继续，接管清权后每次显式模拟重授权并再次交互。旧票据仅可在原进程直接测试，新进程没有旧票据导入接口；个人事件订阅与平台可信锚点仍未验。
+
+### N08 unknown-result containment update
+
+[跨进程负对照及默认阻断](../task-e33b5e0ecbe3/RESULTS.md)确认原宿主可在无结果证明时预览有效签名包；当前个人共享恢复入口对会话候选默认拒绝，会话未决时阻断同应用其他请求的版本更改，并拒绝缺失或摘要不一致的请求。这个保守修复也暂时关闭已核实并批准后的会话候选启用，且现有测试签名器直接持钥，无法保证签名前阻断；独立可信构建结果锚点、受控签名及正式批准接线仍是优先缺口。

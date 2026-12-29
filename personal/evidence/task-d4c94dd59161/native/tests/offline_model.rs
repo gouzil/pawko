@@ -748,6 +748,10 @@ fn offline_generation_recovery() {
 #[ignore = "requires the two previously built synthetic bundles"]
 fn signed_pages_without_model() {
     let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
+    if env::var("PAWKO_BUILD_GUARD").as_deref() == Ok("check") {
+        view::unknown_build_guard(&d);
+        return;
+    }
     if let Ok(phase) = env::var("PAWKO_CROSS_PHASE") {
         if phase != "failed" {
             view::cross_process_phase(&d, &phase);
@@ -909,6 +913,41 @@ fn signed_pages_without_model() {
             if n == 0 { "create" } else { "revision" },
         );
         if n == 0 {
+            if env::var("PAWKO_BUILD_GUARD").as_deref() == Ok("seed") {
+                let mut h = host(&d);
+                let w = issue(&mut h, "rename", "draft.write");
+                h.execute(|s| s.rename_draft(&w, APP, "合成的本地标题"))
+                    .unwrap();
+                let q = issue(&mut h, "unknown-build", "conversation.queue");
+                let v = issue(&mut h, "unknown-build", "version.open");
+                let g = issue(&mut h, "unknown-build", "conversation.generate");
+                let request = Request {
+                    prompt: "合成改版请求".into(),
+                    base: Some(BaseVersion {
+                        build: 1,
+                        package_sha256: digest(&packages[0]),
+                    }),
+                };
+                assert!(
+                    conversation::enqueue(&mut h, &q, &v, APP, "unknown-build", &request, &t)
+                        .unwrap()
+                );
+                assert!(
+                    conversation::claim(&mut h, &g, &v, APP, "unknown-build", &t, |_| Ok(()))
+                        .unwrap()
+                );
+                assert!(
+                    !conversation::claim(&mut h, &g, &v, APP, "unknown-build", &t, |_| panic!(
+                        "duplicate claim"
+                    ))
+                    .unwrap()
+                );
+                println!(
+                    "GUARD_SEED pid={} claimed=1; no build receipt or approval",
+                    std::process::id()
+                );
+                return;
+            }
             if let Ok(mode) = env::var("PAWKO_CROSS_MODE") {
                 assert!(mode == "upgrade" || mode == "upgrade-revoke");
                 view::across_upgrade(&d, &packages, mode == "upgrade-revoke");

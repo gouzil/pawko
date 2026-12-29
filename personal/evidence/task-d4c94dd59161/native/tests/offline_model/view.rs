@@ -1606,3 +1606,205 @@ pub(super) fn cross_process_phase(d: &Path, phase: &str) {
         );
     }
 }
+
+pub(super) fn unknown_build_guard(d: &Path) {
+    let public = root(d);
+    let approved = caps();
+    let trust_dir = d.join("trust");
+    let t = TrustInput {
+        directory: &trust_dir,
+        root: &public,
+        approved: &approved,
+        runtime: "0.11.1",
+    };
+    let v1 = fs::read(d.join("v1.nshpkg")).unwrap();
+    let v2 = fs::read(d.join("v2.nshpkg")).unwrap();
+    let mut h = host(d);
+    let p = issue(&mut h, "unknown-build", "version.preview");
+    let e = issue(&mut h, "unknown-build", "version.enable");
+    let q = issue(&mut h, "unknown-build", "conversation.queue");
+    let v = issue(&mut h, "unknown-build", "version.open");
+    let g = issue(&mut h, "unknown-build", "conversation.generate");
+    let request = Request {
+        prompt: "合成改版请求".into(),
+        base: Some(BaseVersion {
+            build: 1,
+            package_sha256: digest(&v1),
+        }),
+    };
+    assert!(!conversation::enqueue(&mut h, &q, &v, APP, "unknown-build", &request, &t).unwrap());
+    assert!(
+        !conversation::claim(&mut h, &g, &v, APP, "unknown-build", &t, |_| panic!(
+            "duplicate claim"
+        ))
+        .unwrap()
+    );
+    let outcome = h
+        .execute(|s| Ok(s.preview_candidate(&p, APP, "unknown-build", &v2, &digest(&v2), &t)))
+        .unwrap();
+    assert_eq!(
+        outcome.unwrap_err(),
+        "conversation build authority unavailable"
+    );
+    for op in ["prepare", "resume"] {
+        let err = h
+            .execute(|s| {
+                Ok(if op == "prepare" {
+                    s.prepare_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                        .map(|_| false)
+                } else {
+                    s.resume_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                })
+            })
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err, "conversation build authority unavailable");
+    }
+    let alternate_q = issue(&mut h, "alternate", "draft.enqueue");
+    h.execute(|s| s.enqueue(&alternate_q, APP, "alternate").map(|_| ()))
+        .unwrap();
+    let alternate_p = issue(&mut h, "alternate", "version.preview");
+    let alternate_e = issue(&mut h, "alternate", "version.enable");
+    assert_eq!(
+        h.execute(|s| Ok(s.preview_candidate(
+            &alternate_p,
+            APP,
+            "alternate",
+            &v2,
+            &digest(&v2),
+            &t
+        )))
+        .unwrap()
+        .unwrap_err(),
+        "conversation build authority unavailable"
+    );
+    for op in ["prepare", "resume"] {
+        let err = h
+            .execute(|s| {
+                Ok(if op == "prepare" {
+                    s.prepare_recovery(&alternate_e, APP, "alternate", &digest(&v2), &t)
+                        .map(|_| false)
+                } else {
+                    s.resume_recovery(&alternate_e, APP, "alternate", &digest(&v2), &t)
+                })
+            })
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err, "conversation build authority unavailable");
+    }
+    let db = Connection::open(d.join("state.sqlite")).unwrap();
+    let (source, original_digest): (String, String) = db.query_row("SELECT source,digest FROM requests WHERE user='alice' AND app=?1 AND request='unknown-build'", [APP], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    db.execute("UPDATE requests SET digest='corrupted' WHERE user='alice' AND app=?1 AND request='unknown-build'", [APP]).unwrap();
+    assert_eq!(
+        h.execute(|s| Ok(s.preview_candidate(&p, APP, "unknown-build", &v2, &digest(&v2), &t)))
+            .unwrap()
+            .unwrap_err(),
+        "queued request corrupt"
+    );
+    for op in ["prepare", "resume"] {
+        let err = h
+            .execute(|s| {
+                Ok(if op == "prepare" {
+                    s.prepare_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                        .map(|_| false)
+                } else {
+                    s.resume_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                })
+            })
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err, "queued request corrupt");
+    }
+    db.execute(
+        "UPDATE requests SET digest=?2 WHERE user='alice' AND app=?1 AND request='unknown-build'",
+        [APP, original_digest.as_str()],
+    )
+    .unwrap();
+    db.execute(
+        "DELETE FROM requests WHERE user='alice' AND app=?1 AND request='unknown-build'",
+        [APP],
+    )
+    .unwrap();
+    assert_eq!(
+        h.execute(|s| Ok(s.preview_candidate(&p, APP, "unknown-build", &v2, &digest(&v2), &t)))
+            .unwrap()
+            .unwrap_err(),
+        "request missing"
+    );
+    for op in ["prepare", "resume"] {
+        let err = h
+            .execute(|s| {
+                Ok(if op == "prepare" {
+                    s.prepare_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                        .map(|_| false)
+                } else {
+                    s.resume_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                })
+            })
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err, "request missing");
+    }
+    db.execute(
+        "INSERT INTO requests VALUES ('alice',?1,'unknown-build',?2,?3,'chat_claimed')",
+        rusqlite::params![APP, source, original_digest],
+    )
+    .unwrap();
+    let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+    tr.add_root(public.clone());
+    let verified =
+        pawko_personal_trust::verify(&tr, &v2, "", APP, &HostProfile::new("0.11.1"), &approved)
+            .unwrap();
+    db.execute(
+        "INSERT INTO candidates VALUES ('alice',?1,'unknown-build',?2,?3,?4)",
+        rusqlite::params![APP, &v2, verified.sha256, verified.app.build as i64],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO recovery_intents VALUES ('alice',?1,'unknown-build',?2,?3,?4,NULL,NULL)",
+        rusqlite::params![APP, verified.sha256, verified.app.build as i64, digest(&v2)],
+    )
+    .unwrap();
+    for op in ["prepare", "resume"] {
+        let err = h
+            .execute(|s| {
+                Ok(if op == "prepare" {
+                    s.prepare_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                        .map(|_| false)
+                } else {
+                    s.resume_recovery(&e, APP, "unknown-build", &digest(&v2), &t)
+                })
+            })
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(err, "conversation build authority unavailable");
+    }
+    db.execute(
+        "DELETE FROM recovery_intents WHERE user='alice' AND app=?1 AND request='unknown-build'",
+        [APP],
+    )
+    .unwrap();
+    db.execute(
+        "DELETE FROM candidates WHERE user='alice' AND app=?1 AND request='unknown-build'",
+        [APP],
+    )
+    .unwrap();
+    let (title, inputs): (String, String) = db
+        .query_row(
+            "SELECT title,inputs FROM drafts WHERE user='alice' AND app=?1",
+            [APP],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(title, "合成的本地标题");
+    assert_eq!(serde_json::from_str::<Value>(&inputs).unwrap(), input(d));
+    let n: i64 = db.query_row("SELECT count(*) FROM activations WHERE user='alice' AND app=?1 AND request='unknown-build'", [APP], |r| r.get(0)).unwrap();
+    assert_eq!(n, 0);
+    drop(db);
+    drop(h);
+    run(d, d, 1, "reopen");
+    println!(
+        "GUARD_CHECK pid={} signed candidate and alternate request denied at preview/prepare/resume even with injected intent; corrupt/missing denied; no duplicate claim or activation; old page/input/title intact",
+        std::process::id()
+    );
+}

@@ -58,6 +58,39 @@ fn hash(bytes: &[u8]) -> String {
 fn schema(db: &rusqlite::Connection) -> Result<(), String> {
     db.execute_batch("CREATE TABLE IF NOT EXISTS candidates (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,package BLOB NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,PRIMARY KEY(user,app,request)); CREATE TABLE IF NOT EXISTS current_versions (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,package BLOB NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,PRIMARY KEY(user,app)); CREATE TABLE IF NOT EXISTS activations (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,PRIMARY KEY(user,app,request)); CREATE TABLE IF NOT EXISTS recovery_intents (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,digest TEXT NOT NULL,previous_identity TEXT,previous_build INTEGER,PRIMARY KEY(user,app)); CREATE TABLE IF NOT EXISTS startup_attempts (user TEXT NOT NULL,app TEXT NOT NULL,attempt TEXT NOT NULL,request TEXT NOT NULL,build INTEGER NOT NULL,digest TEXT NOT NULL,outcome TEXT NOT NULL,PRIMARY KEY(user,app,attempt)); CREATE TABLE IF NOT EXISTS startup_owners (user TEXT NOT NULL,app TEXT NOT NULL,attempt TEXT NOT NULL,instance TEXT NOT NULL,session TEXT NOT NULL,generation INTEGER NOT NULL,page TEXT NOT NULL,task TEXT NOT NULL,PRIMARY KEY(user,app,attempt));").map_err(|e|e.to_string())
 }
+// A pending conversation blocks version changes for its app until a trusted
+// build result and explicit approval can be checked at each recovery boundary.
+fn require_nonconversation_request(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+) -> Result<(), String> {
+    let (source, digest, status): (String, String, String) = db
+        .query_row(
+            "SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+            params![user, app, request],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(|_| "request missing")?;
+    if hash(source.as_bytes()) != digest {
+        return Err("queued request corrupt".into());
+    }
+    let conversation = status.starts_with("chat_")
+        || serde_json::from_str::<Value>(&source)
+            .ok()
+            .and_then(|v| v.get("kind").and_then(Value::as_str).map(str::to_owned))
+            .as_deref()
+            == Some("personal.conversation.v1");
+    let unresolved: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM requests WHERE user=?1 AND app=?2 AND status IN ('chat_pending','chat_claimed'))",
+        params![user, app], |r| r.get(0),
+    ).map_err(|e| e.to_string())?;
+    if conversation || unresolved {
+        return Err("conversation build authority unavailable".into());
+    }
+    Ok(())
+}
 type Current = Option<(String, i64)>;
 fn current(db: &rusqlite::Connection, user: &str, app: &str) -> Result<Current, String> {
     db.query_row(
@@ -90,16 +123,7 @@ impl Service {
             .map_err(|e| e.to_string())?;
         check_authority(&tx, ticket)?;
         schema(&tx)?;
-        let exists: bool = tx
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM requests WHERE user=?1 AND app=?2 AND request=?3)",
-                params![self.user, app, request],
-                |r| r.get(0),
-            )
-            .map_err(|e| e.to_string())?;
-        if !exists {
-            return Err("request missing".into());
-        }
+        require_nonconversation_request(&tx, &self.user, app, request)?;
         let trust = trust(t)?;
         let v = verify(
             &trust,
@@ -140,6 +164,7 @@ impl Service {
             .map_err(|e| e.to_string())?;
         check_authority(&tx, ticket)?;
         schema(&tx)?;
+        require_nonconversation_request(&tx, &self.user, app, request)?;
         let (bytes,id,build):(Vec<u8>,String,i64)=tx.query_row("SELECT package,identity,build FROM candidates WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"candidate missing")?;
         if hash(&bytes) != attested_sha256 {
             return Err("candidate attestation mismatch".into());
@@ -336,7 +361,20 @@ impl Service {
             params![self.user, app, attempt, request, build, digest],
         )
         .map_err(|e| e.to_string())?;
-        tx.execute("INSERT INTO startup_owners VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",params![self.user,app,attempt,start.instance.to_string(),start.session.to_string(),start.generation,start.scope.page,start.scope.task]).map_err(|e|e.to_string())?;
+        tx.execute(
+            "INSERT INTO startup_owners VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+            params![
+                self.user,
+                app,
+                attempt,
+                start.instance.to_string(),
+                start.session.to_string(),
+                start.generation,
+                start.scope.page,
+                start.scope.task
+            ],
+        )
+        .map_err(|e| e.to_string())?;
         let lease = StartupLease {
             user: self.user.clone(),
             device: self.device.clone(),
@@ -489,6 +527,7 @@ impl Service {
             .map_err(|e| e.to_string())?;
         check_authority(&tx, ticket)?;
         schema(&tx)?;
+        require_nonconversation_request(&tx, &self.user, app, request)?;
         let prior: Option<(String, i64)> = tx
             .query_row(
                 "SELECT identity,build FROM activations WHERE user=?1 AND app=?2 AND request=?3",
@@ -609,15 +648,21 @@ mod tests {
         let two = fs::read(fixture.join("plan-2.nshpkg")).unwrap();
         assert_eq!(
             hash(&one),
-            env::var("PAWKO_HOST_SHA1").unwrap_or_else(|_| "09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into())
+            env::var("PAWKO_HOST_SHA1").unwrap_or_else(|_| {
+                "09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into()
+            })
         );
         assert_eq!(
             hash(&two),
-            env::var("PAWKO_HOST_SHA2").unwrap_or_else(|_| "171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into())
+            env::var("PAWKO_HOST_SHA2").unwrap_or_else(|_| {
+                "171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into()
+            })
         );
         assert_eq!(
             hash(&fs::read(fixture.join("root.pub")).unwrap()),
-            env::var("PAWKO_HOST_ROOT_SHA").unwrap_or_else(|_| "f9cf947b0427603f4708b3830b743ca2d537343e87ecf63afbca1e4292e6bf85".into())
+            env::var("PAWKO_HOST_ROOT_SHA").unwrap_or_else(|_| {
+                "f9cf947b0427603f4708b3830b743ca2d537343e87ecf63afbca1e4292e6bf85".into()
+            })
         );
         if let Ok(d) = env::var("PAWKO_RECOVERY_CHILD") {
             let d = std::path::PathBuf::from(d);
