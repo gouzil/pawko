@@ -8,7 +8,7 @@ fn decision(run: &str, revision: u64) -> Value {
            "preview_digest":EXPECTED, "decision":"rejected", "revision":revision})
 }
 
-fn eligible(v: &NativeVault, run: &str, task: &AlbumTask) -> io::Result<Value> {
+pub(super) fn review_revision(v: &NativeVault, task: &AlbumTask) -> io::Result<u64> {
     let snapshot = task.snapshot();
     let generation = match task.lease().agent() {
         "original-first" => 2,
@@ -28,9 +28,13 @@ fn eligible(v: &NativeVault, run: &str, task: &AlbumTask) -> io::Result<Value> {
         return Err(invalid());
     }
     match v.read(&task_name("out", ID)?) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(decision(run, generation)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(generation),
         _ => Err(invalid()),
     }
+}
+
+fn eligible(v: &NativeVault, run: &str, task: &AlbumTask) -> io::Result<Value> {
+    Ok(decision(run, review_revision(v, task)?))
 }
 
 pub(super) fn commit(v: &NativeVault, run: &str, task: &AlbumTask) -> io::Result<()> {

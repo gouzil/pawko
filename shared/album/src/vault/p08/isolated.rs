@@ -25,6 +25,7 @@ enum Action {
     Recover,
     Accept { frame: Value },
     Receive { frame: Value },
+    ResumeReview { revision: u64 },
     Approve { review: String },
     ApproveLoss { review: String },
     Reject { review: String },
@@ -209,6 +210,13 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
     let denied = json!({"status":"denied","write_calls":0});
     if load(v, "refused")?.is_some() {
         return Ok(denied);
+    }
+    // A reopened executor can redisplay its own durable review, without another delivery.
+    if let Action::ResumeReview { revision } = action {
+        if refusal::review_revision(v, current.as_ref().ok_or_else(invalid)?)? != revision {
+            return Err(invalid());
+        }
+        return Ok(pending);
     }
     let late = matches!(action, Action::Late { .. });
     match action {
