@@ -4,7 +4,7 @@
 
 本轮基线 dc39cc2517de2b89a37ad40b6a32a520f1bb32b8；工作提交以 git HEAD 为准。Rust 1.99.1、Cargo 1.99.1，离线、禁 wrapper 和增量、独立 target；完整 D 组运行在 JVM 临时身份和生成的测试图上，产物实际写入与回读，语音和跨端为模拟。真实模型、录放、两端真机与联测本轮均未运行；未使用 42615 或 42616。旧版现场失败保留在原记录。构建 release 时 rust-objcopy 因 libLLVM 缺失发出警告，cargo 退出 0；指定基线 dc39cc2 的隔离 release 重建也出现同一警告并退出 0，调试构建及测试未出现该警告。
 
-本轮 P01、P02、P09、P10 仅为隔离 Rust 测试，不把旧成绩转为新通过；P03、P04 的系统授权、真实访谈和双端缺口仍在。原生复测入口为 `make native-test` 和 `make native-example`，详见 [原生契约与限制](../shared/album/NATIVE.md)。当前本机隔离测试为 69 项 Rust 单测、8 项集成用例和 3 项编译拒绝测试（两项底层合同测试由集成目录迁入单测，未删用例）；包括两种确定性相册规划、两种调度、预览和来源绑定、加密输出回读及独立进程退出恢复。C 默认示例只开放内存渲染，描述符导入默认拒绝；仅显式实验特性在隔离数据上测试描述符读取。以下旧版 JVM 测试属于迁移前历史记录，现已停用，不应重新运行；它们不能替代新原生版的 D 组或端上验收。
+本轮 P01、P02、P09、P10 仅为隔离 Rust 测试，不把旧成绩转为新通过；P03、P04 的系统授权、真实访谈和双端缺口仍在。原生复测入口为 `make native-test` 和 `make native-example`，详见 [原生契约与限制](../shared/album/NATIVE.md)。当前本机隔离测试为 72 项 Rust 单测、8 项集成用例和 4 项编译拒绝测试（两项底层合同测试由集成目录迁入单测，未删用例）；包括两种确定性相册规划、两种调度、预览和来源绑定、加密输出回读及独立进程退出恢复。C 默认示例只开放内存渲染，描述符导入默认拒绝；仅显式实验特性在隔离数据上测试描述符读取。以下旧版 JVM 测试属于迁移前历史记录，现已停用，不应重新运行；它们不能替代新原生版的 D 组或端上验收。
 
 
 迁移前旧版 D06 的三份受控 HTML 分别是紧凑封面 1、画册封面 1、切换后的紧凑封面 2；回读摘要（SHA-256 Base64url）依次为 `2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k`、`cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw`、`6Lt48advkfG4nUAw-kThxm6rw1vJLV9qwpui3X1HHKs`，各一次写。该测试用临时身份的本机任务授权，不涉及系统目录授权。`AlbumGuardTest` 和 `AlbumHandoffReviewTest` 通过，后者是 JVM 模拟设备交接，并非 Agent 或调度插件切换。
@@ -89,6 +89,8 @@ env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA
 env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
   RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc /usr/bin/make native-test NATIVE_TARGET="$P04_TARGET"
 ```
+
+只读任务契约补充：`task_view::View` 以模拟可信会话、范围授权及独立版本核验返回元数据投影，区分未解锁、拒绝、不可用、确实为空及存在；三个模拟入口结果一致，读期间锁定、撤权或换身份不交付旧结果。它不读取草稿或正文；现有 Vault 无独立受保护元数据索引，真实解锁、OS 授权、防回滚存储和原生接口接线仍未验。
 
 实际切换时机均为 Rust 隔离测试中的能力，并非已交付的端上入口：
 

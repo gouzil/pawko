@@ -18,6 +18,7 @@ pub mod render;
 pub mod import;
 pub mod ffi;
 pub mod task;
+pub mod task_view;
 pub mod session;
 pub mod scheduler;
 pub mod agent;
