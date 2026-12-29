@@ -1255,3 +1255,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N07: real NSH node quota in an isolated personal host
 
 [The node-limit evidence](../personal/evidence/task-0133fcc15a66/RESULTS.md) runs two actual NSH Headless pages and observes the engine stop the limited page at five nodes. The other page remained interactive, a synthetic local task queue and handoff continued, synthetic revocation denied the old ticket, and dropped view senders closed. This covers a startup node quota, not real-device audio, platform lifecycle or task cancellation; N07 remains open.
+
+### N07: Headless JS memory and call budgets
+
+[The personal limit evidence](../personal/evidence/task-1950819a40f7/RESULTS.md) observes a 16 MiB JS heap exhaustion and a 50 ms JS call interruption in actual NSH Headless engines, alongside the node-limit regression. The call timeout leaves the VM alive until the test host explicitly drops it; the sender then closes, another real page continues, and synthetic revocation denies an old ticket. These are JS engine limits and simulated host operations, not platform memory/CPU quotas, production lifecycle, or voice/device acceptance.

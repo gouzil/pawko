@@ -164,6 +164,19 @@ fn bundle(source: &str, caps: &str) -> Bundle {
 #[test]
 #[ignore = "requires a previously built synthetic page"]
 fn node_limit_isolates_personal_page() {
+    exercise_limit("nodes");
+}
+#[test]
+#[ignore = "requires a previously built synthetic page"]
+fn memory_limit_isolates_personal_page() {
+    exercise_limit("memory");
+}
+#[test]
+#[ignore = "requires a previously built synthetic page"]
+fn call_budget_isolates_personal_page() {
+    exercise_limit("call");
+}
+fn exercise_limit(mode: &str) {
     let job = env::var("PAWKO_N07_DIR").unwrap();
     let job = Path::new(&job);
     let source = fs::read(job.join("bundle.js")).unwrap();
@@ -263,17 +276,85 @@ fn node_limit_isolates_personal_page() {
     cfg.host = channel(state.clone(), true, good_sender.clone());
     let mut healthy = Headless::start(cfg).unwrap();
     healthy.wait_for("Ready").unwrap();
-    let mut cfg = EngineConfig::new(bundle(&source, &caps));
+    let target = "function updateWeight(i, value) {";
+    let instrumented = match mode {
+        "nodes" => source.clone(),
+        "memory" => {
+            assert_eq!(source.matches(target).count(), 1);
+            source.replacen(target, &format!("{target} if (i === 0) {{ const held = []; for (;;) held.push(new Array(100000).fill(1)); }}"), 1)
+        }
+        "call" => {
+            assert_eq!(source.matches(target).count(), 1);
+            source.replacen(
+                target,
+                &format!("{target} if (i === 0) {{ for (;;) {{}} }}"),
+                1,
+            )
+        }
+        _ => panic!("unknown test mode"),
+    };
+    let mut cfg = EngineConfig::new(bundle(&instrumented, &caps));
     cfg.ui_sets = vec![registry];
     cfg.host = channel(state.clone(), false, bad_sender.clone());
-    cfg.limits.max_nodes = 5;
+    match mode {
+        "nodes" => cfg.limits.max_nodes = 5,
+        "memory" => {
+            cfg.limits.memory_bytes = 16 << 20;
+            cfg.limits.call_budget = std::time::Duration::from_secs(5);
+        }
+        "call" => cfg.limits.call_budget = std::time::Duration::from_millis(50),
+        _ => unreachable!(),
+    }
     let mut limited = Headless::start(cfg).unwrap();
-    let error = limited.first_render().unwrap_err();
-    assert!(
-        error.contains("more than 5 nodes") && error.contains("stopped"),
-        "unexpected failure: {error}"
-    );
-    println!("REAL_LIMIT {error}");
+    let error = if mode == "nodes" {
+        limited.first_render().unwrap_err()
+    } else {
+        limited.wait_for("Ready").unwrap();
+        limited
+            .drag(
+                "label:成人A weight",
+                Point::new(Points(30.), Points(0.)),
+                DragOptions::default(),
+            )
+            .unwrap_err()
+    };
+    match mode {
+        "nodes" => assert!(
+            error.contains("more than 5 nodes") && error.contains("stopped"),
+            "unexpected failure: {error}"
+        ),
+        "memory" => assert!(
+            error.contains("out of memory") && error.contains("16 MB") && error.contains("stopped"),
+            "unexpected failure: {error}"
+        ),
+        "call" => {
+            assert!(
+                error.contains("a call into JS") && error.contains("budget of 50 ms"),
+                "unexpected failure: {error}"
+            );
+            // NSH interrupts this callback but does not automatically stop the VM.
+            limited.wait_for("Ready").unwrap();
+            assert!(
+                !bad_sender
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .expect("limited call sender")
+                    .is_closed()
+            );
+        }
+        _ => unreachable!(),
+    }
+    println!("REAL_LIMIT mode={mode} {error}");
+    drop(limited);
+    let sender = bad_sender
+        .lock()
+        .unwrap()
+        .clone()
+        .expect("limited page HostCall before quota stop");
+    assert!(sender.is_closed());
+    assert!(!sender.send("probe", json!(null)).unwrap());
+    println!("LIMITED_SENDER captured and closed");
     // A distinct real NSH engine remains interactive after the first was stopped.
     healthy
         .drag(
@@ -315,15 +396,6 @@ fn node_limit_isolates_personal_page() {
         assert!(denied.is_err());
         *good = issue_view(h, GOOD, "good");
     }
-    drop(limited);
-    let sender = bad_sender
-        .lock()
-        .unwrap()
-        .clone()
-        .expect("limited page HostCall before quota stop");
-    assert!(sender.is_closed());
-    assert!(!sender.send("probe", json!(null)).unwrap());
-    println!("LIMITED_SENDER captured and closed");
     healthy
         .drag(
             "label:成人B weight",
@@ -371,6 +443,6 @@ fn node_limit_isolates_personal_page() {
     let Shared { h, good, .. } = &mut *g;
     assert_eq!(h.execute(|s| s.pending(&good.read, GOOD)).unwrap().len(), 2);
     println!(
-        "N07_NODE_LIMIT actual NSH max_nodes=5 stopped one engine; other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, stopped sender checked"
+        "N07_LIMIT mode={mode} other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop"
     );
 }
