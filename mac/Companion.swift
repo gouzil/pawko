@@ -24,6 +24,9 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 420),
                           styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        #if PAWKO_NATIVE_TESTING
+        window.isRestorable = false
+        #endif
         window.title = "Pawko · 伴随对话"
         window.minSize = NSSize(width: 290, height: 300)
         window.delegate = self

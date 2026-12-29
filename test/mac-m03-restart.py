@@ -1,0 +1,215 @@
+"""Supervise only the isolated, signed native test build. One app process at a time."""
+import os
+import secrets
+import select
+import socket
+import time
+import sqlite3
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+APP, RUN, PROFILE = sys.argv[1:]
+ROOT = Path(RUN) / "m03-private-install"
+ROOT.mkdir(mode=0o700)
+# The controller alone keeps these simulated platform values across child exits.
+KEY = secrets.token_bytes(32)
+EMPTY = bytes(41)
+old_callbacks = bytes(16)
+# One serialized, independent test anchor. Never derive it from the encrypted book.
+os.umask(0o077)
+HEAD = sqlite3.connect(str(Path(RUN) / "m03-anchor.sqlite"), isolation_level=None)
+HEAD.execute("CREATE TABLE anchor(slot INTEGER PRIMARY KEY, head BLOB NOT NULL)")
+HEAD.execute("INSERT INTO anchor VALUES(1, ?)", (EMPTY,))
+
+
+def current_head():
+    return HEAD.execute("SELECT head FROM anchor WHERE slot=1").fetchone()[0]
+
+
+def require(ok, description):
+    if not ok:
+        raise SystemExit(description)
+
+
+def receive(sock, size):
+    data = bytearray()
+    while len(data) < size:
+        part = sock.recv(size - len(data))
+        require(part, "truncated M03 mock authority frame")
+        data.extend(part)
+    return bytes(data)
+
+
+def check_process(process):
+    rows = subprocess.check_output(["/bin/ps", "-axo", "pid=,ppid=,comm="], text=True).splitlines()
+    children = {process.pid}
+    pending = [row.strip().split(None, 2) for row in rows]
+    changed = True
+    while changed:
+        changed = False
+        for row in pending:
+            if len(row) == 3 and row[0].isdigit() and row[1].isdigit() and int(row[1]) in children and int(row[0]) not in children:
+                children.add(int(row[0])); changed = True
+                if os.path.basename(row[2]).strip("()").lower() in {"java", "javac", "jpackage", "gradle", "kotlinc"}:
+                    raise SystemExit("forbidden native process")
+
+
+def serve(sock, phase, process):
+    global old_callbacks
+    deadline = time.monotonic() + 45
+    sample = 0
+    keys = reads = 0
+    frozen = False
+    # No key or message in arguments, environment or logs.
+    sock.sendall(old_callbacks)
+    advances = 0
+    while True:
+        now = time.monotonic()
+        require(now < deadline, "M03 process timeout")
+        if now >= sample:
+            check_process(process)
+            sample = now + 0.08
+        if not select.select([sock], [], [], 0.08)[0]:
+            continue
+        op = sock.recv(1)
+        if not op:
+            if phase in ("expired", "locked", "task-only", "other-user", "revoked"):
+                require(keys == reads == 0, "unauthorized vault IO")
+            else:
+                require(keys and reads, "test missed key or head")
+            require(phase not in ("reopen", "verify") or frozen, "missing write fence")
+            return advances
+        current = current_head()
+        if op == b"F":
+            require(not frozen and phase in ("reopen", "verify"), "unexpected freeze")
+            frozen = True
+            sock.sendall(b"=")
+        elif op == b"K":
+            keys += 1
+            require(phase not in ("task-only", "other-user", "revoked", "locked", "expired"), "key requested without grant")
+            sock.sendall(secrets.token_bytes(32) if phase == "wrong-key" else KEY)
+        elif op == b"R":
+            reads += 1
+            if phase == "missing-head":
+                sock.sendall(b"!")
+            elif phase == "pending":
+                sock.sendall(b"=" + b"P" + current[1:9] + bytes(32))
+            else:
+                sock.sendall(b"=" + current)
+        elif op == b"C":
+            expected = receive(sock, 41)
+            proposed = receive(sock, 41)
+            require(not frozen and phase in ("create", "reopen", "verify") and expected == current, "unexpected anchor change")
+            version = int.from_bytes(current[1:9], "big")
+            if current[:1] == b"P":
+                require(proposed[:1] == b"V" and proposed[1:9] == current[1:9], "invalid publish")
+            else:
+                require(proposed[:1] == b"P" and int.from_bytes(proposed[1:9], "big") == version + 1,
+                        "invalid pending generation")
+            changed = HEAD.execute("UPDATE anchor SET head=? WHERE slot=1 AND head=?", (proposed, expected))
+            require(changed.rowcount == 1, "anchor conflict")
+            advances += 1
+            sock.sendall(b"=")
+        elif op == b"T":
+            require(phase == "create" and old_callbacks == bytes(16), "duplicate old callback seed")
+            old_callbacks = receive(sock, 16)
+            require(all(old_callbacks[i:i+8] != bytes(8) for i in (0, 8)), "empty callback ticket")
+            sock.sendall(b"=")
+        else:
+            raise RuntimeError("unrecognized test authority event")
+
+
+def check_private_text():
+    markers = ("拆出合成相册", "合成迟到转写", "第二句合成安排", "子对话追加",
+               "主草稿一", "旧草稿", "旧消息", "主草稿末次编辑", "第一份子草稿", "第二份子草稿")
+    forbidden = [message.encode(codec) for message in markers for codec in ("utf-8", "utf-16-le")]
+    for path in Path(RUN).rglob("*"):
+        if path.is_symlink() or not path.is_file():
+            continue
+        # The checked source, build output, and test binary intentionally embed the inputs.
+        if path.relative_to(RUN).parts[0].startswith("run.") or path.name == "build.log":
+            continue
+        data = path.read_bytes()
+        require(not any(m in data for m in forbidden), "cleartext fixture found in runtime output")
+
+
+def fingerprints():
+    result = {}
+    for path in ROOT.rglob("*"):
+        info = path.lstat()
+        require(info.st_uid == os.getuid() and info.st_mode & 0o077 == 0, "non-private fixture")
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "unexpected fixture type")
+        result[path.relative_to(ROOT)] = (info.st_ino, info.st_mtime_ns, path.read_bytes())
+    return result
+
+
+def check_directories(run):
+    for prefix in ("pawko-task-", "pawko-album-", "pawko-chat-"):
+        paths = [os.path.join(run, name) for name in os.listdir(run) if name.startswith(prefix)]
+        if not paths or any(os.path.islink(path) or os.stat(path).st_mode & 0o777 != 0o700 for path in paths):
+            raise SystemExit("View data directory was not private")
+
+
+def run(phase, marker):
+    env = dict(os.environ, TMPDIR=RUN, PAWKO_M03_PHASE=phase)
+    broker, channel = socket.socketpair()
+    with broker, channel, (Path(RUN) / (phase + ".log")).open("w+") as log:
+        process = subprocess.Popen(["/usr/bin/sandbox-exec", "-p", PROFILE, APP], stdin=channel,
+                                   stdout=log, stderr=subprocess.STDOUT, env=env)
+        channel.close()
+        try:
+            # Guard each IPC exchange and the complete UI pass.
+            broker.settimeout(30)
+            changes = serve(broker, phase, process)
+            process.wait(timeout=6)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+        log.seek(0)
+        lines = log.read().splitlines()
+        print("M03", phase, "pid", process.pid, "exit", process.returncode, "anchor_transitions", changes, flush=True)
+        for line in lines:
+            if line.startswith(("NATIVE_", "M03_")):
+                print(line, flush=True)
+        require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Mac M03 failed: " + phase)
+        if phase == "verify":
+            for tag in ("NATIVE_M03_PASS", "NATIVE_WINDOW_PASS", "NATIVE_TASK_VIEW_PASS", "NATIVE_TASK_VIEW_NSH_PASS",
+                        "NATIVE_LOCKED_SESSION_PASS", "NATIVE_NSH_RENDER_PASS", "NATIVE_PANEL_CANCEL_PASS",
+                        "NATIVE_PANEL_STALE_PASS"):
+                require(any(row.startswith(tag) for row in lines), "missing marker: " + tag)
+        return changes
+
+
+require(run("create", "NATIVE_M03_SAVED") > 0 and current_head()[:1] == b"V" and old_callbacks != bytes(16),
+        "missing protected publication")
+saved = fingerprints()
+require(saved, "expected sealed state")
+check_private_text()
+for phase in ("task-only", "other-user", "revoked", "locked", "expired", "no-transcript",
+              "wrong-key", "missing-head", "pending"):
+    require(run(phase, "NATIVE_M03_DENIED") == 0 and fingerprints() == saved, "negative phase modified vault")
+# A real Send clears only the selected draft in the same publication.
+require(run("reopen", "NATIVE_M03_REOPEN_PASS") == 8, "unexpected selection or send commit count")
+delivered = fingerprints()
+require(saved.keys() == delivered.keys() and len(saved) == 1, "unexpected sealed files")
+book = ROOT / next(iter(saved))
+book.write_bytes(next(iter(saved.values()))[2])
+old_book = fingerprints()
+require(run("rollback", "NATIVE_M03_DENIED") == 0 and fingerprints() == old_book, "rollback modified vault")
+book.write_bytes(next(iter(delivered.values()))[2])
+require(run("verify", "NATIVE_M03_REOPEN_PASS") == 6, "missing readback controls")
+HEAD.close()
+check_private_text()
+check_directories(RUN)
+print("NATIVE_PROCESS_PASS: owned process tree contained no JVM tool")
+print("NATIVE_STORAGE_PASS: isolated private view directories")
+print("NATIVE_M03_RESTART_PASS: independent processes, private encrypted state, simulated anchor")
