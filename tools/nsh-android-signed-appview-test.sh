@@ -132,26 +132,7 @@ elif [ "$cross" = equal ]; then features=equal
 elif [ "$cross" != off ]; then features=cross; fi
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
-unzip -p build/nsh-official/extracted/nsh-embed-android/nsh.aar classes.jar > "$out/classes.jar"
-[ "$(hash "$out/classes.jar")" = 062a8f5f3a62d3e92074879a1c5a4ff888379e2786a9ba71d1ee61e87b80b1bf ]
-JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/d8" --min-api 24 --output "$out/dex" "$out/classes.jar"
-cp "$out/dex/classes.dex" "$out/runtime/android/release/classes.dex"
-"$jdk/bin/keytool" -genkeypair -keystore "$out/test.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Isolated NSH AppView' >/dev/null 2>&1
-env NSH_RUNTIME="$out/runtime" ANDROID_HOME="$sdk" JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin:/usr/sbin:/sbin" NSH_KEYSTORE_PASSWORD=android /usr/bin/sandbox-exec -p "$sandbox" \
-  build/nsh-official/nsh/bin/nsh package "$out/outer" --offline --target android --abi arm64-v8a --id "$app" --name PawkoSplitWindow \
-  --keystore "$out/test.keystore" --key-alias androiddebugkey --out "$out/pkg"
-sed "s/com.example.pawkosplitrustprobe2/$app/" androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest.xml"
-"$sdk/build-tools/35.0.0/aapt2" link -I "$sdk/platforms/android-35/android.jar" --manifest "$out/manifest.xml" -o "$out/unsigned.apk"
-python3 - "$out/pkg/PawkoSplitWindow.apk" "$out/unsigned.apk" <<'PY'
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'a', compression=zipfile.ZIP_DEFLATED) as target:
-    for name in ('classes.dex', 'lib/arm64-v8a/libnsh.so', 'assets/nsh/bundle.nshc', 'assets/nsh/app.json'):
-        target.writestr(name, source.read(name))
-PY
-JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/apksigner" sign --ks "$out/test.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --out "$out/test.apk" "$out/unsigned.apk"
-JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/apksigner" verify --verbose "$out/test.apk"
-"$sdk/build-tools/35.0.0/aapt2" dump permissions "$out/test.apk" > "$out/permissions"
-if rg -q '^uses-permission:' "$out/permissions"; then cat "$out/permissions"; exit 1; fi
+. tools/nsh-test-apk.inc.sh
 adb -s "$NSH_SERIAL" install "$out/test.apk"
 installed=1
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"

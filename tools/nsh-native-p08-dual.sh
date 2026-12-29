@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|handoff) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify or handoff' >&2; exit 1;;
+    all|mac-verify|handoff|window) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, handoff or window' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -14,7 +14,7 @@ out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
-if [ "$mode" = handoff ]; then
+if [ "$mode" = handoff ] || [ "$mode" = window ]; then
     shared=fbd0e943defa216902f3ce5cce528ebc4b3806b8
 fi
 git archive "$shared" shared/album | tar -x -C "$out/source"
@@ -34,6 +34,11 @@ phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
 mac="$out/target/aarch64-apple-darwin/debug/examples/p08-isolated"
 file "$phone" | rg -q 'ELF 64-bit.*ARM aarch64'
 file "$mac" | rg -q 'Mach-O 64-bit executable arm64'
+export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
+if [ "$mode" = window ]; then
+    sh tools/nsh-p08-window.sh "$out" "$phone" "$mac"
+    exit 0
+fi
 device_dir=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-p08-android-XXXXXXXX | tr -d '\r')
 printf '%s\n' "$device_dir" | rg -qx '/data/local/tmp/pawko-p08-android-[A-Za-z0-9]{8}'
 cleanup() {
@@ -44,7 +49,6 @@ trap cleanup EXIT
 adb -s "$NSH_SERIAL" shell -T "test \$(stat -c %a $device_dir) = 700"
 adb -s "$NSH_SERIAL" push "$phone" "$device_dir/phone" >/dev/null
 [ "$(shasum -a 256 "$phone" | cut -d' ' -f1)" = "$(adb -s "$NSH_SERIAL" shell -T sha256sum "$device_dir/phone" | cut -d' ' -f1)" ]
-export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
 if [ "$mode" = handoff ]; then
     relay="$out/source/shared/album/tests/p034_relay.py"
     [ "$(git hash-object "$relay")" = 4409e83ac33e208bfa9ead1ed31400d0d41da045 ]
