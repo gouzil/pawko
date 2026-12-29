@@ -185,29 +185,32 @@ impl AlbumTask {
 mod tests {
     use super::*;
     fn scope(action:&str)->Scope { Scope{user:"user".into(),device:"device".into(),page:"album".into(),action:action.into(),task:"album".into(),resource:"private-album".into()} }
-    fn fixture()->(AlbumTask,Policy,Scope) {
+    struct Context { runtime:crate::services::AlbumRuntime, ticket:crate::services::AlbumTicket }
+    impl Context {fn access(&self)->crate::services::RuntimeAccess<'_> {crate::services::RuntimeAccess{runtime:&self.runtime,ticket:&self.ticket}}}
+    fn fixture()->(AlbumTask,Policy,Scope,Context) {
         let scope=scope("export.confirm");let mut policy=Policy::default();policy.grant(scope.clone());policy.grant(self::scope("session.rebind"));
+        let read=self::scope("album.read");policy.grant(read.clone());let mut runtime=crate::services::AlbumRuntime::new().unwrap();let ticket=runtime.activate("画册",&policy,&read).unwrap();
         let state=Snapshot{task_id:"album".into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:3,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
         let lease=Lease::new("album".into(),"original-first".into(),"round-robin".into()).unwrap();
-        (AlbumTask::new(&policy,&scope,state,lease,2,"draft".into()).unwrap(),policy,scope)
+        (AlbumTask::new(&policy,&scope,state,lease,2,"draft".into()).unwrap(),policy,scope,Context{runtime,ticket})
     }
     #[test]
     fn agent_handoff_retains_review_and_rejects_old_token() {
-        let (mut album,policy,scope)=fixture();let old=album.lease().token();let mut saved=String::new();
+        let (mut album,policy,scope,ctx)=fixture();let old=album.lease().token();let mut saved=String::new();
         let current=album.switch_agent(&policy,&scope,1,3,"date-first".into(),1,|s|{saved=serde_json::to_string(s).unwrap();Ok(())}).unwrap();
         let mut restored:AlbumTask=serde_json::from_str(&saved).unwrap();
         assert_eq!(restored.snapshot().cover,2);assert_eq!(restored.progress(),2);assert_eq!(restored.draft(),"draft");
         assert_eq!(restored.resource(),"private-album");assert_eq!(restored.snapshot().status,Status::Review);
-        assert_eq!(restored.confirm(&policy,&scope,1,4,&old,|_|Ok(())),Err(TaskError::Blocked));
+        assert_eq!(restored.confirm(&policy,&scope,1,4,&old,&ctx.access(),|_|Ok(())),Err(TaskError::Blocked));
         let rebound=restored.rebind_view(&policy,&self::scope("session.rebind"),1,4,"view-new".into(),|_|Ok(())).unwrap();
-        assert_eq!(restored.confirm(&policy,&scope,1,5,&current,|_|Ok(())),Err(TaskError::Stale));
-        restored.confirm(&policy,&scope,1,5,&rebound,|_|Ok(())).unwrap();
+        assert_eq!(restored.confirm(&policy,&scope,1,5,&current,&ctx.access(),|_|Ok(())),Err(TaskError::Stale));
+        restored.confirm(&policy,&scope,1,5,&rebound,&ctx.access(),|_|Ok(())).unwrap();
         assert_eq!(restored.snapshot().status,Status::Running);assert!(restored.snapshot().confirmed);
-        assert_eq!(restored.confirm(&policy,&scope,1,5,&rebound,|_|Ok(())),Err(TaskError::Stale));
+        assert_eq!(restored.confirm(&policy,&scope,1,5,&rebound,&ctx.access(),|_|Ok(())),Err(TaskError::Stale));
     }
     #[test]
     fn restored_view_requires_current_identity_and_fresh_checkpoint() {
-        let (album,mut policy,_)=fixture();let saved=serde_json::to_string(&album).unwrap();
+        let (album,mut policy,_,_ctx)=fixture();let saved=serde_json::to_string(&album).unwrap();
         let mut restored:AlbumTask=serde_json::from_str(&saved).unwrap();let session=scope("session.rebind");
         let mut wrong=session.clone();wrong.user="other".into();policy.grant(wrong.clone());
         assert_eq!(restored.rebind_view(&policy,&wrong,1,3,"new-view".into(),|_|Ok(())),Err(TaskError::Denied));
@@ -217,11 +220,11 @@ mod tests {
     }
     #[test]
     fn scheduler_switch_fences_inflight_operation_and_keeps_other_task() {
-        let (mut album,mut policy,confirm_scope)=fixture();
-        let old=album.lease.token();album.confirm(&policy,&confirm_scope,1,3,&old,|_|Ok(())).unwrap();
+        let (mut album,mut policy,confirm_scope,ctx)=fixture();
+        let old=album.lease.token();album.confirm(&policy,&confirm_scope,1,3,&old,&ctx.access(),|_|Ok(())).unwrap();
         let write_scope=scope("export.write");policy.grant(write_scope.clone());
         let old=album.lease.token();album.lease.submit(&old,"op".into(),"a".repeat(43)).unwrap();
-        let (other,_,_)=fixture();let other_before=serde_json::to_string(&other).unwrap();
+        let (other,_,_,_)=fixture();let other_before=serde_json::to_string(&other).unwrap();
         let mut saved=String::new();
         let current=album.switch_scheduler(&policy,&write_scope,1,4,"priority".into(),1,|s|{saved=serde_json::to_string(s).unwrap();Ok(())}).unwrap();
         let restored:AlbumTask=serde_json::from_str(&saved).unwrap();
@@ -232,7 +235,7 @@ mod tests {
     }
     #[test]
     fn failed_handoff_blocks_the_live_instance() {
-        let (mut album,policy,scope)=fixture();
+        let (mut album,policy,scope,_ctx)=fixture();
         assert_eq!(album.switch_agent(&policy,&scope,1,3,"date-first".into(),1,|_|Err(())),Err(TaskError::CheckpointFailed));
         assert_eq!(album.switch_agent(&policy,&scope,1,3,"original-first".into(),1,|_|Ok(())),Err(TaskError::Blocked));
     }
@@ -246,8 +249,8 @@ mod tests {
             fn readback(&mut self,_:&str)->Result<Option<String>,()>{self.reads+=1;if self.revoke_on_read {self.valid=false;}Ok(Some("a".repeat(43)))}
         }
         for phase in 0..3 {
-            let (mut album,mut policy,confirm)=fixture();let token=album.lease.token();
-            album.confirm(&policy,&confirm,1,3,&token,|_|Ok(())).unwrap();
+            let (mut album,mut policy,confirm,ctx)=fixture();let token=album.lease.token();
+            album.confirm(&policy,&confirm,1,3,&token,&ctx.access(),|_|Ok(())).unwrap();
             let write=scope("export.write");policy.grant(write.clone());
             album.lease.submit(&token,"op".into(),"a".repeat(43)).unwrap();
             let mut host=Host{valid:phase!=0,revoke_on_read:phase==1,revoke_on_checkpoint:phase==2,reads:0};

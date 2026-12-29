@@ -45,6 +45,11 @@ impl AlbumTaskHost for Host {
     }
 }
 fn digest(data:&[u8])->String {URL_SAFE_NO_PAD.encode(Sha256::digest(data))}
+struct Context { runtime:pawko_album::services::AlbumRuntime, ticket:pawko_album::services::AlbumTicket }
+impl Context {
+    fn new(policy:&mut Policy,scope:&Scope,package:&str)->Self {let mut read=scope.clone();read.action="album.read".into();policy.grant(read.clone());let mut runtime=pawko_album::services::AlbumRuntime::new().unwrap();let ticket=runtime.activate(package,policy,&read).unwrap();Self{runtime,ticket}}
+    fn access(&self)->pawko_album::services::RuntimeAccess<'_> {pawko_album::services::RuntimeAccess{runtime:&self.runtime,ticket:&self.ticket}}
+}
 fn fixture(name:&str)->(Host,Policy,Scope,Snapshot,Lease) {
     static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
     let dir=std::env::temp_dir().join(format!("pawko-native-album-{}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),NEXT.fetch_add(1,std::sync::atomic::Ordering::Relaxed)));
@@ -107,19 +112,19 @@ fn reviewed_task_handoff_and_album_file_share_one_durable_state() {
     let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("紧凑");
     snapshot.status=Status::Review;snapshot.confirmed=false;
     let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
-    let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"unsent draft".into()).unwrap();
+    let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"unsent draft".into()).unwrap();let ctx=Context::new(&mut policy,&write_scope,"紧凑");
     let old=task.lease().token();
     let current=task.switch_agent(&policy,&confirm_scope,1,1,"date-first".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
-    assert_eq!(task.confirm(&policy,&confirm_scope,1,2,&old,|_|Ok(())),Err(TaskError::Stale));
+    assert_eq!(task.confirm(&policy,&confirm_scope,1,2,&old,&ctx.access(),|_|Ok(())),Err(TaskError::Stale));
     assert_eq!(task.snapshot().cover,2);assert_eq!(task.progress(),2);assert_eq!(task.draft(),"unsent draft");
-    task.confirm(&policy,&confirm_scope,1,2,&current,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    task.confirm(&policy,&confirm_scope,1,2,&current,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
     let expected=digest(&host.bytes);
-    assert_eq!(task.execute(&policy,&write_scope,1,3,&current,"operation-1",&expected,&mut host),WriteOutcome::Written);
+    assert_eq!(task.execute(&policy,&write_scope,1,3,&current,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Written);
     assert_eq!(task.snapshot().status,Status::Done);assert_eq!(task.snapshot().receipt.as_ref().unwrap().digest,expected);
     assert_eq!(digest(&std::fs::read(host.dir.join("album.html")).unwrap()),expected);assert_eq!(host.writes,1);
     let mut reopened:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let token=reopened.lease().token();
     let revision=reopened.snapshot().revision;
-    assert_ne!(reopened.execute(&policy,&write_scope,1,revision,&token,"operation-1",&expected,&mut host),WriteOutcome::Written);
+    assert_ne!(reopened.execute(&policy,&write_scope,1,revision,&token,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Written);
     assert_eq!(host.writes,1);std::fs::remove_dir_all(host.dir).unwrap();
 }
 
@@ -129,10 +134,10 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
         snapshot.status=Status::Review;snapshot.confirmed=false;
         let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
-        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();
-        let old=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&old,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let ctx=Context::new(&mut policy,&write_scope,"画册");
+        let old=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&old,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         let expected=digest(&host.bytes);host.fail_after_write=file_written;host.fail_checkpoint_after_save=!file_written;
-        assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
+        assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Unknown);
         let mut recovered:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
         let mut session=write_scope.clone();session.action="session.rebind".into();policy.grant(session.clone());
         let _fresh=recovered.rebind_view(&policy,&session,1,2,"view-reopened".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
@@ -154,10 +159,10 @@ fn revoked_permission_rejects_task_execution_without_a_write() {
     let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
     snapshot.status=Status::Review;snapshot.confirmed=false;
     let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
-    let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let token=task.lease().token();
-    task.confirm(&policy,&confirm_scope,1,1,&token,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let ctx=Context::new(&mut policy,&write_scope,"画册");let token=task.lease().token();
+    task.confirm(&policy,&confirm_scope,1,1,&token,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
     policy.revoke(&write_scope);let expected=digest(&host.bytes);
-    assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&mut host),WriteOutcome::Denied);
+    assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Denied);
     assert_eq!(host.writes,0);assert!(!host.dir.join("album.html").exists());
     std::fs::remove_dir_all(host.dir).unwrap();
 }
@@ -168,10 +173,10 @@ fn recovery_rejects_missing_mismatched_or_revoked_output() {
         let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
         snapshot.status=Status::Review;snapshot.confirmed=false;
         let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
-        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();
-        let token=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&token,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let ctx=Context::new(&mut policy,&write_scope,"画册");
+        let token=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&token,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         let expected=digest(&host.bytes);host.fail_after_write=true;
-        assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
+        assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Unknown);
         let mut restored:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
         let mut session=write_scope.clone();session.action="session.rebind".into();policy.grant(session.clone());
         let current=restored.rebind_view(&policy,&session,1,2,"view-reopened".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
@@ -202,17 +207,18 @@ fn two_schedulers_dispatch_actual_album_tasks_in_different_orders() {
         let mut confirm_b=write_b.clone();confirm_b.action="export.confirm".into();policy_b.grant(confirm_b.clone());
         let mut task_a=AlbumTask::new(&policy_a,&confirm_a,snapshot_a,Lease::new("task-a".into(),"original-first".into(),if priority_first {"priority".into()} else {"round-robin".into()}).unwrap(),2,"a".into()).unwrap();
         let mut task_b=AlbumTask::new(&policy_b,&confirm_b,snapshot_b,Lease::new("task-b".into(),"original-first".into(),if priority_first {"priority".into()} else {"round-robin".into()}).unwrap(),2,"b".into()).unwrap();
+        let ctx_a=Context::new(&mut policy_a,&write_a,"画册");let ctx_b=Context::new(&mut policy_b,&write_b,"紧凑");
         let token_a=task_a.lease().token();let token_b=task_b.lease().token();
-        task_a.confirm(&policy_a,&confirm_a,1,1,&token_a,|next|AlbumTaskHost::checkpoint(&mut host_a,next)).unwrap();
-        task_b.confirm(&policy_b,&confirm_b,1,1,&token_b,|next|AlbumTaskHost::checkpoint(&mut host_b,next)).unwrap();
+        task_a.confirm(&policy_a,&confirm_a,1,1,&token_a,&ctx_a.access(),|next|AlbumTaskHost::checkpoint(&mut host_a,next)).unwrap();
+        task_b.confirm(&policy_b,&confirm_b,1,1,&token_b,&ctx_b.access(),|next|AlbumTaskHost::checkpoint(&mut host_b,next)).unwrap();
         let mut scheduler=built_in(if priority_first {"priority"} else {"round-robin"},1).unwrap();
         let mut wrong=built_in(if priority_first {"round-robin"} else {"priority"},1).unwrap();
         assert_eq!(wrong.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]),None);
         for step in 0..2 {
             let index=scheduler.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]).unwrap();
             assert_eq!(index,if priority_first {1-step}else{step});
-            if index==0 {let expected=digest(&host_a.bytes);assert_eq!(task_a.execute(&policy_a,&write_a,1,2,&token_a,"operation-1",&expected,&mut host_a),WriteOutcome::Written);}
-            else {let expected=digest(&host_b.bytes);assert_eq!(task_b.execute(&policy_b,&write_b,1,2,&token_b,"operation-1",&expected,&mut host_b),WriteOutcome::Written);}
+            if index==0 {let expected=digest(&host_a.bytes);assert_eq!(task_a.execute(&policy_a,&write_a,1,2,&token_a,"operation-1",&expected,&ctx_a.access(),&mut host_a),WriteOutcome::Written);}
+            else {let expected=digest(&host_b.bytes);assert_eq!(task_b.execute(&policy_b,&write_b,1,2,&token_b,"operation-1",&expected,&ctx_b.access(),&mut host_b),WriteOutcome::Written);}
         }
         assert_eq!(host_a.writes,1);assert_eq!(host_b.writes,1);
         assert_eq!(scheduler.choose(&[Candidate{task:&task_a,priority:1},Candidate{task:&task_b,priority:9}]),None);
@@ -239,33 +245,33 @@ fn distinct_agents_plan_real_album_and_handoff_preserves_existing_plan() {
     let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
     let lease=Lease::new("task".into(),"original-first".into(),"round-robin".into()).unwrap();
     let mut task=AlbumTask::new_planned(&policy,&confirm_scope,snapshot,lease,3,"draft".into(),original_plan).unwrap();
-    let binding=album_exporter("画册").unwrap();let old=task.lease().token();
-    assert_eq!(task.confirm(&policy,&confirm_scope,1,1,&old,|_|Ok(())),Err(TaskError::Denied));
-    let expected_preview=original.resume(&task,&photos,&binding,&policy,&read_scope,&old).unwrap();
-    let preview=task.preview(&policy,&confirm_scope,&read_scope,1,1,&old,&photos,&binding,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();assert_eq!(preview,expected_preview);
+    let ctx=Context::new(&mut policy,&read_scope,"画册");let binding=album_exporter("画册").unwrap();let old=task.lease().token();
+    assert_eq!(task.confirm(&policy,&confirm_scope,1,1,&old,&ctx.access(),|_|Ok(())),Err(TaskError::Denied));
+    let expected_preview=original.resume(&task,&photos,&binding,&policy,&read_scope,&old,&ctx.access()).unwrap();
+    let preview=task.preview(&policy,&confirm_scope,&read_scope,1,1,&old,&photos,&binding,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();assert_eq!(preview,expected_preview);
     let preview_text=std::str::from_utf8(&preview).unwrap();
     assert!(preview_text.contains("封面 · 第 2 张"));
     assert!(preview_text.find(&STANDARD.encode(&blue)).unwrap()<preview_text.find(&STANDARD.encode(&red)).unwrap());
     assert!(preview_text.find(&STANDARD.encode(&red)).unwrap()<preview_text.find(&STANDARD.encode(&green)).unwrap());
     assert_eq!(task.switch_agent(&policy,&confirm_scope,1,2,"date-first".into(),2,|_|Ok(())),Err(TaskError::Denied));
     let current=task.switch_agent(&policy,&confirm_scope,1,2,"date-first".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
-    assert!(original.resume(&task,&photos,&binding,&policy,&read_scope,&old).is_err());assert_eq!(date.resume(&task,&photos,&binding,&policy,&read_scope,&current).unwrap(),preview);
-    assert!(date.resume(&task,&photos,&binding,&policy,&read_scope,&old).is_err());
+    assert!(original.resume(&task,&photos,&binding,&policy,&read_scope,&old,&ctx.access()).is_err());assert_eq!(date.resume(&task,&photos,&binding,&policy,&read_scope,&current,&ctx.access()).unwrap(),preview);
+    assert!(date.resume(&task,&photos,&binding,&policy,&read_scope,&old,&ctx.access()).is_err());
     let changed=[photos[0],photos[1],Photo{data:&red,captured_at:100}];
-    assert!(date.resume(&task,&changed,&binding,&policy,&read_scope,&current).is_err());
+    assert!(date.resume(&task,&changed,&binding,&policy,&read_scope,&current,&ctx.access()).is_err());
     let mut wrong=read_scope.clone();wrong.resource="other-source".into();
-    assert!(date.resume(&task,&photos,&binding,&policy,&wrong,&current).is_err());
-    policy.revoke(&read_scope);assert!(date.resume(&task,&photos,&binding,&policy,&read_scope,&current).is_err());policy.grant(read_scope.clone());
+    assert!(date.resume(&task,&photos,&binding,&policy,&wrong,&current,&ctx.access()).is_err());
+    policy.revoke(&read_scope);assert!(date.resume(&task,&photos,&binding,&policy,&read_scope,&current,&ctx.access()).is_err());policy.grant(read_scope.clone());
     assert_eq!(task.plan().unwrap().order(),&[0,1,2]);assert_eq!(task.draft(),"draft");assert_eq!(task.snapshot().status,Status::Review);
-    assert_eq!(task.confirm(&policy,&confirm_scope,1,3,&old,|_|Ok(())),Err(TaskError::Stale));
-    task.confirm(&policy,&confirm_scope,1,3,&current,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+    assert_eq!(task.confirm(&policy,&confirm_scope,1,3,&old,&ctx.access(),|_|Ok(())),Err(TaskError::Stale));
+    task.confirm(&policy,&confirm_scope,1,3,&current,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
     host.bytes=preview;let expected=digest(&host.bytes);
     policy.revoke(&read_scope);
-    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&mut host),WriteOutcome::Denied);
+    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Denied);
     assert_eq!(host.writes,0);policy.grant(read_scope.clone());
-    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&"a".repeat(43),&mut host),WriteOutcome::Denied);
+    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&"a".repeat(43),&ctx.access(),&mut host),WriteOutcome::Denied);
     assert_eq!(host.writes,0);
-    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&mut host),WriteOutcome::Written);
+    assert_eq!(task.execute(&policy,&write_scope,1,4,&current,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Written);
     assert_eq!(std::fs::read(host.dir.join("album.html")).unwrap(),host.bytes);assert_eq!(host.writes,1);
     assert_eq!(std::fs::read(host.dir.join("source-red.png")).unwrap(),red);
     assert_eq!(std::fs::read(host.dir.join("source-blue.png")).unwrap(),blue);
