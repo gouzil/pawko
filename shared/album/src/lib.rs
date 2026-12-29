@@ -8,6 +8,7 @@ pub mod services;
 pub mod discovery;
 pub mod lifecycle;
 pub mod interaction;
+pub mod interview;
 #[cfg(any(test, feature = "experimental-memory"))]
 pub mod memory;
 pub mod supervisor;

@@ -603,11 +603,20 @@ mod tests {
         let first=crate::agent::built_in("original-first",1).unwrap();let second=crate::agent::built_in("date-first",1).unwrap();
         let first_answer=first.respond(&task,&policy,&confirm,&old,"草稿和确认步骤？").unwrap();assert!(first_answer.contains("旅途草稿"));
         assert!(first.respond(&task,&policy,&confirm,&old,"封面是哪张？").unwrap().contains("第 2 张"));
-        let (segments,rx)=std::sync::mpsc::channel::<&'static str>();let (ack,done)=std::sync::mpsc::channel();
-        let interview=std::thread::spawn(move || {let mut transcript=Vec::new();while let Ok(segment)=rx.recv(){transcript.push(segment);ack.send(transcript.len()).unwrap();}transcript});
-        segments.send("访谈第一段").unwrap();assert_eq!(done.recv().unwrap(),1);
-        let current=task.switch_agent(&policy,&confirm,1,2,"date-first".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
-        segments.send("访谈第二段").unwrap();assert_eq!(done.recv().unwrap(),2);
+        use crate::interview::{Append,Interview,fixtures::{FileStore,scopes}};use std::sync::Arc;
+        let (iw,ir)=scopes();let mut ip=Policy::default();ip.grant(iw.clone());ip.grant(ir.clone());let ip=Arc::new(ip);
+        let transcript_path=dir.join("interview.json");let session=Arc::new(Interview::open(&ip,iw.clone(),Box::new(FileStore{path:transcript_path.clone()})).unwrap());
+        let (a_tx,a_rx)=std::sync::mpsc::channel::<(&'static str,u64,&'static str)>();let (a_ack,a_done)=std::sync::mpsc::channel();
+        let a_session=Arc::clone(&session);let a_policy=Arc::clone(&ip);
+        let a=std::thread::spawn(move||while let Ok((id,n,text))=a_rx.recv(){a_ack.send(a_session.append(&a_policy,id,"a",n,text)).unwrap();});
+        let (b_tx,b_rx)=std::sync::mpsc::channel::<(&'static str,u64,&'static str)>();let (b_ack,b_done)=std::sync::mpsc::channel();
+        let b_session=Arc::clone(&session);let b_policy=Arc::clone(&ip);
+        let b=std::thread::spawn(move||while let Ok((id,n,text))=b_rx.recv(){b_ack.send(b_session.append(&b_policy,id,"b",n,text)).unwrap();});
+        a_tx.send(("a1",1,"访谈第一段")).unwrap();assert_eq!(a_done.recv().unwrap(),Ok(Append::Committed(1)));
+        let current=task.switch_agent(&policy,&confirm,1,2,"date-first".into(),1,|t|{
+            b_tx.send(("b1",1,"访谈第二段")).unwrap();assert_eq!(b_done.recv().unwrap(),Ok(Append::Committed(2)));
+            vault.checkpoint(t).map_err(|_|())
+        }).unwrap();
         assert!(first.respond(&task,&policy,&confirm,&old,"确认导出").is_err());
         assert_eq!(task.confirm(&policy,&confirm,1,3,&old,&ctx.access(),|_|Ok(())),Err(crate::task::TaskError::Stale));
         assert!(!dir.join(format!("out_{ID}")).exists());
@@ -621,10 +630,13 @@ mod tests {
         assert_eq!(repreview(&vault,&policy,&confirm,&mut task,&current,&ctx,"画册"),html);
         assert_eq!(task.progress(),2);assert_eq!(task.resource(),"private-album");assert_eq!(task.snapshot().cover,2);assert!(!task.snapshot().confirmed);
         task.confirm(&policy,&confirm,1,4,&current,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
-        segments.send("访谈第三段").unwrap();assert_eq!(done.recv().unwrap(),3);
+        a_tx.send(("a2",2,"访谈第三段")).unwrap();assert_eq!(a_done.recv().unwrap(),Ok(Append::Committed(3)));
         let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
         assert_eq!(task.execute(&policy,&write,1,5,&current,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
-        drop(segments);assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(interview.join().unwrap(),["访谈第一段","访谈第二段","访谈第三段"]);
+        drop(a_tx);drop(b_tx);a.join().unwrap();b.join().unwrap();assert_eq!(vault.read_output(ID).unwrap(),html);
+        let saved=session.transcript(&ip,&ir).unwrap();assert_eq!(saved.events().iter().map(|e|e.text.as_str()).collect::<Vec<_>>(),["访谈第一段","访谈第二段","访谈第三段"]);drop(session);
+        let reopened=Interview::open(&ip,iw,Box::new(FileStore{path:transcript_path})).unwrap();assert_eq!(reopened.transcript(&ip,&ir).unwrap(),saved);
+        assert_eq!(reopened.append(&ip,"b1","b",1,"访谈第二段"),Ok(Append::Duplicate(2)));drop(reopened);
         assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
         assert!(attempt_test_write(&vault,ID,b"late").is_err());drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
