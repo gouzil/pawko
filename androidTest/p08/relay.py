@@ -15,7 +15,8 @@ from transport import android_command, exchange
 
 if sys.flags.optimize:
     raise RuntimeError("relay checks require assertions")
-serial, remote, executable = sys.argv[1:]
+serial, remote, executable, mode = sys.argv[1:]
+assert mode in ("all", "mac-verify")
 source = Path(os.environ["P08_PINNED_SOURCE"]).read_text()
 golden = re.search(r'const EXPECTED: &str = "([a-zA-Z0-9_-]{43})"', source)[1]
 assert Path(executable).is_file() and Path(executable).name == "p08-isolated"
@@ -37,14 +38,14 @@ def scenario(case, root):
     counts = Counter()
     print("CASE", case, flush=True)
 
-    def call(role, action, *, exit_code=0, **fields):
+    def call(role, action, *, exit_code=0, capture=None, **fields):
         nonlocal sent, total, probes, writes
         counts[role, action] += 1
         print(f"{sum(counts.values()):02d}", end=" ", flush=True)
         diagnostics = []
         result = exchange(phone if role == "phone" else mac, {"action": action, **fields},
                           env=None if role == "phone" else local_env,
-                          expect=exit_code, diagnostic=diagnostics.append)
+                          expect=exit_code, diagnostic=diagnostics.append, capture=capture)
         error, = diagnostics
         if exit_code == 2:
             print(role, action, "rejected exit=2")
@@ -95,13 +96,30 @@ def scenario(case, root):
         return call("mac", action, **fields)
 
     def recover(expected):
-        pending = phone_call("recover")
+        lines = []
+        pending = phone_call("recover", capture=lines.append)
         assert pending["status"] == "pending" and pending["frame"]["install"] == install
         wire = base64.b64decode(pending["frame"]["wire"], validate=True)
         assert len(wire) == pending["query_bytes"]
         assert json.loads(wire) == {"query": offer["operation"], "task": offer["task"],
                                     "executor": offer["executor"]}
         print("query_bytes=", len(wire))
+        if mode == "mac-verify" and expected and probes == 1:
+            # The pinned script reopens this installation, twice, before any receipt is forwarded.
+            helper = Path(os.environ["P08_MAC_CHECK"])
+            assert helper.stat().st_mode & 0o777 == 0o400
+            check = subprocess.run(
+                ["/usr/bin/python3", "-B", str(helper), executable, str(root), install],
+                input=lines[0], capture_output=True, timeout=30, check=True,
+                env={"PATH": "/usr/bin:/bin", "TMPDIR": str(root)})
+            report = check.stdout.decode().splitlines()
+            assert len(report) == 3 and report[-1] == (
+                "P08_MAC_QUERY_PASS queries=2 new_exports=0 cover=2 encrypted_output_unchanged=true")
+            for label, row in enumerate(report[:2], 1):
+                assert row.endswith("cover=2 delivery_reads=1 write_calls=0")
+                print("independent", label, "mac query verified delivery_reads=1 write_calls=0 cover=2")
+            assert outputs(vault) == expected
+            print(report[-1])
         answer = mac_call("query", frame=pending["frame"])
         assert outputs(vault) == expected
         return answer
@@ -210,6 +228,7 @@ def scenario(case, root):
 with tempfile.TemporaryDirectory(prefix="p08-mac-", dir=os.environ["TMPDIR"]) as folder:
     root = Path(folder)
     assert root.stat().st_mode & 0o777 == 0o700
-    for case in ("deny", "revoked", "reject", "approve-loss", "approve", "missing", "interrupted", "duplicate"):
+    cases = ("deny", "revoked", "reject", "approve-loss", "approve", "missing", "interrupted", "duplicate")
+    for case in cases if mode == "all" else ("approve-loss",):
         scenario(case, root)
     print("P08_ANDROID_MAC_ISOLATED_OK")

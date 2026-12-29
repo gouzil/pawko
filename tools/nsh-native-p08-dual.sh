@@ -1,5 +1,10 @@
 #!/bin/sh
 set -eu
+case "${1:-all}" in
+    all|mac-verify) mode=${1:-all} ;;
+    *) echo 'expected all or mac-verify' >&2; exit 1;;
+esac
+[ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
 [ "$NSH_SERIAL" = emulator-5598 ]
 [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
@@ -36,4 +41,11 @@ adb -s "$NSH_SERIAL" shell -T "test \$(stat -c %a $device_dir) = 700"
 adb -s "$NSH_SERIAL" push "$phone" "$device_dir/phone" >/dev/null
 [ "$(shasum -a 256 "$phone" | cut -d' ' -f1)" = "$(adb -s "$NSH_SERIAL" shell -T sha256sum "$device_dir/phone" | cut -d' ' -f1)" ]
 export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
-python3 -B androidTest/p08/relay.py "$NSH_SERIAL" "$device_dir" "$mac"
+if [ "$mode" = mac-verify ]; then
+    verifier=38ecf564506fef3252a210578f4d6452f351df2e:tools/verify-mac-p08.py
+    git show "$verifier" > "$out/verify-mac-p08.py"
+    [ "$(git hash-object "$out/verify-mac-p08.py")" = b298c5ac17c1125e938937ed2c277be8018f7dc9 ]
+    chmod 400 "$out/verify-mac-p08.py"
+    export P08_MAC_CHECK="$out/verify-mac-p08.py"
+fi
+python3 -B androidTest/p08/relay.py "$NSH_SERIAL" "$device_dir" "$mac" "$mode"

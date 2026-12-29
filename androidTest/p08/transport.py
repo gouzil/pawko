@@ -9,7 +9,7 @@ from pathlib import Path
 MAX_LINE = 4096
 
 
-def exchange(command, request, *, env=None, expect=0, diagnostic=None):
+def exchange(command, request, *, env=None, expect=0, diagnostic=None, capture=None):
     line = json.dumps(request, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
     if len(line) > MAX_LINE:
         raise ValueError("request exceeds the isolated test line limit")
@@ -39,6 +39,8 @@ def exchange(command, request, *, env=None, expect=0, diagnostic=None):
     response = json.loads(out.decode("utf-8"))
     if not isinstance(response, dict):
         raise RuntimeError("invalid response")
+    if capture is not None:
+        capture(out)
     return response
 
 
