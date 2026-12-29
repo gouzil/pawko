@@ -180,7 +180,7 @@ impl AlbumTask {
         if !access.permits(policy,self,self.preview.as_ref().map(|p|&p.binding)) {return Err(TaskError::Denied);}
         if self.preview.is_some() && self.preview_authority!=Some(access.stamp()) {return Err(TaskError::Denied);}
         self.lease.check(token).map_err(|_|TaskError::Stale)?;
-        if self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|crate::services::album_exporter(&p.binding.package).as_ref()!=Some(&p.binding)) {return Err(TaskError::Denied);}
+        if self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|!p.binding.supported()) {return Err(TaskError::Denied);}
         let mut next=self.clone();next.snapshot.status=Status::Running;next.snapshot.confirmed=true;next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(())
@@ -190,7 +190,7 @@ impl AlbumTask {
         if !access.permits(policy,self,self.preview.as_ref().map(|p|&p.binding)) {return WriteOutcome::Denied;}
         if self.preview.is_some() && self.preview_authority!=Some(access.stamp()) {return WriteOutcome::Denied;}
         if self.version(term,revision).is_err() || scope.resource!=self.resource || self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) ||
-            self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|p.digest!=digest || crate::services::album_exporter(&p.binding.package).as_ref()!=Some(&p.binding)) {return WriteOutcome::Denied;}
+            self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|p.digest!=digest || !p.binding.supported()) {return WriteOutcome::Denied;}
         struct Adapter<'a,'b,H> { base:AlbumTask, host:&'a mut H, committed:Option<AlbumTask>, access:&'b crate::services::RuntimeAccess<'b>, policy:&'b Policy }
         impl<H:AlbumTaskHost> AlbumWriteHost for Adapter<'_,'_,H> {
             fn checkpoint(&mut self,lease:&Lease)->Result<(),()> {

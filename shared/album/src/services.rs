@@ -63,6 +63,28 @@ pub fn album_exporter(package: &str) -> Option<AlbumBinding> {
     Some(AlbumBinding { package: service.package, package_version: "1.0.0".into(), interface_version: service.capability.version })
 }
 
+// The candidate is a statically compiled test build of the same package and API.
+#[cfg(test)]
+pub(crate) const CANDIDATE:&str="1.1.0";
+impl AlbumBinding {
+    pub(crate) fn supported(&self)->bool {
+        #[cfg(test)]
+        if self.package=="画册" && self.package_version==CANDIDATE && self.interface_version==1 {return true;}
+        album_exporter(&self.package).as_ref()==Some(self)
+    }
+    // A new privilege is scoped to this build and the original task, device and source.
+    pub(crate) fn extra_scope(&self,_source:&crate::policy::Scope)->Option<crate::policy::Scope> {
+        #[cfg(test)]
+        if self.package_version==CANDIDATE {
+            return Some(crate::policy::Scope {
+                action:format!("network.{}@{}",self.package,self.package_version),
+                .._source.clone()
+            });
+        }
+        None
+    }
+}
+
 /// Trusted manifest and runtime observations; querying these never starts a service.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Location { Local, Remote(String) }
@@ -105,7 +127,7 @@ pub fn built_in_album_declarations()->Vec<Declaration> {
 /// A process-local guard for calls and listener delivery by an activated built-in.
 /// The host owns serialization and supplies the current trusted policy on every call.
 pub struct AlbumRuntime { instance:u64, generation:u64, active:Option<AlbumBinding>, listeners:HashSet<u64> }
-pub struct AlbumTicket { instance:u64, generation:u64, binding:AlbumBinding, scope:crate::policy::Scope, permit:crate::policy::Permit }
+pub struct AlbumTicket { instance:u64, generation:u64, binding:AlbumBinding, scope:crate::policy::Scope, permit:crate::policy::Permit, extra:Option<(crate::policy::Scope,crate::policy::Permit)> }
 pub struct RuntimeAccess<'a> { pub runtime:&'a AlbumRuntime, pub ticket:&'a AlbumTicket }
 impl RuntimeAccess<'_> {
     pub(crate) fn stamp(&self)->(u64,u64) {(self.ticket.instance,self.ticket.generation)}
@@ -128,24 +150,35 @@ impl AlbumRuntime {
     }
     /// Only compiled-in providers may be activated; no activation grants rights.
     pub fn activate(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
-        if scope.action!="album.read" {return None;}
-        self.activate_scoped(package,policy,scope)
+        self.activate_binding(album_exporter(package)?,policy,scope)
     }
     /// Recovery checks an independently granted private-result scope, never source files.
     pub fn activate_recovery(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
         if scope.action!="export.reconcile" || scope.resource!="private-album" {return None;}
-        self.activate_scoped(package,policy,scope)
+        self.activate_scoped(album_exporter(package)?,policy,scope)
     }
-    fn activate_scoped(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
-        if scope.page!="album" || [&scope.user,&scope.device,&scope.task,&scope.resource].iter().any(|s|s.is_empty()) {return None;}
-        let binding=album_exporter(package)?;let permit=policy.authorize(scope)?;
+    pub(crate) fn activate_binding(&mut self,binding:AlbumBinding,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
+        if scope.action!="album.read" {return None;}
+        self.activate_scoped(binding,policy,scope)
+    }
+    fn activate_scoped(&mut self,binding:AlbumBinding,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
+        if scope.page!="album" || [&scope.user,&scope.device,&scope.task,&scope.resource].iter().any(|s|s.is_empty()) || !binding.supported() {return None;}
+        let permit=policy.authorize(scope)?;
+        let extra=match binding.extra_scope(scope) {
+            Some(required)=>{
+                let consent=policy.authorize(&required)?;
+                Some((required,consent))
+            },
+            None=>None,
+        };
         let generation=self.generation.checked_add(1)?;self.generation=generation;self.active=Some(binding.clone());self.listeners.clear();
-        Some(AlbumTicket{instance:self.instance,generation,binding,scope:scope.clone(),permit})
+        Some(AlbumTicket{instance:self.instance,generation,binding,scope:scope.clone(),permit,extra})
     }
     pub fn disable(&mut self) {self.active=None;self.listeners.clear();}
     /// The same guard applies to an event/listener callback before its effects.
     pub fn current(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->bool {
-        self.instance==ticket.instance && self.generation==ticket.generation && self.active.as_ref()==Some(&ticket.binding) && policy.current(&ticket.permit,&ticket.scope)
+        self.instance==ticket.instance && self.generation==ticket.generation && self.active.as_ref()==Some(&ticket.binding) && policy.current(&ticket.permit,&ticket.scope) &&
+            ticket.extra.as_ref().map_or(true,|(scope,permit)|policy.current(permit,scope))
     }
     pub(crate) fn current_scope(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->bool {
         &ticket.scope==scope && self.current(ticket,policy)

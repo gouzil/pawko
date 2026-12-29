@@ -1,4 +1,5 @@
 //! Only current_exe children owned by this test receive commands. No process lookup or signals.
+mod upgrade;
 use super::*;
 use crate::{handoff::Write, vault::p08::supervised as album, Status};
 use std::{

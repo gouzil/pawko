@@ -7,6 +7,8 @@ use crate::{policy::{Policy,Scope},render::RenderError,services::{AlbumRuntime,A
 pub enum InitOutcome { Ready(Option<Child>), Failed, Uncertain }
 #[derive(Debug,PartialEq,Eq)]
 pub enum Recovery { Recovered(String), Blocked, NoProcess, Running }
+#[derive(Debug,PartialEq,Eq)]
+pub enum UpgradeCondition { Denied, StopRequired, Blocked, Ready }
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
 pub enum Fault { ProcessExited, RestartFailed, InitUncertain, WaitUncertain, DisabledByUser }
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
@@ -87,10 +89,28 @@ impl AlbumSupervisor {
     /// Explicitly start an enabled built-in after the host has verified old processes stopped.
     pub fn start<F>(&mut self,policy:&Policy,package:&str,store:&mut impl IsolationStore,init:F)->Recovery
     where F:FnOnce(&str)->InitOutcome {
-        if self.blocked() || self.child.is_some() || self.ticket.is_some() || self.quarantined(package) || album_exporter(package).is_none() {return Recovery::Blocked;}
+        let Some(binding)=album_exporter(package) else {return Recovery::Blocked;};
+        self.start_binding(policy,binding,store,|b|init(&b.package))
+    }
+    /// Read-only upgrade preview for the selected built-in. Never starts or stops an executor.
+    pub fn upgrade_condition(&self,policy:&Policy,next:&crate::services::AlbumBinding)->UpgradeCondition {
+        if next.package!=self.selected() || !next.supported() || policy.authorize(&self.scope).is_none() ||
+            next.extra_scope(&self.scope).is_some_and(|scope|policy.authorize(&scope).is_none()) {
+            return UpgradeCondition::Denied;
+        }
+        if self.blocked() || self.quarantined(&next.package) {return UpgradeCondition::Blocked;}
+        if self.active.is_some() || self.child.is_some() || self.ticket.is_some() {return UpgradeCondition::StopRequired;}
+        UpgradeCondition::Ready
+    }
+    // Recheck actual policy even after a successful upgrade preview.
+    // Only the static host selector can supply a binding; no page or loader accepts it.
+    fn start_binding<F>(&mut self,policy:&Policy,binding:crate::services::AlbumBinding,store:&mut impl IsolationStore,init:F)->Recovery
+    where F:FnOnce(&crate::services::AlbumBinding)->InitOutcome {
+        let package=binding.package.as_str();
+        if self.blocked() || self.active.is_some() || self.child.is_some() || self.ticket.is_some() || self.quarantined(package) || !binding.supported() {return Recovery::Blocked;}
         self.state.blocked=true;if self.persist(store).is_err() {return Recovery::Blocked;}
-        let Some(ticket)=self.runtime.activate(package,policy,&self.scope) else {return Recovery::Blocked;};
-        match init(package) {
+        let Some(ticket)=self.runtime.activate_binding(binding.clone(),policy,&self.scope) else {return Recovery::Blocked;};
+        match init(&binding) {
             InitOutcome::Ready(child)=>{
                 self.child=child;self.state.blocked=false;
                 if self.persist(store).is_err() {return Recovery::Blocked;}

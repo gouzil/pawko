@@ -1,6 +1,6 @@
 //! Native rendering of bounded, caller-authorized album copies. This performs no file I/O.
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use crate::services::{album_exporter, AlbumBinding};
+use crate::services::AlbumBinding;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum RenderError { InvalidPhoto, InvalidCount, InvalidCover, IncompatibleBinding, NotAuthorized }
@@ -15,7 +15,7 @@ pub(crate) fn render_ordered(photos: &[&[u8]], order:&[usize], cover: usize, bin
     if order.len()!=photos.len() {return Err(RenderError::InvalidCount);}
     let mut seen=vec![false;photos.len()];
     for &index in order {if index>=photos.len() || seen[index] {return Err(RenderError::InvalidCount);}seen[index]=true;}
-    if album_exporter(&binding.package).as_ref()!=Some(binding) { return Err(RenderError::IncompatibleBinding); }
+    if !binding.supported() { return Err(RenderError::IncompatibleBinding); }
     let mut kinds=Vec::with_capacity(photos.len());
     for photo in photos {
         kinds.push(if photo.starts_with(b"\x89PNG\r\n\x1a\n") { "png" }
@@ -27,6 +27,12 @@ pub(crate) fn render_ordered(photos: &[&[u8]], order:&[usize], cover: usize, bin
     for index in std::iter::once(cover-1).chain(order.iter().copied().filter(|&i|i!=cover-1)) {
         let number=index+1;
         let item=format!("<img alt=\"第 {number} 张\" src=\"data:image/{};base64,{}\">",kinds[index],STANDARD.encode(photos[index]));
+        // The staged built-in adds a per-original digest for offline export verification.
+        #[cfg(test)]
+        if binding.package_version == crate::services::CANDIDATE {
+            use sha2::{Digest, Sha256};
+            html.push_str(&format!("<meta name=photo-{number} content=\"{}\">", STANDARD.encode(Sha256::digest(photos[index]))));
+        }
         match binding.package.as_str() {
             "画册"=>html.push_str(&format!("<figure>{item}<figcaption>旅行 · {number}</figcaption></figure>")),
             "紧凑"=>html.push_str(&format!("<div>{item}<small>#{number}</small></div>")),
@@ -39,6 +45,7 @@ pub(crate) fn render_ordered(photos: &[&[u8]], order:&[usize], cover: usize, bin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::album_exporter;
     #[test]
     fn renders_both_bound_layouts_and_rejects_invalid_input() {
         let red=STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap();
