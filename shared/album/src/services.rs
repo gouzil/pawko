@@ -104,28 +104,34 @@ pub fn built_in_album_declarations()->Vec<Declaration> {
 
 /// A process-local guard for calls and listener delivery by an activated built-in.
 /// The host owns serialization and supplies the current trusted policy on every call.
-pub struct AlbumRuntime { instance:u64, generation:u64, active:Option<AlbumBinding> }
+pub struct AlbumRuntime { instance:u64, generation:u64, active:Option<AlbumBinding>, listeners:HashSet<u64> }
 pub struct AlbumTicket { instance:u64, generation:u64, binding:AlbumBinding, scope:crate::policy::Scope, permit:crate::policy::Permit }
 impl AlbumRuntime {
     pub fn new()->Option<Self> {
         static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
         let instance=NEXT.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|n|n.checked_add(1)).ok()?;
-        Some(Self{instance,generation:0,active:None})
+        Some(Self{instance,generation:0,active:None,listeners:HashSet::new()})
     }
     /// Only compiled-in providers may be activated; no activation grants rights.
     pub fn activate(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
         if scope.page!="album" || scope.action!="album.read" || [&scope.user,&scope.device,&scope.task,&scope.resource].iter().any(|s|s.is_empty()) {return None;}
         let binding=album_exporter(package)?;let permit=policy.authorize(scope)?;
-        let generation=self.generation.checked_add(1)?;self.generation=generation;self.active=Some(binding.clone());
+        let generation=self.generation.checked_add(1)?;self.generation=generation;self.active=Some(binding.clone());self.listeners.clear();
         Some(AlbumTicket{instance:self.instance,generation,binding,scope:scope.clone(),permit})
     }
-    pub fn disable(&mut self) {self.active=None;}
+    pub fn disable(&mut self) {self.active=None;self.listeners.clear();}
     /// The same guard applies to an event/listener callback before its effects.
     pub fn current(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->bool {
         self.instance==ticket.instance && self.generation==ticket.generation && self.active.as_ref()==Some(&ticket.binding) && policy.current(&ticket.permit,&ticket.scope)
     }
     pub fn effective<'a>(&'a self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->Option<&'a AlbumBinding> {
         self.current(ticket,policy).then_some(self.active.as_ref()).flatten()
+    }
+    pub fn listen(&mut self,ticket:&AlbumTicket,policy:&crate::policy::Policy,id:u64)->bool {
+        self.current(ticket,policy) && self.listeners.insert(id)
+    }
+    pub fn dispatch(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,id:u64,callback:impl FnOnce())->bool {
+        if !self.current(ticket,policy) || !self.listeners.contains(&id) {return false;} callback();true
     }
     pub fn render(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,photos:&[&[u8]],cover:usize)->Result<Vec<u8>,crate::render::RenderError> {
         if !self.current(ticket,policy) {return Err(crate::render::RenderError::NotAuthorized);}
@@ -188,12 +194,17 @@ mod tests {
         let scope=Scope{user:"u".into(),device:"d".into(),page:"album".into(),action:"album.read".into(),task:"t".into(),resource:"synthetic".into()};
         let mut policy=Policy::default();policy.grant(scope.clone());let mut runtime=AlbumRuntime::new().unwrap();
         let old=runtime.activate("画册",&policy,&scope).unwrap();let photo=b"\x89PNG\r\n\x1a\nfixture";
+        let mut events=0;assert!(runtime.listen(&old,&policy,1));assert!(!runtime.listen(&old,&policy,1));
+        assert!(runtime.dispatch(&old,&policy,1,||events+=1));
         assert!(String::from_utf8(runtime.render(&old,&policy,&[photo],1).unwrap()).unwrap().contains("<figcaption>"));
         assert!(runtime.activate("missing",&policy,&scope).is_none());assert!(runtime.effective(&old,&policy).is_some());
         assert!(!upgrade_permissions_allowed(&["album.read".into()],&["album.read".into(),"network".into()],&[]));
         assert!(runtime.current(&old,&policy));runtime.disable();assert!(!runtime.current(&old,&policy));
+        assert!(!runtime.dispatch(&old,&policy,1,||events+=1));assert_eq!(events,1);assert!(runtime.listeners.is_empty());
         assert!(runtime.render(&old,&policy,&[photo],1).is_err());
         let next=runtime.activate("紧凑",&policy,&scope).unwrap();assert!(!runtime.current(&old,&policy));
+        assert!(!runtime.dispatch(&next,&policy,1,||events+=1));assert!(runtime.listen(&next,&policy,1));
+        assert!(!runtime.dispatch(&old,&policy,1,||events+=1));assert_eq!(events,1);
         assert!(String::from_utf8(runtime.render(&next,&policy,&[photo],1).unwrap()).unwrap().contains("<small>"));
         policy.revoke(&scope);assert!(!runtime.current(&next,&policy));policy.grant(scope.clone());assert!(!runtime.current(&next,&policy));
         let mut restarted=AlbumRuntime::new().unwrap();assert!(!restarted.current(&next,&policy));
