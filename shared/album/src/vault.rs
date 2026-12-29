@@ -6,8 +6,10 @@ use crate::task::AlbumTask;
 use crate::Status;
 
 pub mod task_index;
-#[cfg(test)]
+#[cfg(any(test, all(debug_assertions, feature = "experimental-p08-fixture")))]
 pub(crate) mod p08;
+#[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+pub use p08::isolated::serve as serve_p08_fixture;
 
 const MAX:usize=24*1024*1024;
 const MAGIC:&[u8;4]=b"PV01";

@@ -22,7 +22,8 @@ pub mod task_view;
 pub mod session;
 pub mod scheduler;
 pub mod agent;
-#[cfg(test)]
+#[cfg(any(test, all(debug_assertions, feature = "experimental-p08-fixture")))]
+#[cfg_attr(not(test), allow(dead_code))]
 mod mock_auth;
 #[cfg(any(test, feature = "experimental-native-vault"))]
 pub mod vault;

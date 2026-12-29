@@ -1,4 +1,7 @@
-//! P08 isolated handoff. Only the test harness can run this local transport.
+//! P08 isolated handoff. The external stdio harness requires an explicit debug feature.
+#[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+pub(super) mod isolated;
+
 use super::{NativeAlbumHost, NativeVault};
 use crate::{
     discovery::{discover, RemoteReport, Selection},
@@ -22,12 +25,14 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
-    fs::{self, File},
+    fs,
     io::{Read, Write as _},
     os::unix::fs::PermissionsExt,
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    path::PathBuf,
 };
+
+#[cfg(test)]
+use std::{fs::File, path::Path};
 
 const ID: &str = "01234567-89ab-cdef-0123-456789abcdef";
 const OP: &str = "p08-synthetic-second-cover";
@@ -226,10 +231,19 @@ impl Phone {
         }
         grants_by_file
     }
+    #[cfg(test)]
     pub(crate) fn request(
         &mut self,
         root: &Path,
         permissions: &HashMap<String, FileGrant>,
+    ) -> Reply {
+        self.dispatch(permissions, |wire, lost| invoke(root, wire, lost))
+    }
+
+    fn dispatch(
+        &mut self,
+        permissions: &HashMap<String, FileGrant>,
+        relay: impl FnOnce(&[u8], bool) -> Reply,
     ) -> Reply {
         if !self.paired || !self.offer.online {
             return Reply::Waiting;
@@ -250,7 +264,7 @@ impl Phone {
             self.calls.probes += 1;
             let query = query_bytes();
             self.calls.query_bytes += query.len();
-            let result = invoke(root, &query, false);
+            let result = relay(&query, false);
             if let Reply::Verified(digest) = &result {
                 self.receipt = Some(digest.clone());
             }
@@ -289,7 +303,7 @@ impl Phone {
         self.calls.wire_bytes += wire.len();
         self.calls.submissions += 1;
         self.pending = true;
-        invoke(root, &wire, true)
+        relay(&wire, true)
     }
 }
 
@@ -297,10 +311,14 @@ fn query_bytes() -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({"query":OP,"task":ID,"executor":MAC})).unwrap()
 }
 
+#[cfg(test)]
 const CHILD: &str = "PAWKO_P08_LOCAL_RECEIVER";
+#[cfg(test)]
 const PARENT: &str = "PAWKO_P08_LOCAL_PARENT";
 const LOST: i32 = 73;
+#[cfg(test)]
 fn invoke(root: &Path, wire: &[u8], lose_reply: bool) -> Reply {
+    use std::process::{Command, Stdio};
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "vault::p08::tests::mac_receiver", "--nocapture"])
         .env(CHILD, root)
@@ -367,25 +385,43 @@ impl AlbumTaskHost for Disconnect<'_> {
     }
 }
 
+#[cfg(test)]
 fn submit(vault: &NativeVault, wire: &[u8]) {
+    export(vault, delivery(wire).unwrap(), Export::LoseReceipt);
+}
+
+#[cfg_attr(not(feature = "experimental-p08-fixture"), allow(dead_code))]
+enum Export {
+    Review,
+    Approve(String),
+    LoseReceipt,
+}
+
+fn delivery(bytes: &[u8]) -> std::io::Result<Delivery> {
+    use super::invalid;
+    let request: Delivery = serde_json::from_slice(bytes)?;
+    if serde_json::to_vec(&request)? != bytes
+        || request.task != ID
+        || request.executor != MAC
+        || request.operation != OP
+        || request.package != EXPORTER
+        || request.interface != 1
+        || request.package_version != album_exporter(EXPORTER).unwrap().package_version
+        || request.cover != 2
+        || request.photos.len() != FILES.len()
+        || request
+            .photos
+            .iter()
+            .enumerate()
+            .any(|(i, (name, data))| name != FILES[i] || STANDARD.encode(data) != [RED, BLUE][i])
+    {
+        return Err(invalid());
+    }
+    Ok(request)
+}
+
+fn export(vault: &NativeVault, request: Delivery, mode: Export) -> String {
     use crate::agent::{built_in, Photo, Sort};
-    let request: Delivery = serde_json::from_slice(wire).unwrap();
-    assert_eq!(
-        (
-            &*request.task,
-            &*request.operation,
-            &*request.executor,
-            &*request.package,
-            request.interface,
-            request.cover
-        ),
-        (ID, OP, MAC, EXPORTER, 1, 2)
-    );
-    assert_eq!(
-        request.package_version,
-        album_exporter(EXPORTER).unwrap().package_version
-    );
-    assert_eq!(request.photos.len(), FILES.len());
     let mut policy = Policy::default();
     let confirm = scope(MAC, "export.confirm", "private-album");
     let write = scope(MAC, "export.write", "private-album");
@@ -393,22 +429,13 @@ fn submit(vault: &NativeVault, wire: &[u8]) {
     for grant in [&confirm, &write, &read] {
         policy.grant(grant.clone());
     }
-    let mut auth = MockAuth::default();
-    let grant = auth
-        .challenge(&policy, &write, OP, Response::Approved)
-        .unwrap();
-    assert!(grant.current(&policy, &write, OP));
     let photos: Vec<_> = request
         .photos
         .iter()
         .enumerate()
-        .map(|(index, (id, bytes))| {
-            assert_eq!(id, FILES[index]);
-            assert_eq!(bytes, &STANDARD.decode([RED, BLUE][index]).unwrap());
-            Photo {
-                data: bytes,
-                captured_at: index as i64,
-            }
+        .map(|(index, (_, bytes))| Photo {
+            data: bytes,
+            captured_at: index as i64,
         })
         .collect();
     let agent = built_in("original-first", 1).unwrap();
@@ -428,30 +455,54 @@ fn submit(vault: &NativeVault, wire: &[u8]) {
         confirmed: false,
         receipt: None,
     };
-    let mut task = AlbumTask::new_planned(
-        &policy,
-        &confirm,
-        state,
-        Lease::new(ID.into(), "original-first".into(), "round-robin".into()).unwrap(),
-        2,
-        String::new(),
-        plan,
-    )
-    .unwrap();
+    let new_task = || {
+        AlbumTask::new_planned(
+            &policy,
+            &confirm,
+            state,
+            Lease::new(ID.into(), "original-first".into(), "round-robin".into()).unwrap(),
+            2,
+            String::new(),
+            plan,
+        )
+        .unwrap()
+    };
     let mut runtime = AlbumRuntime::new().unwrap();
     let ticket = runtime.activate(EXPORTER, &policy, &read).unwrap();
     let access = RuntimeAccess {
         runtime: &runtime,
         ticket: &ticket,
     };
-    let token = task.lease().token();
+    let mut task;
+    let token = match vault.restore(ID) {
+        Ok(previous) => {
+            assert_eq!(previous.snapshot().status, Status::Review);
+            task = previous;
+            let rebind = scope(MAC, "session.rebind", "private-album");
+            policy.grant(rebind.clone());
+            let rev = task.snapshot().revision;
+            task.rebind_view(&policy, &rebind, 1, rev, format!("review-{rev}"), |next| {
+                vault.checkpoint(next).map_err(|_| ())
+            })
+            .unwrap()
+        }
+        Err(e)
+            if e.kind() == std::io::ErrorKind::NotFound
+                && matches!(mode, Export::Review | Export::LoseReceipt) =>
+        {
+            task = new_task();
+            task.lease().token()
+        }
+        _ => panic!("missing or invalid review"),
+    };
+    let revision = task.snapshot().revision;
     let html = task
         .preview(
             &policy,
             &confirm,
             &read,
             1,
-            1,
+            revision,
             &token,
             &photos,
             &album_exporter(EXPORTER).unwrap(),
@@ -460,20 +511,53 @@ fn submit(vault: &NativeVault, wire: &[u8]) {
         )
         .unwrap();
     assert!(!task.snapshot().confirmed);
+    let digest = URL_SAFE_NO_PAD.encode(Sha256::digest(&html));
+    if matches!(mode, Export::Review) {
+        return digest;
+    }
+    if let Export::Approve(expected) = &mode {
+        assert_eq!(&digest, expected);
+    }
+    let mut auth = MockAuth::default();
+    let grant = auth
+        .challenge(&policy, &write, OP, Response::Approved)
+        .unwrap();
     assert!(grant.current(&policy, &write, OP));
-    task.confirm(&policy, &confirm, 1, 2, &token, &access, |t| {
+    task.confirm(&policy, &confirm, 1, revision + 1, &token, &access, |t| {
         vault.checkpoint(t).map_err(|_| ())
     })
     .unwrap();
-    let inner =
+    let mut inner =
         NativeAlbumHost::new(vault, &policy, write.clone(), &task, OP.into(), html).unwrap();
-    let digest = inner.digest().to_owned();
-    let mut host = Disconnect(inner);
+    assert_eq!(inner.digest(), digest);
     assert!(grant.current(&policy, &write, OP));
-    let result = task.execute(
-        &policy, &write, 1, 3, &token, OP, &digest, &access, &mut host,
-    );
-    panic!("expected write and process exit, got {result:?}");
+    let result = if matches!(mode, Export::LoseReceipt) {
+        task.execute(
+            &policy,
+            &write,
+            1,
+            revision + 2,
+            &token,
+            OP,
+            &digest,
+            &access,
+            &mut Disconnect(inner),
+        )
+    } else {
+        task.execute(
+            &policy,
+            &write,
+            1,
+            revision + 2,
+            &token,
+            OP,
+            &digest,
+            &access,
+            &mut inner,
+        )
+    };
+    assert_eq!(result, WriteOutcome::Written);
+    digest
 }
 
 struct TestAuthority(Scope);
@@ -496,7 +580,7 @@ impl Authority for TestAuthority {
     }
 }
 
-fn probe(vault: &NativeVault) {
+fn probe(vault: &NativeVault) -> Option<String> {
     let mut task = vault.restore(ID).unwrap();
     let mut policy = Policy::default();
     let write = scope(MAC, "export.write", "private-album");
@@ -541,7 +625,7 @@ fn probe(vault: &NativeVault) {
                     assert!(task.snapshot().receipt.is_none());
                     assert!(matches!(task.lease().write(), Write::Submitted { .. }));
                     eprintln!("P08 mac_pid={} operation={OP} reconcile_reads={reads} delivery_reads=0 write_calls=0 unresolved=true",std::process::id());
-                    return;
+                    return None;
                 }
                 other => panic!("unexpected recovery status {other:?}"),
             }
@@ -565,7 +649,7 @@ fn probe(vault: &NativeVault) {
             &mut authority,
             |permit| vault.read_result(ID, OP, &digest, permit).map_err(|_| ()),
         )
-        .unwrap();
+        .ok()?;
     assert_eq!(
         URL_SAFE_NO_PAD.encode(Sha256::digest(html.as_slice())),
         digest
@@ -579,6 +663,7 @@ fn probe(vault: &NativeVault) {
     assert_eq!(text.matches(BLUE).count(), 1);
     eprintln!("P08 mac_pid={} operation={OP} reconcile_reads={reads} delivery_reads=1 write_calls=0 cover=2 html_bytes={}",std::process::id(),html.len());
     eprintln!("P08 verified={digest}");
+    Some(digest)
 }
 
 #[cfg(test)]

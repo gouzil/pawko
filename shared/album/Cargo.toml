@@ -11,6 +11,12 @@ crate-type = ["rlib", "staticlib", "cdylib"]
 experimental-native-vault = ["dep:aes-gcm", "dep:getrandom", "dep:zeroize"]
 experimental-native-import = []
 experimental-memory = []
+experimental-p08-fixture = ["experimental-native-vault"]
+
+[[example]]
+name = "p08-isolated"
+path = "examples/p08_isolated.rs"
+required-features = ["experimental-p08-fixture"]
 
 [dependencies]
 aes-gcm = { version = "=0.11.1", features = ["zeroize"], optional = true }
