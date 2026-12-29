@@ -1,0 +1,4 @@
+libpawko_album.a terminal=0 generation_marker=0 decision_binding=0
+libpawko_album.dylib terminal=0 generation_marker=0 decision_binding=0
+libpawko_album.rlib terminal=0 generation_marker=0 decision_binding=0
+p08-isolated terminal=1 generation_marker=2 decision_binding=8

@@ -1,0 +1,2 @@
+error: target `p08-isolated` in package `pawko-album` requires the features: `experimental-p08-fixture`
+Consider enabling them by passing, e.g., `--features="experimental-p08-fixture"`
