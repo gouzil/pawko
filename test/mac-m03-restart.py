@@ -43,9 +43,10 @@ def receive(sock, size):
     return bytes(data)
 
 
-def check_process(process):
+def sample_children(process):
     rows = subprocess.check_output(["/bin/ps", "-axo", "pid=,ppid=,comm="], text=True).splitlines()
     children = {process.pid}
+    names = set()
     pending = [row.strip().split(None, 2) for row in rows]
     changed = True
     while changed:
@@ -53,8 +54,15 @@ def check_process(process):
         for row in pending:
             if len(row) == 3 and row[0].isdigit() and row[1].isdigit() and int(row[1]) in children and int(row[0]) not in children:
                 children.add(int(row[0])); changed = True
-                if os.path.basename(row[2]).strip("()").lower() in {"java", "javac", "jar", "jpackage", "gradle", "gradlew", "kotlinc", "jlink", "jarsigner"}:
+                name = os.path.basename(row[2]).strip("()").lower()
+                names.add(name)
+                if name in {"java", "javac", "jar", "jpackage", "gradle", "gradlew", "kotlinc", "jlink", "jarsigner"}:
                     raise SystemExit("forbidden native process")
+    return names
+
+
+def check_process(process):
+    sample_children(process)
 
 
 def serve(sock, phase, process):
@@ -149,7 +157,7 @@ def fingerprints():
 
 
 def check_directories(run):
-    for prefix in ("pawko-task-", "pawko-album-", "pawko-chat-"):
+    for prefix in ("pawko-task-", "pawko-album-", "pawko-chat-", "pawko-service-"):
         paths = [os.path.join(run, name) for name in os.listdir(run) if name.startswith(prefix)]
         if not paths or any(os.path.islink(path) or os.stat(path).st_mode & 0o777 != 0o700 for path in paths):
             raise SystemExit("View data directory was not private")
@@ -159,6 +167,7 @@ def run(phase, marker, album_dir=None):
     env = dict(os.environ, TMPDIR=str(album_dir or RUN))
     env.pop("PAWKO_M03_PHASE", None)
     env.pop("PAWKO_M02_PHASE", None)
+    env.pop("PAWKO_SERVICES_PHASE", None)
     if album_dir is None:
         env["PAWKO_M03_PHASE"] = phase
     else:
@@ -299,8 +308,58 @@ def test_entries():
     print("NATIVE_M02_RESTART_PASS: revoked=0 exported=1 metadata_reopen=unchanged discovery=atomic")
 
 
+def run_services(phase, marker):
+    env = dict(os.environ, TMPDIR=str(RUN))
+    for key in ("PAWKO_M03_PHASE", "PAWKO_M02_PHASE", "PAWKO_SERVICES_PHASE"):
+        env.pop(key, None)
+    env["PAWKO_SERVICES_PHASE"] = phase
+    log_path = Path(RUN) / ("services-" + phase + ".log")
+    with log_path.open("w+") as log:
+        process = subprocess.Popen(["/usr/bin/sandbox-exec", "-p", PROFILE, APP], stdin=subprocess.DEVNULL,
+                                   stdout=log, stderr=subprocess.STDOUT, env=env)
+        samples = 0
+        observed = set()
+        deadline = time.monotonic() + 45
+        try:
+            while process.poll() is None:
+                require(time.monotonic() < deadline, "services deadline " + phase)
+                observed |= sample_children(process)
+                samples += 1
+                time.sleep(0.05)
+            process.wait(timeout=6)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+        log.seek(0)
+        lines = log.read().splitlines()
+    print("SERVICES", phase, "pid", process.pid, "exit", process.returncode,
+          "samples", samples, "children", ",".join(sorted(observed)) or "none", flush=True)
+    for line in lines:
+        if line.startswith("NATIVE_"):
+            print(line, flush=True)
+    require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Services test failed: " + phase)
+    return observed, lines
+
+
+def test_services():
+    read_children, read_lines = run_services("read", "NATIVE_SERVICES_READ_PASS")
+    require("sleep" not in read_children, "catalog read started a service process")
+    observe_children, observe_lines = run_services("observe", "NATIVE_SERVICES_READ_WINDOW_PASS")
+    require("sleep" in observe_children, "supervised service process was not sampled")
+    for tag in ("NATIVE_SERVICES_CATALOG_PASS", "NATIVE_SERVICES_OBSERVE_PASS",
+                "NATIVE_SERVICES_DEPENDENCY_PASS", "NATIVE_SERVICES_READ_WINDOW_PASS"):
+        require(any(row.startswith(tag) for row in observe_lines), "missing services marker: " + tag)
+    print("NATIVE_SERVICES_RESTART_PASS: catalog snapshot consistent across two fresh processes; sampling observed supervised child only in observation phase")
+
+
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
+    test_services()
 check_private_text()
 check_directories(RUN)
 print("NATIVE_PROCESS_PASS: owned process tree contained no JVM tool")

@@ -15,7 +15,7 @@ bundle_suffix=$(basename "$work" | tr -cd '[:alnum:]')
 mkdir -p "$work/source/mac" "$work/source/shared" "$work/source/tools" "$work/tmp" "$work/cache" "$work/nsh-home"
 git -C "$root" archive 6d8991e6627706b19ecbe181d4f4f166d59130f0 shared/album | tar -x -C "$work/source"
 cp -R "$root/mac/nsh-host" "$root/mac/nsh-trust-check" "$work/source/mac/"
-for page in album-ui task-ui conversation-ui; do
+for page in album-ui task-ui conversation-ui services-ui; do
   mkdir -p "$work/source/shared/$page"
   cp "$root/shared/$page/App.tsx" "$root/shared/$page/nsh.json" "$work/source/shared/$page/"
 done

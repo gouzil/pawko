@@ -6,6 +6,8 @@ pub mod task_intent;
 mod desktop_view;
 #[cfg(feature = "desktop-view")]
 mod desktop_chat;
+#[cfg(feature = "desktop-view-test")]
+mod services_fixture;
 #[cfg(feature = "task-list")]
 mod tasks;
 #[cfg(feature = "personal-audit")]

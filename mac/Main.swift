@@ -14,6 +14,13 @@ import UniformTypeIdentifiers
 @_silgen_name("pawko_test_album_entries") private func albumTestCall(_ op: UnsafePointer<CChar>, _ out: UnsafeMutablePointer<UInt8>?, _ count: Int) -> Int
 @_silgen_name("pawko_desktop_test_case") func desktopTestCase(_ which: UInt32) -> Bool
 @_silgen_name("pawko_desktop_test_reads") func desktopTestReads() -> UInt
+@_silgen_name("pawko_services_create") func servicesCreate(_ parent: UnsafeMutableRawPointer) -> UInt64
+@_silgen_name("pawko_services_update") func servicesUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
+@_silgen_name("pawko_services_seen") func servicesSeen(_ id: UInt64) -> Bool
+@_silgen_name("pawko_services_destroy") func servicesDestroy(_ id: UInt64)
+@_silgen_name("pawko_services_read") func servicesReadJSON(_ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
+@_silgen_name("pawko_services_test") func servicesTestCall(_ op: UnsafePointer<CChar>, _ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
+@_silgen_name("pawko_services_invalidate") func servicesInvalidate()
 #endif
 #endif
 
@@ -241,7 +248,21 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var page = 0, generation = "", pendingGeneration = ""
     private var updating = false, editable = true, sendPending = ""
     private var sendSequence: UInt64 = 0
-    private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
+    private let basePages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
+    private var pages: [String] {
+        #if PAWKO_NATIVE_TESTING
+        basePages + ["服务"]
+        #else
+        basePages
+        #endif
+    }
+    #if PAWKO_NATIVE_TESTING
+    private var servicesPage: Int { pages.count - 1 }
+    private var servicesId: UInt64 = 0
+    private weak var servicesContainer: NSView?
+    private var servicesPayload = ""
+    private var servicesState = "unavailable"
+    #endif
     #if PAWKO_NATIVE_STANDALONE
     private var statusItem: NSStatusItem?
     private var taskMenuItem: NSMenuItem?
@@ -511,6 +532,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if tasksId != 0 { tasksDestroy(tasksId); tasksId = 0 }; tasksContainer = nil
         if detailTasksId != 0 { tasksDestroy(detailTasksId); detailTasksId = 0 }; detailTasksContainer = nil
         #endif
+        #if PAWKO_NATIVE_TESTING
+        if servicesId != 0 { servicesDestroy(servicesId); servicesId = 0 }; servicesContainer = nil
+        #endif
         clear(list)
         #if PAWKO_NSH_CHAT
         if page != 1 || !chatMounted {
@@ -521,6 +545,24 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         clear(detail)
         #endif
         let heading = NSTextField(labelWithString: pages[page]); heading.font = .boldSystemFont(ofSize: 20); list.addArrangedSubview(heading)
+        #if PAWKO_NATIVE_TESTING
+        if page == servicesPage {
+            let host = NSView(); detail.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: 1400).isActive = true
+            servicesId = servicesCreate(Unmanaged.passUnretained(host).toOpaque())
+            guard servicesId != 0 else {
+                host.removeFromSuperview(); servicesContainer = nil; servicesState = "unavailable"; return
+            }
+            servicesContainer = host
+            refreshServices()
+            let view = servicesId
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                if self.servicesId == view && !servicesSeen(view) { self.servicesState = "unavailable"; self.render() }
+            }
+            return
+        }
+        #endif
         var groups: [String] = [], group = ""
         for card in cards {
             let next = page == 0 ? (card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
@@ -753,6 +795,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             albumCall("invalidate")
             if let item = approvalItem { item.menu?.removeItem(item); approvalItem = nil }
         }
+        servicesInvalidate()
+        servicesPayload = ""; servicesState = "unavailable"
+        if servicesId != 0 { servicesDestroy(servicesId); servicesId = 0 }; servicesContainer = nil
         #endif
         desktopTaskInvalidate()
         refreshDesktopTask()
@@ -1344,6 +1389,260 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: poll)
     }
 
+    // P01 service catalog and P02 dependency lifecycle, test build only.
+    private func servicesControl(_ op: String) -> [String: Any] {
+        var buffer = [UInt8](repeating: 0, count: 8192)
+        let length = buffer.withUnsafeMutableBufferPointer { bytes in
+            op.withCString { servicesTestCall($0, bytes.baseAddress, bytes.count) }
+        }
+        guard length > 0, length <= buffer.count,
+              let value = (try? JSONSerialization.jsonObject(with: Data(buffer.prefix(length)))) as? [String: Any]
+        else { nativeTestFailure("services op \(op)") }
+        return value
+    }
+    private func readServicesSnapshot() -> (String, [String: Any]) {
+        var buffer = [UInt8](repeating: 0, count: 65536)
+        let length = buffer.withUnsafeMutableBufferPointer { servicesReadJSON($0.baseAddress, $0.count) }
+        guard length > 0, length <= buffer.count,
+              let text = String(bytes: buffer.prefix(length), encoding: .utf8),
+              let value = (try? JSONSerialization.jsonObject(with: Data(buffer.prefix(length)))) as? [String: Any]
+        else { nativeTestFailure("services snapshot") }
+        let rootKeys: Set<String> = ["state", "generation", "view", "view_label", "observation_mode", "entries", "lifecycle", "stats"]
+        let entryKeys: Set<String> = ["id", "label", "package", "capability", "interface", "package_version", "source", "location", "location_kind", "device", "installed_locally", "enabled", "compatible", "availability", "required", "optional", "selected", "actual", "status", "status_label", "observation"]
+        let depKeys: Set<String> = ["name", "version"]
+        let lifecycleKeys: Set<String> = ["id", "package", "state", "state_label", "starts"]
+        let statsKeys: Set<String> = ["spawns", "stops", "grants", "installs", "dynamic_loads", "reads", "lifecycle_grants"]
+        guard Set(value.keys).isSubset(of: rootKeys) else { nativeTestFailure("private fields in services") }
+        for entry in value["entries"] as? [[String: Any]] ?? [] {
+            guard Set(entry.keys).isSubset(of: entryKeys) else { nativeTestFailure("private fields in services") }
+            for key in ["required", "optional"] {
+                for dep in entry[key] as? [[String: Any]] ?? [] {
+                    guard Set(dep.keys).isSubset(of: depKeys) else { nativeTestFailure("private fields in services") }
+                }
+            }
+        }
+        for item in value["lifecycle"] as? [[String: Any]] ?? [] {
+            guard Set(item.keys).isSubset(of: lifecycleKeys) else { nativeTestFailure("private fields in services") }
+        }
+        if let stats = value["stats"] as? [String: Any] {
+            guard Set(stats.keys).isSubset(of: statsKeys) else { nativeTestFailure("private fields in services") }
+        }
+        return (text, value)
+    }
+    private func refreshServices() {
+        let (text, value) = readServicesSnapshot()
+        servicesState = value["state"] as? String ?? "unavailable"
+        servicesPayload = text
+        if servicesId != 0, !text.withCString({ servicesUpdate(servicesId, $0) }) { nativeTestFailure("services update") }
+    }
+    private func openServicesPage() {
+        navigationButtons[servicesPage].performClick(nil)
+        guard page == servicesPage, servicesId != 0 else { nativeTestFailure("services mount") }
+    }
+    private func testServicesRead() {
+        openServicesPage()
+        let deadline = Date().addingTimeInterval(24)
+        let initial = [
+            "清单代次：", "观测来源：未观测", "当前查看：画册（本机）",
+            "画册（本机） 来源：built-in 位置：本机 版本：1.0.0 接口：1",
+            "画册（本机） 依赖：必需 album.auth@1 可选 album.notes@1",
+            "画册（本机） 选择：已选 实际状态：未观测 观测：未观测 本机安装：是",
+            "紧凑（本机） 来源：built-in 位置：本机 版本：1.0.0 接口：1",
+            "紧凑（本机） 依赖：必需 无 可选 无",
+            "紧凑（本机） 选择：未选 实际状态：已停用 观测：未观测 本机安装：是",
+            "画册（远端 remote-mac） 来源：built-in 位置：远端 remote-mac 版本：1.0.0 接口：1",
+            "画册（远端 remote-mac） 依赖：必需 album.auth@1 可选 album.notes@1",
+            "画册（远端 remote-mac） 选择：未选 实际状态：仅远端可用 观测：远端主机报告已生效 本机安装：否",
+            "紧凑（远端 legacy-platform） 来源：built-in 位置：远端 legacy-platform 版本：1.0.0 接口：1",
+            "紧凑（远端 legacy-platform） 依赖：必需 无 可选 无",
+            "紧凑（远端 legacy-platform） 选择：未选 实际状态：平台不兼容 观测：远端未观测 本机安装：否",
+            "依赖组合 画册依赖：等待本机依赖 album.auth@1 · 启动 0",
+            "依赖组合 紧凑独立：运行中 · 启动 1",
+            "依赖组合 画册循环：依赖成环 album.export@1 · 启动 0",
+            "依赖组合 紧凑远端：等待远端依赖 remote-mac:album.export@1（unknown） · 启动 0",
+            "服务统计 启动进程：0 停止：0 授权：0 安装：0 动态加载：0"
+        ]
+        var stage = 0
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("services read stage \(stage)") }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            guard let root = servicesContainer, servicesSeen(servicesId) else { return }
+            switch stage {
+            case 0:
+                guard servicesState == "present", initial.allSatisfy({ containsCaption(root, $0) }) else { return }
+                stage = 1
+                guard let row = nshControl(root, "服务 紧凑（本机）"), row.accessibilityPerformPress()
+                else { nativeTestFailure("services switch control") }
+            case 1:
+                guard containsCaption(root, "当前查看：紧凑（本机）"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：未观测"),
+                      containsCaption(root, "服务统计 启动进程：0 停止：0 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 2
+                guard let row = nshControl(root, "服务 画册（本机）"), row.accessibilityPerformPress()
+                else { nativeTestFailure("services switch back") }
+            case 2:
+                guard containsCaption(root, "当前查看：画册（本机）"),
+                      containsCaption(root, "服务统计 启动进程：0 停止：0 授权：0 安装：0 动态加载：0")
+                else { return }
+                print("NATIVE_SERVICES_READ_PASS: entries=4 builtin=1 disabled=1 incompatible=1 remote=1 switch=no-spawn spawns=0 stops=0 grants=0 installs=0 dynamic=0")
+                fflush(stdout)
+                _ = servicesControl("shutdown")
+                NSApp.terminate(nil)
+            default: nativeTestFailure("services read driver")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: poll)
+    }
+    private func testServicesObserve() {
+        openServicesPage()
+        let deadline = Date().addingTimeInterval(45)
+        let initial = [
+            "观测来源：未观测", "当前查看：画册（本机）",
+            "画册（本机） 选择：已选 实际状态：未观测 观测：未观测 本机安装：是",
+            "紧凑（本机） 选择：未选 实际状态：已停用 观测：未观测 本机安装：是",
+            "画册（远端 remote-mac） 选择：未选 实际状态：仅远端可用 观测：远端主机报告已生效 本机安装：否",
+            "紧凑（远端 legacy-platform） 选择：未选 实际状态：平台不兼容 观测：远端未观测 本机安装：否",
+            "依赖组合 画册依赖：等待本机依赖 album.auth@1 · 启动 0",
+            "依赖组合 紧凑独立：运行中 · 启动 1",
+            "依赖组合 画册循环：依赖成环 album.export@1 · 启动 0",
+            "依赖组合 紧凑远端：等待远端依赖 remote-mac:album.export@1（unknown） · 启动 0",
+            "服务统计 启动进程：0 停止：0 授权：0 安装：0 动态加载：0"
+        ]
+        var stage = 0
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("services observe stage \(stage)") }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            guard let root = servicesContainer, servicesSeen(servicesId) else { return }
+            switch stage {
+            case 0:
+                guard servicesState == "present", initial.allSatisfy({ containsCaption(root, $0) }) else { return }
+                print("NATIVE_SERVICES_CATALOG_PASS: entries=4 builtin=1 disabled=1 incompatible=1 remote=1 local_install=3 remote_local=0")
+                fflush(stdout)
+                stage = 1
+                _ = servicesControl("observe-probe")
+                refreshServices()
+            case 1:
+                guard containsCaption(root, "观测来源：宿主健康检查"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已选未运行 观测：受监管进程未生效 本机安装：是"),
+                      containsCaption(root, "服务统计 启动进程：0 停止：0 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 2
+                _ = servicesControl("observe-start:画册")
+                refreshServices()
+            case 2:
+                guard containsCaption(root, "观测来源：受监管本机进程"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已观测生效 观测：受监管本机进程 本机安装：是"),
+                      containsCaption(root, "紧凑（本机） 选择：未选 实际状态：已停用 观测：受监管进程未生效 本机安装：是"),
+                      containsCaption(root, "服务统计 启动进程：1 停止：0 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 3
+                guard let row = nshControl(root, "服务 紧凑（本机）"), row.accessibilityPerformPress()
+                else { nativeTestFailure("services observe switch") }
+            case 3:
+                guard containsCaption(root, "当前查看：紧凑（本机）"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已观测生效"),
+                      containsCaption(root, "服务统计 启动进程：1 停止：0 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 4
+                _ = servicesControl("observe-stop")
+                refreshServices()
+            case 4:
+                guard containsCaption(root, "观测来源：宿主健康检查"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已选未运行 观测：受监管进程未生效 本机安装：是"),
+                      containsCaption(root, "服务统计 启动进程：1 停止：1 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 5
+                _ = servicesControl("observe-start:画册")
+                refreshServices()
+            case 5:
+                guard containsCaption(root, "观测来源：受监管本机进程"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已观测生效 观测：受监管本机进程 本机安装：是"),
+                      containsCaption(root, "服务统计 启动进程：2 停止：1 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 6
+                _ = servicesControl("disable-builtin")
+                refreshServices()
+            case 6:
+                guard containsCaption(root, "画册（本机） 选择：已选 实际状态：已停用 观测：受监管进程未生效 本机安装：是"),
+                      containsCaption(root, "服务统计 启动进程：2 停止：1 授权：0 安装：0 动态加载：0")
+                else { return }
+                stage = 7
+                _ = servicesControl("restore-builtin")
+                refreshServices()
+            case 7:
+                guard containsCaption(root, "画册（本机） 选择：已选 实际状态：已观测生效 观测：受监管本机进程 本机安装：是") else { return }
+                print("NATIVE_SERVICES_OBSERVE_PASS: unobserved->health_check_absent->observed->switched->selected_not_running->observed->disabled->observed spawns=2 stops=1 grants=0")
+                fflush(stdout)
+                stage = 8
+                _ = servicesControl("dep-register")
+                refreshServices()
+            case 8:
+                guard containsCaption(root, "依赖组合 画册依赖：等待本机依赖 album.auth@1 · 启动 0"),
+                      containsCaption(root, "依赖组合 紧凑独立：运行中 · 启动 1"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已观测生效")
+                else { return }
+                stage = 9
+                _ = servicesControl("dep-active")
+                refreshServices()
+            case 9:
+                guard containsCaption(root, "依赖组合 画册依赖：运行中 · 启动 1") else { return }
+                stage = 10
+                _ = servicesControl("dep-refresh")
+                refreshServices()
+            case 10:
+                guard containsCaption(root, "依赖组合 画册依赖：运行中 · 启动 1"),
+                      containsCaption(root, "依赖组合 紧凑独立：运行中 · 启动 1")
+                else { return }
+                stage = 11
+                _ = servicesControl("dep-optional-remove")
+                refreshServices()
+            case 11:
+                guard containsCaption(root, "依赖组合 画册依赖：运行中 · 启动 1") else { return }
+                stage = 12
+                _ = servicesControl("dep-optional-add")
+                refreshServices()
+            case 12:
+                guard containsCaption(root, "依赖组合 画册依赖：运行中 · 启动 1"),
+                      containsCaption(root, "依赖组合 画册循环：依赖成环 album.export@1 · 启动 0"),
+                      containsCaption(root, "依赖组合 紧凑独立：运行中 · 启动 1")
+                else { return }
+                stage = 13
+                _ = servicesControl("dep-remote-online")
+                refreshServices()
+            case 13:
+                guard containsCaption(root, "依赖组合 紧凑远端：等待远端依赖 remote-mac:album.export@1（online） · 启动 0"),
+                      containsCaption(root, "依赖组合 紧凑独立：运行中 · 启动 1"),
+                      containsCaption(root, "依赖组合 画册循环：依赖成环 album.export@1 · 启动 0")
+                else { return }
+                print("NATIVE_SERVICES_DEPENDENCY_PASS: waiting_local=1 restored_once=1 optional_missing=ok cycle=blocked independent=running remote_waiting=online")
+                fflush(stdout)
+                stage = 14
+                _ = servicesControl("arm-change-during-read")
+                refreshServices()
+            case 14:
+                guard servicesState == "unavailable",
+                      containsCaption(root, "服务清单暂不可用"),
+                      !containsCaption(root, "画册（本机） 选择：")
+                else { return }
+                stage = 15
+                refreshServices()
+            case 15:
+                guard servicesState == "present",
+                      containsCaption(root, "观测来源：宿主健康检查"),
+                      containsCaption(root, "画册（本机） 选择：已选 实际状态：已选未运行 观测：受监管进程未生效 本机安装：是"),
+                      containsCaption(root, "服务统计 启动进程：2 停止：2 授权：0 安装：0 动态加载：0")
+                else { return }
+                print("NATIVE_SERVICES_READ_WINDOW_PASS: changed=unavailable display=cleared recovery=selected_not_running spawns=2 stops=2")
+                fflush(stdout)
+                _ = servicesControl("shutdown")
+                NSApp.terminate(nil)
+            default: nativeTestFailure("services observe driver")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: poll)
+    }
+
     private func containsCaption(_ root: NSView, _ caption: String) -> Bool {
         root.accessibilityLabel()?.contains(caption) == true ||
         String(describing: root.accessibilityValue() ?? "").contains(caption) ||
@@ -1461,6 +1760,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard window.isVisible else { nativeTestFailure("menu reopen") }
         menu.performActionForItem(at: 1)
         guard companion?.isShowing == true, companion?.hasLockedPresentation == true else { nativeTestFailure("companion") }
+        if let phase = ProcessInfo.processInfo.environment["PAWKO_SERVICES_PHASE"] {
+            if phase == "read" { testServicesRead(); return }
+            if phase == "observe" { testServicesObserve(); return }
+            nativeTestFailure("services phase")
+        }
         if let phase = albumPhase { testAlbumEntries(phase); return }
         let phase = ProcessInfo.processInfo.environment["PAWKO_M03_PHASE"]
         if phase == "reopen" || phase == "verify" { testRestoredChat(phase == "verify"); return }
