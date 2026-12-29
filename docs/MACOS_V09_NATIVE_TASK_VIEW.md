@@ -1,4 +1,83 @@
-# Mac v0.9 三入口和只读任务索引
+# Mac v0.9 三入口验收与只读任务索引
+
+## 第 20 章 M01–M06 验收索引 · 事项 96
+
+**判定**　当前三入口可在隔离应用完成任务摘要切换、收起重开和文字对话。完整桌面场景仍缺可信平台会话、相册导出和语音接线。PRD v0.9 第 20 章要求 Mac 并行相册与访谈、已配对 Android 下载地图、经授权开启语音。下表每项都缺这套完整环境。第 10、18、19、22 章相关 Mac 证据见表后。原 [50 项](MACOS_V07_ACCEPTANCE.md) 和第 13–16 章发布要求继续保留。
+
+正式配置 `Pawko.app` 本次仅构建、检查签名和产物，未启动或安装。Swift/AppKit 承载 B 主窗、A 状态栏和 C 伴随窗，NSH 承担内置任务、相册、会话页面，Rust 核权。正式 [摘要源](../mac/nsh-host/desktop_view.rs) 返回锁定，[对话桥](../mac/nsh-host/desktop_chat.rs) 拒绝读写。下表「实窗」指同源 `PawkoTest.app` 的应用内驱动程序操作 AppKit 与 NSH，使用合成输入、模拟授权和独立存储。另建的相册、交互和接收窗口分别注明。
+
+| 场景与逐项结论 | 正式路径与最小缺口 | 本机证据与复测入口 |
+|---|---|---|
+| **M01 部分**　启动默认 B，首页三个可见分栏，无常驻输入或发送控件，C 初始未创建。选相册后收起 B，A 可重开 B、按需开 C。 | 可信解锁和认证索引未接。每次只投影一个任务，未见同屏列出待确认和进行中。首页摘要没有业务名称、暂停或继续动作。 | `2807f82`，下文 R。两轮分别按 NSH「任务 进行中」「任务 待确认」，详情重挂并核任务 ID。B 隐藏后 A 仍显示进度 2/2、封面第 2 张及对应状态，A 开 C 时 B 仍隐藏，按 C 的「打开主窗口」回到同一选择。另按 NSH「任务 隔离相册」进入详情。 |
+| **M02 部分**　B 可选第二张。A 的摘要禁用，现有主包无法从菜单确认或回 B 查记录。 | 需可信素材同意、导出权限、受保护存储和与任务版本绑定的 A 确认及 B 结果记录。正式包保持拒绝。 | `2807f82` R 从真实 NSH 相册列表进入后选第二张，两布局内存封面正确，确认拒绝。与前面摘要分属不同夹具。独立 [相册宿主](../test/mac-album-task/README.md) `ac09ea9` 的 `sh test/mac-album-task/run.sh` 才覆盖 B 选二、A 两次确认、一份加密产物、受权回读及崩溃窗口重开核对。未证明主程序待确认减一、结果加一。 |
+| **M03 文字和合成归属通过隔离回归**　主对话拆两项，可回查原话。B/C 三份草稿、选中项、迟到转写归属跨进程恢复。 | 正式会话需本机可信身份、密钥和独立防回滚依据。真人语音归属待验。 | `2807f82` R 重跑 [9d3d1fc 重开记录](MACOS_V09_M03_RESTART.md)。按 NSH 控件拆分和换会话，原生编辑委托输入，收起 C 后从 A 重开同一 C，先后通过 B/C 编辑，在 C 发送。新进程核对原话，子二只新增一条且仅其草稿清空。旧回调、换人、锁定和撤权等均拒绝，主会话发起的合成转写仅出现在主会话。 |
+| **M04 仅模拟部分动作**　收起 B 后 A 仍可用，语音服务显示不可用。 | 正式 A 无会话控制，C 静音和结束禁用。缺同一语音会话、音频停续回执和后台任务观测。 | `2807f82` R 检查锁态。独立 [交互宿主](../test/mac-interaction/README.md) `b22ff94`，`sh test/mac-interaction/run.sh` 验证关页后测试菜单打断、静音、停止和旧事件拒绝。设备与停止回执模拟。切应用后保持收音、继续对话、三处同步及资源释放未验。 |
+| **M05 未验指定任务暂停**　缺播报中插话并单独暂停访谈的完整路径。 | 需把停播回执与任务暂停回执分开，目标任务在执行端确认前不得显示已停。缺访谈及地图实际执行对照。 | `b22ff94` 同 M04 只验模拟停止票据及等待，`ac09ea9` 同 M02 验并发合成访谈。两轮没有触发指定暂停，不能据此判断相册、地图不受影响。 |
+| **M06 部分**　C 可收起、复开、回 B 并保留当前上下文和草稿。 | 未改变屏幕授权，未与其他应用并排或切桌面、全屏。焦点、遮挡、跨空间返回及真实语音状态待验。 | `2807f82` R 通过 C 关闭、A 再开同一实例、C 原生按钮返回 B。隔离驱动避免主动抢前台。仅操作自有视图，未作其他应用内容访问或权限审计。 |
+
+### 相册与双窗口联测
+
+- **Mac 本机四组**　`714a4bd` 的 [P08 隔离窗口](MACOS_V09_P08_WINDOW.md) 使用同机两个进程角色、四组新安装。拒绝后零导出，批准后重复动作被拒且唯一文件回读第二张，写后丢回执不补写，换 Agent 后旧票拒绝。按文中 `tools/build-mac-p08-window.sh` 和 `test/mac-p08-window/check.py` 复测。接收确认窗口独立于 A 系统菜单。
+- **Android 统筹双实窗**　只读核对 Android `af6b25a` 的 `docs/ANDROID_P08_PAIRED.md`、`docs/ANDROID_P08_PAIRED.trace.txt`，固定 Mac `714a4bd` 和共用 `fbd0e94`。Android API 35 arm64 模拟器实窗通过系统注入触摸，Mac 的 NSH 实窗通过窗口内控件动作批准或拒绝，本机 ADB 私有信箱与进程标准流中继。配对、批准、两张合成 PNG、回执丢失与迟到回执均受控。Mac 本轮未启动模拟器或重复跑双窗口。复测由 Android 按该文的 `window-pair` 入口统筹。
+  - 拒绝轮两图已传，查看和拒绝零导出，重开批准退出 2。Android 仍待确认，不能据此验收发送前拒绝零传输。
+  - 换手轮旧窗口已触发批准且被拒，旧票再次挂载前拒绝，均零导出。新票点击批准丢回执，退出 73，累计导出 1。切换调度后模拟器应用换进程、源图离线，只发 109 字节查询。Mac 核对和授权回读各一次，封面 2，四次迟到零补写。检查点 1→3→7→9→11，累计导出仍为 1。未验真实断网、系统授权、真机或真人点按。
+
+### 事项 96 附加要求与证据边界
+
+- **内置实现**　[相册任务](../test/mac-album-task/README.md) 的 P03 覆盖两种内置 Agent 切换、旧票拒绝和并行测试线程写入，P04 覆盖写后退出和只读恢复。[P06](../test/mac-interaction/README.md) 有两项模拟设备停止回执及菜单控制。[共用层对照](../test/mac-core-contract/README.md) `92c52cf` 的存储和故障结果仅属 Rust 回归。P01 的运行状态仍缺可信观测，P02、P05、P07、P09、P10 各自完整的 Mac 生命周期、故障隔离和授权场景均无整项证据。
+- **个人应用**　[b119575 原包验签与加载前拒绝](MACOS_V09_DIRECT_PACKAGE_TEST.md)、[61edd83 在途回调拒绝](MACOS_V09_VERSION_FENCE_APPVIEW.md)、[7264055 同源候选跨进程升级](MACOS_V09_N08_APPVIEW.md) 的复测命令随各记录。独立根、测试批准和作用域受控。证书超时须拒绝。旧版已知可用版本恢复与系统级逐视图授权、正式失败回退仍需另验。正式动态加载和账目跨端传输关闭。
+- **真实模型与真人条件**　此次 M01–M06 没有调用模型。历史 N08 只读使用上游模型结构和手工转译页面。未接真实录放、语音识别或中文播报环境。两端真机及第 20 章三任务同场未验。各独立测试的授权和素材不跨场景复用。
+- **失败与历史**　[系统面板失败对照](MACOS_V09_PHOTO_PICKER_EVIDENCE.md) 保留未实现的自动确认，另见 [最小沙箱复测](MACOS_V09_PANEL_SANDBOX_DIAGNOSTICS.md) `bb55332` 只证明打开与取消。早期 [v0.8 三入口](MACOS_V08_DESKTOP_PROGRESS.md) 的旧引擎、A 导出与模拟控制仅供对照，旧脚本不在复测路径。前序 M03 滚动区取字超时见重开记录。
+
+## R · 本轮复测与脱敏结果
+
+宿主代码 `2807f82`，基线 `714a4bd`，相册和会话共用 `6d8991e`，官方 NSH 0.11.1 源码 `9b9260c`，原生 Rust 1.99.1、Swift 6.4.4。需图形登录会话、已校验的对应 CLI、干净 NSH 源码及独立预备好的公共 Cargo 缓存。先核对缓存有锁定版本。用本轮独占、权限 0700 的空目录运行。保留日志至核对完成，仅删除本次新建的目录。
+
+```sh
+umask 077
+base=$(mktemp -d /private/tmp/pawko-entries.XXXXXXXX)
+mkdir "$base/home" "$base/runs"
+env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$base/home" \
+  CARGO_HOME="$CARGO_HOME" RUST_TOOLCHAIN_BIN="$RUST_TOOLCHAIN_BIN" \
+  NSH_SOURCE="$NSH_SOURCE" NSH_BIN="$NSH_BIN" PAWKO_NATIVE_BUILD_ROOT="$base/runs" \
+  CARGO_NET_OFFLINE=true CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_STRIP=none \
+  CARGO_BUILD_JOBS=6 PAWKO_SKIP_PANEL=1 sh tools/test-mac-native.sh
+"$RUST_TOOLCHAIN_BIN/rustc" --edition=2021 --test desktop/state.rs -o "$base/state-test"
+"$base/state-test"
+```
+
+脚本从本地对象导出固定核心，构建目录在 `runs/test.*/`。仅对测试编译生效的跳过标记明确跳过系统选图，本轮没有调用面板。驱动对自身视图执行 `accessibilityPerformPress`、菜单动作与原生按钮点击，采用合成文本和手工派发的失效通知，无需全局辅助功能权限。按摘要核对三处宿主控件及 NSH 挂载与取数，没有抓取桌面像素、人工打开菜单或启动正式配置。两轮只读索引为同一固定任务标识的独立快照。将旧视图 ID 配上刷新后的当前代次重放选择动作，详情没有重挂。B 隐藏时模拟退会话后，A/C 与重开 B 都清空任务选择、卡片和正文。缺失、损坏、过期或 Pending 索引都报不可用，只有当前已认证的空记录展示空。摘要没有标题、正文或草稿。
+
+**本轮离线记录**　首次私有缓存只有 skrifa 0.42.1，按锁需要 0.50.0，解析失败。仅在本次私有缓存补齐已有离线归档和索引，按原锁文件在新 target 重跑，退出 0。两包分别通过本机 ad hoc 签名严格校验，arm64 Mach-O，每包只有 Info.plist、签名资源与可执行文件。正式配置的已知夹具标记扫描零命中。禁用编译包装器与增量，构建和测试应用沙箱拒绝远端 IP 连接及列名的 Java 工具。两种特性的 `cargo tree --offline --locked -e normal,build`、构建日志、包内文件与 `otool -L` 检查均未见相关工具或运行时。NSH 编译走官方离线命令，内置 JS 由 NSH 执行。程序树采样有间隔，不能排除所有短命进程。签名不代表公证或分发。
+
+| 检查点 | 本机观测 |
+|---|---|
+| 构建与依赖 | 两份锁定依赖树行数 620 / 654，含重复边。正式与隔离可执行文件直接链接 33 / 34 项。脚本输出 `build.log`、两份 `*.tree`、两份 `*.links`，本次提取计数后清理。 |
+| 进程 | 外层每约 160 ms 按本次脚本 PID 的子孙关系采样 886 轮。观察到 sh、bash、nsh、cargo、rustc、构建脚本、ar、clang、cc、swiftc、swift-driver、swift-frontend、ld、codesign、xcodebuild、Python、Pawko 等，未见 JVM。此统计来自一次性外层观察器，复测命令内另对自有应用树采样。 |
+| 会话 | 13 个测试进程全部退出 0。创建、重开、再验证分别 42、8、6 次模拟锚点变更。10 组拒绝零推进，含保留新锚并换回旧密文。私有会话夹具正文与草稿明文标记零命中。 |
+| 辅助回归 | `desktop/state.rs` 2/2 通过，覆盖选中项边界和语音路由纯函数。未触发音频输入。 |
+
+以下为最后一次启动和控制器的去路径成功标志。缺标志或子进程失败时复测脚本退出非零。
+
+```text
+NATIVE_M03_PASS: NSH split and switch, B/C drafts, transcript origin, stale events refused
+NATIVE_M03_REOPEN_PASS: original references, B/C drafts, main-only synthetic transcript, old tickets rejected
+NATIVE_ENTRIES_PASS: NSH select, hide B, A summary, reopen C, C to B, invalidate hidden B
+NATIVE_TASK_VIEW_NSH_PASS: running and review projections rendered
+NATIVE_TASK_VIEW_PASS: five states and stale projections across three entries
+NATIVE_LOCKED_SESSION_PASS: main, menu, companion and synthetic invalidation
+NATIVE_WINDOW_PASS: main, menu and companion
+NATIVE_ALBUM_SELECT_PASS: NSH task list to album detail
+NATIVE_NSH_RENDER_PASS: second cover, both bindings, version and length boundary, confirmation denied
+NATIVE_PANEL_SKIPPED: no system picker requested
+NATIVE_PROCESS_PASS: owned process tree contained no JVM tool
+NATIVE_STORAGE_PASS: isolated private view directories
+NATIVE_M03_RESTART_PASS: independent processes, private encrypted state, simulated anchor
+```
+
+## 历史基线 · 55de4b0
+
+以下为早期只读索引实验，后续主子会话结果及五状态复测见上表。
 
 本地实验依赖共用提交 `be0a77794e524e48b7279675fd4d941ef734896c` 和官方 NSH 0.11.1。正式应用默认 Locked：尚无可信本机解锁会话、素材授权、受保护密钥、独立防回滚依据和认证索引提供方；没有注入测试身份或密钥，也没有启用正式相册写入或动态加载。
 
@@ -8,7 +87,7 @@ M02：隔离测试的 NSH 相册页面选择第二张并完成内存渲染；确
 
 M03：正式的主对话、原话、子任务草稿、任务切换及重启恢复尚无可信存储和会话接线；没有在正式包注入测试草稿。真实录音、播报、双端设备和真人授权均未测试。系统会话退出通知已接清除路径；本轮未实际锁屏，也未证明全部锁屏事件。
 
-## 复测
+### 当时的复测
 
 准备只读的官方 NSH 0.11.1 源码和 CLI，以及包含已校验依赖的独立离线 Cargo 缓存；使用原生 rustup 工具链。以下路径均应指向本轮私有目录：
 
