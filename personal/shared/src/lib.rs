@@ -175,7 +175,7 @@ impl Service {
             params![user, device],
         )
         .map_err(|e| e.to_string())?;
-        db.execute_batch("COMMIT").map_err(|e| e.to_string())?;
+        db.execute_batch("CREATE TABLE auth_requests (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, PRIMARY KEY(user,app,request)); COMMIT").map_err(|e| e.to_string())?;
         drop(db);
         Self::open(path, user, device)
     }
@@ -584,6 +584,38 @@ impl Service {
             .map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
         Ok(row)
+    }
+    /// Reserve an authentication request before challenge or side effects. A false
+    /// result is a replay; uncertain outcomes must be reconciled, never retried.
+    /// Existing installations require a separately protected migration; missing state fails closed.
+    pub fn claim_auth_request(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+    ) -> Result<bool, String> {
+        self.check(ticket, "auth.claim", app)?;
+        if request.is_empty()
+            || request.len() > 128
+            || !request
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            return Err("invalid auth request".into());
+        }
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        let inserted = tx
+            .execute(
+                "INSERT INTO auth_requests (user,app,request) VALUES (?1,?2,?3) ON CONFLICT(user,app,request) DO NOTHING",
+                params![self.user, app, request],
+            )
+            .map_err(|_| "auth replay state unavailable")?;
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(inserted == 1)
     }
     pub fn enqueue(&mut self, ticket: &Ticket, app: &str, request: &str) -> Result<String, String> {
         self.check(ticket, "draft.enqueue", app)?;

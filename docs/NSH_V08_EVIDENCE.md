@@ -1239,3 +1239,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P07: synthetic personal host and scoped reauthorization
 
 [The P07 evidence](../personal/evidence/task-0d0add6e195d/RESULTS.md) runs the fixed shared `f2d4396` test-only authenticator and native vault test, plus a personal shared-Rust page and guarded synthetic output composition. Missing, timeout, denial and directory-revoked responses produced zero restricted output while unrelated page work continued; old grants and request IDs stayed invalid after re-grant, and a fresh request created one synthetic output. These are in-process test authorities, not a real authenticator, durable replay protection or system directory permission.
+
+### P07: persistent request IDs across processes
+
+[The durable replay test](../personal/evidence/task-e5a64a8617dd/RESULTS.md) reserves an authenticated request ID before the simulated challenge, and shows denied and uncertain IDs remain refused after process exits while a fresh request writes once. This is an experimental cooperating-host API, not a real authentication integration or rollback-resistant platform store; missing tables fail closed and existing installations need separately protected migration.
