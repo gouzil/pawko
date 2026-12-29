@@ -4,6 +4,7 @@ use crate::{policy::{Permit,Policy,Scope},session::{Authority,Evidence,Session},
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Access {Locked,Denied,Unavailable}
 #[derive(Clone,Debug,PartialEq,Eq)]
+#[cfg_attr(any(test, feature="experimental-native-vault"),derive(serde::Serialize,serde::Deserialize),serde(deny_unknown_fields))]
 pub struct Summary {pub task_id:String,pub term:u64,pub revision:u64,pub status:Status,pub progress:u32,pub cover:u32,pub count:u32}
 #[derive(Debug,PartialEq,Eq)]
 pub enum ResultView {Locked,Denied,Unavailable,Empty,Present(Summary)}

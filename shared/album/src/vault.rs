@@ -5,12 +5,14 @@ use zeroize::Zeroizing;
 use crate::task::AlbumTask;
 use crate::Status;
 
+pub mod task_index;
+
 const MAX:usize=24*1024*1024;
 const MAGIC:&[u8;4]=b"PV01";
 
 /// The trusted native host supplies a private, approved directory descriptor and a random secret key.
 /// This type does not authenticate a user or create a grant.
-pub struct NativeVault { dir:File, key:Zeroizing<[u8;32]>, owner:String, device:String }
+pub struct NativeVault { dir:File, key:Zeroizing<[u8;32]>, owner:String, device:String, index:Option<Box<task_index::Writer>> }
 fn invalid()->io::Error {io::Error::new(io::ErrorKind::InvalidData,"native vault rejected data")}
 fn task_name(prefix:&str,id:&str)->io::Result<String> {
     if id.len()!=36 || !id.bytes().enumerate().all(|(i,c)| if [8,13,18,23].contains(&i) {c==b'-'} else {c.is_ascii_digit() || (b'a'..=b'f').contains(&c)}) {return Err(invalid());}
@@ -21,12 +23,15 @@ impl NativeVault {
         let m=dir.metadata()?;
         if !m.is_dir() || m.uid()!=unsafe{libc::geteuid()} || m.mode()&0o077!=0 || m.mode()&0o700!=0o700 || owner.is_empty() || device.is_empty() || owner.len()>256 || device.len()>256 || owner.contains('\0') || device.contains('\0') {return Err(invalid());}
         if unsafe{libc::flock(dir.as_raw_fd(),libc::LOCK_EX|libc::LOCK_NB)}!=0 {return Err(io::Error::last_os_error());}
-        Ok(Self{dir,key:Zeroizing::new(key),owner,device})
+        Ok(Self{dir,key:Zeroizing::new(key),owner,device,index:None})
     }
     fn current(&self)->bool {
         self.dir.metadata().is_ok_and(|m|m.is_dir() && m.uid()==unsafe{libc::geteuid()} && m.mode()&0o077==0 && m.mode()&0o700==0o700)
     }
-    fn aad(&self,name:&str)->Vec<u8> {format!("pawko-native-v1\0{}\0{}\0{}",self.owner,self.device,name).into_bytes()}
+    fn aad(&self,name:&str)->Vec<u8> {Self::associated_data(&self.owner,&self.device,name)}
+    fn associated_data(owner:&str,device:&str,name:&str)->Vec<u8> {
+        format!("pawko-native-v1\0{owner}\0{device}\0{name}").into_bytes()
+    }
     fn seal(&self,name:&str,data:&[u8])->io::Result<Vec<u8>> {
         if data.len()>MAX {return Err(invalid());}
         let mut bytes=[0u8;12];getrandom::fill(&mut bytes).map_err(|_|invalid())?;
@@ -36,10 +41,13 @@ impl NativeVault {
         let mut result=Vec::with_capacity(16+encrypted.len());result.extend_from_slice(MAGIC);result.extend_from_slice(&bytes);result.extend_from_slice(&encrypted);Ok(result)
     }
     fn unseal(&self,name:&str,data:&[u8])->io::Result<Vec<u8>> {
+        Self::decrypt(self.key.as_ref(), &self.aad(name), data)
+    }
+    fn decrypt(key:&[u8],aad:&[u8],data:&[u8])->io::Result<Vec<u8>> {
         if data.len()<32 || data.len()>MAX+32 || &data[..4]!=MAGIC {return Err(invalid());}
         let mut bytes=[0u8;12];bytes.copy_from_slice(&data[4..16]);let nonce:Nonce<Aes256Gcm>=bytes.into();
-        let cipher=Aes256Gcm::new_from_slice(self.key.as_ref()).map_err(|_|invalid())?;
-        cipher.decrypt(&nonce,Payload{msg:&data[16..],aad:&self.aad(name)}).map_err(|_|invalid())
+        let cipher=Aes256Gcm::new_from_slice(key).map_err(|_|invalid())?;
+        cipher.decrypt(&nonce,Payload{msg:&data[16..],aad}).map_err(|_|invalid())
     }
     fn create(&self,name:&str)->io::Result<File> {
         let name=CString::new(name).map_err(|_|invalid())?;
@@ -87,6 +95,12 @@ impl NativeVault {
         }
         let plain=Zeroizing::new(serde_json::to_vec(task).map_err(|_|invalid())?);
         let data=self.seal(&name,&plain)?;
+        if let Some(index)=&self.index {
+            return index.commit(self, task, &data, ||self.replace(&name,&data));
+        }
+        self.replace(&name,&data)
+    }
+    fn replace(&self,name:&str,data:&[u8])->io::Result<()> {
         let mut random=[0u8;16];getrandom::fill(&mut random).map_err(|_|invalid())?;
         let temporary=format!("tmp_{}",random.iter().map(|b|format!("{b:02x}")).collect::<String>());
         let mut file=self.create(&temporary)?;file.write_all(&data)?;file.sync_all()?;
