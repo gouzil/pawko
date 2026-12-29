@@ -53,3 +53,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ```
 
 该脚本只使用既有离线 Cargo 缓存、固定 NSH 源路径和原生 Rust 工具链，独立临时 target；不启动模型、平台设备或真实安装。本轮 `resource_limit` 是编译产物检查而非执行整套测试：Mach-O arm64 测试二进制 SHA-256 为 `4235ba2eb41074aa2a125411321ed9a0090ce9b1b21daba62206df8b2377402b`，目标依赖图文本 SHA-256 为 `c61c0119b06f57801d838a7860791c7f86985557d2578d2c48314b50441c1dfc`，直接动态库仅为系统 SQLite、IOSurface、CoreFoundation、Objective-C runtime、Foundation、Security、iconv 和 libSystem；锁文件 SHA-256 为 `e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657`。这是依赖名及直接动态库检查，不证明所有代码路径或动态加载都无 Java。自然过期测试 1/1 通过，实际等待证书过期而未改时钟：官方签名验证仍通过，个人 `verify`/`accept` 拒绝且不推进信任下限。编译期间 `rust-objcopy` 因找不到 `libLLVM.dylib` 发出警告，测试仍通过；完整套件未重跑。测试结果以本轮观察为准；系统时间和现有证书时效会变化。
+
+### P09 lifecycle update
+
+[真实 Headless 调用处理器注销证据](../task-906cc6bff436/RESULTS.md)补充可信主动退出、升级及升级加模拟撤权的 SDK 处理器 map 和发送端观测；旧在途请求零写、新页一次更新。调用处理器不是事件订阅；失败回退真实页面清理、旧页面事件投递、重新启用订阅去重及平台生命周期仍未验，P09 继续未完成。

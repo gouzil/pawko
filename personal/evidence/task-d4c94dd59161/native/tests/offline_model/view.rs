@@ -346,7 +346,7 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
     });
     let mut cfg = EngineConfig::new(verified_bundle(1));
     cfg.ui_sets = vec![nsh_base::registry()];
-    cfg.host = old_channel;
+    cfg.host = old_channel.clone();
     let mut old = Headless::start(cfg).unwrap();
     old.wait_for("Ready").unwrap();
     {
@@ -460,6 +460,15 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
     }
     assert_eq!(count(), 0, "old queued and direct requests wrote nothing");
     let call = held.lock().unwrap().pop().unwrap();
+    let sender = call.sender();
+    assert_eq!(old_channel.calls_in_flight(), 1);
+    let before_handlers = format!("{old_channel:?}");
+    assert!(before_handlers.contains("pawko.split.open") && before_handlers.contains("pawko.split.update"));
+    old_channel.remove_handler("pawko.split.open");
+    old_channel.remove_handler("pawko.split.update");
+    let after_handlers = format!("{old_channel:?}");
+    assert!(after_handlers.contains("handlers: []"));
+    println!("UPGRADE_HANDLERS before={before_handlers} after={after_handlers}");
     answer(state.clone(), call);
     old.wait_for("Update denied").unwrap();
     old.wait(std::time::Duration::from_millis(250)).unwrap();
@@ -492,6 +501,9 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
     }
     assert_eq!(count(), 0, "old entry after recovery wrote nothing");
     drop(old);
+    assert!(sender.is_closed());
+    assert!(!sender.send("probe", json!(null)).unwrap());
+    println!("UPGRADE_SENDER closed=true");
     drop(state);
     let mut h = host(d);
     let st = issue(&mut h, "view", "version.start");

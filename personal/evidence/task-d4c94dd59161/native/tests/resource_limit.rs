@@ -402,6 +402,7 @@ fn exercise_limit(mode: &str) {
             None
         },
     );
+    let limited_channel = cfg.host.clone();
     match mode {
         "nodes" => cfg.limits.max_nodes = 5,
         "memory" => {
@@ -496,6 +497,13 @@ fn exercise_limit(mode: &str) {
         let Shared { h, good, .. } = &mut *g;
         *good = issue_view(h, GOOD, "good");
         first_task = issue_task(h, "checklist-first");
+        let before_handlers = format!("{limited_channel:?}");
+        assert!(before_handlers.contains("pawko.split.open") && before_handlers.contains("pawko.split.update"));
+        limited_channel.remove_handler("pawko.split.open");
+        limited_channel.remove_handler("pawko.split.update");
+        let after_handlers = format!("{limited_channel:?}");
+        assert!(after_handlers.contains("handlers: []"));
+        println!("EXIT_HANDLERS before={before_handlers} after={after_handlers}");
         println!("TRUSTED_EXIT fenced before dropping view");
     }
     drop(limited);

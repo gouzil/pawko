@@ -1297,3 +1297,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### 事项 100：最新逐项证据索引
 
 [个人侧、Mac 隔离实窗与 Android 模拟器逐项索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md) 固定个人基线 `9e709d9`，只读核对 Mac `7264055` 与 Android `bed84ef`，区分同包独立安装、真实模型、人工转译、模拟授权及未验的真机/跨端事项。
+
+### P09: real Headless call-handler teardown (not event subscriptions)
+
+[Task 906 evidence](../personal/evidence/task-906cc6bff436/RESULTS.md) observes real NSH HostChannel handler removal in synthetic trusted exit and version replacement, followed by sender closure and denied old callbacks. The production host has no observable per-view event-subscription lifecycle here; actual event unsubscription, failed-view teardown, re-enable subscription deduplication and pending-event isolation remain open. P09 is not complete.
