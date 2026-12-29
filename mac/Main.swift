@@ -251,8 +251,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         input.placeholderString = "主对话"; input.delegate = self
         send.target = self; send.action = #selector(sendText)
         input.target = self; input.action = #selector(sendText)
-        window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        window.center()
         #if PAWKO_NATIVE_STANDALONE
+        showNativeMain()
         generation = "1"; editable = false; input.isEnabled = false; send.isEnabled = false
         status.stringValue = NativeAvailability.locked
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -272,6 +273,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         beginNativeTest()
         #endif
         #else
+        window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
                 let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
@@ -703,7 +705,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard !value.utf8.contains(0) else { _ = syncChat(); return }
         syncChat(kind, value, ticket: String(parts[0]))
     }
-    @objc private func showNativeMain() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    @objc private func showNativeMain() {
+        window.makeKeyAndOrderFront(nil)
+        #if !PAWKO_NATIVE_TESTING
+        NSApp.activate(ignoringOtherApps: true)
+        #endif
+    }
     @objc private func standaloneSessionResigned(_ notification: Notification) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in self?.standaloneSessionResigned(notification) }; return
@@ -837,6 +844,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         func verify() {
             if nativeTestRejected {
                 print("NATIVE_NSH_RENDER_PASS: second cover, both bindings, version and length boundary, confirmation denied")
+                if ProcessInfo.processInfo.environment["PAWKO_SKIP_PANEL"] == "1" {
+                    print("NATIVE_PANEL_SKIPPED: no system picker requested")
+                    fflush(stdout); NSApp.terminate(nil); return
+                }
                 testPanelCancellation(); return
             }
             if Date() >= deadline { nativeTestFailure("updated state or denied confirmation") }
@@ -880,8 +891,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
     }
     private func beginNativeTest() {
-        guard window.isVisible, page == 0, input.superview == nil, status.stringValue == NativeAvailability.locked,
+        guard window.isVisible, page == 0, companion == nil, cards.isEmpty, split.arrangedSubviews.count == 3,
+              input.superview == nil, send.superview == nil, status.stringValue == NativeAvailability.locked,
               let menu = statusItem?.menu, menu.items.count >= 2,
+              menu.items.contains(where: { $0.title == "语音服务暂不可用" && !$0.isEnabled }),
               menu.items.contains(where: { $0.title == NativeAvailability.locked && !$0.isEnabled }) else { nativeTestFailure("locked startup") }
         window.performClose(nil)
         guard !window.isVisible else { nativeTestFailure("hide") }
@@ -903,9 +916,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         testDesktopChat()
     }
-    private func chatButton(_ view: NSView, _ label: String) -> NSView? {
+    private func nshControl(_ view: NSView, _ label: String) -> NSView? {
         if view.accessibilityLabel() == label { return view }
-        for child in view.subviews { if let result = chatButton(child, label) { return result } }
+        for child in view.subviews { if let result = nshControl(child, label) { return result } }
         return nil
     }
     private func testRestoredChat(_ verify: Bool) {
@@ -922,7 +935,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         func visit(_ i: Int) {
             guard Date() < deadline else { nativeTestFailure("resume NSH timeout \(i)") }
             let (id, draft, text, control) = rows[i % rows.count]
-            guard let root = chatContainer, let button = chatButton(root, control),
+            guard let root = chatContainer, let button = nshControl(root, control),
                   chatSeen(chatId), contextId == id else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { visit(i) }
                 return
@@ -971,14 +984,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         func step(_ index: Int) {
             guard Date() < limit else { nativeTestFailure("chat step timeout \(index)") }
             let controls = ["会话 主对话", "从最后一句拆出任务", "会话 主对话", "从最后一句拆出任务", "会话 子任务 1", "会话 主对话", "会话 子任务 2"]
-            guard let root = chatContainer, chatButton(root, controls[index]) != nil else {
+            guard let root = chatContainer, nshControl(root, controls[index]) != nil else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { step(index) }
                 return
             }
             func press() {
                 // The action can replace its own AppView. Resolve the current control after the new frame.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
-                    guard let live = self.chatContainer, let control = self.chatButton(live, controls[index]),
+                    guard let live = self.chatContainer, let control = self.nshControl(live, controls[index]),
                           control.accessibilityPerformPress() else { self.nativeTestFailure("NSH chat press \(index)") }
                 }
             }
@@ -999,7 +1012,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             case 2:
                 guard contextId == "sub-1", history == "主对话原话：拆出合成相册", input.stringValue.isEmpty else { nativeTestFailure("origin") }
                 edit("第一份子草稿")
-                side.closeForTest(); openCompanion(); showNativeMain()
+                side.closeForTest()
+                guard !side.isShowing else { nativeTestFailure("C hide") }
+                statusItem?.menu?.performActionForItem(at: 1)
+                guard side.isShowing, companion === side else { nativeTestFailure("C reopen") }
+                side.openMainForTest()
                 guard side.testDraft == "第一份子草稿", desktopChatTest(2), !desktopChatTest(2), syncChat(),
                       !history.contains("合成迟到转写"), side.testDraft == "第一份子草稿" else { nativeTestFailure("late transcript routing") }
                 press()
@@ -1095,21 +1112,60 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         #if PAWKO_NSH_TASKS
         guard desktopTestCase(8) else { nativeTestFailure("projection fixture") }; refreshDesktopTask()
-        let projectionDeadline = Date().addingTimeInterval(20); var projectionPhase = 0
-        func containsTask(_ view: NSView, _ label: String) -> Bool {
-            if view.accessibilityLabel() == label { return true }
-            return view.subviews.contains { containsTask($0, label) }
-        }
-        func waitForTask() {
-            if projectionPhase == 0, tasksContainer.map({ containsTask($0, "任务 进行中") }) == true {
-                guard desktopTestCase(4) else { nativeTestFailure("review fixture") }; refreshDesktopTask(); projectionPhase = 1
-            } else if projectionPhase == 1, tasksContainer.map({ containsTask($0, "任务 待确认") }) == true {
-                print("NATIVE_TASK_VIEW_NSH_PASS: running and review projections rendered"); continueNativeTestAfterTaskProjection(); return
+        let deadline = Date().addingTimeInterval(20)
+        func selectAndCheck(_ label: String, afterPress: UInt64? = nil) {
+            guard Date() < deadline else { nativeTestFailure("task control timeout \(label)") }
+            guard afterPress != tasksId, let root = tasksContainer, let button = nshControl(root, "任务 " + label),
+                  detailTasksContainer != nil, tasksSeen(detailTasksId) else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { selectAndCheck(label, afterPress: afterPress) }
+                return
             }
-            if Date() >= projectionDeadline { nativeTestFailure("task projection not rendered") }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: waitForTask)
+            if afterPress == nil {
+                let current = tasksId
+                guard button.accessibilityPerformPress() else { nativeTestFailure("NSH task press") }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { selectAndCheck(label, afterPress: current) }
+                return
+            }
+            let expected = label + " · 进度 2/2 · 封面第 2 张"
+            guard let side = companion, let menu = statusItem?.menu,
+                  selectedTasks[0] == cards.first?.id, cards.count == 1, cards[0].body == expected,
+                  cards[0].actions.isEmpty, status.stringValue == expected, input.superview == nil,
+                  send.superview == nil, split.arrangedSubviews.allSatisfy({ !$0.isHidden && $0.frame.width > 0 })
+            else { nativeTestFailure("selected detail") }
+            side.closeForTest()
+            window.performClose(nil)
+            menu.update()
+            guard !window.isVisible, !side.isShowing, taskMenuItem?.title == expected,
+                  taskMenuItem?.isEnabled == false else { nativeTestFailure("hidden summary") }
+            menu.performActionForItem(at: 1)
+            guard !window.isVisible, side.isShowing, side.hasTaskState(expected) else { nativeTestFailure("A to C") }
+            let selectedView = tasksId
+            side.openMainForTest()
+            guard window.isVisible, page == 0, tasksId == selectedView, status.stringValue == expected,
+                  selectedTasks[0] == cards[0].id else { nativeTestFailure("C to B") }
+            if label == "进行中" {
+                guard desktopTestCase(4) else { nativeTestFailure("review fixture") }
+                refreshDesktopTask()
+                let newView = tasksId
+                tasksSelect(selectedView, "select,\(generation),0")
+                guard tasksId == newView else { nativeTestFailure("old callback replaced current task") }
+                selectAndCheck("待确认")
+                return
+            }
+            let selectedGeneration = generation
+            window.performClose(nil)
+            standaloneSessionResigned(Notification(name: NSWorkspace.sessionDidResignActiveNotification))
+            let lockedView = tasksId
+            tasksSelect(selectedView, "select,\(selectedGeneration),0")
+            menu.performActionForItem(at: 0)
+            guard window.isVisible, tasksId == lockedView, cards.isEmpty, selectedTasks.isEmpty,
+                  status.stringValue == NativeAvailability.locked, taskMenuItem?.title == NativeAvailability.locked,
+                  side.hasLockedPresentation, detailTasksContainer == nil else { nativeTestFailure("stale after hide") }
+            print("NATIVE_ENTRIES_PASS: NSH select, hide B, A summary, reopen C, C to B, invalidate hidden B")
+            print("NATIVE_TASK_VIEW_NSH_PASS: running and review projections rendered")
+            continueNativeTestAfterTaskProjection()
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: waitForTask)
+        selectAndCheck("进行中")
         #else
         continueNativeTestAfterTaskProjection()
         #endif
@@ -1138,27 +1194,33 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         cards = [Card(title: "隔离相册", body: "", kind: "相册", id: "fixture", actions: [])]
         page = 2; generation = "1"; render()
         guard nshId != 0 else { nativeTestFailure("NSH create") }
-        nativeTestSnapshot(1, 1)
         let deadline = Date().addingTimeInterval(25)
-        func press(_ view: NSView) -> Bool {
-            if view.accessibilityLabel() == "选择第 2 张封面" && view.accessibilityPerformPress() { return true }
-            return view.subviews.contains(where: press)
-        }
         #if PAWKO_NSH_TASKS
-        func taskPublished(_ view: NSView) -> Bool {
-            if view.accessibilityLabel() == "任务 隔离相册" { return true }
-            return view.subviews.contains(where: taskPublished)
-        }
+        let initialView = tasksId
+        var pressedAlbum = false
         #endif
+        var publishedAlbum = false
         func retry() {
             if nativeTestDone { return }
             if Date() >= deadline { nativeTestFailure("NSH button timeout") }
             #if PAWKO_NSH_TASKS
-            if tasksContainer.map(taskPublished) != true {
+            guard let root = tasksContainer, let album = nshControl(root, "任务 隔离相册") else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry); return
+            }
+            if !pressedAlbum {
+                pressedAlbum = true
+                guard album.accessibilityPerformPress() else { nativeTestFailure("album list selection") }
+            }
+            guard initialView != tasksId, selectedTasks[page] == "fixture", nshId != 0 else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry); return
             }
             #endif
-            if nshContainer.map(press) == true { return }
+            if !publishedAlbum {
+                publishedAlbum = true
+                nativeTestSnapshot(1, 1)
+                print("NATIVE_ALBUM_SELECT_PASS: NSH task list to album detail")
+            }
+            if let view = nshContainer, nshControl(view, "选择第 2 张封面")?.accessibilityPerformPress() == true { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: retry)

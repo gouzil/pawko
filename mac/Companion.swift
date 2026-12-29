@@ -10,6 +10,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     var onEvent: ((String, String) -> Void)?
     #endif
     private var window: NSWindow!
+    private lazy var open = NSButton(title: "打开主窗口", target: self, action: #selector(openMain))
     private let draft = NSTextField(string: "")
     private let send = NSButton(title: "发送", target: nil, action: nil)
     private let status = NSTextField(labelWithString: "语音未开启")
@@ -37,7 +38,6 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         send.target = self; send.action = #selector(sendText); send.isEnabled = false
         mute.target = self; mute.action = #selector(muteVoice); mute.isEnabled = false
         end.target = self; end.action = #selector(endVoice); end.isEnabled = false
-        let open = NSButton(title: "打开主窗口", target: self, action: #selector(openMain))
         let stack = NSStackView(views: [title, status, history, result, draft, send, mute, end, open])
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -53,10 +53,12 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
             result.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
             history.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40)
         ])
-        window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        window.center()
         #if PAWKO_NATIVE_STANDALONE
+        show()
         lockPresentation()
         #else
+        window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
                 let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
@@ -116,7 +118,12 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         update("editable", "1")
         update("draft", value)
     }
-    func show() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    func show() {
+        window.makeKeyAndOrderFront(nil)
+        #if !PAWKO_NATIVE_TESTING
+        NSApp.activate(ignoringOtherApps: true)
+        #endif
+    }
     func showTaskState(_ text: String) { result.stringValue = text }
     func lockPresentation() {
         editable = false; window.endEditing(for: nil); window.undoManager?.removeAllActions()
@@ -132,6 +139,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         draft.stringValue = value
         controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: draft))
     }
+    func openMainForTest() { open.performClick(nil) }
     func closeForTest() { window.performClose(nil) }
     func sendForTest() { send.performClick(nil) }
     var testDraft: String { draft.stringValue }

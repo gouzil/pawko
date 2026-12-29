@@ -4,17 +4,38 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 base=${PAWKO_NATIVE_BUILD_ROOT:-"$root/build/native-mac-tests"}
 mkdir -p "$base"
 run=$(mktemp -d "$base/test.XXXXXXXX");run=$(cd "$run" && pwd -P)
-profile='(version 1)(allow default)(deny network* (remote ip))(deny process-exec (regex #"/(java|javac|jar|jpackage|gradle|kotlinc)$"))'
+profile='(version 1)(allow default)(deny network* (remote ip))(deny process-exec (regex #"/(java|javaw|javac|jar|jarsigner|jpackage|jlink|javadoc|jmod|gradle|gradlew|kotlinc|kotlin|jvm)$"))'
 if ! PAWKO_NATIVE_BUILD_ROOT="$run" PAWKO_NATIVE_TEST_BUILD=1 /usr/bin/sandbox-exec -p "$profile" sh "$root/tools/build-mac-native.sh" > "$run/build.log" 2>&1; then
   cat "$run/build.log"; exit 1
 fi
 cat "$run/build.log"
 formal=$(find "$run" -path '*/Pawko.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$formal" ] && [ "$(printf '%s\n' "$formal" | wc -l | tr -d ' ')" = 1 ]
-if strings "$formal" | grep -Eq 'PAWKO_M03_PHASE|NATIVE_M03_SAVED|NATIVE_M03_REOPEN_PASS|m03-private-install|NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
+if strings "$formal" | grep -Eq 'NATIVE_ALBUM_SELECT_PASS|PAWKO_SKIP_PANEL|NATIVE_ENTRIES_PASS|PAWKO_M03_PHASE|NATIVE_M03_SAVED|NATIVE_M03_REOPEN_PASS|m03-private-install|NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
   echo 'Test fixture found in formal app' >&2; exit 1
 fi
 app=$(find "$run" -path '*/PawkoTest.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$app" ] && [ "$(printf '%s\n' "$app" | wc -l | tr -d ' ')" = 1 ]
+work=${app%/PawkoTest.app/Contents/MacOS/Pawko}
+for features in desktop-view desktop-view-test; do
+  RUSTC="$RUST_TOOLCHAIN_BIN/rustc" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= \
+    /usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" tree --offline --locked \
+    --manifest-path "$work/source/build/nsh-host-source/Cargo.toml" --features "task-list,chat-ui,$features" \
+    -e normal,build --prefix none > "$run/$features.tree"
+done
+if grep -Eiq '^(jni|java|jvm|gradle|kotl(in|inc))([-_ ]|$)' "$run"/*.tree ||
+   grep -Eiq '(^|[ /])(java|javac|jar|jarsigner|jpackage|gradle|gradlew|kotlinc)( |$)' "$run/build.log"; then
+  echo 'Unexpected JVM tool in dependencies or build log' >&2; exit 1
+fi
+for binary in "$formal" "$app"; do
+  bundle=${binary%/Contents/MacOS/Pawko}
+  codesign --verify --deep --strict "$bundle"
+  otool -L "$binary" > "$run/$(basename "$bundle").links"
+  if grep -Eiq 'lib(jvm|java|jli)|JavaVM.framework' "$run/$(basename "$bundle").links" ||
+     find "$bundle" \( -iname '*.jar' -o -iname '*.class' -o -iname '*.jmod' -o -iname '*.jdk' -o -iname 'java' -o -iname 'libjvm*' -o -iname 'libjli*' \) -print | grep -q .; then
+    echo 'Unexpected Java artifact or dependency' >&2; exit 1
+  fi
+  file "$binary"
+done
 /usr/bin/python3 "$root/test/mac-m03-restart.py" "$app" "$run" "$profile"
 printf 'Isolated native test directory: %s\n' "$run"

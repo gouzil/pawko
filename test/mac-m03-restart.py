@@ -52,7 +52,7 @@ def check_process(process):
         for row in pending:
             if len(row) == 3 and row[0].isdigit() and row[1].isdigit() and int(row[1]) in children and int(row[0]) not in children:
                 children.add(int(row[0])); changed = True
-                if os.path.basename(row[2]).strip("()").lower() in {"java", "javac", "jpackage", "gradle", "kotlinc"}:
+                if os.path.basename(row[2]).strip("()").lower() in {"java", "javac", "jar", "jpackage", "gradle", "gradlew", "kotlinc", "jlink", "jarsigner"}:
                     raise SystemExit("forbidden native process")
 
 
@@ -182,9 +182,10 @@ def run(phase, marker):
                 print(line, flush=True)
         require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Mac M03 failed: " + phase)
         if phase == "verify":
-            for tag in ("NATIVE_M03_PASS", "NATIVE_WINDOW_PASS", "NATIVE_TASK_VIEW_PASS", "NATIVE_TASK_VIEW_NSH_PASS",
-                        "NATIVE_LOCKED_SESSION_PASS", "NATIVE_NSH_RENDER_PASS", "NATIVE_PANEL_CANCEL_PASS",
-                        "NATIVE_PANEL_STALE_PASS"):
+            panel = ("NATIVE_PANEL_SKIPPED",) if os.environ.get("PAWKO_SKIP_PANEL") == "1" else (
+                "NATIVE_PANEL_CANCEL_PASS", "NATIVE_PANEL_STALE_PASS")
+            for tag in ("NATIVE_ALBUM_SELECT_PASS", "NATIVE_ENTRIES_PASS", "NATIVE_M03_PASS", "NATIVE_WINDOW_PASS", "NATIVE_TASK_VIEW_PASS", "NATIVE_TASK_VIEW_NSH_PASS",
+                        "NATIVE_LOCKED_SESSION_PASS", "NATIVE_NSH_RENDER_PASS", *panel):
                 require(any(row.startswith(tag) for row in lines), "missing marker: " + tag)
         return changes
 
