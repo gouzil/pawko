@@ -73,3 +73,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### N08 unknown-result containment update
 
 [跨进程负对照及默认阻断](../task-e33b5e0ecbe3/RESULTS.md)确认原宿主可在无结果证明时预览有效签名包；当前个人共享恢复入口对会话候选默认拒绝，会话未决时阻断同应用其他请求的版本更改，并拒绝缺失或摘要不一致的请求。这个保守修复也暂时关闭已核实并批准后的会话候选启用，且现有测试签名器直接持钥，无法保证签名前阻断；独立可信构建结果锚点、受控签名及正式批准接线仍是优先缺口。
+
+### N08 binding experiment and encoding update
+
+[独立 Head、测试签名及跨特性证据](../task-e8f0e3bf2ca3/RESULTS.md)覆盖真实构建丢回执、旧页重开、受控测试签名和严格保留历史请求字节；正式默认恢复入口仍拒绝，真实实验启用事务与受保护重开未实现。启用计数器仅属独立测试模拟，不能当作实际激活或平台可信存储证据。

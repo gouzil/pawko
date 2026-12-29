@@ -1317,3 +1317,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N08: fail closed while build-result authority is absent
 
 [Task e33 evidence](../personal/evidence/task-e33b5e0ecbe3/RESULTS.md) reproduces that a claimed conversation could previously preview an unrelated valid signed package without a verified result; the shared recovery boundaries now reject conversation candidates by default, block other version changes for an app with pending conversation work, and detect missing/corrupt request rows. This temporarily blocks the previously simulated positive conversation activation, including after a test-only approval; protected build-result binding, a controlled production signing boundary and explicit approved forward recovery remain unimplemented. The old lost-receipt success was test orchestration, not evidence of these protections.
+
+### N08: build proof experiment and cross-feature request bytes
+
+[Task e8 evidence](../personal/evidence/task-e8f0e3bf2ca3/RESULTS.md) uses `11ae7d7` Head publication with a test-only independent file store, actual isolated builder receipt loss and a separate controlled test signer. Default personal recovery still rejects the conversation candidate; actual experimental activation and protected reopen remain unimplemented. The request encoder is now independent of `serde_json/preserve_order`, with strict acceptance of the two historic byte forms and cross-process off/on, on/off and synthetic legacy checks.

@@ -3,7 +3,9 @@ use crate::{Service, Ticket, check_authority, exclusive::ExclusiveHost, recovery
 use nsh_package::HostProfile;
 use pawko_personal_trust::{StoreAccess, open_store};
 use rusqlite::{OptionalExtension, TransactionBehavior, params};
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use sha2::{Digest, Sha256};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,12 +53,13 @@ fn same_view(a: &Ticket, b: &Ticket) -> Result<(), String> {
     }
     Ok(())
 }
-fn encode(r: &Request) -> Result<String, String> {
+fn encodings(r: &Request) -> Result<(String, String), String> {
     if r.prompt.trim().is_empty() || r.prompt.len() > 8192 || r.prompt.contains('\0') {
         return Err("invalid prompt".into());
     }
+    let prompt = serde_json::to_string(&r.prompt).map_err(|_| "invalid prompt")?;
     let base = match &r.base {
-        None => Value::Null,
+        None => "null".to_owned(),
         Some(b) => {
             if b.build == 0
                 || b.package_sha256.len() != 64
@@ -67,11 +70,20 @@ fn encode(r: &Request) -> Result<String, String> {
             {
                 return Err("invalid base version".into());
             }
-            json!({"build":b.build,"sha256":b.package_sha256})
+            let digest = serde_json::to_string(&b.package_sha256).map_err(|_| "invalid digest")?;
+            format!("{{\"build\":{},\"sha256\":{digest}}}", b.build)
         }
     };
-    Ok(json!({"kind":"personal.conversation.v1","prompt":r.prompt,"base":base}).to_string())
+    let canonical =
+        format!("{{\"base\":{base},\"kind\":\"personal.conversation.v1\",\"prompt\":{prompt}}}");
+    let legacy =
+        format!("{{\"kind\":\"personal.conversation.v1\",\"prompt\":{prompt},\"base\":{base}}}");
+    Ok((canonical, legacy))
 }
+fn encode(r: &Request) -> Result<String, String> {
+    Ok(encodings(r)?.0)
+}
+
 fn decode(source: &str) -> Result<Request, String> {
     let v: Value = serde_json::from_str(source).map_err(|_| "invalid queued request")?;
     let o = v.as_object().ok_or("invalid queued request")?;
@@ -99,7 +111,8 @@ fn decode(source: &str) -> Result<Request, String> {
         _ => return Err("invalid base".into()),
     };
     let request = Request { prompt, base };
-    if encode(&request)? != source {
+    let (canonical, legacy) = encodings(&request)?;
+    if canonical != source && legacy != source {
         return Err("noncanonical queued request".into());
     }
     Ok(request)
@@ -168,7 +181,10 @@ pub fn enqueue(
             .optional()
             .map_err(|e| e.to_string())?;
         if let Some((prior, prior_hash)) = old {
-            return if prior == source && prior_hash == digest {
+            if hash(&prior) != prior_hash {
+                return Err("queued request corrupt".into());
+            }
+            return if decode(&prior)? == *request {
                 Ok(false)
             } else {
                 Err("request conflict".into())
@@ -353,6 +369,38 @@ mod tests {
         assert_eq!(fs::read(&count).unwrap(), b"one synthetic dispatch");
     }
     #[test]
+    fn canonical_request_accepts_only_two_exact_legacy_encodings() {
+        let request = Request {
+            prompt: "合成 \"请求\"".into(),
+            base: Some(BaseVersion {
+                build: 1,
+                package_sha256: "a".repeat(64),
+            }),
+        };
+        let (canonical, legacy) = encodings(&request).unwrap();
+        assert!(canonical.starts_with("{\"base\":"));
+        assert!(legacy.starts_with("{\"kind\":"));
+        assert_eq!(encode(&request).unwrap(), canonical);
+        assert_eq!(decode(&canonical).unwrap(), request);
+        assert_eq!(decode(&legacy).unwrap(), request);
+        assert!(decode(&canonical.replace("{\"base\":", "{ \"base\":")).is_err());
+        let duplicate = canonical.replacen(
+            "{\"base\":",
+            "{\"kind\":\"personal.conversation.v1\",\"base\":",
+            1,
+        );
+        assert!(decode(&duplicate).is_err());
+        let reordered = canonical.replacen(
+            &format!("{{\"build\":1,\"sha256\":\"{}\"}}", "a".repeat(64)),
+            &format!("{{\"sha256\":\"{}\",\"build\":1}}", "a".repeat(64)),
+            1,
+        );
+        assert!(decode(&reordered).is_err());
+        let mut invalid = request.clone();
+        invalid.base.as_mut().unwrap().package_sha256 = "A".repeat(64);
+        assert!(encode(&invalid).is_err());
+    }
+    #[test]
     fn conversation_queue_recovers_without_duplicate_or_cross_identity() {
         if let Ok(path) = env::var("PAWKO_CHAT_CHILD") {
             child(Path::new(&path));
@@ -421,15 +469,41 @@ mod tests {
         let mut h = ExclusiveHost::acquire(&dir, "alice", "test-device").unwrap();
         h.recover().unwrap();
         let q = issue(&mut h, "alice", "create", "conversation.queue");
-        let r = issue(&mut h, "alice", "create", "conversation.read");
-        let g = issue(&mut h, "alice", "create", "conversation.generate");
         let v = issue(&mut h, "alice", "create", "version.open");
         let request = Request {
             prompt: CREATE.into(),
             base: None,
         };
         assert!(enqueue(&mut h, &q, &v, APP, "create", &request, &trust).unwrap());
+        // Fixture only: emulate bytes written by a legacy preserve-order binary.
+        let legacy = encodings(&request).unwrap().1;
+        let legacy_digest = hash(&legacy);
+        h.execute(|s| {s.db.execute("UPDATE requests SET source=?1,digest=?2 WHERE user=?3 AND app=?4 AND request='create'",params![legacy,legacy_digest,s.user,APP]).map_err(|e|e.to_string())?;Ok(())}).unwrap();
         assert!(!enqueue(&mut h, &q, &v, APP, "create", &request, &trust).unwrap());
+        let retained:(String,String)=h.execute(|s|s.db.query_row("SELECT source,digest FROM requests WHERE user=?1 AND app=?2 AND request='create'",params![s.user,APP],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|e|e.to_string())).unwrap();
+        assert_eq!(retained, (legacy.clone(), legacy_digest.clone()));
+        h.execute(|s| { s.db.execute("UPDATE requests SET digest='tampered' WHERE user=?1 AND app=?2 AND request='create'",params![s.user,APP]).map_err(|e|e.to_string())?; Ok(()) }).unwrap();
+        assert_eq!(
+            enqueue(&mut h, &q, &v, APP, "create", &request, &trust).unwrap_err(),
+            "queued request corrupt"
+        );
+        h.recover().unwrap();
+        h.execute(|s| {
+            s.db.execute(
+                "UPDATE requests SET digest=?1 WHERE user=?2 AND app=?3 AND request='create'",
+                params![legacy_digest, s.user, APP],
+            )
+            .map_err(|e| e.to_string())?;
+            Ok(())
+        })
+        .unwrap();
+        let q = issue(&mut h, "alice", "create", "conversation.queue");
+        let r = issue(&mut h, "alice", "create", "conversation.read");
+        let g = issue(&mut h, "alice", "create", "conversation.generate");
+        let v = issue(&mut h, "alice", "create", "version.open");
+        assert!(!enqueue(&mut h, &q, &v, APP, "create", &request, &trust).unwrap());
+        let retained:(String,String)=h.execute(|s|s.db.query_row("SELECT source,digest FROM requests WHERE user=?1 AND app=?2 AND request='create'",params![s.user,APP],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|e|e.to_string())).unwrap();
+        assert_eq!(retained, (legacy.clone(), legacy_digest.clone()));
         assert_eq!(
             open(&mut h, &r, APP, "create").unwrap().unwrap().request,
             request
