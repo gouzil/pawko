@@ -1,0 +1,28 @@
+   Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.13s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 1 test
+test supervisor::tests::business::upgrade::p09_same_album_upgrade_and_explicit_recovery ... P10 pid=67090 package=画册 rendered=figure bytes=696
+P10 pid=67028 built_in=画册 task=01234567-89ab-cdef-0123-456789abcdef review=1 cover=2 progress=2 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 confirmed=false
+P09 preview=画册@1.0.0 per_source_digests=0 cover=2 bytes=947 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+P09 denied running=1.0.0 candidate=1.1.0 starts=0 old_events=1 write_calls=0
+P10 reaped=67090 status=0
+P09 preview=画册@1.1.0 per_source_digests=2 cover=2 bytes=1095 digest=_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s
+P09 preview=画册@1.1.0 per_source_digests=2 cover=2 bytes=1095 digest=_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s
+
+thread 'supervisor::tests::business::upgrade::p09_same_album_upgrade_and_explicit_recovery' (44529374) panicked at src/supervisor/tests/business/upgrade.rs:121:5:
+assertion `left == right` failed
+  left: Submitted { operation: "p08-synthetic-second-cover", digest: "_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s", agent_epoch: 2, scheduler_epoch: 2 }
+ right: Ready
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    supervisor::tests::business::upgrade::p09_same_album_upgrade_and_explicit_recovery
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `--lib`
