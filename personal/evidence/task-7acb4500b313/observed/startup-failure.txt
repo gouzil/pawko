@@ -1,0 +1,5 @@
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-8y714d0z' (errno=Operation not permitted)
+Traceback (most recent call last):
+  File "/private/tmp/pawko-task-4fa6a0097dd9/personal/evidence/task-7acb4500b313/model_revision.py", line 18, in <module>
+    if proc.poll() is not None: raise RuntimeError('local model exited')
+RuntimeError: local model exited

@@ -1279,3 +1279,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N08: offline local title and simulated revision recovery
 
 [The N08 personal evidence and Android handoff](../personal/evidence/task-143a74a0d736/RESULTS.md) verify a signed cached page in one isolated installation, preserve host-owned local title and input through real Headless callbacks and reopen, and queue a revision while IP networking is denied. A simulated builder-available phase claims and enables a separately approved hand-prepared signed candidate once; this is not a device reconnect, model run, phone build, native title display or direct package AppView test.
+
+### N08: actual local-model revision after offline rename
+
+[The N08 model evidence](../personal/evidence/task-7acb4500b313/RESULTS.md) reuses the accepted synthetic base structure, locally renames and queues a revision in one installation, then runs an actual isolated CPU model for a constrained equal-weight-slider plan. Human code maps the returned marker to NSH, whose offline-built, freshly signed candidate is separately verified and approved; real Headless interaction, preserved input/title and one activation are observed. Builder recovery is simulated, and the result does not establish native title display, real device reconnection, independent phone generation or model-authored TSX.

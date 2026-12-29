@@ -3,8 +3,19 @@ use super::*;
 use pawko_personal_shared::conversation::BaseVersion;
 use pawko_personal_shared::recovery::StartupOutcome;
 use pawko_personal_trust::verify;
+use std::os::unix::fs::PermissionsExt;
 const TITLE: &str = "家庭旅行本地标题";
 const REV: &str = "offline-revision";
+fn model_mode() -> bool {
+    env::var("PAWKO_N08_MODEL").as_deref() == Ok("1")
+}
+fn revision_prompt() -> &'static str {
+    if model_mode() {
+        "保留原分账成员、总额、默认权重和现有输入，新增一个滑杆，用户操作时将所有成员的权重设置为相同数值。"
+    } else {
+        "增加快速调节交互"
+    }
+}
 fn ticket(h: &mut ExclusiveHost, action: &str) -> Ticket {
     issue(h, GOOD, "good", action)
 }
@@ -134,20 +145,37 @@ fn n08_offline_phase() {
         let cap: Value =
             serde_json::from_slice(&fs::read(job.join("capabilities.json")).unwrap()).unwrap();
         let s1 = fs::read_to_string(job.join("bundle-1.js")).unwrap();
-        let s2 = fs::read_to_string(job.join("bundle-2.js")).unwrap();
         assert_eq!(
             digest(s1.as_bytes()),
             "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
         );
-        assert_eq!(
-            digest(s2.as_bytes()),
-            "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
-        );
-        let needle = "return __nsh_hv0;";
-        assert_eq!(s2.matches(needle).count(), 1);
-        let extra = r#"insert(__nsh_hv0, component(Slider, { get accessibilityLabel() { return "Quick adjust"; }, get value() { return weights()[0]; }, min: 1, max: 10, step: 1, get disabled() { return !ready(); }, onChange: ({value}) => updateWeight(0,value), trackClass: "h-8 justify-center px-[10px]", indicatorClass: "h-2 rounded-full", thumbStyle: {width: 20, height: 20, backgroundColor: "gray"}, style: {width: 280, height: 32} }), __nsh_hv4); return __nsh_hv0;"#;
-        let s2 = s2.replacen(needle, extra, 1);
+        if model_mode() {
+            for (name, value) in [
+                ("root.secret", root.to_base64()),
+                ("release.secret", release.to_base64()),
+            ] {
+                let path = job.join(name);
+                fs::write(&path, value).unwrap();
+                fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+            }
+        }
+        let s2 = if model_mode() {
+            String::new()
+        } else {
+            let s2 = fs::read_to_string(job.join("bundle-2.js")).unwrap();
+            assert_eq!(
+                digest(s2.as_bytes()),
+                "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
+            );
+            let needle = "return __nsh_hv0;";
+            assert_eq!(s2.matches(needle).count(), 1);
+            let extra = r#"insert(__nsh_hv0, component(Slider, { get accessibilityLabel() { return "Quick adjust"; }, get value() { return weights()[0]; }, min: 1, max: 10, step: 1, get disabled() { return !ready(); }, onChange: ({value}) => updateWeight(0,value), trackClass: "h-8 justify-center px-[10px]", indicatorClass: "h-2 rounded-full", thumbStyle: {width: 20, height: 20, backgroundColor: "gray"}, style: {width: 280, height: 32} }), __nsh_hv4); return __nsh_hv0;"#;
+            s2.replacen(needle, extra, 1)
+        };
         for (i, src) in [(1, &s1), (2, &s2)] {
+            if model_mode() && i == 2 {
+                continue;
+            }
             fs::write(job.join(format!("source-{i}.js")), src).unwrap();
             let contents = Contents::new(
                 App {
@@ -228,7 +256,8 @@ fn n08_offline_phase() {
                 .unwrap()
         );
         println!(
-            "N08 seed verified and approved build 1, candidate 2 prepared before offline phases"
+            "N08 seed verified and approved build 1; model_mode={}",
+            model_mode()
         );
         return;
     }
@@ -318,7 +347,7 @@ fn n08_offline_phase() {
         let q = task(h, "conversation.queue");
         let v = task(h, "version.open");
         let r = Request {
-            prompt: "增加快速调节交互".into(),
+            prompt: revision_prompt().into(),
             base: Some(BaseVersion {
                 build: 1,
                 package_sha256: one_hash.clone(),
@@ -329,31 +358,153 @@ fn n08_offline_phase() {
         println!("N08 offline cached page reopened and revision pending, no build or claim");
         return;
     }
+    if phase == "claim" {
+        assert!(model_mode());
+        let q = task(&mut h, "conversation.queue");
+        let v = task(&mut h, "version.open");
+        let g = task(&mut h, "conversation.generate");
+        let request = Request {
+            prompt: revision_prompt().into(),
+            base: Some(BaseVersion {
+                build: 1,
+                package_sha256: one_hash.clone(),
+            }),
+        };
+        assert!(!conversation::enqueue(&mut h, &q, &v, GOOD, REV, &request, &t).unwrap());
+        let mut delivered = 0;
+        assert!(
+            conversation::claim(&mut h, &g, &v, GOOD, REV, &t, |r| {
+                delivered += 1;
+                fs::write(
+                    job.join("model-request.json"),
+                    json!({"prompt":r.prompt,"base":{"build":1,"sha256":one_hash}}).to_string(),
+                )
+                .map_err(|e| e.to_string())?;
+                Ok(())
+            })
+            .unwrap()
+        );
+        assert_eq!(delivered, 1);
+        assert!(
+            !conversation::claim(&mut h, &g, &v, GOOD, REV, &t, |_| panic!(
+                "duplicate model claim"
+            ))
+            .unwrap()
+        );
+        println!("MODEL_REVISION claimed once after simulated builder recovery");
+        return;
+    }
+    if phase == "sign" {
+        assert!(model_mode());
+        let record: Value =
+            serde_json::from_slice(&fs::read(job.join("model.json")).unwrap()).unwrap();
+        assert_eq!(record["accepted"], true);
+        assert_eq!(record["interaction"]["kind"], "equal_weight_slider");
+        let s2 = fs::read_to_string(job.join("built/build/bundle.js")).unwrap();
+        let cap: Value =
+            serde_json::from_slice(&fs::read(job.join("built/build/capabilities.json")).unwrap())
+                .unwrap();
+        assert_eq!(Some(cap.clone()), approved);
+        let rootkey =
+            SecretKey::from_base64(fs::read_to_string(job.join("root.secret")).unwrap().trim())
+                .unwrap();
+        let release = SecretKey::from_base64(
+            fs::read_to_string(job.join("release.secret"))
+                .unwrap()
+                .trim(),
+        )
+        .unwrap();
+        assert_eq!(rootkey.public(), root);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let cert = certify(
+            &rootkey,
+            &release.public(),
+            &[GOOD.into()],
+            now - 60,
+            now + 3600,
+        );
+        let contents = Contents::new(
+            App {
+                id: GOOD.into(),
+                name: "Synthetic N08 model revision".into(),
+                version: "2".into(),
+                build: 2,
+            },
+            &s2,
+        )
+        .capabilities(cap);
+        let pkg = build(&contents, &release, &cert).unwrap();
+        let mut tr = open_store(&td, StoreAccess::Existing).unwrap();
+        tr.add_root(root.clone());
+        let checked = verify(&tr, &pkg, "", GOOD, &HostProfile::new("0.11.1"), &approved).unwrap();
+        assert_eq!(checked.source, s2);
+        fs::write(job.join("source-2.js"), s2).unwrap();
+        fs::write(job.join("v2.nshpkg"), &pkg).unwrap();
+        println!(
+            "MODEL_REVISION signed and independently verified generated candidate sha256={}",
+            digest(&pkg)
+        );
+        return;
+    }
+    if phase == "failure" {
+        let v = task(&mut h, "version.open");
+        assert_eq!(
+            h.execute(|s| s.reopen_version(&v, GOOD, &one_hash, &t))
+                .unwrap()
+                .unwrap(),
+            one
+        );
+        let read = ticket(&mut h, "draft.read");
+        let saved = h.execute(|s| s.open_draft(&read, GOOD)).unwrap().unwrap();
+        assert_eq!(saved.0, TITLE);
+        assert_eq!(
+            saved.2,
+            fs::read_to_string(job.join("expected-input.json")).unwrap()
+        );
+        let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+        let n: i64 = db
+            .query_row(
+                "SELECT count(*) FROM activations WHERE app=?1 AND request=?2",
+                [GOOD, REV],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 0);
+        println!(
+            "MODEL_REVISION failure retained old verified package title and input; no activation"
+        );
+        return;
+    }
     if phase == "resume" {
         let q = task(&mut h, "conversation.queue");
         let v = task(&mut h, "version.open");
         let g = task(&mut h, "conversation.generate");
         let r = Request {
-            prompt: "增加快速调节交互".into(),
+            prompt: revision_prompt().into(),
             base: Some(BaseVersion {
                 build: 1,
                 package_sha256: one_hash.clone(),
             }),
         };
         assert!(!conversation::enqueue(&mut h, &q, &v, GOOD, REV, &r, &t).unwrap());
-        let mut delivered = 0;
-        assert!(
-            conversation::claim(&mut h, &g, &v, GOOD, REV, &t, |_| {
-                delivered += 1;
-                Ok(())
-            })
-            .unwrap()
-        );
+        if !model_mode() {
+            let mut delivered = 0;
+            assert!(
+                conversation::claim(&mut h, &g, &v, GOOD, REV, &t, |_| {
+                    delivered += 1;
+                    Ok(())
+                })
+                .unwrap()
+            );
+            assert_eq!(delivered, 1);
+        }
         assert!(
             !conversation::claim(&mut h, &g, &v, GOOD, REV, &t, |_| panic!("duplicate claim"))
                 .unwrap()
         );
-        assert_eq!(delivered, 1);
         let two = fs::read(job.join("v2.nshpkg")).unwrap();
         let hash = digest(&two);
         let p = ticket(&mut h, "version.preview");
@@ -387,7 +538,7 @@ fn n08_offline_phase() {
     let v = task(&mut h, "version.open");
     let g = task(&mut h, "conversation.generate");
     let r = Request {
-        prompt: "增加快速调节交互".into(),
+        prompt: revision_prompt().into(),
         base: Some(BaseVersion {
             build: 1,
             package_sha256: one_hash.clone(),
@@ -418,7 +569,11 @@ fn n08_offline_phase() {
         );
     }
     page.drag(
-        "label:Quick adjust",
+        if model_mode() {
+            "label:Equal weights"
+        } else {
+            "label:Quick adjust"
+        },
         Point::new(Points(30.), Points(0.)),
         DragOptions::default(),
     )
@@ -436,6 +591,11 @@ fn n08_offline_phase() {
             saved.2,
             fs::read_to_string(job.join("expected-input.json")).unwrap()
         );
+        if model_mode() {
+            let value: Value = serde_json::from_str(&saved.2).unwrap();
+            assert_eq!(value["weights"][0], value["weights"][1]);
+            assert_eq!(value["weights"][1], value["weights"][2]);
+        }
     }
     let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
     let count: i64 = db
