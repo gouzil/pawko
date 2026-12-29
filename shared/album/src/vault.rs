@@ -6,6 +6,7 @@ use crate::task::AlbumTask;
 use crate::Status;
 
 pub mod task_index;
+pub mod conversation;
 #[cfg(any(test, all(debug_assertions, feature = "experimental-p08-fixture")))]
 pub(crate) mod p08;
 #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]

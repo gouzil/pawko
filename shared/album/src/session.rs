@@ -29,6 +29,10 @@ pub enum Denied { Unavailable, Scope, Expired, Stale }
 /// Opaque freshness binding, not a write permit. Keep under the task lock.
 pub struct Session { evidence: Evidence }
 impl Session {
+    #[cfg(any(test,feature="experimental-native-vault"))]
+    pub(crate) fn same_login(&self,other:&Self)->bool {
+        self.evidence.session_id==other.evidence.session_id && self.evidence.scope.user==other.evidence.scope.user && self.evidence.scope.device==other.evidence.scope.device
+    }
     pub fn bind(authority: &mut impl Authority, scope: &Scope) -> Result<Self, Denied> {
         let evidence = authority.current(scope).ok_or(Denied::Unavailable)?;
         Self::validate(&evidence, scope)?;

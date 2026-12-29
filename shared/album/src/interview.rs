@@ -23,6 +23,8 @@ impl Transcript {
     pub fn events(&self)->&[Segment] {&self.events}
     pub fn revision(&self)->u64 {self.revision}
     pub fn phase(&self)->Phase {self.phase}
+    #[cfg(any(test,feature="experimental-native-vault"))]
+    pub(crate) fn bound_to(&self,scope:&Scope)->bool {self.identity.matches(scope) && self.valid()}
     fn valid(&self)->bool {
         if self.events.len()>4096 || self.revision<self.events.len() as u64 || self.revision>9_007_199_254_740_991 {return false;}
         let mut ids=HashSet::new();let mut streams=HashMap::<&str,u64>::new();let mut bytes=0usize;
