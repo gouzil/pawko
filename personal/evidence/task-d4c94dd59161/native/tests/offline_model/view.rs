@@ -300,8 +300,15 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
             .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
             .unwrap()
     };
+    let recovery_probe = std::env::var("PAWKO_FAILURE_RECOVER").as_deref() == Ok("1");
+    if recovery_probe {
+        let mut h = host(d);
+        let write = issue(&mut h, "rename", "draft.write");
+        h.execute(|s| s.rename_draft(&write, APP, "合成的本地标题"))
+            .unwrap();
+    }
     let db = Connection::open(d.join("state.sqlite")).unwrap();
-    db.execute_batch("CREATE TABLE write_audit (id INTEGER PRIMARY KEY); CREATE TRIGGER count_draft_writes AFTER UPDATE ON drafts BEGIN INSERT INTO write_audit VALUES (NULL); END;").unwrap();
+    db.execute_batch(&format!("CREATE TABLE write_audit (id INTEGER PRIMARY KEY); CREATE TRIGGER count_draft_writes AFTER UPDATE ON drafts WHEN NEW.app='{APP}' BEGIN INSERT INTO write_audit VALUES (NULL); END;")).unwrap();
     drop(db);
     let count = || -> i64 {
         Connection::open_with_flags(
@@ -525,6 +532,79 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
                 )
             })
             .unwrap();
+        let mut other_setup = None;
+        if recovery_probe {
+            const OTHER: &str = "com.example.other-page";
+            let issue_other = |h: &mut ExclusiveHost, action: &str| {
+                let mut sc = scope("other-view", action);
+                sc.resource = OTHER.into();
+                h.execute(|s| {
+                    s.grant(sc.clone())?;
+                    s.authorize(sc)
+                })
+                .unwrap()
+            };
+            let w = issue_other(&mut h, "draft.write");
+            h.execute(|s| s.save_draft(&w, OTHER, "other", "synthetic", &input(d).to_string()))
+                .unwrap();
+            let q = issue_other(&mut h, "draft.enqueue");
+            h.execute(|s| s.enqueue(&q, OTHER, "other-enable").map(|_| ()))
+                .unwrap();
+            let p = issue_other(&mut h, "version.preview");
+            h.execute(|s| {
+                s.preview_candidate(
+                    &p,
+                    OTHER,
+                    "other-enable",
+                    &packages[3],
+                    &digest(&packages[3]),
+                    &t,
+                )
+            })
+            .unwrap();
+            let e = issue_other(&mut h, "version.enable");
+            h.execute(|s| s.prepare_recovery(&e, OTHER, "other-enable", &digest(&packages[3]), &t))
+                .unwrap();
+            assert!(
+                h.execute(|s| s.resume_recovery(
+                    &e,
+                    OTHER,
+                    "other-enable",
+                    &digest(&packages[3]),
+                    &t
+                ))
+                .unwrap()
+            );
+            let st = issue_other(&mut h, "version.start");
+            let op = issue_other(&mut h, "version.open");
+            let prepared = h
+                .execute(|s| {
+                    s.begin_start(&st, &op, OTHER, &digest(&packages[3]), "other-start", &t)
+                })
+                .unwrap();
+            let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+            tr.add_root(public.clone());
+            let verified = pawko_personal_trust::verify(
+                &tr,
+                &prepared.package,
+                "",
+                OTHER,
+                &HostProfile::new("0.11.1"),
+                &approved,
+            )
+            .unwrap();
+            let tickets = [
+                issue_other(&mut h, "draft.read"),
+                issue_other(&mut h, "draft.write"),
+                issue_other(&mut h, "split.calculate"),
+            ];
+            other_setup = Some((
+                verified.source,
+                st,
+                prepared.lease,
+                Arc::new(Mutex::new(tickets)),
+            ));
+        }
         let read = issue(&mut h, "candidate", "draft.read");
         let write = issue(&mut h, "candidate", "draft.write");
         let calc = issue(&mut h, "candidate", "split.calculate");
@@ -542,6 +622,54 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
             ids,
             calls: vec![],
         }));
+        let mut other_page = None;
+        let mut other_tickets = None;
+        if let Some((source, start, lease, tickets)) = other_setup {
+            let other_channel = HostChannel::new();
+            for name in ["pawko.split.open", "pawko.split.update"] {
+                let shared = state.clone();
+                let tickets = tickets.clone();
+                other_channel.handle(name, move |call: HostCall| {
+                    let mut s = shared.lock().unwrap();
+                    let ts = tickets.lock().unwrap();
+                    let bytes = serde_json::to_vec(call.data()).unwrap();
+                    let result = page::dispatch_json(
+                        &mut s.h,
+                        call.name(),
+                        call.is_post(),
+                        &ts[0],
+                        &ts[1],
+                        &ts[2],
+                        "com.example.other-page",
+                        "other",
+                        "synthetic",
+                        &["adult1".into(), "adult2".into(), "child".into()],
+                        &bytes,
+                    );
+                    match result {
+                        Ok(data) => call.resolve(serde_json::from_slice(&data).unwrap()),
+                        Err(e) => call.reject(e),
+                    }
+                });
+            }
+            let mut cfg = EngineConfig::new(
+                Bundle::source(source)
+                    .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
+                    .unwrap(),
+            );
+            cfg.ui_sets = vec![nsh_base::registry()];
+            cfg.host = other_channel;
+            let mut page = Headless::start(cfg).unwrap();
+            page.wait_for("Ready").unwrap();
+            state
+                .lock()
+                .unwrap()
+                .h
+                .execute(|s| s.finish_start(&start, &lease, StartupOutcome::Healthy, &t))
+                .unwrap();
+            other_page = Some(page);
+            other_tickets = Some(tickets);
+        }
         let held: Arc<Mutex<Vec<HostCall>>> = Arc::new(Mutex::new(Vec::new()));
         let chan = HostChannel::new();
         for name in ["pawko.split.open", "pawko.split.update"] {
@@ -571,6 +699,42 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
             s.h.execute(|h| h.revoke(&scope("candidate", "draft.write")))
                 .unwrap();
         }
+        if recovery_probe {
+            let mut s = state.lock().unwrap();
+            let mut refreshed = Vec::new();
+            for action in ["draft.read", "draft.write", "split.calculate"] {
+                let mut sc = scope("other-view", action);
+                sc.resource = "com.example.other-page".into();
+                refreshed.push(s.h.execute(|h| h.authorize(sc)).unwrap());
+            }
+            *other_tickets.as_ref().unwrap().lock().unwrap() = refreshed.try_into().ok().unwrap();
+            drop(s);
+            let other = other_page.as_mut().unwrap();
+            other
+                .drag(
+                    "label:成人A weight",
+                    Point::new(Points(30.), Points(0.)),
+                    DragOptions::default(),
+                )
+                .unwrap();
+            other.wait_for("Ready").unwrap();
+            let other_input: String = Connection::open(d.join("state.sqlite"))
+                .unwrap()
+                .query_row(
+                    "SELECT inputs FROM drafts WHERE user='alice' AND app='com.example.other-page'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_ne!(
+                serde_json::from_str::<Value>(&other_input).unwrap(),
+                input(d)
+            );
+            assert_eq!(count(), 0);
+            println!(
+                "OTHER_PAGE actual drag succeeded in same installation after candidate failure and revocation, before host-wide recovery"
+            );
+        }
         let before = format!("{chan:?}");
         chan.remove_handler("pawko.split.open");
         chan.remove_handler("pawko.split.update");
@@ -588,6 +752,18 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
         assert_eq!(count(), 0);
         let mut s = state.lock().unwrap();
         s.h.recover().unwrap();
+        if recovery_probe {
+            let n: i64 = Connection::open(d.join("state.sqlite"))
+                .unwrap()
+                .query_row(
+                    "SELECT count(*) FROM authority_grants WHERE resource='com.example.other-page'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 0);
+            println!("HOST_RECOVERY all grants cleared; other page needs renewed authorization");
+        }
         let ViewHost {
             h,
             read,
@@ -635,6 +811,265 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
         assert_eq!(input(d)["weights"], json!([5, 6, 7]));
         println!(
             "START_FAILURE handlers={before} -> {after}; sender closed; old build denied; floor=2; input retained; writes=0"
+        );
+        if !recovery_probe {
+            return;
+        }
+        drop(s);
+        let mut s = state.lock().unwrap();
+        let q = issue(&mut s.h, "recovery", "draft.enqueue");
+        s.h.execute(|h| h.enqueue(&q, APP, "recovery-build-3").map(|_| ()))
+            .unwrap();
+        let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+        tr.add_root(public.clone());
+        let third = pawko_personal_trust::verify(
+            &tr,
+            &packages[2],
+            "",
+            APP,
+            &HostProfile::new("0.11.1"),
+            &approved,
+        )
+        .unwrap();
+        assert_eq!(third.app.build, 3);
+        let second = pawko_personal_trust::verify(
+            &tr,
+            &packages[1],
+            "",
+            APP,
+            &HostProfile::new("0.11.1"),
+            &approved,
+        )
+        .unwrap();
+        assert_eq!(third.capabilities, second.capabilities);
+        let mut wrong = approved.clone().unwrap();
+        wrong["network"]["hosts"] = json!(["unapproved.invalid"]);
+        assert!(
+            pawko_personal_trust::verify(
+                &tr,
+                &packages[2],
+                "",
+                APP,
+                &HostProfile::new("0.11.1"),
+                &Some(wrong)
+            )
+            .is_err()
+        );
+        let source = third.source;
+        let p = issue(&mut s.h, "recovery", "version.preview");
+        s.h.execute(|h| {
+            h.preview_candidate(
+                &p,
+                APP,
+                "recovery-build-3",
+                &packages[2],
+                &digest(&packages[2]),
+                &t,
+            )
+        })
+        .unwrap();
+        let enable = issue(&mut s.h, "recovery", "version.enable");
+        s.h.execute(|h| {
+            h.prepare_recovery(&enable, APP, "recovery-build-3", &digest(&packages[2]), &t)
+        })
+        .unwrap();
+        assert!(
+            s.h.execute(|h| h.resume_recovery(
+                &enable,
+                APP,
+                "recovery-build-3",
+                &digest(&packages[2]),
+                &t
+            ))
+            .unwrap()
+        );
+        assert!(
+            !s.h.execute(|h| h.resume_recovery(
+                &enable,
+                APP,
+                "recovery-build-3",
+                &digest(&packages[2]),
+                &t
+            ))
+            .unwrap()
+        );
+        assert!(
+            s.h.execute(|h| Ok(h.authorize(scope("candidate", "draft.write"))))
+                .unwrap()
+                .is_err()
+        );
+        let ViewHost {
+            h,
+            read,
+            write,
+            calc,
+            ids,
+            ..
+        } = &mut *s;
+        assert!(
+            h.execute(|h| Ok(page::handle(
+                h, read, write, calc, APP, "late", "late", ids, &queued, true
+            )))
+            .unwrap()
+            .is_err()
+        );
+        assert_eq!(count(), 0);
+        let st = issue(h, "new-view", "version.start");
+        let op = issue(h, "new-view", "version.open");
+        let prepared = h
+            .execute(|h| h.begin_start(&st, &op, APP, &digest(&packages[2]), "build3-start", &t))
+            .unwrap();
+        *read = issue(h, "new-view", "draft.read");
+        let old_write = std::mem::replace(write, issue(h, "new-view", "draft.write"));
+        *calc = issue(h, "new-view", "split.calculate");
+        drop(s);
+        let mut cfg = EngineConfig::new(
+            Bundle::source(source.clone())
+                .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
+                .unwrap(),
+        );
+        cfg.ui_sets = vec![nsh_base::registry()];
+        cfg.host = channel(state.clone(), Arc::new(AtomicBool::new(false)));
+        let mut recovered = Headless::start(cfg).unwrap();
+        recovered.wait_for("Ready").unwrap();
+        {
+            let mut s = state.lock().unwrap();
+            assert_eq!(s.calls.last().unwrap().1["inputs"], input(d));
+            let title: String = Connection::open(d.join("state.sqlite"))
+                .unwrap()
+                .query_row(
+                    "SELECT title FROM drafts WHERE user='alice' AND app=?1",
+                    [APP],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(title, "合成的本地标题");
+            s.h.execute(|h| h.finish_start(&st, &prepared.lease, StartupOutcome::Healthy, &t))
+                .unwrap();
+        }
+        recovered
+            .drag(
+                "label:成人A weight",
+                Point::new(Points(30.), Points(0.)),
+                DragOptions::default(),
+            )
+            .unwrap();
+        recovered.wait_for("Ready").unwrap();
+        recovered
+            .wait(std::time::Duration::from_millis(250))
+            .unwrap();
+        assert_eq!(count(), 1);
+        assert_eq!(
+            state
+                .lock()
+                .unwrap()
+                .calls
+                .iter()
+                .filter(|(name, result)| name == "pawko.split.update"
+                    && result.get("rejected").is_none())
+                .count(),
+            1
+        );
+        let updated: String = Connection::open(d.join("state.sqlite"))
+            .unwrap()
+            .query_row(
+                "SELECT inputs FROM drafts WHERE user='alice' AND app=?1",
+                [APP],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_ne!(serde_json::from_str::<Value>(&updated).unwrap(), input(d));
+        let title: String = Connection::open(d.join("state.sqlite"))
+            .unwrap()
+            .query_row(
+                "SELECT title FROM drafts WHERE user='alice' AND app=?1",
+                [APP],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(title, "合成的本地标题");
+        drop(recovered);
+        drop(other_page);
+        drop(other_tickets);
+        drop(state);
+        let mut h = host(d);
+        let op = issue(&mut h, "reopened", "version.open");
+        let package = h
+            .execute(|h| h.reopen_version(&op, APP, &digest(&packages[2]), &t))
+            .unwrap()
+            .unwrap();
+        assert_eq!(package, packages[2]);
+        assert!(
+            h.execute(|h| Ok(h.authorize(scope("candidate", "draft.write"))))
+                .unwrap()
+                .is_err()
+        );
+        assert!(
+            h.execute(|h| Ok(h.save_draft(&old_write, APP, "late", "late", &queued.to_string())))
+                .unwrap()
+                .is_err()
+        );
+        let r = issue(&mut h, "reopened", "draft.read");
+        let reopened = h.execute(|h| h.open_draft(&r, APP)).unwrap().unwrap();
+        assert_eq!(reopened.0, "合成的本地标题");
+        assert_eq!(reopened.2, updated);
+        assert_eq!(count(), 1);
+        let st = issue(&mut h, "reopened", "version.start");
+        let op = issue(&mut h, "reopened", "version.open");
+        let prepared = h
+            .execute(|h| h.begin_start(&st, &op, APP, &digest(&packages[2]), "build3-reopened", &t))
+            .unwrap();
+        let r = issue(&mut h, "reopened", "draft.read");
+        let write = issue(&mut h, "reopened", "draft.write");
+        let calc = issue(&mut h, "reopened", "split.calculate");
+        let ids = input(d)["ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().into())
+            .collect();
+        let reopened_state = Arc::new(Mutex::new(ViewHost {
+            h,
+            read: r,
+            write,
+            calc,
+            ids,
+            calls: vec![],
+        }));
+        let mut cfg = EngineConfig::new(
+            Bundle::source(source)
+                .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
+                .unwrap(),
+        );
+        cfg.ui_sets = vec![nsh_base::registry()];
+        cfg.host = channel(reopened_state.clone(), Arc::new(AtomicBool::new(false)));
+        let mut reopened_page = Headless::start(cfg).unwrap();
+        reopened_page.wait_for("Ready").unwrap();
+        reopened_page
+            .wait(std::time::Duration::from_millis(250))
+            .unwrap();
+        {
+            let mut s = reopened_state.lock().unwrap();
+            assert_eq!(s.calls.len(), 1);
+            assert_eq!(s.calls[0].0, "pawko.split.open");
+            assert_eq!(
+                s.calls[0].1["inputs"],
+                serde_json::from_str::<Value>(&updated).unwrap()
+            );
+            s.h.execute(|h| h.finish_start(&st, &prepared.lease, StartupOutcome::Healthy, &t))
+                .unwrap();
+        }
+        assert_eq!(count(), 1);
+        let db = Connection::open(d.join("state.sqlite")).unwrap();
+        let activations: i64 = db.query_row("SELECT count(*) FROM activations WHERE user='alice' AND app=?1 AND request='recovery-build-3'", [APP], |r| r.get(0)).unwrap();
+        assert_eq!(activations, 1);
+        let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+        tr.add_root(public.clone());
+        assert_eq!(tr.accepted_build(APP), Some(3));
+        assert!(tr.verify(&packages[0], "").is_err());
+        assert!(tr.verify(&packages[1], "").is_err());
+        println!(
+            "HIGHER_RECOVERY independent verification, approval, build=3, old denied, title/input retained, one write, reopened without replay"
         );
         return;
     }

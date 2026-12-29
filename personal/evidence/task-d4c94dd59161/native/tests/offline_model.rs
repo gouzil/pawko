@@ -757,7 +757,11 @@ fn signed_pages_without_model() {
     let cert = certify(
         &root,
         &key.public(),
-        &[APP.into(), "com.example.other".into()],
+        &[
+            APP.into(),
+            "com.example.other".into(),
+            "com.example.other-page".into(),
+        ],
         now - 60,
         now + 3600,
     );
@@ -826,6 +830,29 @@ fn signed_pages_without_model() {
         let pkg = build(&contents, &key, &cert).unwrap();
         fs::write(d.join(format!("v{n}.nshpkg")), &pkg).unwrap();
         packages.push(pkg);
+    }
+    if env::var("PAWKO_FAILURE_RECOVER").as_deref() == Ok("1") {
+        println!(
+            "TEST_CERT now={now} not_before={} not_after={}",
+            now - 60,
+            now + 3600
+        );
+        for (app, build_number, source_number) in [(APP, 3, 2), ("com.example.other-page", 1, 1)] {
+            let source =
+                fs::read_to_string(d.join(format!("output-{source_number}/build/bundle.js")))
+                    .unwrap();
+            let contents = Contents::new(
+                App {
+                    id: app.into(),
+                    name: "synthetic".into(),
+                    version: "1".into(),
+                    build: build_number,
+                },
+                source,
+            )
+            .capabilities(approved.clone().unwrap());
+            packages.push(build(&contents, &key, &cert).unwrap());
+        }
     }
     let members = jsonfile(&d.join("model-create.json"))["plan"]["members"]
         .as_array()

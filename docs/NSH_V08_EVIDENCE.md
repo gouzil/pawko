@@ -1305,3 +1305,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P09: actual candidate startup limit and failure receipt
 
 [Task 457 evidence](../personal/evidence/task-457b0be6c011/RESULTS.md) observes a signed build-2 page stop at a real NSH node limit with an actual open HostCall held, explicit failed receipt and revocation, test-host handler removal and sender closure, and stale queued/direct writes denied. The antirollback floor prevents build 1 and failed build 2 remains disabled. Another concurrent page and an approved higher-build recovery with exactly-once new operation were not combined with this failure, and actual personal event subscription lifecycle remains absent; P09 remains open.
+
+### P09: same-installation forward recovery after startup failure
+
+[Task 625 evidence](../personal/evidence/task-62573da8a674/RESULTS.md) combines real candidate startup failure with another real signed page continuing before host-wide recovery, then explicit simulated approval and current-time verification of higher build 3, one real write and a same-process host/page reopen without replay. Host recovery clears all grants, so the other page requires renewed authorization afterward; the result is forward recovery, not an old-version rollback, platform subscriber proof or cross-process validation.

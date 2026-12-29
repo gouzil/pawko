@@ -61,3 +61,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### P09 startup-failure update
 
 [真实候选启动失败证据](../task-457b0be6c011/RESULTS.md)补充已验签 build 2 的真实节点限额停止、在途打开调用、测试宿主记录失败及撤权后的处理器注销、关闭发送端和旧写拒绝；信任下限为 2，无法安全回退时保持禁用。SDK 有事件订阅和退订接口，但现有个人页无对应订阅链；失败期间另一页面、批准更高版恢复后一次操作及个人事件订阅去重仍未在同一场景验证。
+
+### P09 same-installation forward recovery update
+
+[组合验证](../task-62573da8a674/RESULTS.md)中真实候选启动失败和撤权后另一真实页面在同一安装继续；独立验签、权限一致性核对及显式模拟批准更高 build 3 后，原标题与输入保留，一次真实操作一次写入，同进程宿主和页面重开不重放，旧版及旧票据拒绝。全局宿主恢复会清除所有授权，另一页之后须重新授权；事件订阅生命周期、跨进程组合、平台可信存储及真实设备仍未验。

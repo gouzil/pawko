@@ -1,0 +1,8 @@
+called `Result::unwrap()` on an `Err` value: "unexplained trust floor"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.41s
+called `Result::unwrap()` on an `Err` value: "denied"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.43s
+assertion failed: !h.grant(sc.clone())?
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.48s
+called `Result::unwrap()` on an `Err` value: "`Ready` showing never happened in 5000 ms; on screen: [\"旅行费用分摊\", \"Open denied\", \"Total 300.00\", \"成人A 0.00\", \"成人B 0.00\", \"儿童 0.00\"]"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 11.29s
