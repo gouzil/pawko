@@ -15,7 +15,7 @@ cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
 cp "$root/mac/nsh-host/tasks.rs" "$work/src/tasks.rs"
 cp "$root/mac/nsh-host/desktop_chat.rs" "$root/mac/nsh-host/desktop_chat_fixture.rs" "$work/src/"
 cp "$root/mac/nsh-host/desktop_view.rs" "$work/src/desktop_view.rs"
-cp "$root/mac/nsh-host/desktop_fixture.rs" "$work/src/desktop_fixture.rs"
+cp "$root/mac/nsh-host/desktop_fixture.rs" "$root/mac/nsh-host/album_entries_fixture.rs" "$work/src/"
 cp "$root/shared/task-ui/intent.rs" "$work/src/task_intent.rs"
 cp "$root/mac/nsh-host/conversation.rs" "$work/src/conversation.rs"
 cp "$root/mac/nsh-host/trust_audit.rs" "$work/src/trust_audit.rs"
@@ -35,7 +35,7 @@ trust-audit = []
 task-list = []
 chat-ui = []
 desktop-view = []
-desktop-view-test = ["desktop-view", "pawko-album/experimental-native-vault", "dep:libc"]
+desktop-view-test = ["desktop-view", "pawko-album/experimental-native-vault", "dep:libc", "dep:base64"]
 personal-audit = []
 personal65-audit = []
 [dependencies]
@@ -43,7 +43,7 @@ personal65-audit = []
 'nsh-package = { path = '+path(source+'/crates/nsh-package')+' }\n' +
 'nsh-engine = { path = '+path(source+'/crates/nsh-engine')+', default-features = false, features = ["js-core"] }\n' +
 'nsh-base = { path = '+path(source+'/crates/nsh-base')+', default-features = false }\n' +
-'pawko-album = { path = '+path(root+'/shared/album')+' }\nserde_json = "1"\nlibc = { version = "0.2", optional = true }\n')
+'pawko-album = { path = '+path(root+'/shared/album')+' }\nserde_json = "1"\nlibc = { version = "0.2", optional = true }\nbase64 = { version = "=0.22.1", optional = true }\n')
 PY
 cp "$root/mac/nsh-host/Cargo.lock" "$work/Cargo.lock"
 if [ "${PAWKO_FETCH_RUST_DEPS:-}" = 1 ]; then cargo fetch --locked --manifest-path "$work/Cargo.toml"; fi

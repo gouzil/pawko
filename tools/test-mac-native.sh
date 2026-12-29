@@ -11,7 +11,7 @@ fi
 cat "$run/build.log"
 formal=$(find "$run" -path '*/Pawko.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$formal" ] && [ "$(printf '%s\n' "$formal" | wc -l | tr -d ' ')" = 1 ]
-if strings "$formal" | grep -Eq 'NATIVE_ALBUM_SELECT_PASS|PAWKO_SKIP_PANEL|NATIVE_ENTRIES_PASS|PAWKO_M03_PHASE|NATIVE_M03_SAVED|NATIVE_M03_REOPEN_PASS|m03-private-install|NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
+if strings "$formal" | grep -Eq 'pawko_test_album_entries|PAWKO_M02_PHASE|NATIVE_M02_PASS|fixture-menu-export|NATIVE_ALBUM_SELECT_PASS|PAWKO_SKIP_PANEL|NATIVE_ENTRIES_PASS|PAWKO_M03_PHASE|NATIVE_M03_SAVED|NATIVE_M03_REOPEN_PASS|m03-private-install|NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
   echo 'Test fixture found in formal app' >&2; exit 1
 fi
 app=$(find "$run" -path '*/PawkoTest.app/Contents/MacOS/Pawko' -type f -print)

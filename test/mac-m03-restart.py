@@ -1,4 +1,5 @@
 """Supervise only the isolated, signed native test build. One app process at a time."""
+import json
 import os
 import secrets
 import select
@@ -123,7 +124,7 @@ def serve(sock, phase, process):
 
 def check_private_text():
     markers = ("拆出合成相册", "合成迟到转写", "第二句合成安排", "子对话追加",
-               "主草稿一", "旧草稿", "旧消息", "主草稿末次编辑", "第一份子草稿", "第二份子草稿")
+               "主草稿一", "旧草稿", "旧消息", "主草稿末次编辑", "第一份子草稿", "第二份子草稿", "test-private-index-draft", "封面 · 第 2 张")
     forbidden = [message.encode(codec) for message in markers for codec in ("utf-8", "utf-16-le")]
     for path in Path(RUN).rglob("*"):
         if path.is_symlink() or not path.is_file():
@@ -154,17 +155,37 @@ def check_directories(run):
             raise SystemExit("View data directory was not private")
 
 
-def run(phase, marker):
-    env = dict(os.environ, TMPDIR=RUN, PAWKO_M03_PHASE=phase)
+def run(phase, marker, album_dir=None):
+    env = dict(os.environ, TMPDIR=str(album_dir or RUN))
+    env.pop("PAWKO_M03_PHASE", None)
+    env.pop("PAWKO_M02_PHASE", None)
+    if album_dir is None:
+        env["PAWKO_M03_PHASE"] = phase
+    else:
+        env["PAWKO_M02_PHASE"] = phase
+    profile = PROFILE
+    if album_dir is not None and phase == "verify":
+        # Deny access to both bodies at the OS boundary, including their encrypted outputs.
+        for root in album_dir.glob("m02-*"):
+            profile += f'(deny file-write* (subpath {json.dumps(str(root))}))'
+            profile += f'(deny file-read* (subpath {json.dumps(str(root / "body"))}))'
     broker, channel = socket.socketpair()
     with broker, channel, (Path(RUN) / (phase + ".log")).open("w+") as log:
-        process = subprocess.Popen(["/usr/bin/sandbox-exec", "-p", PROFILE, APP], stdin=channel,
+        process = subprocess.Popen(["/usr/bin/sandbox-exec", "-p", profile, APP], stdin=channel,
                                    stdout=log, stderr=subprocess.STDOUT, env=env)
         channel.close()
         try:
             # Guard each IPC exchange and the complete UI pass.
-            broker.settimeout(30)
-            changes = serve(broker, phase, process)
+            if album_dir is None:
+                broker.settimeout(30)
+                changes = serve(broker, phase, process)
+            else:
+                changes = 0
+                deadline = time.monotonic() + 36
+                while process.poll() is None:
+                    require(time.monotonic() < deadline, "M02 deadline")
+                    check_process(process)
+                    time.sleep(0.08)
             process.wait(timeout=6)
         finally:
             if process.poll() is None:
@@ -176,11 +197,18 @@ def run(phase, marker):
                     process.wait()
         log.seek(0)
         lines = log.read().splitlines()
-        print("M03", phase, "pid", process.pid, "exit", process.returncode, "anchor_transitions", changes, flush=True)
+        if album_dir is None:
+            print("M03", phase, "pid", process.pid, "exit", process.returncode, "anchor_transitions", changes, flush=True)
+        else:
+            print("M02", phase, "pid", process.pid, "exit", process.returncode, flush=True)
         for line in lines:
             if line.startswith(("NATIVE_", "M03_")):
                 print(line, flush=True)
-        require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Mac M03 failed: " + phase)
+        require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Native test failed: " + phase)
+        if album_dir is not None:
+            if phase == "resume":
+                require(any(line.startswith("NATIVE_M02_MENU_PASS") for line in lines), "callback checks")
+            return
         if phase == "verify":
             panel = ("NATIVE_PANEL_SKIPPED",) if os.environ.get("PAWKO_SKIP_PANEL") == "1" else (
                 "NATIVE_PANEL_CANCEL_PASS", "NATIVE_PANEL_STALE_PASS")
@@ -209,6 +237,48 @@ require(run("rollback", "NATIVE_M03_DENIED") == 0 and fingerprints() == old_book
 book.write_bytes(next(iter(delivered.values()))[2])
 require(run("verify", "NATIVE_M03_REOPEN_PASS") == 6, "missing readback controls")
 HEAD.close()
+
+
+def album_files(root):
+    # Compare file identity and ciphertext without decoding vault records.
+    files = {}
+    for path in root.glob("m02-*/**/*"):
+        details = path.lstat()
+        require(details.st_uid == os.getuid() and not details.st_mode & 0o077, "non-private album state")
+        if stat.S_ISDIR(details.st_mode):
+            continue
+        require(stat.S_ISREG(details.st_mode) and details.st_nlink == 1, "unexpected album file")
+        files[path.relative_to(root)] = (details.st_ino, details.st_mtime_ns, path.read_bytes())
+    return files
+
+
+def test_entries():
+    for name in ("refusal", "approval"):
+        folder = Path(RUN) / ("m02-" + name)
+        folder.mkdir(mode=0o700)
+        phase, marker = ("denied", "revoked-zero") if name == "refusal" else ("create", "cover-2-pending")
+        run(phase, f"NATIVE_M02_PASS {marker} checkpoints=3 other=2 writes=0", folder)
+        before = album_files(folder)
+        require(len(before) == 6 and not list(folder.glob("m02-*/body/out_*")), "export before approval")
+        require(sum(path.name.startswith("view_") for path in before) == 2
+                and sum(path.name.startswith("task_") for path in before) == 2, "missing encrypted projections")
+        if name == "refusal":
+            continue
+        run("resume", "NATIVE_M02_PASS export-one-result-cover-2 checkpoints=8 other=2 writes=1", folder)
+        committed = album_files(folder)
+        additions = set(committed) - set(before)
+        require(len(additions) == 1 and next(iter(additions)).name.startswith("out_"), "export count")
+        result = next(iter(additions))
+        owner = result.parts[0]
+        require(result.name == "out_" + owner[4:] and result.parts[1] == "body", "wrong output owner")
+        require(all(committed[k] == before[k] for k in before if k.parts[0] != owner), "other task changed")
+        run("verify", "NATIVE_M02_PASS metadata-only-reopen checkpoints=8 other=2 writes=0", folder)
+        require(album_files(folder) == committed, "summary reader changed the installation")
+    print("NATIVE_M02_RESTART_PASS: revoked=0 exported=1 metadata_reopen=unchanged")
+
+
+if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
+    test_entries()
 check_private_text()
 check_directories(RUN)
 print("NATIVE_PROCESS_PASS: owned process tree contained no JVM tool")

@@ -12,14 +12,14 @@ impl HeadStore for TestHead {
         let mut value=self.0.lock().map_err(|_|())?;if value.as_ref()!=expected{return Err(());}*value=Some(next.clone());Ok(())
     }
 }
-struct TestHost {scope:Scope,evidence:Evidence,head:TestHead,index:PathBuf,case:u32}
+struct TestHost {scope:Scope,evidence:Evidence,head:Box<dyn HeadReader+Send>,index:PathBuf,case:u32}
 impl Host for TestHost {
     fn current_scope(&mut self)->Result<Scope,Access>{if self.case==0{Err(Access::Locked)}else{Ok(self.scope.clone())}}
     fn evidence(&mut self,_:&Scope)->Result<Evidence,Access>{Ok(self.evidence.clone())}
     fn read(&mut self,permit:ReadPermit<'_>)->Result<StoredTask,()> {
         READS.fetch_add(1,Ordering::Relaxed);
         let file=OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(&self.index).map_err(|_|())?;
-        let stored=Reader::open(file,METADATA_KEY).map_err(|_|())?.read(permit,&self.scope,&self.head)?;
+        let stored=Reader::open(file,METADATA_KEY).map_err(|_|())?.read(permit,&self.scope,self.head.as_ref())?;
         match self.case {5=>self.case=0,6=>self.scope.user="other-fixture".into(),7=>self.evidence.grant_generation+=1,_=>{}}
         Ok(stored)
     }
@@ -57,7 +57,12 @@ fn fixture(scope:&Scope,case:u32)->Result<(TestHead,PathBuf,u64),()> {
     if case>11{return false;}let Ok(mut d)=desktop().lock() else{return false;};
     let scope=Scope{user:"fixture-user".into(),device:"fixture-device".into(),page:"task".into(),action:"task.read".into(),task:ID.into(),resource:"fixture-resource".into()};
     let Ok((head,index,version))=fixture(&scope,case) else{return false;};
-    let evidence=Evidence{scope:scope.clone(),session_id:"fixture-session".into(),grant_id:"fixture-grant".into(),grant_source:"fixture-only".into(),grant_generation:1,expires_at:20,now:10,checkpoint_version:version,trusted_version:version};
-    d.policy=Policy::default();if case!=1 {d.policy.grant(scope.clone());}d.host=Box::new(TestHost{scope,evidence,head,index,case});d.view=None;READS.store(0,Ordering::Relaxed);true
+    let evidence=fixture_evidence(&scope,version);
+    d.policy=Policy::default();if case!=1 {d.policy.grant(scope.clone());}d.host=Box::new(TestHost{scope,evidence,head:Box::new(head),index,case});d.view=None;READS.store(0,Ordering::Relaxed);true
 }
 #[no_mangle] pub extern "C" fn pawko_desktop_test_reads()->usize {READS.load(Ordering::Relaxed)}
+
+fn fixture_evidence(scope:&Scope,version:u64)->Evidence { Evidence{scope:scope.clone(),session_id:"fixture-session".into(),grant_id:"fixture-grant".into(),grant_source:"fixture-only".into(),grant_generation:1,expires_at:20,now:10,checkpoint_version:version,trusted_version:version} }
+
+#[path="album_entries_fixture.rs"]
+mod album_entries;

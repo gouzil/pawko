@@ -11,6 +11,7 @@ import UniformTypeIdentifiers
 @_silgen_name("pawko_desktop_task_invalidate") func desktopTaskInvalidate()
 #if PAWKO_NATIVE_TESTING
 @_silgen_name("pawko_desktop_chat_test") func desktopChatTest(_ event: UInt32) -> Bool
+@_silgen_name("pawko_test_album_entries") private func albumTestCall(_ op: UnsafePointer<CChar>, _ out: UnsafeMutablePointer<UInt8>?, _ count: Int) -> Int
 @_silgen_name("pawko_desktop_test_case") func desktopTestCase(_ which: UInt32) -> Bool
 @_silgen_name("pawko_desktop_test_reads") func desktopTestReads() -> UInt
 #endif
@@ -139,8 +140,27 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
               let index = Int(parts[2]), cards.indices.contains(index) else { return }
         if parts[0] == "select", view == tasksId, parts.count == 3 {
             pawkoSelect(UInt(page), UInt(index)); render()
+            #if PAWKO_NATIVE_TESTING
+            if albumPhase != nil && page == 0 {
+                if index == 1 && cards[index].kind == "相册" { publishAlbumReview() }
+                updateAlbumMenu()
+            }
+            #endif
         } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
                   index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
+            #if PAWKO_NATIVE_TESTING
+            if albumPhase == "resume", page == 3, index == 0, action == 0, albumStage == 7,
+               cards[index].id == selectedTasks[0] {
+                guard let result = desktopCard(readDesktopSummary()), result.id == cards[index].id,
+                      result.title == "已完成", result.body == cards[index].body else { nativeTestFailure("stale result") }
+                cards[index] = Card(title: result.title, body: result.body, kind: "相册", id: result.id, actions: [])
+                render()
+                albumCall("grant-result")
+                publishAlbumReview("result")
+                albumStage = 8
+                return
+            }
+            #endif
             emit("action", "\(generation),\(index),\(action)")
         }
     }
@@ -194,6 +214,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard view == nshId else { return }
         if text == "choose" { choosePhotos(view, request); return }
         #if PAWKO_NATIVE_TESTING
+        if albumPhase != nil { selectAlbumCover(view, request, text); return }
         nativeTestIntent(view, request, text)
         #elseif PAWKO_NATIVE_STANDALONE
         nshReply(view, request, false)
@@ -715,18 +736,16 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in self?.standaloneSessionResigned(notification) }; return
         }
+        #if PAWKO_NATIVE_TESTING
+        if albumPhase != nil {
+            albumCall("invalidate")
+            if let item = approvalItem { item.menu?.removeItem(item); approvalItem = nil }
+        }
+        #endif
         desktopTaskInvalidate()
         refreshDesktopTask()
     }
-    private func refreshDesktopTask() {
-        #if PAWKO_NSH
-        cancelPhotoPanel()
-        #endif
-        cards.removeAll(); pending.removeAll(); selectedTasks.removeAll(); generation = "1"; pendingGeneration = ""
-        for index in pages.indices { pawkoSelect(UInt(index), 0) }
-        clearChat()
-        cover.image = nil; cover.isHidden = true
-
+    private func readDesktopSummary() -> [String: Any] {
         var buffer = [UInt8](repeating: 0, count: 4096)
         let length = buffer.withUnsafeMutableBufferPointer { desktopTaskRead($0.baseAddress, $0.count) }
         let value: [String: Any]
@@ -737,6 +756,28 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let summaryKeys: Set<String> = ["state", "id", "term", "revision", "count", "cover", "progress", "status"]
         guard Set(value.keys).isSubset(of: summaryKeys) else { nativeTestFailure("private fields in task.read") }
         #endif
+        return value
+    }
+    private func desktopCard(_ value: [String: Any]) -> Card? {
+        guard let id = value["id"] as? String, !id.isEmpty,
+           let count = value["count"] as? Int,
+           let cover = value["cover"] as? Int, let progress = value["progress"] as? Int,
+           let taskStatus = value["status"] as? String else { return nil }
+        let labels = ["review": "待确认", "running": "进行中", "paused": "已暂停", "pause_pending": "暂停中", "stop_unconfirmed": "尚未确认停止", "waiting_transfer": "等待接手", "authorization_required": "待授权", "verifying": "结果待核实", "done": "已完成", "cancelled": "已取消", "failed": "失败"]
+        let label = labels[taskStatus] ?? "状态暂不可用"
+        let message = "\(label) · 进度 \(progress)/\(count) · 封面第 \(cover) 张"
+        return Card(title: label, body: message, kind: "任务", id: id, actions: [])
+    }
+    private func refreshDesktopTask() {
+        #if PAWKO_NSH
+        cancelPhotoPanel()
+        #endif
+        cards.removeAll(); pending.removeAll(); selectedTasks.removeAll(); generation = "1"; pendingGeneration = ""
+        for index in pages.indices { pawkoSelect(UInt(index), 0) }
+        clearChat()
+        cover.image = nil; cover.isHidden = true
+
+        let value = readDesktopSummary()
         standaloneTaskState = value["state"] as? String ?? "unavailable"
         let message: String
         switch standaloneTaskState {
@@ -744,15 +785,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "denied": message = "无权查看任务"
         case "empty": message = "暂无任务"
         case "present":
-            if let id = value["id"] as? String, !id.isEmpty,
-               let revision = value["revision"] as? UInt64, let count = value["count"] as? Int,
-               let cover = value["cover"] as? Int, let progress = value["progress"] as? Int,
-               let taskStatus = value["status"] as? String {
-                let labels = ["review": "待确认", "running": "进行中", "paused": "已暂停", "pause_pending": "暂停中", "stop_unconfirmed": "尚未确认停止", "waiting_transfer": "等待接手", "authorization_required": "待授权", "verifying": "结果待核实", "done": "已完成", "cancelled": "已取消", "failed": "失败"]
-                let label = labels[taskStatus] ?? "状态暂不可用"
-                message = "\(label) · 进度 \(progress)/\(count) · 封面第 \(cover) 张"
+            if let card = desktopCard(value), let revision = value["revision"] as? UInt64 {
+                message = card.body
                 generation = String(revision)
-                cards = [Card(title: label, body: message, kind: "任务", id: id, actions: [])]
+                cards = [card]
             } else { standaloneTaskState = "unavailable"; message = "任务暂不可用" }
         default: standaloneTaskState = "unavailable"; message = "任务暂不可用"
         }
@@ -791,6 +827,247 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
     }
     #if PAWKO_NATIVE_TESTING
+    // Only the isolated binary links the synthetic writer. B and A display
+    // authenticated projections, never a guessed state after a menu click.
+    private let albumPhase = ProcessInfo.processInfo.environment["PAWKO_M02_PHASE"]
+    private var approvalItem: NSMenuItem?
+    private var oldApproval: NSMenuItem?
+    private var albumSelected = false
+    private var approvalResults = [Bool]()
+    private var albumStage = 0
+
+    @discardableResult
+    private func albumCall(_ action: String) -> [String: Any] {
+        var buffer = [UInt8](repeating: 0, count: 8192)
+        let length = buffer.withUnsafeMutableBufferPointer { bytes in
+            action.withCString { albumTestCall($0, bytes.baseAddress, bytes.count) }
+        }
+        guard length > 0, length <= buffer.count,
+              let projection = try? JSONSerialization.jsonObject(with: Data(buffer.prefix(length))) as? [String: Any]
+        else { nativeTestFailure("album fixture step \(albumStage)") }
+        return projection
+    }
+
+    // NSH gets an album snapshot only from its scoped preview path, never task.read.
+    private func publishAlbumReview(_ operation: String = "review") {
+        let value = albumCall(operation)
+        guard nshId != 0, let selectedID = selectedTasks[page],
+              let snapshot = value["snapshot"] as? [String: Any], snapshot["task_id"] as? String == selectedID,
+              snapshot["revision"] as? UInt64 == UInt64(generation) else { nativeTestFailure("view binding") }
+        guard let data = try? JSONSerialization.data(withJSONObject: value), let json = String(data: data, encoding: .utf8),
+              json.withCString({ nshUpdate(nshId, $0) }) else { nativeTestFailure("album binding") }
+    }
+
+    private func projectAlbums(_ selected: Int) {
+        var entries: [Card] = []
+        // One task.read capability per row. The album revision stays bound
+        // to the same ID even when the unrelated task is selected.
+        for op in ["second", "first"] {
+            albumCall(op)
+            let summary = readDesktopSummary()
+            guard let projection = desktopCard(summary), let state = summary["status"] as? String,
+                  let revision = summary["revision"] as? UInt64 else { nativeTestFailure("album metadata") }
+            let detail = op == "first" && state == "review"
+            let canRead = page == 3 && op == "first" && state == "done" && albumPhase == "resume"
+            entries.append(Card(title: projection.title, body: projection.body, kind: detail ? "相册" : "任务",
+                                id: projection.id, actions: canRead ? ["回读受保护结果"] : []))
+            if op == "first" { generation = String(revision) }
+        }
+        guard entries[0].id != entries[1].id else { nativeTestFailure("task identity") }
+        if page == 3 {
+            cards = entries.filter { $0.title == "已完成" }
+            guard cards.count == 1, cards[0].id == selectedTasks[0] else { nativeTestFailure("history identity") }
+        } else {
+            cards = entries
+        }
+        pawkoSelect(UInt(page), UInt(selected))
+        render()
+        if cards[selected].kind == "相册" { publishAlbumReview() }
+        updateAlbumMenu()
+    }
+
+    private func updateAlbumMenu() {
+        guard let menu = statusItem?.menu else { nativeTestFailure("missing A") }
+        if let old = approvalItem { menu.removeItem(old); approvalItem = nil }
+        let selected = Int(pawkoSelected(UInt(page), UInt(cards.count)))
+        let card = cards[selected]
+        status.stringValue = card.body
+        taskMenuItem?.title = card.body
+        companion?.showTaskState(card.body)
+        guard page == 0, selected == 1, card.kind == "相册", albumSelected || albumPhase == "resume" else { return }
+        let item = NSMenuItem(title: "确认导出 · " + card.body, action: #selector(approveAlbum(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = albumCall("bind")["ticket"]
+        menu.insertItem(item, at: 2)
+        approvalItem = item
+    }
+
+    @objc private func approveAlbum(_ item: NSMenuItem) {
+        guard item === approvalItem, item.isEnabled, !window.isVisible, cards.count == 2,
+              selectedTasks[page] == cards[1].id, let ticket = item.representedObject as? UInt64 else {
+            approvalResults.append(false); return
+        }
+        let accepted = albumCall("approve:\(ticket)")["accepted"] as? Bool == true
+        approvalResults.append(accepted)
+        item.isEnabled = false
+        if accepted { projectAlbums(1) }
+    }
+
+    private func selectAlbumCover(_ view: UInt64, _ request: UInt64, _ text: String) {
+        guard !albumSelected, window.isVisible, cards.count == 2, selectedTasks[page] == cards[1].id,
+              text.hasPrefix("select|"), text.hasSuffix("|2") else { nshReply(view, request, false); return }
+        albumCall(text)
+        albumSelected = true
+        nshReply(view, request, true)
+        DispatchQueue.main.async {
+            guard view == self.nshId, self.window.isVisible else { return }
+            self.projectAlbums(1)
+        }
+    }
+
+    private func testAlbumEntries(_ phase: String) {
+        guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied"].contains(phase)
+        else { nativeTestFailure("M02 mode") }
+        let readOnly = phase == "verify"
+        if phase == "resume" { albumCall("resume") }
+        else if !readOnly { albumCall("setup") }
+        projectAlbums(0)
+        let deadline = Date().addingTimeInterval(24)
+        let second = cards[0]
+        func finish(_ signal: String) {
+            let stats = albumCall("version")
+            guard let head = stats["head"] as? Int, let other = stats["other"] as? Int,
+                  let writes = stats["writes"] as? Int else { nativeTestFailure("metrics") }
+            print("NATIVE_M02_PASS \(signal) checkpoints=\(head) other=\(other) writes=\(writes)")
+            fflush(stdout); NSApp.terminate(nil)
+        }
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("M02 controls \(albumStage)") }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            if albumStage >= 6 {
+                guard page == 3, cards.count == 1, cards[0].id == selectedTasks[0],
+                      cards[0].id == selectedTasks[3], let root = tasksContainer,
+                      nshControl(root, "任务 已完成") != nil, nshControl(root, "任务 待确认") == nil,
+                      nshControl(root, "任务 进行中") == nil else { return }
+                if albumStage == 6 {
+                    guard let detailRoot = detailTasksContainer, let action = nshControl(detailRoot, "操作 回读受保护结果") else { return }
+                    albumStage = 7
+                    guard action.accessibilityPerformPress() else { nativeTestFailure("result control") }
+                } else if albumStage == 8, let root = nshContainer, containsCaption(root, "当前封面：第 2 张"),
+                          containsCaption(root, "已回读唯一导出"), nshControl(root, "当前封面预览") != nil {
+                    finish("export-one-result-cover-2")
+                }
+                return
+            }
+            guard let listView = tasksContainer, let running = nshControl(listView, "任务 进行中"),
+                  cards.count == 2, cards[0].id == second.id, cards[0].body == second.body else { return }
+            let done = nshControl(listView, "任务 已完成")
+            let review = nshControl(listView, "任务 待确认")
+            switch albumStage {
+            case 0:
+                guard selectedTasks[page] == second.id, approvalItem == nil,
+                      let button = readOnly ? done : review else { return }
+                albumStage = 1
+                guard button.accessibilityPerformPress() else { nativeTestFailure("select review") }
+            case 1:
+                guard selectedTasks[page] == cards[1].id else { return }
+                if readOnly {
+                    guard tasksSeen(detailTasksId), detailTasksContainer != nil else { return }
+                    guard done != nil, approvalItem == nil, cards[1].body.contains("封面第 2 张"), review == nil,
+                          status.stringValue == cards[1].body, taskMenuItem?.title == cards[1].body,
+                          nshId == 0 else { nativeTestFailure("read only") }
+                    guard albumCall("result-denied")["denied"] as? Bool == true else { nativeTestFailure("summary had delivery rights") }
+                    finish("metadata-only-reopen")
+                    return
+                }
+                guard let root = nshContainer, let button = nshControl(root, "选择第 2 张封面"),
+                      tasksSeen(tasksId) else { return }
+                if phase != "resume" {
+                    guard cards[1].body.contains("封面第 1 张"), approvalItem == nil, button.accessibilityPerformPress()
+                    else { nativeTestFailure("cover button") }
+                }
+                albumStage = 2
+            case 2:
+                guard let current = approvalItem, let host = nshContainer,
+                      containsCaption(host, "当前封面：第 2 张"), cards[1].body.contains("封面第 2 张"),
+                      current.title == "确认导出 · " + cards[1].body else { return }
+                oldApproval = current
+                albumStage = 3
+                guard running.accessibilityPerformPress() else { nativeTestFailure("other NSH task") }
+            case 3:
+                guard selectedTasks[page] == second.id, nshId == 0, approvalItem == nil,
+                      status.stringValue == second.body, let button = review else { return }
+                albumStage = 4
+                guard button.accessibilityPerformPress() else { nativeTestFailure("return to album") }
+            case 4:
+                guard let root = nshContainer, containsCaption(root, "当前封面：第 2 张"),
+                      selectedTasks[page] == cards[1].id, let current = approvalItem, current.isEnabled,
+                      current.title == "确认导出 · " + cards[1].body, taskMenuItem?.title == cards[1].body,
+                      let retired = oldApproval, retired !== current else { return }
+                window.performClose(nil)
+                guard !window.isVisible, companion?.hasTaskState(cards[1].body) == true,
+                      current.isEnabled, menu.index(of: current) >= 0 else { nativeTestFailure("B hidden and A active") }
+                let before = albumCall("version") as NSDictionary
+                guard before["writes"] as? Int == 0, before["head"] as? Int == (phase == "resume" ? 5 : 3),
+                      before["other"] as? Int == 2 else { nativeTestFailure("before approval") }
+                print("NATIVE_M02_BEFORE: review=1 confirmed=0 summary_cover=2 writes=0")
+                guard let action = retired.action, NSApp.sendAction(action, to: retired.target, from: retired)
+                else { nativeTestFailure("retired callback not dispatched") }
+                guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
+                if phase == "create" { finish("cover-2-pending"); return }
+                albumCall("revoke")
+                menu.performActionForItem(at: menu.index(of: current))
+                guard approvalResults == [false, false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("revoked") }
+                if phase == "denied" {
+                    standaloneSessionResigned(Notification(name: NSWorkspace.sessionDidResignActiveNotification))
+                    guard let stale = current.action, NSApp.sendAction(stale, to: current.target, from: current),
+                          approvalResults == [false, false, false], approvalItem == nil, cards.isEmpty,
+                          taskMenuItem?.title == NativeAvailability.locked, companion?.hasLockedPresentation == true,
+                          before.isEqual(to: albumCall("version")) else { nativeTestFailure("session reset") }
+                    finish("revoked-zero")
+                    return
+                }
+                albumCall("renew")
+                // Re-grant must not make a queued approval valid again.
+                guard let old = current.representedObject as? UInt64,
+                      albumCall("approve:\(old)")["accepted"] as? Bool == false,
+                      before.isEqual(to: albumCall("version")) else { nativeTestFailure("old grant revived") }
+                updateAlbumMenu()
+                guard let fresh = approvalItem else { nativeTestFailure("new ticket") }
+                menu.performActionForItem(at: menu.index(of: fresh))
+                guard approvalResults.last == true, approvalItem == nil, !window.isVisible else { nativeTestFailure("A approve") }
+                let after = albumCall("version") as NSDictionary
+                guard let duplicate = fresh.action, NSApp.sendAction(duplicate, to: fresh.target, from: fresh)
+                else { nativeTestFailure("second callback not dispatched") }
+                guard approvalResults == [false, false, true, false], let currentTicket = fresh.representedObject as? UInt64,
+                      albumCall("approve:\(currentTicket)")["accepted"] as? Bool == false,
+                      after.isEqual(to: albumCall("version")) else { nativeTestFailure("duplicate write") }
+                print("NATIVE_M02_MENU_PASS: old choice, revoked, old grant, duplicate refused")
+                menu.performActionForItem(at: 0)
+                // Rebuild from the two authorized slots on the reopened main window.
+                projectAlbums(1)
+                albumStage = 5
+            case 5:
+                guard window.isVisible, done != nil, review == nil, detailTasksContainer != nil, tasksSeen(detailTasksId) else { return }
+                guard cards[1].body.contains("封面第 2 张"), selectedTasks[page] == cards[1].id,
+                      taskMenuItem?.title == cards[1].body, approvalItem == nil else { nativeTestFailure("result summary") }
+                guard albumCall("result-denied")["denied"] as? Bool == true else { nativeTestFailure("missing delivery scope") }
+                navigationButtons[3].performClick(nil)
+                guard page == 3 else { nativeTestFailure("B history") }
+                projectAlbums(0)
+                albumStage = 6
+            default: nativeTestFailure("album driver")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: poll)
+    }
+
+    private func containsCaption(_ root: NSView, _ caption: String) -> Bool {
+        root.accessibilityLabel()?.contains(caption) == true ||
+        String(describing: root.accessibilityValue() ?? "").contains(caption) ||
+        root.subviews.contains { containsCaption($0, caption) }
+    }
+
     private let nativeTestPhotos = [
         Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")!,
         Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC")!
@@ -902,6 +1179,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard window.isVisible else { nativeTestFailure("menu reopen") }
         menu.performActionForItem(at: 1)
         guard companion?.isShowing == true, companion?.hasLockedPresentation == true else { nativeTestFailure("companion") }
+        if let phase = albumPhase { testAlbumEntries(phase); return }
         let phase = ProcessInfo.processInfo.environment["PAWKO_M03_PHASE"]
         if phase == "reopen" || phase == "verify" { testRestoredChat(phase == "verify"); return }
         guard let phase else { nativeTestFailure("missing phase") }
