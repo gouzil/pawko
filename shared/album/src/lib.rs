@@ -5,6 +5,7 @@ extern crate self as pawko_album;
 #[cfg(test)]
 mod legacy_contract_tests;
 pub mod services;
+pub mod supervisor;
 pub mod handoff;
 pub mod render;
 #[cfg(any(test, feature = "experimental-native-import"))]
