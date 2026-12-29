@@ -77,3 +77,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### N08 binding experiment and encoding update
 
 [独立 Head、测试签名及跨特性证据](../task-e8f0e3bf2ca3/RESULTS.md)覆盖真实构建丢回执、旧页重开、受控测试签名和严格保留历史请求字节；正式默认恢复入口仍拒绝，真实实验启用事务与受保护重开未实现。启用计数器仅属独立测试模拟，不能当作实际激活或平台可信存储证据。
+
+### N08 actual-activation follow-up remains open
+
+[Task 951 investigation](../task-951c1ab69c5b/RESULTS.md) preserves an unmerged experimental prototype and confirms the default library regression only. Real SQLite activation, protected Head-backed reopen and independent-process lost-confirmation reconciliation remain unverified; the prototype is not enabled or acceptance evidence.
