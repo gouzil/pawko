@@ -17,7 +17,7 @@ app=$(find "$run" -path '*/PawkoTest.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$app" ] && [ "$(printf '%s\n' "$app" | wc -l | tr -d ' ')" = 1 ]
 python3 - "$app" "$run" <<'PY'
 import os, subprocess, sys, time
-app, run = sys.argv[1:]
+app, run = (os.path.realpath(p) for p in sys.argv[1:])
 env = dict(os.environ, TMPDIR=run)
 with open(os.path.join(run, "test.log"), "w+") as log:
     process = subprocess.Popen([app], stdout=log, stderr=subprocess.STDOUT, env=env)
