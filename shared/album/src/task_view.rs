@@ -24,6 +24,7 @@ impl ReadPermit<'_> {
 pub trait Host {
     fn current_scope(&mut self)->Result<Scope,Access>;
     fn evidence(&mut self,scope:&Scope)->Result<Evidence,Access>;
+    /// None means authenticated complete metadata proves absence; missing index is an error.
     fn read(&mut self,permit:ReadPermit<'_>)->Result<StoredTask,()>;
 }
 /// Only trusted host storage supplies the authenticated checkpoint version.
