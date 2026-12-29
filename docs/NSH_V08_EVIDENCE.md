@@ -1247,3 +1247,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P07: protected migration and rollback detection
 
 [The anchored migration tests](../personal/evidence/task-bbd8f586b029/RESULTS.md) preserve authenticated prior request IDs, reject missing or uncertain migration state, and detect an older whole-SQLite snapshot against a separately retained synthetic anchor. The `ReplayAnchor` interface requires platform-protected, rollback-resistant storage and a complete authenticated migration history; the test file is not such a platform implementation, and this is not a protected version-floor test.
+
+### P05: experimental memory in a synthetic personal host
+
+[The personal P05 evidence](../personal/evidence/task-51a2f6b7c8dd/RESULTS.md) composes the fixed shared `950cd0b` experimental memory protocol with a personal `ExclusiveHost`: known switch failure preserves the confirmed preference, unknown commit requires reconciliation, and deleted/revoked or unauthorized records do not reappear through reopen and provider rollback. Torn test-anchor updates remain blocked. The independently protected platform anchor, real identity and permissions, and production memory integration are not verified.
