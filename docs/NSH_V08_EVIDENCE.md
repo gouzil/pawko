@@ -1211,3 +1211,23 @@ P05 记忆迁移、受限读取和删除墓碑；P07 测试鉴权的缺失/超�
 ### N06 / P09: isolated startup receipt and antirollback probe
 
 See `personal/evidence/task-baf4e3c74ea9/RESULTS.md` for reproducible commands, the initial fixture type-check failure, signed test builds and five fault scenarios. New capability requests were rejected in the synthetic policy test; previously accepted build 2 with failed or unconfirmed startup could not reopen or restart, while separately approved build 3 preserved the synthetic input and activated once. The marker-write failure has no durable state of its own and requires an independent platform gate; no platform execution or system authorization was verified. This does not establish completion of N06 or P09.
+
+### 2026-12-29 personal side: version fencing and certificate time
+
+See [the isolated replay and limitations](../personal/evidence/task-4fa6a0097dd9/RESULTS.md). This updates the personal-side index; it does not replace the earlier model or platform records.
+
+| Case | Personal-side evidence and remaining gap |
+|---|---|
+| N01 | Prior recorded local-model structures and two checked builds were reused without inference; real NSH Headless callbacks ran. Production main conversation and two platform hosts remain open. |
+| N02 | Three actual Headless drags conserved 30000 cents; the revised page preserved `[5/6/7]`. General layouts and production UI remain open. |
+| N03 | A local synthetic installation preserved inputs through revision; actual paired identities and system authorization remain open. Personal-input cross-device transfer is disabled. |
+| N04 | Added network capability was rejected before candidate staging and page execution used an IP-denying sandbox. OS permission enforcement and arbitrary-code isolation are not established. |
+| N05 | A real personal-page in-flight draft callback was refused after synthetic revocation; real album/directory and OS revocation remain open. |
+| N06 | Stale version and queued adapter requests were denied; failed/unconfirmed startup remained disabled, preserved input and floor, with separate higher-build recovery. Actual platform trusted rollback, cross-upgrade in-flight HostCall and protected state remain open. |
+| N07 | No new limit-exhaustion, audio interruption or unrelated-task test; remains open. |
+| N08 | Prior synthetic queue and once-only activation evidence remains; actual offline phone and independent phone build remain open. |
+| P05 | Prior memory migration, restricted-read and deletion-tombstone gaps remain; no core interface invented. |
+| P07 | Prior authentication timeout/refusal, directory revocation and real no-replay platform gaps remain. |
+| P09 | Synthetic capability rejection, version fence and startup failure checks passed; actual stop, uninstall/reinstall and listener cleanup remain open. |
+
+Personal verification now rejects certificates outside their current validity window even when NSH accepts their signing timestamp. This depends on a trustworthy clock and occurs at verification, not continuously. Formal dynamic loading remains disabled.

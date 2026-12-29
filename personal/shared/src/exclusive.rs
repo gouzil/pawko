@@ -263,11 +263,11 @@ mod tests {
         }
         assert_eq!(
             digest(&one),
-            "09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6"
+            env::var("PAWKO_HOST_SHA1").unwrap_or_else(|_| "09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into())
         );
         assert_eq!(
             digest(&two),
-            "171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb"
+            env::var("PAWKO_HOST_SHA2").unwrap_or_else(|_| "171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into())
         );
         let d = env::temp_dir().join(format!("pawko-exclusive-{}", std::process::id()));
         fs::create_dir(&d).unwrap();

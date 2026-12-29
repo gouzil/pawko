@@ -16,6 +16,14 @@ pub(crate) fn inputs(value: &Value) -> Result<(u64, Vec<String>, Vec<u64>), Stri
 /// The host passes currently authorized tickets, stable app and its own title/source.
 /// It must serialize the call with session changes and revocations across all instances.
 pub fn handle(service: &mut Service, read: &Ticket, write: &Ticket, calc: &Ticket, app: &str, title: &str, source: &str, expected_ids: &[String], request: &Value, update: bool) -> Result<Value,String> {
+    for t in [write, calc] {
+        if t.scope.user != read.scope.user || t.scope.device != read.scope.device || t.scope.page != read.scope.page || t.scope.task != read.scope.task || t.scope.resource != read.scope.resource {
+            return Err("view scope mismatch".into());
+        }
+    }
+    service.check(read,"draft.read",app)?;
+    service.check_with_pending(write,"draft.write",app,true)?;
+    service.check(calc,"split.calculate",app)?;
     let (_, ids, _)=inputs(request)?;
     if ids != expected_ids { return Err("untrusted member ids".into()); }
     let current=service.open_draft(read,app)?;

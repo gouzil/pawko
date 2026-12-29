@@ -31,15 +31,58 @@ pub fn open_store(path: &std::path::Path, access: StoreAccess) -> Result<TrustSt
 /// Pass the same trusted host profile and approval used when the view is configured.
 /// This does not load the code or establish OS or view permissions.
 pub fn verify(
-    trust: &TrustStore, bytes: &[u8], bytecode_version: &str, app_id: &str,
-    host: &HostProfile, approved: &Option<Value>,
+    trust: &TrustStore,
+    bytes: &[u8],
+    bytecode_version: &str,
+    app_id: &str,
+    host: &HostProfile,
+    approved: &Option<Value>,
 ) -> Result<VerifiedPackage, String> {
-    let package = trust.verify(bytes, bytecode_version).map_err(|e| e.to_string())?;
+    let package = trust
+        .verify(bytes, bytecode_version)
+        .map_err(|e| e.to_string())?;
+    // NSH verifies the signing time; this host also requires a currently valid certificate.
+    use base64::Engine;
+    let header_len = u32::from_le_bytes(
+        bytes
+            .get(8..12)
+            .ok_or("package header missing")?
+            .try_into()
+            .map_err(|_| "package header missing")?,
+    ) as usize;
+    let end = 12usize
+        .checked_add(header_len)
+        .ok_or("package header overflow")?;
+    let header: Value = serde_json::from_slice(bytes.get(12..end).ok_or("package header missing")?)
+        .map_err(|_| "invalid package header")?;
+    let body = header["certificate"]["body"]
+        .as_str()
+        .ok_or("certificate body missing")?;
+    let body = base64::engine::general_purpose::STANDARD
+        .decode(body)
+        .map_err(|_| "invalid certificate body")?;
+    let body: Value = serde_json::from_slice(&body).map_err(|_| "invalid certificate body")?;
+    let not_before = body["notBefore"]
+        .as_u64()
+        .ok_or("certificate start missing")?;
+    let not_after = body["notAfter"]
+        .as_u64()
+        .ok_or("certificate expiry missing")?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "system clock unavailable")?
+        .as_secs();
+    if now < not_before || now > not_after {
+        return Err("certificate not currently valid".into());
+    }
     if package.app.id != app_id || package.extension.is_some() {
         return Err("unexpected app or extension".into());
     }
-    host.check(&package.requirements).map_err(|e| e.to_string())?;
-    if &package.capabilities != approved { return Err("capability approval mismatch".into()); }
+    host.check(&package.requirements)
+        .map_err(|e| e.to_string())?;
+    if &package.capabilities != approved {
+        return Err("capability approval mismatch".into());
+    }
     Ok(package)
 }
 
@@ -59,6 +102,59 @@ mod tests {
     use nsh_package::{App, Contents, SecretKey, build, certify, revoke};
     use std::time::{SystemTime, UNIX_EPOCH};
 
+    #[test]
+    fn rejects_expired_certificate_even_when_official_signature_verifies() {
+        let root = SecretKey::generate().unwrap();
+        let key = SecretKey::generate().unwrap();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let end = now + 2;
+        let cert = certify(
+            &root,
+            &key.public(),
+            &["com.example.expiry".into()],
+            now - 60,
+            end,
+        );
+        let bytes = build(
+            &Contents::new(
+                App {
+                    id: "com.example.expiry".into(),
+                    name: "Test".into(),
+                    version: "1".into(),
+                    build: 1,
+                },
+                "fixed",
+            ),
+            &key,
+            &cert,
+        )
+        .unwrap();
+        let mut trust = TrustStore::new();
+        trust.add_root(root.public());
+        let host = HostProfile::new("0.11.1");
+        assert!(verify(&trust, &bytes, "", "com.example.expiry", &host, &None).is_ok());
+        while SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            <= end
+        {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(trust.verify(&bytes, "").is_ok());
+        assert_eq!(
+            verify(&trust, &bytes, "", "com.example.expiry", &host, &None).unwrap_err(),
+            "certificate not currently valid"
+        );
+        assert_eq!(
+            accept(&mut trust, &bytes, "", "com.example.expiry", &host, &None).unwrap_err(),
+            "certificate not currently valid"
+        );
+        assert_eq!(trust.accepted_build("com.example.expiry"), None);
+    }
     #[test]
     fn verifies_and_preserves_monotonic_floor_and_revocation() {
         let root = SecretKey::generate().unwrap();

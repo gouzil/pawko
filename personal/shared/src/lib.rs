@@ -37,16 +37,92 @@ pub struct Ticket {
     session: u64,
     instance: u64,
     generation: i64,
+    version: Option<Option<(String, String, i64, Option<String>)>>,
+}
+
+type ViewVersion = Option<(String, String, i64, Option<String>)>;
+fn table_exists(db: &Connection, name: &str) -> Result<bool, String> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
+        [name],
+        |r| r.get(0),
+    )
+    .map_err(|e| e.to_string())
+}
+fn current_version(db: &Connection, user: &str, app: &str) -> Result<ViewVersion, String> {
+    if !table_exists(db, "current_versions")? {
+        return Ok(None);
+    }
+    let row: Option<(String, String, i64)> = db
+        .query_row(
+            "SELECT request,identity,build FROM current_versions WHERE user=?1 AND app=?2",
+            params![user, app],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    let Some((request, identity, build)) = row else {
+        return Ok(None);
+    };
+    let attempt = if table_exists(db, "startup_attempts")? {
+        db.query_row("SELECT attempt FROM startup_attempts WHERE user=?1 AND app=?2 AND request=?3 ORDER BY rowid DESC LIMIT 1",params![user,app,request],|r|r.get(0)).optional().map_err(|e|e.to_string())?
+    } else {
+        None
+    };
+    Ok(Some((request, identity, build, attempt)))
 }
 
 // Must run while holding the same SQLite transaction as any protected write.
-fn check_authority(db: &Connection, t: &Ticket) -> Result<(), String> {
+fn authority(db: &Connection, t: &Ticket, issuing: bool) -> Result<(), String> {
     let s = &t.scope;
     let allowed:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM authority a JOIN authority_grants g ON g.user=a.user AND g.device=a.device JOIN authority_gate gate ON gate.id=1 AND gate.blocked=0 WHERE a.id=1 AND a.user=?1 AND a.device=?2 AND a.generation=?3 AND g.page=?4 AND g.action=?5 AND g.task=?6 AND g.resource=?7)",params![s.user,s.device,t.generation,s.page,s.action,s.task,s.resource],|r|r.get(0)).map_err(|e|e.to_string())?;
     if !allowed {
         return Err("shared authority stale or denied".into());
     }
+    if let Some(bound) = &t.version {
+        let current = current_version(db, &s.user, &s.resource)?;
+        if &current != bound {
+            return Err("view version changed".into());
+        }
+        if let Some((request, _, _, attempt)) = current {
+            let status: Option<String> = db
+                .query_row(
+                    "SELECT status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+                    params![s.user, s.resource, request],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(|e| e.to_string())?;
+            match status.as_deref() {
+                Some("startup_failed") => return Err("view startup failed".into()),
+                Some("startup_pending") => {
+                    let attempt = attempt.ok_or("startup owner missing")?;
+                    if !table_exists(db, "startup_owners")? {
+                        return Err("startup owner missing".into());
+                    }
+                    let owner:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM startup_owners WHERE user=?1 AND app=?2 AND attempt=?3 AND instance=?4 AND session=?5 AND generation=?6 AND page=?7 AND task=?8)",params![s.user,s.resource,attempt,t.instance.to_string(),t.session.to_string(),t.generation,s.page,s.task],|r|r.get(0)).map_err(|e|e.to_string())?;
+                    if !owner {
+                        return Err("startup owner stale".into());
+                    }
+                    if !issuing && s.action == "draft.write" {
+                        return Err("startup unconfirmed".into());
+                    }
+                }
+                _ => {
+                    if table_exists(db, "activations")? {
+                        let tracked:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3)",params![s.user,s.resource,request],|r|r.get(0)).map_err(|e|e.to_string())?;
+                        if tracked && status.as_deref() != Some("enabled") {
+                            return Err("view state unavailable".into());
+                        }
+                    }
+                }
+            }
+        }
+    }
     Ok(())
+}
+fn check_authority(db: &Connection, t: &Ticket) -> Result<(), String> {
+    authority(db, t, false)
 }
 fn active(db: &Connection, user: &str, device: &str) -> Result<(), String> {
     let valid: bool = db
@@ -414,17 +490,24 @@ impl Service {
                 |r| r.get(0),
             )
             .map_err(|_| "shared identity changed")?;
+        let version = if matches!(scope.action.as_str(), "draft.read" | "draft.write" | "split.calculate") {
+            Some(current_version(&self.db, &scope.user, &scope.resource)?)
+        } else { None };
         let t = Ticket {
             scope,
             permit,
             session: self.session,
             instance: self.instance,
             generation,
+            version,
         };
-        check_authority(&self.db, &t)?;
+        authority(&self.db, &t, true)?;
         Ok(t)
     }
     fn check(&self, ticket: &Ticket, action: &str, app: &str) -> Result<(), String> {
+        self.check_with_pending(ticket, action, app, false)
+    }
+    fn check_with_pending(&self, ticket: &Ticket, action: &str, app: &str, issuing: bool) -> Result<(), String> {
         if self.blocked {
             return Err("authority recovery required".into());
         }
@@ -439,7 +522,7 @@ impl Service {
         {
             return Err("stale or denied".into());
         }
-        check_authority(&self.db, ticket)
+        authority(&self.db, ticket, issuing)
     }
     pub fn calculate(
         &self,

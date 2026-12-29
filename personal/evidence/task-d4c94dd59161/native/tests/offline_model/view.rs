@@ -93,9 +93,6 @@ pub(super) fn run(d: &Path, installation: &Path, number: u64, mode: &str) {
         runtime: "0.11.1",
     };
     let mut h = host(installation);
-    let read = issue(&mut h, "view", "draft.read");
-    let write = issue(&mut h, "view", "draft.write");
-    let calc = issue(&mut h, "view", "split.calculate");
     let st = issue(&mut h, "view", "version.start");
     let op = issue(&mut h, "view", "version.open");
     let prepared = h
@@ -111,6 +108,9 @@ pub(super) fn run(d: &Path, installation: &Path, number: u64, mode: &str) {
         })
         .unwrap();
     assert_eq!(prepared.package, pkg);
+    let read = issue(&mut h, "view", "draft.read");
+    let write = issue(&mut h, "view", "draft.write");
+    let calc = issue(&mut h, "view", "split.calculate");
     let mut trust = open_store(&trust_dir, StoreAccess::Existing).unwrap();
     trust.add_root(public);
     let verified = pawko_personal_trust::verify(

@@ -298,6 +298,9 @@ fn start(
     let bundle = Bundle::source(p.source)
         .with_capabilities_json(Some(&captext))
         .unwrap();
+    state.read = issue(&mut state.h, "draft.read");
+    state.write = issue(&mut state.h, "draft.write");
+    state.calc = issue(&mut state.h, "split.calculate");
     (bundle, st, prepared.lease)
 }
 fn app(bundle: Bundle, state: Arc<Mutex<State>>, gate: Arc<AtomicBool>) -> Headless {
@@ -516,31 +519,29 @@ fn main() {
         .status()
         .unwrap();
     assert_eq!(child.code(), Some(73));
-    let mut absent = session(&missing);
-    let st = issue(&mut absent.h, "version.start");
-    let op = issue(&mut absent.h, "version.open");
+    let mut absent = ExclusiveHost::acquire(&missing, "alice", "isolated").unwrap();
+    absent.recover().unwrap();
+    let st = issue(&mut absent, "version.start");
+    let op = issue(&mut absent, "version.open");
     let missing_trust = missing.join("trust");
     let t = trust_input(&missing_trust, &root, &caps);
     assert!(
         absent
-            .h
             .execute(|s| s.begin_start(&st, &op, APP, &digest(&pkg), "must-not-retry", &t))
             .is_err()
     );
-    absent.h.recover().unwrap();
-    let late = issue(&mut absent.h, "version.start");
+    absent.recover().unwrap();
+    let late = issue(&mut absent, "version.start");
     assert!(
         absent
-            .h
             .execute(|s| s.finish_start(&late, &lease, StartupOutcome::Healthy, &t))
             .is_err()
     );
-    absent.h.recover().unwrap();
-    let st = issue(&mut absent.h, "version.start");
-    let op = issue(&mut absent.h, "version.open");
+    absent.recover().unwrap();
+    let st = issue(&mut absent, "version.start");
+    let op = issue(&mut absent, "version.open");
     assert!(
         absent
-            .h
             .execute(|s| s.begin_start(&st, &op, APP, &digest(&pkg), "still-blocked", &t))
             .is_err()
     );

@@ -743,3 +743,153 @@ fn offline_generation_recovery() {
     .unwrap();
     println!("OFFLINE_SUMMARY {summary}");
 }
+
+#[test]
+#[ignore = "requires the two previously built synthetic bundles"]
+fn signed_pages_without_model() {
+    let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
+    let key = SecretKey::generate().unwrap();
+    let root = SecretKey::generate().unwrap();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let cert = certify(
+        &root,
+        &key.public(),
+        &[APP.into(), "com.example.other".into()],
+        now - 60,
+        now + 3600,
+    );
+    let seed = build(
+        &Contents::new(
+            App {
+                id: "com.example.other".into(),
+                name: "seed".into(),
+                version: "1".into(),
+                build: 1,
+            },
+            "seed",
+        ),
+        &key,
+        &cert,
+    )
+    .unwrap();
+    let mut store =
+        open_store(&d.join("trust"), StoreAccess::AuthorizedFirstInitialization).unwrap();
+    store.add_root(root.public());
+    accept(
+        &mut store,
+        &seed,
+        "",
+        "com.example.other",
+        &HostProfile::new("0.11.1"),
+        &None,
+    )
+    .unwrap();
+    drop(store);
+    fs::write(d.join("root.pub"), root.public().to_base64()).unwrap();
+    drop(Service::initialize(&d.join("state.sqlite"), "alice", "test-device").unwrap());
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(d.join("authority.lock"))
+        .unwrap();
+    let approved = caps();
+    let public = root.public();
+    let trust_dir = d.join("trust");
+    let t = TrustInput {
+        directory: &trust_dir,
+        root: &public,
+        approved: &approved,
+        runtime: "0.11.1",
+    };
+    let expected = [
+        "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9",
+        "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc",
+    ];
+    let mut packages = Vec::new();
+    for n in 1..=2 {
+        let source = fs::read(d.join(format!("output-{n}/build/bundle.js"))).unwrap();
+        assert_eq!(digest(&source), expected[n - 1]);
+        let contents = Contents::new(
+            App {
+                id: APP.into(),
+                name: "synthetic".into(),
+                version: "1".into(),
+                build: n as u64,
+            },
+            String::from_utf8(source).unwrap(),
+        )
+        .capabilities(approved.clone().unwrap());
+        let pkg = build(&contents, &key, &cert).unwrap();
+        fs::write(d.join(format!("v{n}.nshpkg")), &pkg).unwrap();
+        packages.push(pkg);
+    }
+    let members = jsonfile(&d.join("model-create.json"))["plan"]["members"]
+        .as_array()
+        .unwrap()
+        .clone();
+    let defaults = json!({"total":30000,"ids":members.iter().map(|m|m["id"].as_str().unwrap()).collect::<Vec<_>>(),"weights":members.iter().map(|m|m["weight"].as_u64().unwrap()).collect::<Vec<_>>()});
+    let mut h = host(&d);
+    let w = issue(&mut h, "setup", "draft.write");
+    h.execute(|s| {
+        s.save_draft(
+            &w,
+            APP,
+            "synthetic",
+            "trusted fixture",
+            &defaults.to_string(),
+        )
+    })
+    .unwrap();
+    drop(h);
+    for (n, pkg) in packages.iter().enumerate() {
+        let mut h = host(&d);
+        let req = format!("replay-{}", n + 1);
+        let q = issue(&mut h, &req, "draft.enqueue");
+        h.execute(|s| s.enqueue(&q, APP, &req).map(|_| ())).unwrap();
+        let p = issue(&mut h, &req, "version.preview");
+        let e = issue(&mut h, &req, "version.enable");
+        h.execute(|s| s.preview_candidate(&p, APP, &req, pkg, &digest(pkg), &t))
+            .unwrap();
+        h.execute(|s| s.prepare_recovery(&e, APP, &req, &digest(pkg), &t))
+            .unwrap();
+        assert!(
+            h.execute(|s| s.resume_recovery(&e, APP, &req, &digest(pkg), &t))
+                .unwrap()
+        );
+        drop(h);
+        view::run(
+            &d,
+            &d,
+            (n + 1) as u64,
+            if n == 0 { "create" } else { "revision" },
+        );
+    }
+    let mut h = host(&d);
+    let r = issue(&mut h, "inspection", "draft.read");
+    let actual: Value =
+        serde_json::from_str(&h.execute(|s| s.open_draft(&r, APP)).unwrap().unwrap().2).unwrap();
+    assert_eq!(actual, input(&d));
+    let store = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+    assert_eq!(store.accepted_build(APP), Some(2));
+    assert!(store.verify(&packages[0], "").is_err());
+    let db = Connection::open_with_flags(
+        d.join("state.sqlite"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let count: i64 = db
+        .query_row(
+            "SELECT count(*) FROM activations WHERE user='alice' AND app=?1",
+            [APP],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 2);
+    println!(
+        "SIGNED_PAGES two verified versions, saved input, revoked callback, floor 2 and one activation per version"
+    );
+}

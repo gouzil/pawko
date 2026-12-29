@@ -362,7 +362,15 @@ fn scenario(base: &Path, mode: &str, source: &str, caps: &Value) -> Value {
             .is_err());
         h.recover().unwrap();
     }
-    assert_eq!(input(&mut h), INPUT);
+    if mode == "marker_fail" {
+        assert_eq!(input(&mut h), INPUT);
+    } else {
+        assert!(h.execute(|s| s.authorize(scope("draft.read"))).is_err());
+        h.recover().unwrap();
+        let db = Connection::open_with_flags(d.join("state.sqlite"), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let saved: String = db.query_row("SELECT inputs FROM drafts WHERE user=?1 AND app=?2", ["alice", APP], |r| r.get(0)).unwrap();
+        assert_eq!(saved, INPUT);
+    }
     assert!(h.execute(|s| s.authorize(scope("ledger.read"))).is_err());
     h.recover().unwrap();
     if mode == "marker_fail" {

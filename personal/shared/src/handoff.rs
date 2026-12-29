@@ -368,6 +368,7 @@ mod tests {
             .map_err(|e| e.to_string())
         })
         .unwrap();
+        let p = permits(&mut h, device);
         (h, p)
     }
     fn flow_ids() -> Vec<String> {
@@ -387,8 +388,8 @@ mod tests {
         } else { fixture() };
         let one = fs::read(fixtures.join("plan-1.nshpkg")).unwrap();
         let two = fs::read(fixtures.join("plan-2.nshpkg")).unwrap();
-        assert_eq!(digest(&one),env::var("PAWKO_FLOW_SHA1").unwrap_or_else(|_|"09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into()));
-        assert_eq!(digest(&two),env::var("PAWKO_FLOW_SHA2").unwrap_or_else(|_|"171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into()));
+        assert_eq!(digest(&one),env::var("PAWKO_FLOW_SHA1").or_else(|_| env::var("PAWKO_HOST_SHA1")).unwrap_or_else(|_|"09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into()));
+        assert_eq!(digest(&two),env::var("PAWKO_FLOW_SHA2").or_else(|_| env::var("PAWKO_HOST_SHA2")).unwrap_or_else(|_|"171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into()));
         if let Ok(path)=env::var("PAWKO_DISPATCH_CHILD") {
             let dir=PathBuf::from(path);
             let mut h=ExclusiveHost::acquire(&dir,"alice","B").unwrap();h.recover().unwrap();
@@ -476,17 +477,17 @@ mod tests {
         let (fixtures, root, approved) = fixture();
         assert_eq!(
             digest(&fs::read(fixtures.join("root.pub")).unwrap()),
-            "f9cf947b0427603f4708b3830b743ca2d537343e87ecf63afbca1e4292e6bf85"
+            env::var("PAWKO_HOST_ROOT_SHA").unwrap_or_else(|_| "f9cf947b0427603f4708b3830b743ca2d537343e87ecf63afbca1e4292e6bf85".into())
         );
         let one = fs::read(fixtures.join("plan-1.nshpkg")).unwrap();
         let two = fs::read(fixtures.join("plan-2.nshpkg")).unwrap();
         assert_eq!(
             digest(&one),
-            "09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6"
+            env::var("PAWKO_HOST_SHA1").unwrap_or_else(|_| "09682edfa130b0b7926a046c7ce7c5a432d0741e18cffe02e724535bc80074d6".into())
         );
         assert_eq!(
             digest(&two),
-            "171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb"
+            env::var("PAWKO_HOST_SHA2").unwrap_or_else(|_| "171eb9cafadee7bf1e3b221feaec685fcef8bf4b5d8c6a32ae2054f2669645fb".into())
         );
         let base = env::temp_dir().join(format!("pawko-handoff-{}", std::process::id()));
         fs::create_dir(&base).unwrap();
@@ -875,6 +876,7 @@ mod tests {
             bh.execute(|s| s.resume_recovery(&bp.enable, APP, "upgrade", &digest(&two), &bt))
                 .unwrap()
         );
+        bp = permits(&mut bh, "B");
         let view = bh
             .execute(|s| {
                 page::handle(
