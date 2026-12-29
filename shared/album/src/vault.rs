@@ -215,6 +215,35 @@ mod tests {
         task.preview(policy,confirm,&read,1,revision,token,&photos,&crate::services::album_exporter(layout).unwrap(),&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap()
     }
     #[test]
+    fn cover_selection_is_checkpointed_and_survives_handoffs() {
+        let dir=std::env::temp_dir().join(format!("pawko-cover-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let vault=NativeVault::open(File::open(&dir).unwrap(),[41;32],"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let cover=scope("cover.select");let mut policy=Policy::default();
+        for grant in [&confirm,&write,&cover] {policy.grant(grant.clone());}
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:1,count:2,confirmed:false,receipt:None};
+        let (mut task,_,ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let old=task.lease().token();
+        policy.revoke(&cover);
+        assert_eq!(task.select_cover(&policy,&cover,1,2,&old,2,&ctx.access(),|_|panic!("unauthorized checkpoint")),Err(crate::task::TaskError::Denied));
+        assert_eq!(vault.restore(ID).unwrap().snapshot().cover,1);assert!(vault.read_output(ID).is_err());
+        policy.grant(cover.clone());
+        task.select_cover(&policy,&cover,1,2,&old,2,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        assert!(task.preview_binding().is_none());assert!(task.confirm(&policy,&confirm,1,3,&old,&ctx.access(),|_|panic!("old preview" )).is_err());
+        let agent=task.switch_agent(&policy,&confirm,1,3,"date-first".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        assert!(task.select_cover(&policy,&cover,1,4,&old,1,&ctx.access(),|_|panic!("old agent" )).is_err());
+        let scheduler=task.switch_scheduler(&policy,&confirm,1,4,"priority".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        assert!(task.select_cover(&policy,&cover,1,5,&agent,1,&ctx.access(),|_|panic!("old scheduler" )).is_err());
+        let mut restored=vault.restore(ID).unwrap();assert_eq!(restored.snapshot().cover,2);assert_eq!(restored.snapshot().status,Status::Review);assert!(!restored.snapshot().confirmed);assert_eq!(restored.progress(),2);assert_eq!(restored.draft(),"draft");
+        assert!(restored.select_cover(&policy,&cover,1,5,&scheduler,1,&ctx.access(),|_|panic!("old session" )).is_err());
+        let current=rebind(&vault,&mut policy,&mut restored);
+        let html=repreview(&vault,&policy,&confirm,&mut restored,&current,&ctx,"画册");assert!(std::str::from_utf8(&html).unwrap().contains("封面 · 第 2 张"));
+        let rev=restored.snapshot().revision;restored.confirm(&policy,&confirm,1,rev,&current,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let rev=restored.snapshot().revision;let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&restored,"cover-op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
+        assert_eq!(restored.execute(&policy,&write,1,rev,&current,"cover-op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
+        assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
+        drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
     fn disabled_runtime_rejects_old_business_confirmation() {
         let dir=std::env::temp_dir().join(format!("pawko-runtime-regression-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
         std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();

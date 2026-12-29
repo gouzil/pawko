@@ -123,6 +123,22 @@ impl AlbumTask {
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(self.lease.token())
     }
+    /// The trusted host holds the task lock through authorization and checkpoint.
+    pub fn select_cover<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,cover:u32,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<(),TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
+        self.version(term,revision)?;
+        if self.snapshot.status!=Status::Review || scope.resource!=self.resource || self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) ||
+            !access.permits(policy,self,self.preview.as_ref().map(|p|&p.binding)) {return Err(TaskError::Denied);}
+        self.lease.check(token).map_err(|_|TaskError::Stale)?;
+        let intent=Intent::SelectCover{task_id:self.snapshot.task_id.clone(),expected_term:term,expected_revision:revision,view_id:self.snapshot.view_id.clone(),cover};
+        match decide(policy,scope,&self.snapshot,&intent) {
+            Ok(Decision::Apply(authorized)) if authorized.recheck(policy,&self.snapshot).is_ok()=>{},
+            _=>return Err(TaskError::Denied),
+        }
+        let mut next=self.clone();next.snapshot.cover=cover;next.snapshot.revision+=1;next.preview=None;next.preview_authority=None;
+        if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
+        *self=next;Ok(())
+    }
     /// Render and persist the exact preview binding before it can be confirmed.
     pub fn preview<F>(&mut self,policy:&Policy,confirm_scope:&Scope,read_scope:&Scope,term:u64,revision:u64,token:&Token,photos:&[crate::agent::Photo<'_>],binding:&crate::services::AlbumBinding,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<Vec<u8>,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
@@ -199,7 +215,9 @@ impl AlbumTask {
     pub fn switch_scheduler<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;
-        if crate::scheduler::built_in(&name,interface_version).is_none() || scope.resource!=self.resource || authorize_write(policy,scope,&self.snapshot).is_err() {return Err(TaskError::Denied);}
+        if crate::scheduler::built_in(&name,interface_version).is_none() {return Err(TaskError::Denied);}
+        if self.snapshot.status==Status::Review {self.authorize_review(policy,scope)?;}
+        else if scope.resource!=self.resource || authorize_write(policy,scope,&self.snapshot).is_err() {return Err(TaskError::Denied);}
         let mut next=self.clone();next.lease.switch_scheduler(name).map_err(|_|TaskError::Invalid)?;next.scheduler_version=Some(interface_version);next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(self.lease.token())
@@ -218,6 +236,17 @@ mod tests {
         let state=Snapshot{task_id:"album".into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:3,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
         let lease=Lease::new("album".into(),"original-first".into(),"round-robin".into()).unwrap();
         (AlbumTask::new(&policy,&scope,state,lease,2,"draft".into()).unwrap(),policy,scope,Context{runtime,ticket})
+    }
+    #[test]
+    fn cover_checkpoint_failure_blocks_and_disabled_runtime_rejects() {
+        let (mut album,mut policy,_,mut ctx)=fixture();let cover=scope("cover.select");policy.grant(cover.clone());let token=album.lease().token();
+        ctx.runtime.disable();
+        assert_eq!(album.select_cover(&policy,&cover,1,3,&token,1,&ctx.access(),|_|panic!("disabled checkpoint")),Err(TaskError::Denied));
+        assert_eq!(album.snapshot().cover,2);
+        let read=scope("album.read");ctx.ticket=ctx.runtime.activate("画册",&policy,&read).unwrap();
+        assert_eq!(album.select_cover(&policy,&cover,1,3,&token,1,&ctx.access(),|_|Err(())),Err(TaskError::CheckpointFailed));
+        assert_eq!(album.snapshot().cover,2);
+        assert_eq!(album.select_cover(&policy,&cover,1,3,&token,1,&ctx.access(),|_|panic!("blocked checkpoint")),Err(TaskError::Blocked));
     }
     #[test]
     fn agent_handoff_retains_review_and_rejects_old_token() {
