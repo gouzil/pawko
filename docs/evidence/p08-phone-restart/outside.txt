@@ -1,0 +1,139 @@
+case deny
+phone 32068 inspect exit 0 stdin 21 stdout 252 offer
+phone 32073 deny exit 0 stdin 18 stdout 54 denied
+payload_bytes=0 submissions=0 receiver_calls=0 outputs=0
+case revoked
+phone 32074 inspect exit 0 stdin 21 stdout 252 offer
+phone 32075 revoked exit 0 stdin 21 stdout 54 denied
+payload_bytes=0 submissions=0 receiver_calls=0 outputs=0
+case reject
+phone 32076 inspect exit 0 stdin 21 stdout 252 offer
+phone 32077 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+mac 32078 receive exit 0 stdin 894 stdout 247 review
+mac 32080 approve exit 2 stdin 38 stdout 0 P08 rejected command or unavailable fixture state
+phone 32081 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32082 query exit 0 stdin 232 stdout 37 unknown
+mac 32083 reject exit 0 stdin 75 stdout 36 denied
+mac 32084 approve exit 0 stdin 76 stdout 36 denied
+case approve-loss
+phone 32085 inspect exit 0 stdin 21 stdout 252 offer
+phone 32086 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+mac 32087 receive exit 0 stdin 894 stdout 247 review
+mac 32089 approve exit 2 stdin 38 stdout 0 P08 rejected command or unavailable fixture state
+phone 32090 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32091 query exit 0 stdin 232 stdout 37 unknown
+mac 32092 approve-loss exit 73 stdin 81 stdout 0 P08 mac_pid=32092 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+mac 32094 approve exit 0 stdin 76 stdout 37 unknown
+phone 32095 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32096 query exit 0 stdin 232 stdout 270 verified
+P08 mac_pid=32096 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+phone 32097 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32098 query exit 0 stdin 232 stdout 270 verified
+P08 mac_pid=32098 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+phone_sends=1 mac_receive_calls 1 pending_queries=3
+phone 32100 accept exit 2 stdin 202 stdout 0 P08 rejected command or unavailable fixture state
+phone 32101 accept exit 0 stdin 242 stdout 278 verified
+phone 32102 accept exit 0 stdin 242 stdout 278 verified
+phone 32103 recover exit 0 stdin 21 stdout 278 verified
+outputs=1 encrypted_bytes 979 source_unchanged=true digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+case approve
+phone 32104 inspect exit 0 stdin 21 stdout 252 offer
+phone 32105 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+mac 32106 receive exit 0 stdin 894 stdout 247 review
+mac 32112 approve exit 2 stdin 38 stdout 0 P08 rejected command or unavailable fixture state
+phone 32113 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32114 query exit 0 stdin 232 stdout 37 unknown
+mac 32119 approve exit 0 stdin 76 stdout 37 written
+mac 32165 approve exit 0 stdin 76 stdout 37 unknown
+phone 32166 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32167 query exit 0 stdin 232 stdout 270 verified
+P08 mac_pid=32167 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+phone 32168 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32169 query exit 0 stdin 232 stdout 270 verified
+P08 mac_pid=32169 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+phone_sends=1 mac_receive_calls 1 pending_queries=3
+phone 32183 accept exit 2 stdin 202 stdout 0 P08 rejected command or unavailable fixture state
+phone 32188 accept exit 0 stdin 242 stdout 278 verified
+phone 32189 accept exit 0 stdin 242 stdout 278 verified
+phone 32190 recover exit 0 stdin 21 stdout 278 verified
+outputs=1 encrypted_bytes 979 source_unchanged=true digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+case missing
+phone 32191 inspect exit 0 stdin 21 stdout 252 offer
+phone 32192 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+mac 32193 receive exit 0 stdin 894 stdout 247 review
+mac 32194 approve exit 2 stdin 38 stdout 0 P08 rejected command or unavailable fixture state
+phone 32196 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32197 query exit 0 stdin 232 stdout 37 unknown
+mac 32198 approve-loss exit 73 stdin 81 stdout 0 P08 mac_pid=32198 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+mac 32200 approve exit 0 stdin 76 stdout 37 unknown
+phone 32201 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32202 query exit 0 stdin 232 stdout 37 unknown
+P08 mac_pid=32202 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+phone 32203 send exit 0 stdin 18 stdout 286 pending
+phone 32204 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32205 query exit 0 stdin 232 stdout 37 unknown
+P08 mac_pid=32205 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+phone 32206 send exit 0 stdin 18 stdout 286 pending
+case interrupted
+phone 32207 inspect exit 0 stdin 21 stdout 252 offer
+phone 32208 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+phone 32210 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32211 query exit 0 stdin 232 stdout 37 unknown
+phone 32212 send exit 0 stdin 18 stdout 286 pending
+case duplicate
+phone 32213 inspect exit 0 stdin 21 stdout 252 offer
+phone 32214 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+mac 32215 receive exit 2 stdin 894 stdout 0 P08 rejected command or unavailable fixture state
+mac 32216 receive exit 2 stdin 92 stdout 0 P08 rejected command or unavailable fixture state
+mac 32217 receive exit 0 stdin 894 stdout 247 review
+mac 32218 approve exit 2 stdin 38 stdout 0 P08 rejected command or unavailable fixture state
+phone 32219 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32221 query exit 0 stdin 232 stdout 37 unknown
+mac 32222 approve-loss exit 73 stdin 81 stdout 0 P08 mac_pid=32222 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+mac 32224 approve exit 0 stdin 76 stdout 37 unknown
+mac 32225 receive exit 0 stdin 894 stdout 37 unknown
+phone 32226 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32227 query exit 0 stdin 232 stdout 270 verified
+P08 mac_pid=32227 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+phone 32228 recover exit 0 stdin 21 stdout 286 pending
+query_bytes 109 payload_bytes 0 submissions 0
+mac 32229 query exit 0 stdin 232 stdout 270 verified
+P08 mac_pid=32229 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+phone_sends=1 mac_receive_calls 4 pending_queries=3
+phone 32230 accept exit 2 stdin 202 stdout 0 P08 rejected command or unavailable fixture state
+phone 32231 accept exit 0 stdin 242 stdout 278 verified
+phone 32233 accept exit 0 stdin 242 stdout 278 verified
+phone 32234 recover exit 0 stdin 21 stdout 278 verified
+outputs=1 encrypted_bytes 979 source_unchanged=true digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+case damaged
+phone 32235 inspect exit 0 stdin 21 stdout 252 offer
+phone 32236 send exit 0 stdin 18 stdout 949 submitted
+submissions=1 png_bytes=138 wire_bytes= 605
+phone 32237 recover exit 2 stdin 21 stdout 0 P08 rejected command or unavailable fixture state
+phone 32238 send exit 2 stdin 18 stdout 0 P08 rejected command or unavailable fixture state
+P08 external scenarios passed
