@@ -32,6 +32,17 @@ enum Action {
     Query { frame: Value },
 }
 
+// Synthetic process exits are private to this debug host, outside the wire protocol.
+pub(in crate::vault) fn interrupt(v: &NativeVault, point: &str) {
+    if v.device == MAC
+        && v.owner == "fixture-user"
+        && std::env::var("P034_EXIT_AT").as_deref() == Ok(point)
+    {
+        eprintln!("P034 interrupted={point}");
+        std::process::exit(75);
+    }
+}
+
 fn save(v: &NativeVault, name: &str, data: &[u8]) -> io::Result<()> {
     v.replace(name, &v.seal(name, data)?)
 }
@@ -211,9 +222,14 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
     if load(v, "refused")?.is_some() {
         return Ok(denied);
     }
-    // A reopened executor can redisplay its own durable review, without another delivery.
+    // Rebinding alone retires the old approval even while the Agent name is unchanged.
+    let ready = current
+        .as_ref()
+        .filter(|task| task.snapshot().status == Status::Review)
+        .map(|task| refusal::review_revision(v, task))
+        .transpose()?;
     if let Action::ResumeReview { revision } = action {
-        if refusal::review_revision(v, current.as_ref().ok_or_else(invalid)?)? != revision {
+        if ready != Some(revision) {
             return Err(invalid());
         }
         return Ok(pending);

@@ -182,6 +182,8 @@ impl crate::task::AlbumTaskHost for NativeAlbumHost<'_> {
         if self.used || operation!=self.operation || !permit.matches(&self.task,operation,&self.digest) || !self.recheck() {return Err(());}
         self.used=true;let data=self.data.as_ref().ok_or(())?;
         self.vault.write_output(&self.task,operation,&self.digest,data,permit).map_err(|_|())?;
+        #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+        p08::isolated::interrupt(self.vault, "output-synced");
         let data=Zeroizing::new(self.vault.read_output(&self.task).map_err(|_|())?);
         Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice())))
     }

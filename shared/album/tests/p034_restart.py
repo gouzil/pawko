@@ -10,19 +10,26 @@ import tempfile
 if not __debug__:
     sys.exit("Assertions required")
 binary = Path(sys.argv[1]).resolve(strict=True)
+scenario = sys.argv[2] if len(sys.argv) > 2 else "--lost"
+assert scenario in ("--lost", "--interrupt", "--agent-rebind", "--agent-staged")
+interrupt = scenario == "--interrupt"
 counts = {"checkpoints": 0, "exports": 0}
 roles = set()
 reads = []
 sends = deliveries = payload = lost = 0
 
 
-def call(role, action, *, code=0, discard=False, **fields):
+def call(role, action, *, code=0, discard=False, point="", **fields):
     global sends, deliveries, payload, lost
     request = json.dumps(dict(action=action, **fields), separators=(",", ":")).encode() + b"\n"
     assert len(request) <= 4096
     output = subprocess.DEVNULL if discard else subprocess.PIPE
+    env = dict(os.environ, TMPDIR=tmp, P034_EXIT_AT=point)
+    if point:
+        assert role == "mac" and not discard
+        code = 75
     with subprocess.Popen([binary, role, install], stdin=subprocess.PIPE, stdout=output,
-                          stderr=subprocess.PIPE, env=dict(os.environ, TMPDIR=tmp)) as child:
+                          stderr=subprocess.PIPE, env=env) as child:
         reply, diagnostics = child.communicate(request, timeout=10)
     assert child.pid not in roles and child.returncode == code, (role, action, child.returncode)
     roles.add(child.pid)
@@ -40,8 +47,13 @@ def call(role, action, *, code=0, discard=False, **fields):
         return
     if code:
         assert not reply
+        if point:
+            assert f"P034 interrupted={point}".encode() in diagnostics
+            print(point, child.pid, "exit=75 stdout=empty", counts, flush=True)
+        if code in (73, 75) and action == "approve-loss":
+            assert b"stale_agent_write=denied" in diagnostics
         if code == 73:
-            assert b"write_calls=1 receipt=lost" in diagnostics and b"stale_agent_write=denied" in diagnostics
+            assert b"write_calls=1 receipt=lost" in diagnostics
         return
     assert len(reply) <= 4096 and reply.endswith(b"\n") and reply.count(b"\n") == 1
     data = json.loads(reply)
@@ -104,9 +116,27 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     before = inspect("before")
     assert before["agent"] == "original-first" and before["scheduler"] == "round-robin"
     assert before["progress"] == 2 and not before["confirmed"] and not before["exports"]
-    assert before["checkpoints"] == 1
+    assert before["checkpoints"] == 1 and before["revision"] == 2
     request = phone("request", change="agent")["frame"]
-    mac("switch-agent", frame=request, review=old, discard=True)
+    if scenario in ("--agent-rebind", "--agent-staged"):
+        mac("switch-agent", frame=request, review=old, point=scenario[2:])
+        gap = inspect("agent_uncommitted")
+        assert gap["revision"] == 3 and gap["agent"] == before["agent"]
+        assert gap["state"] == "ready" and not gap["confirmed"] and gap["preview"] == before["preview"]
+        assert check()["status"] == "unknown"
+        mac("resume-review", revision=3, code=2)
+        mac("resume-review", revision=before["revision"], code=2)
+        mac("approve", review=old, code=2)
+        mac("reject", review=old, code=2)
+        mac("switch-agent", frame=request, review=old, code=2)
+        assert mac("stats") == gap and counts == {"checkpoints": 2, "exports": 0}
+        assert not list(folder.glob("out_*")) and (sends, deliveries, payload) == (1, 1, 138)
+        print("P034 incomplete review blocked stale_approval=denied redelivery=0", counts)
+        sys.exit(0)
+    if interrupt:
+        mac("switch-agent", frame=request, review=old, point="agent-checkpoint")
+    else:
+        mac("switch-agent", frame=request, review=old, discard=True)
     switched = inspect("after_agent_restart")
     assert switched["agent"] == "date-first" and switched["state"] == "ready"
     for k in ("task", "cover", "confirmed", "preview", "progress", "draft", "resource",
@@ -138,21 +168,43 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     assert check()["status"] == "unknown"
     assert mac("stats") == switched
     print("review_reopened new_credential=1 stale_revision=denied repeated_view_writes=0")
-    mac("approve-loss", review=replacement, code=73)
-    print("export_loss exit=73 stale_agent_write=denied write_calls=1")
+    if interrupt:
+        mac("approve-loss", review=replacement, point="output-synced")
+        print("export_synced stale_agent_write=denied before_host_readback=1")
+    else:
+        mac("approve-loss", review=replacement, code=73)
+        print("export_loss exit=73 stale_agent_write=denied write_calls=1")
     pending = inspect("after_export_restart")
     assert pending["state"] == "submitted" and pending["scheduler"] == "round-robin"
     assert pending["confirmed"] and counts == {"checkpoints": 7, "exports": 1}
-    assert pending["preview"] == before["preview"]
+    for k in ("task", "agent", "resource", "received_scope", "preview", "progress", "draft", "cover"):
+        assert pending[k] == switched[k]
     authorized = output()
     identity = authorized.stat().st_ino, authorized.read_bytes()
     scheduler = phone("request", change="scheduler")["frame"]
-    mac("switch-scheduler", frame=scheduler, discard=True)
+    if interrupt:
+        mac("switch-scheduler", frame=scheduler, point="scheduler-rebind")
+        gap = inspect("scheduler_uncommitted")
+        assert gap["revision"] == pending["revision"] + 1
+        assert counts == {"checkpoints": 8, "exports": 1}
+        for k in ("scheduler", "agent", "confirmed", "state", "cover", "draft", "preview",
+                  "resource", "received_scope", "progress"):
+            assert gap[k] == pending[k]
+        mac("late", frame=scheduler, code=2)
+        assert not reads
+        assert mac("approve", review=replacement)["status"] == "unknown"
+        assert phone("recover")["status"] == "pending" and mac("stats") == gap
+        assert (output().stat().st_ino, output().read_bytes()) == identity
+        # Only a control request for the still-uncommitted change. No new approval or delivery.
+        reply = mac("switch-scheduler", frame=scheduler)
+        assert reply["dispatch"] == "blocked" and reply["old_execute"] == "denied"
+    else:
+        mac("switch-scheduler", frame=scheduler, discard=True)
     active = inspect("after_scheduler_restart")
     assert active["scheduler"] == "priority" and active["agent"] == switched["agent"]
-    assert active["revision"] == pending["revision"] + 2
+    assert active["revision"] == pending["revision"] + 2 + int(interrupt)
     assert active["state"] == "submitted" and active["confirmed"]
-    assert counts == {"checkpoints": 9, "exports": 1}
+    assert counts == {"checkpoints": 9 + int(interrupt), "exports": 1}
     for k in ("task", "agent", "resource", "received_scope", "preview", "progress", "draft", "cover", "confirmed", "state"):
         assert active[k] == pending[k]
     assert active["preview"] == before["preview"]
@@ -175,7 +227,7 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
         unseen = inspect("unknown")
         assert unseen["state"] == "submitted" and unseen["revision"] == active["revision"] + attempt + 1
         assert unseen["preview"] == before["preview"]
-    assert counts == {"checkpoints": 11, "exports": 1}
+    assert counts == {"checkpoints": 11 + int(interrupt), "exports": 1}
     assert reads == [(1, 0), (1, 0)]
     print("absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0")
     hidden.rename(authorized)
@@ -191,18 +243,22 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
         assert phone("accept", frame=receipt["frame"])["status"] == "verified"
     terminal = inspect("done")
     assert terminal["state"] == "verified" and terminal["confirmed"]
+    for k in ("task", "agent", "scheduler", "cover", "preview", "progress", "draft", "resource",
+              "received_scope"):
+        assert terminal[k] == active[k]
     mac("switch-scheduler", frame=scheduler, code=2)
     mac("switch-agent", frame=request, review=old, code=2)
     assert mac("stats") == terminal
     print("delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0")
-    assert terminal["preview"] == before["preview"] and counts == {"checkpoints": 14, "exports": 1}
+    assert terminal["preview"] == before["preview"] and counts == {"checkpoints": 14 + int(interrupt), "exports": 1}
     assert phone("recover")["frame"] == receipt["frame"]
     assert (output().stat().st_ino, output().read_bytes()) == identity
     final_transcript = mac("interview")
     assert final_transcript["revision"] == 3 and final_transcript["segments"] == transcript["segments"]
     assert final_transcript["duplicate"] and final_transcript["status"] == "active"
-    assert (lost, sends, payload, deliveries) == (2, 1, 138, 1)
+    assert (lost, sends, payload, deliveries) == (0 if interrupt else 2, 1, 138, 1)
     print("late=4 stale=4 readbacks=2 ciphertext_unchanged=1",
           "receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0")
-    print("P034 switch loss passed", len(roles), "processes dropped_switch_responses=2",
+    print("P034", "interrupt" if interrupt else "switch loss", "passed", len(roles),
+          f"processes dropped_switch_responses={lost}",
           "sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0", counts)

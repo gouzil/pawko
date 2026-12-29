@@ -190,6 +190,7 @@ pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Resu
     policy.grant(confirm.clone());
     policy.grant(read.clone());
     let old = reopen(v, &mut task, &mut policy)?;
+    interrupt(v, "agent-rebind");
     let first = crate::agent::built_in(task.lease().agent(), 1).unwrap();
     let before = first
         .respond(&task, &policy, &confirm, &old, "草稿和确认步骤？")
@@ -210,7 +211,9 @@ pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Resu
             |next| {
                 std::thread::scope(|threads| {
                     let during = threads.spawn(|| session.append(&ip, "b1", "b", 1, "换手中"));
-                    v.checkpoint(next).map_err(|_| ())?;
+                    // Reopening the replacement requires both records. Publish the task last.
+                    save(v, "original-agent", &serde_json::to_vec(&old).map_err(|_| ())?)
+                        .map_err(|_| ())?;
                     assert_eq!(
                         during.join().map_err(|_| ())?.map_err(|_| ())?,
                         Append::Committed(2)
@@ -221,12 +224,15 @@ pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Resu
                         "transcript",
                         &serde_json::to_vec(&saved).map_err(|_| ())?,
                     )
-                    .map_err(|_| ())
+                    .map_err(|_| ())?;
+                    interrupt(v, "agent-staged");
+                    v.checkpoint(next).map_err(|_| ())?;
+                    interrupt(v, "agent-checkpoint");
+                    Ok(())
                 })
             },
         )
         .map_err(|_| invalid())?;
-    save(v, "original-agent", &serde_json::to_vec(&old)?)?;
     assert!(first
         .respond(&task, &policy, &confirm, &old, "确认导出")
         .is_err());
@@ -289,6 +295,7 @@ pub(super) fn scheduler(v: &NativeVault, mut task: AlbumTask, late: bool) -> io:
     let write = scope(MAC, "export.write", "private-album");
     policy.grant(write.clone());
     let rebound = reopen(v, &mut task, &mut policy)?;
+    interrupt(v, "scheduler-rebind");
     let rev = task.snapshot().revision;
     let current = task
         .switch_scheduler(&policy, &write, 1, rev, "priority".into(), 1, |next| {
