@@ -46,7 +46,9 @@ system consent, serialize authorization with side effects, recheck at commit,
 stop pushes and tear down views. A `Permit` alone cannot stop an in-flight
 side effect or establish its outcome; the test proves only the in-memory check.
 
-## N01–N08: current status
+## N01–N08: historical baseline snapshot
+
+最新逐项状态见 [事项 100 证据索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md)；本节保留旧版对照。
 
 | Case | Observed | Missing for acceptance |
 |---|---|---|
@@ -718,7 +720,7 @@ real model-generated drag behavior, 300-to-120/120/60 calculation, live graphs,
 and preservation after model-generated revision remain **unverified**, not
 passed by the separately hand-authored control fixture or reset button.
 
-### Current N01–N08 evidence boundary
+### Historical N01–N08 evidence boundary
 
 | Case | Current relevant evidence | Still required |
 |---|---|---|
@@ -1291,3 +1293,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N08: build output without success receipt
 
 [The interrupted-builder evidence](../personal/evidence/task-3e584a018c3b/RESULTS.md) stops a real isolated build child after its unsigned output and test association record are written, but before its success response. Same-ID retries stay claimed and the old real Headless page remains usable until a test host explicitly reconciles and simulates approval; a subsequent duplicate signed result produces no second activation. This adds the pre-receipt boundary absent from the prior preview/trust-floor interruption tests, but its result gate and record are not platform-protected or production approval.
+
+### 事项 100：最新逐项证据索引
+
+[个人侧、Mac 隔离实窗与 Android 模拟器逐项索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md) 固定个人基线 `9e709d9`，只读核对 Mac `7264055` 与 Android `bed84ef`，区分同包独立安装、真实模型、人工转译、模拟授权及未验的真机/跨端事项。
