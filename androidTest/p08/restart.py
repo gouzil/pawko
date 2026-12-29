@@ -105,7 +105,13 @@ adapt(
     "    data = json.loads(reply)",
     "    data = json.loads(reply)\n    observe(role, action, data)",
 )
-runner = Path(script).parents[3] / "android_restart.py"
+if options:
+    assert options in (["--agent-rebind"], ["--agent-staged"], ["--interrupt"])
+    adapt(
+        '    if point:\n        assert role == "mac" and not discard',
+        '    if point:\n        print("injected", point)\n        assert role == "mac" and not discard',
+    )
+runner = Path(script).parents[3] / ("android_restart" + "".join(options) + ".py")
 with runner.open("x") as out:
     out.write(source)
 sys.argv = [str(runner), binary, *options]
@@ -133,9 +139,20 @@ assert (
     == 1
 )
 assert traffic["material"] == 138 and traffic["initial_wire"] == 605
+if options:
+    expected = 3 if options == ["--interrupt"] else 1
+    assert calls["mac", "switch-agent", 75] == 1
+    if expected == 3:
+        assert calls["mac", "approve-loss", 75] == calls["mac", "switch-scheduler", 75] == 1
+    else:
+        assert calls["mac", "approve", 2] == calls["mac", "reject", 2] == 1
+        assert calls["mac", "resume-review", 2] == 2
+    assert sum(n for (_, _, code), n in calls.items() if code == 75) == expected
 for line in events.getvalue().splitlines():
     if line.startswith(
         (
+            "injected ",
+            "export_synced ",
             "boundary ",
             "snapshot ",
             "query ",

@@ -1,0 +1,118 @@
+P034_INTERRUPT_CORE a6c9470afeb55ac5b2cec57d056426798151fc2f
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+injected agent-rebind
+boundary mac switch-agent exit 75 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+query unknown write_calls 0
+boundary mac resume-review exit 2 discard 0
+boundary mac resume-review exit 2 discard 0
+boundary mac approve exit 2 discard 0
+boundary mac reject exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+P034 incomplete review blocked stale_approval=denied redelivery=0 {'checkpoints': 2, 'exports': 0}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=3
+phone request exit=0 calls=1
+mac switch-agent exit=75 calls=1
+phone recover exit=0 calls=1
+mac query exit=0 calls=1
+mac resume-review exit=2 calls=2
+mac approve exit=2 calls=1
+mac reject exit=2 calls=1
+mac switch-agent exit=2 calls=1
+P034_ANDROID_MAC_OK --agent-rebind android_processes 4 mac_processes 11 {'submissions': 1, 'material': 138, 'queries_prepared': 1, 'initial_wire': 605, 'queries_sent': 1}
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+injected agent-staged
+boundary mac switch-agent exit 75 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+query unknown write_calls 0
+boundary mac resume-review exit 2 discard 0
+boundary mac resume-review exit 2 discard 0
+boundary mac approve exit 2 discard 0
+boundary mac reject exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+P034 incomplete review blocked stale_approval=denied redelivery=0 {'checkpoints': 2, 'exports': 0}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=3
+phone request exit=0 calls=1
+mac switch-agent exit=75 calls=1
+phone recover exit=0 calls=1
+mac query exit=0 calls=1
+mac resume-review exit=2 calls=2
+mac approve exit=2 calls=1
+mac reject exit=2 calls=1
+mac switch-agent exit=2 calls=1
+P034_ANDROID_MAC_OK --agent-staged android_processes 4 mac_processes 11 {'submissions': 1, 'material': 138, 'queries_prepared': 1, 'initial_wire': 605, 'queries_sent': 1}
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+injected agent-checkpoint
+boundary mac switch-agent exit 75 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+query unknown write_calls 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac approve exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+boundary mac resume-review exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+boundary mac switch-agent exit 2 discard 0
+query unknown write_calls 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+injected output-synced
+boundary mac approve-loss exit 75 discard 0
+export_synced stale_agent_write=denied before_host_readback=1
+snapshot 7 submitted date-first round-robin cover 2 progress 2 checkpoints 7 exports 1
+injected scheduler-rebind
+boundary mac switch-scheduler exit 75 discard 0
+snapshot 8 submitted date-first round-robin cover 2 progress 2 checkpoints 8 exports 1
+boundary mac late exit 2 discard 0
+snapshot 8 submitted date-first round-robin cover 2 progress 2 checkpoints 8 exports 1
+snapshot 10 submitted date-first priority cover 2 progress 2 checkpoints 10 exports 1
+scheduler submitted_unchanged=1 original_dispatch=stale old_execute=denied dispatch=blocked
+boundary mac resume-review exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac switch-scheduler exit 2 discard 0
+snapshot 10 submitted date-first priority cover 2 progress 2 checkpoints 10 exports 1
+same_request_replays agent=2 scheduler=1 checkpoint_delta=0 export_delta=0
+query unknown write_calls 0
+snapshot 11 submitted date-first priority cover 2 progress 2 checkpoints 11 exports 1
+query unknown write_calls 0
+snapshot 12 submitted date-first priority cover 2 progress 2 checkpoints 12 exports 1
+absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0
+query verified write_calls 0
+query verified write_calls 0
+snapshot 15 verified date-first priority cover 2 progress 2 checkpoints 15 exports 1
+boundary mac switch-scheduler exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 15 verified date-first priority cover 2 progress 2 checkpoints 15 exports 1
+delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0
+late=4 stale=4 readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 interrupt passed 62 processes dropped_switch_responses=0 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 15, 'exports': 1}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=14
+phone request exit=0 calls=2
+mac switch-agent exit=75 calls=1
+phone recover exit=0 calls=9
+mac query exit=0 calls=6
+mac switch-agent exit=2 calls=4
+mac approve exit=2 calls=1
+mac interview exit=0 calls=3
+mac resume-review exit=2 calls=2
+mac resume-review exit=0 calls=2
+mac approve-loss exit=75 calls=1
+mac switch-scheduler exit=75 calls=1
+mac late exit=2 calls=1
+mac approve exit=0 calls=3
+mac switch-scheduler exit=0 calls=1
+mac switch-scheduler exit=2 calls=2
+mac late exit=0 calls=4
+phone accept exit=0 calls=2
+P034_ANDROID_MAC_OK --interrupt android_processes 15 mac_processes 47 {'submissions': 1, 'material': 138, 'queries_prepared': 8, 'initial_wire': 605, 'queries_sent': 6}

@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
+    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -14,7 +14,11 @@ out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
-if [ "$mode" = restart ]; then
+if [ "$mode" = interrupt ]; then
+    shared=a6c9470afeb55ac5b2cec57d056426798151fc2f
+    git merge-base --is-ancestor 97cfe2a2947c93a910767a957eb8ef4e48e6aef1 "$shared"
+    printf 'P034_INTERRUPT_CORE %s\n' "$shared"
+elif [ "$mode" = restart ]; then
     shared=4c6034be26e9a8b1bc9b9a70796ba482b18888db
     git merge-base --is-ancestor 3ec6d69a65dd2356eeaa8e6939f35682ad74e93c "$shared"
     printf 'P034_RESTART_CORE %s\n' "$shared"
@@ -122,10 +126,17 @@ trap cleanup EXIT
 adb -s "$NSH_SERIAL" shell -T "test \$(stat -c %a $device_dir) = 700"
 adb -s "$NSH_SERIAL" push "$phone" "$device_dir/phone" >/dev/null
 [ "$(shasum -a 256 "$phone" | cut -d' ' -f1)" = "$(adb -s "$NSH_SERIAL" shell -T sha256sum "$device_dir/phone" | cut -d' ' -f1)" ]
-if [ "$mode" = restart ]; then
+if [ "$mode" = interrupt ] || [ "$mode" = restart ]; then
     scenario="$out/source/shared/album/tests/p034_restart.py"
-    [ "$(git hash-object "$scenario")" = 7cac922fc6faab22ec2d60a8ad70c0eb179136cf ]
-    python3 -B androidTest/p08/restart.py "$NSH_SERIAL" "$device_dir" "$mac" "$scenario"
+    [ "$(git hash-object "$scenario")" = "$(git rev-parse "$shared:shared/album/tests/p034_restart.py")" ]
+    set -- python3 -B androidTest/p08/restart.py "$NSH_SERIAL" "$device_dir" "$mac" "$scenario"
+    if [ "$mode" = restart ]; then
+        "$@"
+    else
+        for point in --agent-rebind --agent-staged --interrupt; do
+            "$@" "$point"
+        done
+    fi
     exit 0
 fi
 if [ "$mode" = handoff ]; then
