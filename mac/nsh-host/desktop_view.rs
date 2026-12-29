@@ -83,6 +83,38 @@ fn result_state(result: &ResultView) -> &'static str {
         ResultView::Present(_) => "present",
     }
 }
+fn evidence_valid(evidence: &Evidence, scope: &Scope) -> bool {
+    &evidence.scope == scope
+        && [
+            &scope.user,
+            &scope.device,
+            &scope.page,
+            &scope.action,
+            &scope.task,
+            &scope.resource,
+        ]
+        .iter()
+        .all(|value| !value.is_empty())
+        && !evidence.session_id.is_empty()
+        && !evidence.grant_id.is_empty()
+        && !evidence.grant_source.is_empty()
+        && evidence.grant_generation > 0
+        && evidence.now > 0
+        && evidence.expires_at > evidence.now
+        && evidence.checkpoint_version > 0
+        && evidence.trusted_version > 0
+        && evidence.checkpoint_version == evidence.trusted_version
+}
+fn same_evidence(initial: &Evidence, current: &Evidence) -> bool {
+    initial.scope == current.scope
+        && initial.session_id == current.session_id
+        && initial.grant_id == current.grant_id
+        && initial.grant_source == current.grant_source
+        && initial.grant_generation == current.grant_generation
+        && initial.expires_at == current.expires_at
+        && initial.checkpoint_version == current.checkpoint_version
+        && initial.trusted_version == current.trusted_version
+}
 impl Desktop {
     fn new() -> Self {
         Self {
@@ -155,24 +187,23 @@ impl Desktop {
         }
         self.known = current;
         if tasks.is_empty() {
+            // An empty snapshot is still atomic: discovery must not change
+            // between listing no tasks and publishing that empty result.
+            match self.source.generation() {
+                Ok(current) if current == discovery.generation => {}
+                Ok(_) => return self.fail("unavailable"),
+                Err(access) => return self.fail(access_state(access)),
+            }
             self.policy = Policy::default();
             self.known.clear();
             return json!({"state": "empty", "generation": generation.to_string()});
         }
         // Capture every task's authenticated epoch before reading any task.
-        let mut versions = Vec::with_capacity(tasks.len());
+        let mut versions: Vec<Evidence> = Vec::with_capacity(tasks.len());
         for task in &mut tasks {
             match task.host.evidence(&task.scope) {
-                Ok(evidence)
-                    if evidence.scope == task.scope
-                        && evidence.checkpoint_version > 0
-                        && evidence.checkpoint_version == evidence.trusted_version =>
-                {
-                    versions.push((
-                        evidence.checkpoint_version,
-                        evidence.grant_generation,
-                        evidence.session_id,
-                    ));
+                Ok(evidence) if evidence_valid(&evidence, &task.scope) => {
+                    versions.push(evidence);
                 }
                 Ok(_) => return self.fail("unavailable"),
                 Err(access) => return self.fail(access_state(access)),
@@ -210,20 +241,40 @@ impl Desktop {
                 other => return self.fail(result_state(&other)),
             }
         }
-        // A multi-task snapshot is atomic only if discovery and every task's
-        // authenticated epoch stayed unchanged across the complete pass.
+        // A multi-task snapshot is atomic only if discovery, authorization and
+        // every task's authenticated identity, validity and epoch stayed
+        // unchanged across the complete pass.
         match self.source.generation() {
             Ok(generation) if generation == discovery.generation => {}
             Ok(_) => return self.fail("unavailable"),
             Err(access) => return self.fail(access_state(access)),
         }
+        match self.source.discover() {
+            Ok(latest) if latest.generation == discovery.generation => {
+                if latest.tasks.len() != discovery.tasks.len()
+                    || latest
+                        .tasks
+                        .iter()
+                        .zip(discovery.tasks.iter())
+                        .any(|(left, right)| left.scope != right.scope)
+                {
+                    return self.fail("unavailable");
+                }
+                if latest.tasks.iter().any(|task| !task.authorized) {
+                    return self.fail("denied");
+                }
+            }
+            Ok(_) => return self.fail("unavailable"),
+            Err(access) => return self.fail(access_state(access)),
+        }
         for (index, task) in tasks.iter_mut().enumerate() {
+            if self.policy.authorize(&task.scope).is_none() {
+                return self.fail("denied");
+            }
             match task.host.evidence(&task.scope) {
                 Ok(evidence)
-                    if evidence.scope == task.scope
-                        && evidence.checkpoint_version == versions[index].0
-                        && evidence.grant_generation == versions[index].1
-                        && evidence.session_id == versions[index].2 => {}
+                    if evidence_valid(&evidence, &task.scope)
+                        && same_evidence(&versions[index], &evidence) => {}
                 Ok(_) => return self.fail("unavailable"),
                 Err(access) => return self.fail(access_state(access)),
             }

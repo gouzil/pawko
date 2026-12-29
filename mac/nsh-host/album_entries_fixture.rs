@@ -270,6 +270,7 @@ struct AuthState {
     user: String,
     device: String,
     hook: Option<(usize, Hook)>,
+    empty_check_hook: bool,
 }
 impl Default for AuthState {
     fn default() -> Self {
@@ -282,6 +283,7 @@ impl Default for AuthState {
             user: "fixture-user".into(),
             device: "fixture-device".into(),
             hook: None,
+            empty_check_hook: false,
         }
     }
 }
@@ -461,12 +463,19 @@ impl Source for DiscoverySource {
         }))
     }
     fn generation(&mut self) -> Result<u64, Access> {
-        let locked = {
-            let state = self.auth.lock().map_err(|_| Access::Denied)?;
-            state.locked
+        let bump = {
+            let mut state = self.auth.lock().map_err(|_| Access::Denied)?;
+            if state.locked {
+                return Err(Access::Locked);
+            }
+            let bump = state.empty_check_hook;
+            state.empty_check_hook = false;
+            bump
         };
-        if locked {
-            return Err(Access::Locked);
+        if bump {
+            if let Ok((version, tasks)) = read_manifest() {
+                let _ = write_manifest(version + 1, &tasks);
+            }
         }
         let (version, _) = read_manifest().map_err(|_| Access::Unavailable)?;
         Ok(version)
@@ -809,10 +818,29 @@ struct Trial {
     album: Option<Album>,
     reviews: std::collections::HashMap<u64, Review>,
     auth: Auth,
+    initialized: bool,
 }
 thread_local! {static TRIAL:RefCell<Trial>=RefCell::new(Trial::default());}
 impl Trial {
     fn call(&mut self, op: &str) -> Result<Value, ()> {
+        // Only an explicit first operation in a fresh test process may inject
+        // synthetic grants for an existing install. Re-binding the source or
+        // operating after setup/revocation must never restore permissions.
+        if op == "init-existing" {
+            if self.initialized {
+                return Err(());
+            }
+            let (_, tasks) = read_manifest()?;
+            let mut state = self.auth.lock().map_err(|_| ())?;
+            *state = AuthState::default();
+            for task in tasks {
+                state.granted.insert(task.id);
+            }
+            drop(state);
+            self.initialized = true;
+            return Ok(json!({"ok":true}));
+        }
+        self.initialized = true;
         match op {
             "setup" => {
                 Album::open(OTHER, true)?;
@@ -825,15 +853,6 @@ impl Trial {
             }
             "resume" => self.album = Some(Album::open(ID, false)?),
             "snapshot-bind" => {
-                let (_, tasks) = read_manifest().map_err(|_| ())?;
-                {
-                    let mut state = self.auth.lock().map_err(|_| ())?;
-                    if state.granted.is_empty() {
-                        for task in tasks {
-                            state.granted.insert(task.id);
-                        }
-                    }
-                }
                 let source = DiscoverySource::new(self.auth.clone());
                 desktop()
                     .lock()
@@ -850,6 +869,11 @@ impl Trial {
             "revoke-read" => {
                 let mut state = self.auth.lock().map_err(|_| ())?;
                 state.granted.remove(ID);
+                state.grant_generation += 1;
+            }
+            "revoke-all-read" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.granted.clear();
                 state.grant_generation += 1;
             }
             "renew-read" => {
@@ -870,6 +894,25 @@ impl Trial {
             "arm-second" => {
                 let mut state = self.auth.lock().map_err(|_| ())?;
                 state.hook = Some((1, Hook::ChangeFirstDuringSecond));
+            }
+            "arm-empty" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.empty_check_hook = true;
+            }
+            "empty-manifest" => {
+                let (version, _) = read_manifest()?;
+                write_manifest(version + 1, &[])?;
+                return Ok(json!({"discovery": version + 1}));
+            }
+            "restore-manifest" => {
+                let (version, _) = read_manifest()?;
+                let tasks = vec![manifest_task(OTHER), manifest_task(ID)];
+                write_manifest(version + 1, &tasks)?;
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                for task in &tasks {
+                    state.granted.insert(task.id.clone());
+                }
+                return Ok(json!({"discovery": version + 1}));
             }
             "add-extra" => {
                 let (version, mut tasks) = read_manifest()?;

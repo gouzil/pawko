@@ -990,8 +990,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied", "multi"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
-        if phase == "resume" { albumCall("resume") }
-        else if !readOnly { albumCall("setup") }
+        if phase == "resume" {
+            albumCall("init-existing")
+            albumCall("resume")
+        } else if readOnly {
+            albumCall("init-existing")
+        } else {
+            albumCall("setup")
+        }
         if phase == "multi" { testMultiTaskDiscovery(menu); return }
         projectAlbums(0, bind: true)
         let deadline = Date().addingTimeInterval(24)
@@ -1238,6 +1244,19 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard let action = staleItem.action, NSApp.sendAction(action, to: staleItem.target, from: staleItem),
                       approvalResults.last == false, before.isEqual(to: albumCall("version"))
                 else { nativeTestFailure("stale approval after revoke") }
+                let rebindBefore = albumCall("version") as NSDictionary
+                _ = albumCall("snapshot-bind")
+                refreshDesktopTask()
+                guard standaloneTaskState == "denied", cards.isEmpty, selectedTasks.isEmpty,
+                      approvalItem == nil, rebindBefore.isEqual(to: albumCall("version"))
+                else { nativeTestFailure("revoked rebind") }
+                let allBefore = albumCall("version") as NSDictionary
+                _ = albumCall("revoke-all-read")
+                _ = albumCall("snapshot-bind")
+                refreshDesktopTask()
+                guard standaloneTaskState == "denied", cards.isEmpty, selectedTasks.isEmpty,
+                      approvalItem == nil, allBefore.isEqual(to: albumCall("version"))
+                else { nativeTestFailure("all revoked rebind") }
                 _ = albumCall("renew-read")
                 projectAlbums(0)
                 guard cards.count == 2, generation != oldGeneration,
@@ -1290,9 +1309,32 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 _ = albumCall("renew-read")
                 projectAlbums(0)
                 guard cards.count == 2 else { nativeTestFailure("mid-read recovery") }
+                let beforeEmpty = albumCall("version") as NSDictionary
+                oldGeneration = generation
+                oldView = tasksId
+                _ = albumCall("empty-manifest")
+                _ = albumCall("arm-empty")
+                refreshDesktopTask()
+                guard standaloneTaskState == "unavailable", cards.isEmpty, selectedTasks.isEmpty,
+                      approvalItem == nil, status.stringValue == "任务暂不可用",
+                      taskMenuItem?.title == "任务暂不可用",
+                      companion?.hasTaskState("任务暂不可用") == true
+                else { nativeTestFailure("empty snapshot change") }
+                let emptyView = tasksId
+                tasksSelect(oldView, "select,\(oldGeneration),0")
+                guard tasksId == emptyView, selectedTasks.isEmpty else { nativeTestFailure("stale after empty change") }
+                let afterEmpty = albumCall("version") as NSDictionary
+                guard beforeEmpty["reads"] as? Int == afterEmpty["reads"] as? Int,
+                      beforeEmpty["writes"] as? Int == afterEmpty["writes"] as? Int,
+                      beforeEmpty["head"] as? Int == afterEmpty["head"] as? Int,
+                      beforeEmpty["other"] as? Int == afterEmpty["other"] as? Int
+                else { nativeTestFailure("empty snapshot access") }
+                _ = albumCall("restore-manifest")
+                projectAlbums(0)
+                guard cards.count == 2, generation != oldGeneration else { nativeTestFailure("empty recovery") }
                 let stats = albumCall("version")
                 guard stats["writes"] as? Int == 0, stats["head"] as? Int == 3,
-                      stats["other"] as? Int == 2, stats["discovery"] as? Int == 6
+                      stats["other"] as? Int == 2, stats["discovery"] as? Int == 9
                 else { nativeTestFailure("discovery counts") }
                 print("NATIVE_M02_DISCOVERY_PASS: discovered=2 add=3 remove=2 selected=1 revoke=denied atomic=unavailable second=unavailable stale=rejected")
                 fflush(stdout); NSApp.terminate(nil)
