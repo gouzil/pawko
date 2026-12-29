@@ -38,11 +38,34 @@ cargo() {
   /usr/bin/sandbox-exec -p "$sandbox" "${RUSTC%/*}/cargo" "$@" --offline --manifest-path "$out/Cargo.toml"
 }
 cargo metadata --format-version 1 --filter-platform aarch64-linux-android > "$out/metadata.json"
+cargo tree --locked --target aarch64-linux-android -e normal,build --prefix none > "$out/window.tree"
+rg '^(nsh-platform-android|nsh-core|nsh-engine|jni|jni-sys) v' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
 cargo build --locked --target aarch64-linux-android
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_p08_window.so"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/libphone.so" "$phone"
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
 . tools/nsh-test-apk.inc.sh
+# Account for executable content before the disposable test APK is installed.
+python3 -B - "$out" <<'PYAPK'
+import hashlib, sys, zipfile
+from pathlib import Path
+out = Path(sys.argv[1])
+apk = out / "test.apk"
+with zipfile.ZipFile(apk) as z:
+    expected = {
+        "classes.dex": out / "dex/classes.dex",
+        "lib/arm64-v8a/libphone.so": out / "libphone.so",
+        "lib/arm64-v8a/libnsh.so": out / "runtime/android/release/lib/arm64-v8a/libnsh.so",
+    }
+    entries = [n for n in z.namelist() if n.endswith((".dex", ".so", ".jar", ".class"))]
+    if sorted(entries) != sorted(expected) or any(z.read(n) != f.read_bytes() for n, f in expected.items()):
+        raise SystemExit("unexpected APK executable contents")
+    print("P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=" + hashlib.sha256(apk.read_bytes()).hexdigest())
+PYAPK
+for lib in "$out/libphone.so" "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"; do
+    echo "P08_ELF $(basename "$lib")"
+    "$ndk/bin/llvm-readelf" -d "$lib" | rg 'NEEDED'
+done
 remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-p08-ui-XXXXXXXX | tr -d '\r')
 printf '%s\n' "$remote" | rg -qx '/data/local/tmp/pawko-p08-ui-[A-Za-z0-9]{8}'
 installed=0

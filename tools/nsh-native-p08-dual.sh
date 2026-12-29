@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|handoff|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, handoff, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
+    all|mac-verify|handoff|native-index|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, handoff, native-index, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -14,7 +14,7 @@ out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
-if [ "$mode" = handoff ] || [ "${mode%%-*}" = window ]; then
+if [ "$mode" != all ] && [ "$mode" != mac-verify ]; then
     shared=fbd0e943defa216902f3ce5cce528ebc4b3806b8
 fi
 git archive "$shared" shared/album | tar -x -C "$out/source"
@@ -28,6 +28,65 @@ profile='(version 1)(allow default)(deny network*)(deny process-exec (regex #"/(
 fixture() {
     /usr/bin/sandbox-exec -p "$profile" "$rust/cargo" build --offline --locked --manifest-path "$out/source/shared/album/Cargo.toml" --features experimental-p08-fixture --example p08-isolated "$@"
 }
+if [ "$mode" = native-index ]; then
+    # Run only the pinned synthetic contracts. Refuse an empty test selection.
+    set -- services::tests::inventory_does_not_treat_choice_or_remote_as_running \
+        tests::write_is_rechecked_after_revocation_or_state_change \
+        task::tests::recovery_never_delivers_receipt_after_revocation \
+        task::tests::recovery_uses_current_result_grant_without_reissuing_write \
+        vault::tests::synthetic_authority_gates_encrypted_write_and_recovery \
+        vault::tests::dialogue_agents_handoff_while_interview_text_continues \
+        vault::tests::native_process_exit_after_album_write \
+        interaction::tests::switch_waits_for_both_stops_fences_old_and_never_replays \
+        interaction::tests::revoke_and_stop_cancel_pending_without_authority \
+        interaction::tests::immediate_switch_validates_version_and_stop_cancels_pending \
+        interaction::tests::external_revocation_and_regrant_cannot_resurrect_pending_switch \
+        interaction::tests::uncertain_commit_blocks_further_work_but_stop_remains_available \
+        interaction::tests::durable_claims_survive_restart_and_another_process
+    remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-index-XXXXXXXX | tr -d '\r')
+    printf '%s\n' "$remote" | rg -qx '/data/local/tmp/pawko-index-[A-Za-z0-9]{8}'
+    cleanup_index() {
+        adb -s "$NSH_SERIAL" shell rm -r "$remote" || echo "device test cleanup failed" >&2
+        rm -r "$out"
+    }
+    trap cleanup_index EXIT
+    native() {
+        /usr/bin/sandbox-exec -p "$profile" "$rust/cargo" "$@" --offline --locked --manifest-path "$manifest" --target aarch64-linux-android
+    }
+    run_exact() {
+        crate=$1
+        manifest=$2
+        shift 2
+        flags=
+        if [ "$crate" = pawko_personal_shared ]; then flags=--features=rusqlite/bundled; fi
+        native tree $flags --prefix none -e normal,build,dev > "$out/tree"
+        if rg -i '^(jni|jni-sys|jvm-sys) v' "$out/tree"; then exit 1; fi
+        native test $flags --lib --no-run
+        probe=
+        for f in "$out"/target/aarch64-linux-android/debug/deps/"$crate"-*; do
+            if [ -f "$f" ] && [ -x "$f" ]; then [ -z "$probe" ]; probe=$f; fi
+        done
+        [ -n "$probe" ]
+        "$ndk/bin/llvm-readelf" -d "$probe" | rg 'NEEDED'
+        adb -s "$NSH_SERIAL" push "$probe" "$remote/probe" >/dev/null
+        echo "ANDROID_INDEX crate=$crate android=arm64 offline=1 jni_tree=absent"
+        adb -s "$NSH_SERIAL" shell "TMPDIR=$remote $remote/probe --exact --test-threads=1 $*" > "$out/result"
+        cat "$out/result"
+        rg -Fq "test result: ok. $# passed; 0 failed" "$out/result"
+    }
+    echo "ALBUM $shared"
+    run_exact pawko_album "$out/source/shared/album/Cargo.toml" "$@"
+    personal=6c9e73ce710decaf9355f5781c3033a01e7c0af2
+    echo "PERSONAL $personal"
+    git archive "$personal" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out/source"
+    export CC_aarch64_linux_android="$ndk/bin/aarch64-linux-android30-clang" AR_aarch64_linux_android="$ndk/bin/llvm-ar"
+    run_exact pawko_personal_trust "$out/source/personal/trust/Cargo.toml" \
+        tests::rejects_expired_certificate_even_when_official_signature_verifies \
+        tests::verifies_and_preserves_monotonic_floor_and_revocation
+    run_exact pawko_personal_shared "$out/source/personal/shared/Cargo.toml" \
+        page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes
+    exit 0
+fi
 fixture --target aarch64-linux-android
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
 if [ "$mode" = window-pair ] || [ "$mode" = window-refusal ]; then

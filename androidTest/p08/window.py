@@ -122,6 +122,11 @@ def run(case, root):
     scope = "仅发送 red.png 和 blue.png，第 2 张为封面"
     choices = ("拒绝传送", "允许一次并模拟撤权", "允许仅发送这两张")
     screen(details, scope, *choices, absent=("仅核对结果",))
+    # Inspect only this debuggable installation. No memory addresses are logged.
+    if case == "deny":
+        maps = private("cat", f"/proc/{pid}/maps")
+        assert "/libart.so" in maps and "/libnsh.so" in maps
+        print("P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1")
     (install,) = [
         name
         for name in set(private("ls", "files").splitlines()) - previous

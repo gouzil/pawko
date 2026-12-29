@@ -1,0 +1,67 @@
+# Android 验收索引（PRD v0.9 第 21、22 章）
+
+基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机、正式包、受保护身份和真实录放尚无本轮证据。
+
+## 复测入口
+
+在本树根目录、原专用 AVD 和离线缓存就绪时运行。脚本核对序列号、名称、工作区路径和 ABI；窗口还检查 API、安装冲突并回收本次安装。每行开头注释为下表的命令代号。不同模式串行运行。签名材料须先看下方有效期。
+
+```sh
+export NSH_SERIAL=emulator-5598
+# R  共用库定向用例，shell 进程
+sh tools/nsh-native-p08-dual.sh native-index
+# W  Android 窗口 + Mac 独立进程，本轮补验
+sh tools/nsh-native-p08-dual.sh window
+# D  双窗口手机拒绝、Mac 拒绝与直接关窗，含本机进程批准对照
+sh tools/nsh-native-p08-dual.sh window-refusal
+# H  两端原生进程含重复核对、缺失结果
+sh tools/nsh-native-p08-dual.sh handoff
+# B  两个实际窗口，待确认换 Agent、写后换调度和回查
+sh tools/nsh-native-p08-dual.sh window-pair
+# L  独立导入样例，构建端可用性由宿主模拟
+NSH_HEALTH=observe NSH_CROSS_TEST=offline sh tools/nsh-android-signed-appview-test.sh
+# E  模型候选，在原测试证书有效期内
+NSH_HEALTH=observe NSH_CROSS_TEST=equal sh tools/nsh-android-signed-appview-test.sh
+# U  个人应用两版原签名材料，在该轮有效期内
+NSH_BUILD=2 NSH_HEALTH=observe sh tools/nsh-android-signed-appview-test.sh
+NSH_HEALTH=observe NSH_CROSS_TEST=upgrade sh tools/nsh-android-signed-appview-test.sh
+NSH_HEALTH=observe NSH_CROSS_TEST=upgrade-revoke sh tools/nsh-android-signed-appview-test.sh
+NSH_HEALTH=deny sh tools/nsh-android-signed-appview-test.sh
+```
+
+E 的 build 1/2 分别于 2026-12-29 05:20:41 / 05:21:05 UTC 到期，U 两包于 2026-12-30 02:31:25 UTC 到期。过期要拒绝并另开独立签名轮，不能更改时钟、混用测试根或把重签结果回填原轮。L 用校验过的源码另签一次性测试包。材料依赖、根与摘要见各行原始记录。早期自有 Java/JNI 桥入口仍封闭，历史样例和失败结论仅查档。
+
+## N01–N08
+
+| 编号与覆盖 | 固定输入和入口 | 实际观察与回读 | 失败、缺口 |
+|---|---|---|---|
+| N01 部分 | [启动与三次拖动](ANDROID_MODEL_D4C_STARTUP.md) 6cb0dae，制包 1f9d745；[实窗](ANDROID_SIGNED_APPVIEW_E5A64A.md) 4b07880、[首帧核对](ANDROID_APPVIEW_HEALTH_E5A64A.md) 3066c48、[模型候选](ANDROID_N08_MODEL_EQUAL.md) bed84ef，U/E | 外部模型轮给出结构，经人工转译或受限工具转换，在外部构建签名。Android 独立验签、复查当前时间并加载。NSH 0.11.1 真窗口同一内视图绑定帧提交、PixelCopy、当前会话才交健康回执。 | 首轮仅有 Ready 或 Activity 绘制时仍未确认，滑动拒写。手机主对话实际生成、同一用户两端开页、正式宿主包版本及全段时延缺证。两版模块 build 1/2 和重打测试 APK 不证明正式两端包未变。 |
+| N02 部分 | 6c9e73c R；[3066c48](ANDROID_APPVIEW_HEALTH_E5A64A.md) U、[bed84ef](ANDROID_N08_MODEL_EQUAL.md) E | Rust 输入 30000 分，2/2/1 得 12000/12000/6000 分，错参与人拒绝。签名 build 2 新装显示 120/120/60 元。升级继承的 3/10/10 为 39.13/130.44/130.43，系统滑动到均分后 100/100/100，图宽 95/319/319 → 245/245/245，重开未重放。 | 曾误用较早的 4/10/10 图宽，后改用升级前最后状态。金额、半份默认值与滑动有证据，未由手机现场输入车费零、自然语言新增规则并重排布局。 |
+| N03 部分 | [跨版在途](ANDROID_SIGNED_INFLIGHT.md) dbcf09a + 2cc404c，U；[本地草稿](ANDROID_N08_OFFLINE.md) 4f9e9fc，L | 同安装保留 6/10/10，升级途中旧请求拒绝，新票修改成 4/10/10，审计写入代次仅 [1,2]。跨进程只读核查零重放。另轮两端相册的配对不构成分账授权。 | 首轮控制属性引起旧视图意外重挂，修正后才通过。测试身份和沙盒库仅证明本地保存。配对手机接收模块、输入另行同意后传递、新数据同步、家庭列表及旧链接和缓存隔离未验。个人输入跨端关闭。 |
+| N04 部分 | [0ba6030](ANDROID_OFFLINE_ENGINE_0DC.md) 原生历史；dbcf09a U；6c9e73c R | 域仅 open/update，APK 无请求权限。受控页面 open 进宿主后撤读权，返回拒绝且草稿零行。另轮旧更新已入宿主，被升级和模拟撤写权拦下，新授权可更新；R 复核错误成员和写撤权不覆盖旧输入。 | 首次无界面 read 撤权不能算 write。模拟器无法建网络命名空间，旧探针仅在本进程限制 socket。未证实恶意原生组件读账单、网络或文件的全路径拦截、错误授权配置下的整页拒载及真实系统授权。 |
+| N05 部分 | 1d64938、[恢复授权](ANDROID_OFFLINE_ENGINE_0DC.md) 1fa2398；R、W、B、本次 fbd0e94 | 模拟撤权或版本过旧时写前重查拒绝。核对过程中撤权无回执；新恢复授权只读旧产物。另一任务写后退出，未知先查且无第二次写。实窗转移前模拟撤权无提交，Mac 拒绝后手机待核实。 | 写前断言为 Rust 合成授权。转移许可、目录许可和操作核对许可互相独立。未验证 Android 真实目录授权、旧预览实窗重复提交及重启后的 OS 目录撤权。 |
+| N06 部分 | [证书反例](ANDROID_CERTIFICATE_2CC.md) c3cb8de；6c9e73c R；dbcf09a U | 本轮测试库产生短期包，官方签名有效但过期后宿主拒绝；身份错误、旧运行时、能力审批不符、降级、篡改、吊销及丢信任库均被拒。U 有跨版旧回调拒绝与新数据保留。 | 历史故障是仅按签名时间判定会接受过期包。补验为 Rust 库，未逐项在实窗执行损坏更新、撤销根、扩权拒批、保留原版与页面解释；未验平台防回滚。 |
+| N07 未完成 | [早期限额记录](ANDROID_NSH_PLAN_56C030F.md)、[单页隔离](ANDROID_OFFLINE_ENGINE_0DC.md)；R 仅作 P06 控制对照 | 历史页设置限额；无界面引擎拒绝受限宿主调用。合成语音状态机可以停止。 | 无可声称通过的 N07 复测入口。未实测 NSH 超限、关页恢复、并行清单持续、平台静音和真实录放。 |
+| N08 隔离场景部分通过 | [4f9e9fc](ANDROID_N08_OFFLINE.md) L、[bed84ef](ANDROID_N08_MODEL_EQUAL.md) E，个人层 6c9e73c | L 只改宿主本地标题，草稿、缓存字节和页内标题保留。离线待处理 1、领取 0、激活 0，恢复后领取和批准激活各 1，重复操作拒绝，重开不重放。E 五进程保留输入，真实均分控件一次滑动三次更新，末值 6/6/6。 | L 是预插控件，E 是外部模型结构转译、另行制包的原签名页。首轮模式检查和过时图形断言失败已留存。断建靠扣留候选模拟，未测真实断网、手机独立模型生成、签名和构建交付。 |
+
+## 插件与跨端
+
+| 编号与覆盖 | 固定输入和入口 | 实际观察与回读 | 失败、缺口 |
+|---|---|---|---|
+| P01 原生契约 | [c38b0a8](ANDROID_OFFLINE_ENGINE_0DC.md) → fbd0e94 R，W | 同表列内置、停用、不兼容、仅 Mac；选中但缺运行观测为 None，已观测无提供方为 false，匹配才为 true。W 显示执行位置和两文件。 | 旧 bool 混淆未知与停用。合成只读清单，未验证系统可信探测、全字段清单窗口、真实服务生命周期。 |
+| P03 部分 | [1d64938](ANDROID_NATIVE_P03_P04_042.md) → 7da23e0、[af6b25a](ANDROID_P08_PAIRED.md) 和本轮 R、B | 同一任务待确认，旧顺序切日期优先，保留草稿、进度 2/2、第二张封面、素材范围。旧票按批准失败，新票才写一份。原生线程的三段合成访谈可前进。 | 拒绝旧票预检与实际按键分列。Mac 是内置自动控件，未录音、未并行真实转写，未验真机。 |
+| P04 部分 | [写后退出](ANDROID_NATIVE_P03_P04_042.md) R，[独立进程](ANDROID_P034_HANDOFF.md) H、[手机实窗](ANDROID_P034_WINDOW.md) 和 B，均用 fbd0e94 补核 | 原生子进程写后退出，重开换调度，晚到旧执行被拒。双窗口检查点 1→3→7→9→11，累计导出 0→0→1→1→1。手机进程重开，只查原操作 109 字节，Mac 再写 0，第二张封面与唯一密文内容一致。 | 回执丢失和迟到注入为模拟。未验证真实设备网络中断、掉电、系统可信持久化。旧 [99ae531](ANDROID_RECONNECT_1A0A152.md) 为历史回环实断，首轮摘要缺失、独立次轮观察到完成摘要，仍无独立执行 ACK。旧工具不在本轮开放范围。 |
+| P06 原生合成 | fbd0e94 R，interaction 七项 | 等待收音和播放两端停止后切换，旧代次和重复事件被拒。撤权、手动停止取消待切换，提交不明可停止，合成事件重开和子进程去重。 | 无录音/扬声器、系统静音与停止入口、页面关闭后打断、等待提示实窗或防重播听感证据。 |
+| P08 部分 | [独立进程对照](ANDROID_P08_DUAL.md) ef2b42a；[单窗口](ANDROID_P08_WINDOW.md) bbbdbe4、[双窗口](ANDROID_P08_PAIRED.md) af6b25a、[拒绝对照](ANDROID_P08_REFUSAL.md) 59894b7 和本次 W，实窗共用 fbd0e94 | 画册只在 Mac，手机列两张并选第二张封面。首次 138 字节素材，批准写后丢回执回查 109 字节、零新增素材，产物摘要与封面相符，导出一次。 | 合成配对和授权、ADB 信箱与本机管道。未验真实断网、云侧监控、真机、真人确认或正式跨端认证。 |
+
+### P08 拒绝基线独立计数
+
+- 手机拒绝传送或模拟撤回第二张权限，提交 0、素材 0 字节、无接收调用、导出 0。
+- 手机同意一次后 Mac 按拒绝，已收到两张，旧票无法批准，导出 0。在线传回裸决定也缺少可验证回执，扣留后一并重开均待核实。
+- Mac 直接关窗，无拒绝控件事件，原票可再次查看。查询同样 unknown，手机待核实。三种接收端场景共七次协议查询、零新增素材和导出。[原逐事件](ANDROID_P08_REFUSAL.trace.txt)单独保留。后续拒绝回执按新固定版本另测。
+
+## 构建、进程、依赖与 APK
+
+- **原生离线**。R 用独立 git archive、Cargo 离线锁、NDK arm64、禁 wrapper 和增量、禁网及禁止常见 Java 工具的构建策略。三份 ELF 在模拟器 shell 通过 13 + 2 + 1 个独立测试，子进程另列。所选 Cargo 依赖树未匹配 jni/jni-sys/jvm-sys，ELF 依赖见记录。未生成 APK。早期 [NSH 离线引擎](ANDROID_OFFLINE_ENGINE_0DC.md)只检查挂载文本。完整测试驱动经 TLS 验证器带入 JNI，见[依赖对照](ANDROID_NATIVE_SESSION_HEADLESS.md)，未削弱 TLS。此处只覆盖指定入口和目标，未全机审计进程。
+- **官方窗口例外**。W 先构建 Rust 原生示例，再使用官方 Android 后端 NSH 0.11.1、Rust 组件与系统 Activity。官方宿主含 JNI，应用私有映射实际观察到 ART 和 libnsh。DEX 与官方 AAR 固定 classes.jar 经 D8 转换的字节一致。NDK 产物 libnsh.so 与原生 phone PIE（以 libphone.so 打包）逐字节比对，后者只依赖 libc、libdl。Java/JNI 仅用于官方 SDK、系统入口、DEX 和临时签名工具，业务入口 Rust，无自写 Java。旧 Java 宿主和自有 JNI 回归不复跑。
+- **测试 APK**。W 通过 APK v2、v3 验签；调试安装、禁止备份，权限声明 0，控件驱动应用进程并启动原生 phone 子进程。单轮 SHA-256 见日志，每轮临时密钥不同。宿主构建阶段 rust-objcopy 去调试符号两次警告，NDK 处理、验签与三场景通过。Mac 进程为本机 arm64。测试包与私有目录已回收。未测正式安装、真实平台授权、真实无线网络、真人录放、正式模型或双端真机；本轮不操作原播报。

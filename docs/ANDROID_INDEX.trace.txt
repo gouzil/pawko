@@ -1,0 +1,74 @@
+ALBUM fbd0e943defa216902f3ce5cce528ebc4b3806b8
+0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+ANDROID_INDEX crate=pawko_album android=arm64 offline=1 jni_tree=absent
+running 13 tests
+test interaction::tests::durable_claims_survive_restart_and_another_process ...
+running 1 test
+test interaction::tests::journal_child_process ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 78 filtered out; finished in 0.00s
+ok
+test interaction::tests::external_revocation_and_regrant_cannot_resurrect_pending_switch ... ok
+test interaction::tests::immediate_switch_validates_version_and_stop_cancels_pending ... ok
+test interaction::tests::revoke_and_stop_cancel_pending_without_authority ... ok
+test interaction::tests::switch_waits_for_both_stops_fences_old_and_never_replays ... ok
+test interaction::tests::uncertain_commit_blocks_further_work_but_stop_remains_available ... ok
+test services::tests::inventory_does_not_treat_choice_or_remote_as_running ... ok
+test task::tests::recovery_never_delivers_receipt_after_revocation ... ok
+test task::tests::recovery_uses_current_result_grant_without_reissuing_write ... ok
+test tests::write_is_rechecked_after_revocation_or_state_change ... ok
+test vault::tests::dialogue_agents_handoff_while_interview_text_continues ... ok
+test vault::tests::native_process_exit_after_album_write ...
+running 1 test
+ok
+test vault::tests::synthetic_authority_gates_encrypted_write_and_recovery ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.06s
+PERSONAL 6c9e73ce710decaf9355f5781c3033a01e7c0af2
+0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+ANDROID_INDEX crate=pawko_personal_trust android=arm64 offline=1 jni_tree=absent
+running 2 tests
+test tests::rejects_expired_certificate_even_when_official_signature_verifies ... ok
+test tests::verifies_and_preserves_monotonic_floor_and_revocation ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)     Shared library: [libm.so]
+0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+ANDROID_INDEX crate=pawko_personal_shared android=arm64 offline=1 jni_tree=absent
+running 1 test
+test page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.03s
+
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=4253674e87b0aec4be139f3027d0494698da4c0d921f15b5d89f7f55de1fc4ac
+P08_ELF libphone.so
+0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+CASE deny
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0
+CASE revoked
+denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0
+CASE approve-loss
+mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process
+mac submitted original-first round-robin checkpoints 5 exports 1
+mac verified original-first round-robin checkpoints 7 exports 1
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window
