@@ -16,7 +16,9 @@ from transport import android_command, exchange
 if sys.flags.optimize:
     raise RuntimeError("link-drop checks require assertions")
 serial, remote, executable = sys.argv[1:]
-assert os.environ.get("PAWKO_REAL_DEVICE") == "adb-a8012cb-mG27u7"
+real = os.environ.get("PAWKO_REAL_DEVICE")
+assert real == "adb-a8012cb-mG27u7"
+assert serial in (real, real + "._adb-tls-connect._tcp")
 source = Path(os.environ["P08_PINNED_SOURCE"]).read_text()
 golden = re.search(r'const EXPECTED: &str = "([a-zA-Z0-9_-]{43})"', source)[1]
 assert Path(executable).is_file() and Path(executable).name == "p08-isolated"
@@ -24,6 +26,10 @@ adb = ["adb", "-s", serial]
 
 
 def reconnect(phase):
+    listing = subprocess.check_output(["adb", "devices"], text=True, timeout=10)
+    others = [row.split()[0] for row in listing.splitlines()[1:]
+              if row.strip() and row.split()[0] != serial]
+    assert not others, "refusing global adb reconnect while other devices are attached"
     subprocess.run([*adb, "reconnect"], check=True, timeout=15, capture_output=True)
     for attempt in range(1, 31):
         listing = subprocess.check_output(["adb", "devices"], text=True, timeout=10)

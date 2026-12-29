@@ -11,9 +11,10 @@ direct = ["adb", "-s", serial]
 
 real = os.environ.get("PAWKO_REAL_DEVICE")
 if real is not None:
+    allowed = (real, real + "._adb-tls-connect._tcp")
     if (
         real != "adb-a8012cb-mG27u7"
-        or not (serial == real or serial.startswith(real + "."))
+        or serial not in allowed
         or app != "com.example.pawkorealoffline"
     ):
         raise RuntimeError("pinned physical device and isolated package required")
@@ -61,8 +62,16 @@ def wait_for(marker):
     raise RuntimeError(f"missing current process event {marker}, observed={rows}")
 
 
+def foreground():
+    return device("shell", "pidof", app) == pid and any(
+        "topResumedActivity=" in line and app + "/" in line
+        for line in device("shell", "dumpsys", "activity", "activities").splitlines())
+
+
 def ui(*values):
     for _ in range(5):
+        if real is not None:
+            assert foreground()
         device("shell", "uiautomator", "dump", remote + "/ui.xml")
         root = ET.fromstring(device("shell", "cat", remote + "/ui.xml"))
         texts = {node.get("text") for node in root.iter("node") if node.get("package") == app}
@@ -87,9 +96,7 @@ def region(root, label):
 
 
 def tap(x, y):
-    assert device("shell", "pidof", app) == pid
-    assert any("topResumedActivity=" in line and app + "/" in line
-               for line in device("shell", "dumpsys", "activity", "activities").splitlines())
+    assert foreground()
     device("shell", "input", "tap", str(x), str(y))
 
 

@@ -1,6 +1,6 @@
 ===== 1. READ-ONLY AUDIT: sh tools/nsh-real-device-p08.sh audit =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
-REAL_AUDIT_SERIAL adb-a8012cb-mG27u7._adb-tls-connect._tcp device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_AUDIT_SERIAL adb-a8012cb-mG27u7 device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
 REAL_AUDIT_BUILD model=Redmi K30 5G manufacturer=Xiaomi device=picasso android=15 sdk=35 abi=arm64-v8a abilist=arm64-v8a,armeabi-v7a,armeabi
 REAL_AUDIT_ROM display=BP1A.250305.020 release-keys rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 fingerprint=Redmi/picasso/picasso:12/RKQ1.200826.002/V13.0.5.0.SGICNXM:user/release-keys type=user tags=release-keys debuggable=0 secure=1 vb=green locked=1
 REAL_AUDIT_DISPLAY Physical size: 1080x2400 Physical density: 420 Override density: 378
@@ -19,7 +19,7 @@ REAL_AUDIT_PROCESSES
 REAL_AUDIT_EMU_CMD exit=1 output=
 
 ===== 2. EXISTING AVD ENTRY BLOCKERS: sh tools/nsh-real-device-p08.sh blockers =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 REAL_BLOCKER display Physical size: 1080x2400 harness_expected=1080x1920
 REAL_BLOCKER keyguard       showing=false       secure=true
 REAL_BLOCKER dual mode=native-index exit=1 output=
@@ -50,13 +50,13 @@ REAL_BLOCKER_GUARD androidTest/p08/window.py:34:    or serial != "emulator-5598"
 REAL_BLOCKER_GUARD androidTest/p08/window.py:78:    assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
 
 ===== 3. NATIVE INDEX: sh tools/nsh-real-device-p08.sh native-index =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
 REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
 REAL_INDEX crate=pawko_album android=arm64 device=Redmi_K30_5G offline=1 jni_tree=absent elf_sha256=a61d9200dd5b1001c67c14b075fdbd3a09a9570fafc09cf4bc2c43f9a01656e1
   0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
   0x0000000000000001 (NEEDED)     Shared library: [libc.so]
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_album-c75e8aeb6f277217: 1 file pushed, 0 skipped. 42.4 MB/s (27122984 bytes in 0.610s)
+<repo>/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_album-c75e8aeb6f277217: 1 file pushed, 0 skipped. 42.4 MB/s (27122984 bytes in 0.610s)
 
 running 13 tests
 test interaction::tests::durable_claims_survive_restart_and_another_process ...
@@ -87,7 +87,7 @@ PERSONAL 6c9e73ce710decaf9355f5781c3033a01e7c0af2
 REAL_INDEX crate=pawko_personal_trust android=arm64 device=Redmi_K30_5G offline=1 jni_tree=absent elf_sha256=94a7d89d01acc5d808ec57aa4f458b83f6289b15b84a7a2988375943f58dad9d
   0x0000000000000001 (NEEDED)     Shared library: [libc.so]
   0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_personal_trust-5d63395ed3e1b76d: 1 file pushed, 0 skipped. 12.6 MB/s (21063368 bytes in 1.598s)
+<repo>/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_personal_trust-5d63395ed3e1b76d: 1 file pushed, 0 skipped. 12.6 MB/s (21063368 bytes in 1.598s)
 
 running 2 tests
 test tests::rejects_expired_certificate_even_when_official_signature_verifies ... ok
@@ -99,7 +99,7 @@ REAL_INDEX crate=pawko_personal_shared android=arm64 device=Redmi_K30_5G offline
   0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
   0x0000000000000001 (NEEDED)     Shared library: [libm.so]
   0x0000000000000001 (NEEDED)     Shared library: [libc.so]
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_personal_shared-5b464b9ec15b27b6: 1 file pushed, 0 skipped. 4.6 MB/s (32197896 bytes in 6.708s)
+<repo>/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_personal_shared-5b464b9ec15b27b6: 1 file pushed, 0 skipped. 4.6 MB/s (32197896 bytes in 6.708s)
 
 running 1 test
 test page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes ... ok
@@ -109,9 +109,9 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; fin
 REAL_DEVICE_INDEX_OK
 
 ===== 4. P08 ISOLATED RELAY (8 cases): sh tools/nsh-real-device-p08.sh relay =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.Qhw0ep/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 57.4 MB/s (16917200 bytes in 0.281s)
+<repo>/build/real-device-p08.Qhw0ep/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 57.4 MB/s (16917200 bytes in 0.281s)
 REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
 REAL_ELF phone_sha256=ca49a32faff624f1b2a22a9d820919829e7e45438d44524aa3eafe9e296fb3d0 mac_sha256=8edd65e39decbfabed9ab62fd7e33b589dce02f88a02839621d7c2aabfb1a092
 CASE deny
@@ -236,9 +236,9 @@ P08_ANDROID_MAC_ISOLATED_OK
 REAL_DEVICE_relay_OK
 
 ===== 5. P03/P04 HANDOFF: sh tools/nsh-real-device-p08.sh handoff =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.SYHg3g/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 36.1 MB/s (16917200 bytes in 0.447s)
+<repo>/build/real-device-p08.SYHg3g/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 36.1 MB/s (16917200 bytes in 0.447s)
 REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
 REAL_ELF phone_sha256=c145494c7f1ad97fa34fc84519dcb1148fa8c8e45d1b593845f6e2aba92d2b51 mac_sha256=175a316bd85f5f4d60ae63fb83360c2b2124476a8a05269644ad67f7afb16744
 01 phone inspect exit=0 offer
@@ -288,9 +288,9 @@ P034_ANDROID_MAC_OK {'checkpoints': 14, 'exports': 1} {'submissions': 1, 'payloa
 REAL_DEVICE_handoff_OK
 
 ===== 6. P034 RESTART (4c6034b): sh tools/nsh-real-device-p08.sh restart =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 P034_RESTART_CORE 4c6034be26e9a8b1bc9b9a70796ba482b18888db
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.VIEmyP/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 47.2 MB/s (17325456 bytes in 0.350s)
+<repo>/build/real-device-p08.VIEmyP/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 47.2 MB/s (17325456 bytes in 0.350s)
 REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
 REAL_ELF phone_sha256=2a5e02e460a9c6f1c8fab55a02d0c816dbc050d383dbd619427807837289c3e7 mac_sha256=9fc9a6d0fc97971defb5698d68f38cdd218c805f578a8033f001f6393f98b7d2
 snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
@@ -355,9 +355,9 @@ P034_ANDROID_MAC_OK android_processes 14 mac_processes 42 {'submissions': 1, 'ma
 REAL_DEVICE_restart_OK
 
 ===== 7. P034 INTERRUPT (a6c9470): sh tools/nsh-real-device-p08.sh interrupt =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 P034_INTERRUPT_CORE a6c9470afeb55ac5b2cec57d056426798151fc2f
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.I1TUiO/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 26.9 MB/s (17350800 bytes in 0.615s)
+<repo>/build/real-device-p08.I1TUiO/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 26.9 MB/s (17350800 bytes in 0.615s)
 REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
 REAL_ELF phone_sha256=26974228396153d92fd0925b493a87254a8872fec2b68299c77374d500a67c48 mac_sha256=b305857cda82176487b63876fe861b21489688b61f011d4bed2cb20d04f04cd2
 snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
@@ -480,9 +480,9 @@ P034_ANDROID_MAC_OK --interrupt android_processes 15 mac_processes 47 {'submissi
 REAL_DEVICE_INTERRUPT_OK
 
 ===== 8. LINK DROP SIMULATION: sh tools/nsh-real-device-p08.sh link-drop =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
-/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/real-device-p08.V4LlLa/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 27.7 MB/s (16917200 bytes in 0.583s)
+<repo>/build/real-device-p08.V4LlLa/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 27.7 MB/s (16917200 bytes in 0.583s)
 REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
 REAL_ELF phone_sha256=873d33a2245c89be50ba751a26e57b5c2f4511acc438adcc2c9003e71e3d0f9f mac_sha256=ae69a0f2460acdaf4d5c89b4b7ce33dbc41f3456f2b73990e9c69f7a2dfae91e
 phone send submitted payload_bytes=138 submissions=1 wire_bytes=605
@@ -502,7 +502,7 @@ P08_REAL_LINK_DROP_OK submissions=1 material=138 additional=0 writes=1 outputs=1
 REAL_DEVICE_link-drop_OK
 
 ===== 9. OFFICIAL NSH SIGNED APPVIEW OFFLINE FLOW: sh tools/nsh-real-device-p08.sh appview =====
-REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7._adb-tls-connect._tcp model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
 Packaging build/real-device-p08.GrHTKq/pkg/PawkoSplitWindow.apk…
 Verifies
 Verified using v1 scheme (JAR signing): false
@@ -563,13 +563,131 @@ REAL_DEVICE_APPVIEW_OK
 ===== FAILURE SAMPLE BEFORE FIX (first appview flow run) =====
 REAL_APK_FLOW N08_APPROVED
 REAL_APK_FLOW PANIC_DETAIL 12-30 00:10:08.043 30409 30409 D nativeloader: Load /data/app/~~8GB8TRF9jt1vN75tE9JwGg==/com.example.pawkorealoffline-01jhlvVslxTtBFkkVme0Vg==/lib/arm64/libnsh.so using class loader ns clns-7 (caller=/data/app/~~8GB8TRF9jt1vN75tE9JwGg==/com.example.pawkorealoffline-01jhlvVslxTtBFkkVme0Vg==/base.apk): ok | 12-30 00:10:08.322 30409 30409 E nsh     : nsh::component: native component panicked in `factory`
-REAL_APK_FLOW   File "/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/androidTest/nsh-rust-appview/drive_offline.py", line 85, in <module>
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/drive_offline.py", line 85, in <module>
 REAL_APK_FLOW     restart("enabled")
-REAL_APK_FLOW   File "/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/androidTest/nsh-rust-appview/drive_offline.py", line 40, in restart
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/drive_offline.py", line 40, in restart
 REAL_APK_FLOW     d.wait_for("N08_CACHE stage=" + stage)
-REAL_APK_FLOW   File "/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/androidTest/nsh-rust-appview/window_driver.py", line 57, in wait_for
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/window_driver.py", line 57, in wait_for
 REAL_APK_FLOW     rows = events()
-REAL_APK_FLOW   File "/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/androidTest/nsh-rust-appview/window_driver.py", line 51, in events
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/window_driver.py", line 51, in events
 REAL_APK_FLOW     raise RuntimeError("native component failed during lifecycle step")
 REAL_APK_FLOW RuntimeError: native component failed during lifecycle step
 REAL_APK_FLOW exit=1
+
+===== POST-REVIEW INDEPENDENT VERIFICATION (2026-12-30) =====
+# Review fixes: exact serial/mDNS suffix pin, read-only audit/blockers (no wake/reconnect),
+# blockers diagnostics separated from temp cleanup, appview keyguard/foreground/UID-log guards,
+# and docs corrections. Commands below were run after the fixes on the pinned Redmi.
+
+# 1) Read-only audit after fixes (no input keyevent / no adb reconnect performed by script)
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_AUDIT_SERIAL adb-a8012cb-mG27u7 device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
+REAL_AUDIT_BUILD model=Redmi K30 5G manufacturer=Xiaomi device=picasso android=15 sdk=35 abi=arm64-v8a abilist=arm64-v8a,armeabi-v7a,armeabi
+REAL_AUDIT_ROM display=BP1A.250305.020 release-keys rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 fingerprint=Redmi/picasso/picasso:12/RKQ1.200826.002/V13.0.5.0.SGICNXM:user/release-keys type=user tags=release-keys debuggable=0 secure=1 vb=green locked=1
+REAL_AUDIT_DISPLAY Physical size: 1080x2400 Physical density: 420 Override density: 378
+REAL_AUDIT_POWER   mWakefulness=Awake   AC powered: true   USB powered: false   status: 5   level: 100   temperature: 280   Capacity level: 5
+REAL_AUDIT_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON       interactiveState=INTERACTIVE_STATE_AWAKE false
+REAL_AUDIT_TRUST deviceLocked=0
+REAL_AUDIT_STORAGE /dev/block/dm-38 107G  78G   29G  73% /storage/emulated/0/Android/obb 		total        used        free      shared     buffers Mem:             5482        5307         175          83           0
+REAL_AUDIT_USERS 0 Users: 	UserInfo{0:<owner>:4c13} running
+REAL_AUDIT_PAWKO package:local.pawko.travel     versionCode=3 minSdk=30 targetSdk=35     versionName=0.3.0     lastUpdateTime=2026-12-26 23:40:09       firstInstallTime=2026-12-26 23:40:09 pid=
+REAL_AUDIT_PAWKO_GRANTS       android.permission.INTERNET       android.permission.RECORD_AUDIO       android.permission.INTERNET: granted=true         android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+REAL_AUDIT_TEST_PACKAGE com.example.pawkorealoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkop08window=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustprobe3=
+REAL_AUDIT_QEMU kernel_qemu= boot_qemu= hardware=qcom
+REAL_AUDIT_PROCESSES
+REAL_AUDIT_EMU_CMD exit=1 output=
+
+# 2) Existing AVD entry blockers after fixes (no temp directory created or removed)
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_BLOCKER display Physical size: 1080x2400 harness_expected=1080x1920
+REAL_BLOCKER keyguard       showing=false       secure=true
+REAL_BLOCKER dual mode=native-index exit=1 output=
+REAL_BLOCKER dual mode=window exit=1 output=
+REAL_BLOCKER dual mode=window-refusal exit=1 output=
+REAL_BLOCKER dual mode=handoff exit=1 output=
+REAL_BLOCKER dual mode=window-pair exit=1 output=
+REAL_BLOCKER appview-script exit=1 output=
+REAL_BLOCKER transport exit=1 output=droidTest/p08/transport.py", line 63, in android_command     raise ValueError("isolated device and temporary path required") ValueError: isolated device and temporary path required
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:61:    if serial != "emulator-5598" or not re.fullmatch(
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:64:    for field, expected in (("name", "pawko_nsh_test"),
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:65:                            ("path", str(Path.cwd() / "build/nsh-avd/pawko_nsh_test.avd"))):
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:66:        if subprocess.check_output([*adb, "emu", "avd", field], text=True, timeout=8).splitlines()[0] != expected:
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:9:[ "$NSH_SERIAL" = emulator-5598 ]
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:10:[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:11:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:26:    if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:28:    SCREEN = (1080, 1920)
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:41:if real is None and device("emu", "avd", "name").splitlines()[0] != "pawko_nsh_test":
+REAL_BLOCKER_GUARD tools/nsh-p08-window.sh:7:[ "$NSH_SERIAL" = emulator-5598 ]
+REAL_BLOCKER_GUARD tools/nsh-p08-window.sh:8:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:4:[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:5:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:10:  equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:11:  offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:13:  upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
+REAL_BLOCKER_GUARD androidTest/p08/window.py:34:    or serial != "emulator-5598"
+REAL_BLOCKER_GUARD androidTest/p08/window.py:78:    assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
+
+# 3) Offline checks with a mock adb and rejected inputs (no device writes)
+POST_REVIEW_OFFLINE sh_syntax=ok py_syntax=ok
+POST_REVIEW_REJECT emulator-5598 audit exit=1 output="real device entry refuses an emulator serial"
+POST_REVIEW_REJECT serial-suffix-other audit exit=1 output="real device entry accepts only pinned serial adb-a8012cb-mG27u7"
+POST_REVIEW_REJECT transport-wrong-serial ValueError pinned physical device required
+POST_REVIEW_OFFLINE_AUDIT mock_no_device exit=1 adb_calls=devices-only no_reconnect=1 no_input=1
+POST_REVIEW_OFFLINE_AUDIT mock_online exit=0 no_reconnect=1 no_input=1
+POST_REVIEW_OFFLINE_BLOCKERS mock_online exit=0 no_reconnect=1 no_input=1 leftover_temp=none
+
+# 4) Hardened appview full flow on real device (fresh disposable key; per-run APK/libnsh digest)
+REAL_APK sha256=3168d208f8f08d01ba66186e3d2d80edefcfa1d9d7fc130a29f390a0bbf6a7d1 size=27566685 run_id=07C8822D5DB84E768150D2A250665F8A
+REAL_APK_SIGNATURE Verifies
+REAL_APK_SIGNATURE Verified using v1 scheme (JAR signing): false
+REAL_APK_SIGNATURE Verified using v2 scheme (APK Signature Scheme v2): true
+REAL_APK_SIGNATURE Verified using v3 scheme (APK Signature Scheme v3): true
+REAL_APK_SIGNATURE Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+REAL_APK_SIGNATURE Verified using v4 scheme (APK Signature Scheme v4): false
+REAL_APK_SIGNATURE Verified for SourceStamp: false
+REAL_APK_SIGNATURE Number of signers: 1
+REAL_APK_PERMISSIONS package: com.example.pawkorealoffline
+REAL_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+REAL_APK_LIBNSH sha256=426fae775f3f25e88e33dad5903f5e2a5e0496228b2694749be52af4e857b1b5
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+REAL_APK_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+Performing Streamed Install
+Success
+REAL_APK_INSTALL     codePath=/data/app/~~j-ZMSWu0dz7adyF2wXjCbA==/com.example.pawkorealoffline-uJOcXk7aDau_SZ1ywxbq8A==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+REAL_APK_GRANTS
+REAL_APK_START Starting: Intent { cmp=com.example.pawkorealoffline/com.longbridge.nsh.AppActivity } Status: ok LaunchState: COLD Activity: com.example.pawkorealoffline/com.longbridge.nsh.AppActivity TotalTime: 878 WaitTime: 881 Complete
+REAL_APK_PROCESS pid=32007
+REAL_APK_PS u0_a357      32007 com.example.pawkorealoffline
+REAL_APK_STATUS Name:	awkorealoffline Uid:	10357	10357	10357	10357 Gid:	10357	10357	10357	10357 Groups:	9997 20357 50357
+REAL_APK_LOGCAT_1 12-30 01:26:53.729 32007 32007 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A
+REAL_APK_ACTIVITY     topResumedActivity=ActivityRecord{87365544 u0 com.example.pawkorealoffline/com.longbridge.nsh.AppActivity t174}   ResumedActivity: ActivityRecord{87365544 u0 com.example.pawkorealoffline/com.longbridge.nsh.AppActivity t174}
+REAL_APK_UI nodes=41 packages=com.example.pawkorealoffline
+REAL_APK_FLOW N08_SLIDER 成人A weight [6,10,10]
+REAL_APK_FLOW N08_PROCESS_REOPEN cached no_replay
+REAL_APK_FLOW N08_RENAMED
+REAL_APK_FLOW N08_SLIDER 成人A weight [4,10,10]
+REAL_APK_FLOW N08_PENDING
+REAL_APK_FLOW N08_PROCESS_REOPEN pending no_replay
+REAL_APK_FLOW N08_SLIDER 成人A weight [3,10,10]
+REAL_APK_FLOW N08_MOCK_HANDOFF
+REAL_APK_FLOW N08_APPROVED
+REAL_APK_FLOW N08_PROCESS_REOPEN enabled no_replay
+REAL_APK_FLOW N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+REAL_APK_FLOW N08_SLIDER Quick adjust [6,10,10]
+REAL_APK_FLOW N08_WINDOW_CACHED_RENAME_QUEUE_RESUME_ONCE_OK
+REAL_APK_FLOW exit=0
+REAL_APK_EVENTS 12-30 01:26:53.729 32007 32007 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:04.110 32007 10965 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538] run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:08.209  3402  3402 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=cached build=1 digest_ok=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:08.433  3402  3402 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:17.653  3402  3402 W nsh     : pawko_official_appview_probe::offline: N08_RENAMED unchanged_inputs_source_package claims=0 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:22.908  3402 11263 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500] run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:29.213  3402  3402 W nsh     : pawko_official_appview_probe::offline: N08_PENDING requests=1 claims=0 activations=0 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:30.115  3403  3403 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=pending build=1 digest_ok=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:30.291  3403  3403 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:36.109  3403 11525 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[3,10,10] amounts=[3913,13044,13043] run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:42.318  3403  3403 W nsh     : pawko_official_appview_probe::offline: N08_MOCK_HANDOFF deliveries=1 activations=0 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:45.667  3403  3403 W nsh     : pawko_official_appview_probe::offline: N08_APPROVED claims=1 activations=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:46.622  3404  3404 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=enabled build=2 digest_ok=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:46.777  3404  3404 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:52.113  3404 11815 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538] run=07C8822D5DB84E768150D2A250665F8A
+REAL_APK_CLEANUP app_removed=1 pawko_present=package:local.pawko.travel
+REAL_DEVICE_APPVIEW_OK
+
+# 5) Device state after post-review appview run (read-only)
+POST_REVIEW_CLEANUP pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 test_packages=none tmp_leftovers=none pawko_pid=none

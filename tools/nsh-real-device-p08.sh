@@ -10,29 +10,62 @@ case "$mode" in
 esac
 [ "$#" -le 1 ]
 
-want=${NSH_SERIAL:-adb-a8012cb-mG27u7}
-case "$want" in emulator-*) echo 'real device entry refuses an emulator serial' >&2; exit 1;; esac
+pin=adb-a8012cb-mG27u7
+want=${NSH_SERIAL:-$pin}
+case "$want" in
+    emulator-*) echo 'real device entry refuses an emulator serial' >&2; exit 1;;
+    "$pin"|"$pin._adb-tls-connect._tcp") ;;
+    *) echo "real device entry accepts only pinned serial $pin" >&2; exit 1;;
+esac
+case "$mode" in audit|blockers) read_only=1;; *) read_only=0;; esac
+allowed_serial() {
+    case "$1" in
+        "$pin"|"$pin._adb-tls-connect._tcp") return 0;;
+        *) return 1;;
+    esac
+}
 resolve_serial() {
-    serial=$(adb devices | awk -v want="$want" '$2=="device" && ($1==want || index($1, want ".")==1) {print $1}')
+    serial=$(adb devices 2>/dev/null | awk -v want="$want" -v pin="$pin" '
+        NR > 1 && $2 == "device" {
+            if ($1 == want || (want == pin && ($1 == pin || $1 == pin "._adb-tls-connect._tcp"))) print $1
+        }')
+}
+other_devices() {
+    adb devices 2>/dev/null | awk -v want="$want" -v pin="$pin" '
+        NR > 1 && NF >= 2 && $1 !~ /^\*/ {
+            if (!($1 == want || (want == pin && ($1 == pin || $1 == pin "._adb-tls-connect._tcp")))) print $1
+        }'
+}
+safe_reconnect_offline() {
+    [ -z "$(other_devices)" ] || { echo 'refusing global adb reconnect while other devices are attached' >&2; return 1; }
+    adb reconnect offline >/dev/null 2>&1 || true
 }
 serial=
 tries=0
 while :; do
     resolve_serial
-    if [ -n "$serial" ] && [ "$(printf '%s\n' "$serial" | sed '/^$/d' | wc -l | tr -d ' ')" = 1 ] \
-        && adb -s "$serial" shell true >/dev/null 2>&1; then
+    count=$(printf '%s\n' "$serial" | sed '/^$/d' | wc -l | tr -d ' ')
+    if [ "$count" = 1 ] && allowed_serial "$serial" && adb -s "$serial" shell true >/dev/null 2>&1; then
         break
+    fi
+    if [ "$read_only" = 1 ]; then
+        echo "pinned physical device $want is not uniquely online (read-only mode does not wake or reconnect)" >&2
+        exit 1
     fi
     tries=$((tries + 1))
     [ "$tries" -le 15 ] || { echo "pinned physical device $want is not online" >&2; exit 1; }
-    adb reconnect offline >/dev/null 2>&1 || true
+    safe_reconnect_offline || exit 1
     sleep 2
 done
 case "$serial" in emulator-*) echo 'refusing emulator serial' >&2; exit 1;; esac
+allowed_serial "$serial" || { echo "unexpected serial $serial" >&2; exit 1; }
 [ "$(adb -s "$serial" get-state 2>/dev/null)" = device ] || { echo 'device not in device state' >&2; exit 1; }
-# The locked handset drops wireless ADB while its display is off. Wake the display only; do not unlock or change settings.
-adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true
 prop() {
+    if [ "$read_only" = 1 ]; then
+        p=$(adb -s "$serial" shell getprop "$1" 2>/dev/null) || return 1
+        printf '%s' "$(printf '%s' "$p" | tr -d '\r')"
+        return 0
+    fi
     n=0
     while :; do
         if p=$(adb -s "$serial" shell getprop "$1" 2>/dev/null); then
@@ -41,9 +74,8 @@ prop() {
         fi
         n=$((n + 1))
         [ "$n" -le 4 ] || return 1
-        adb reconnect offline >/dev/null 2>&1 || true
+        safe_reconnect_offline || return 1
         sleep 2
-        adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true
     done
 }
 [ "$(prop ro.kernel.qemu)" != 1 ] || { echo 'refusing QEMU device' >&2; exit 1; }
@@ -66,23 +98,35 @@ printf 'REAL_DEVICE_PIN serial=%s model=Redmi_K30_5G device=picasso api=35 abi=a
 out= remote= device_dir= app= app_installed=0 keepalive=
 cleanup() {
     if [ -n "$keepalive" ]; then kill "$keepalive" 2>/dev/null || true; fi
-    if [ "$app_installed" = 1 ]; then
+    if [ "$app_installed" = 1 ] && [ -n "$app" ]; then
         adb -s "$serial" uninstall "$app" >/dev/null 2>&1 || echo 'test uninstall failed' >&2
     fi
     if [ -n "$device_dir" ]; then
-        adb -s "$serial" shell rm -r "$device_dir" >/dev/null 2>&1 || echo 'device dir cleanup failed' >&2
+        case "$device_dir" in
+            /data/local/tmp/pawko-p08-android-????????) adb -s "$serial" shell rm -r "$device_dir" >/dev/null 2>&1 || echo 'device dir cleanup failed' >&2;;
+            *) echo 'refusing cleanup of unexpected device directory' >&2;;
+        esac
     fi
     if [ -n "$remote" ]; then
-        adb -s "$serial" shell rm -r "$remote" >/dev/null 2>&1 || echo 'remote cleanup failed' >&2
+        case "$remote" in
+            /data/local/tmp/pawko-index-????????|/data/local/tmp/pawko-split-window-????????) adb -s "$serial" shell rm -r "$remote" >/dev/null 2>&1 || echo 'remote cleanup failed' >&2;;
+            *) echo 'refusing cleanup of unexpected remote directory' >&2;;
+        esac
     fi
-    if [ -n "$out" ]; then rm -rf "$out"; fi
+    if [ -n "$out" ]; then
+        case "$out" in
+            "$PWD"/build/real-device-p08.??????) rm -rf -- "$out";;
+            *) echo 'refusing cleanup of unexpected temporary directory' >&2;;
+        esac
+    fi
 }
 trap cleanup EXIT HUP INT TERM
-# The locked handset drops wireless ADB while its display is off. Wake the display only; do not unlock or change settings.
-adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true
-# Keep the wireless ADB transport from idling out. Wake the display only (never unlock or change settings).
-(while :; do adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true; sleep 4; done) &
-keepalive=$!
+if [ "$read_only" = 0 ]; then
+    # The handset drops wireless ADB while its display is off. Wake the display only; never unlock or change settings.
+    adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true
+    (while :; do adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true; sleep 4; done) &
+    keepalive=$!
+fi
 
 if [ "$mode" = audit ]; then
     echo "REAL_AUDIT_SERIAL $(adb devices -l | grep -F "$serial")"
@@ -91,6 +135,7 @@ if [ "$mode" = audit ]; then
     echo "REAL_AUDIT_DISPLAY $(adb -s "$serial" shell 'wm size | tr "\n" " "; wm density | tr "\n" " "' | tr -d '\r')"
     echo "REAL_AUDIT_POWER $(adb -s "$serial" shell 'dumpsys power | grep mWakefulness=; dumpsys battery | grep -E "level:|status:|AC powered:|USB powered:|temperature:" | tr "\n" " "' | tr -d '\r' | tr '\n' ' ')"
     echo "REAL_AUDIT_KEYGUARD $(adb -s "$serial" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=|interactiveState=" | head -4 | tr "\n" " "; locksettings get-disabled' | tr -d '\r' | tr '\n' ' ')"
+    echo "REAL_AUDIT_TRUST $(adb -s "$serial" shell 'dumpsys trust 2>/dev/null | grep -o "deviceLocked=[0-9]*" | head -1' | tr -d '\r' | tr '\n' ' ')"
     echo "REAL_AUDIT_STORAGE $(adb -s "$serial" shell 'df -h /data/local/tmp | tail -1; free -m | head -2 | tr "\n" " "' | tr -d '\r' | tr '\n' ' ')"
     echo "REAL_AUDIT_USERS $(adb -s "$serial" shell 'am get-current-user; pm list users' | tr -d '\r' | tr '\n' ' ')"
     echo "REAL_AUDIT_PAWKO $(adb -s "$serial" shell 'pm list packages local.pawko.travel; dumpsys package local.pawko.travel | grep -E "versionName=|versionCode=|minSdk=|targetSdk=|firstInstallTime=|lastUpdateTime=" | head -6 | tr "\n" " "; echo -n "pid="; pidof local.pawko.travel || true' | tr -d '\r' | tr '\n' ' ')"
@@ -112,18 +157,18 @@ if [ "$mode" = blockers ]; then
     echo "REAL_BLOCKER keyguard $(adb -s "$serial" shell 'dumpsys window policy | grep -E "showing=|secure=" | head -2' | tr -d '\r' | tr '\n' ' ')"
     for m in native-index window window-refusal handoff window-pair; do
         set +e
-        out=$(NSH_SERIAL="$serial" sh tools/nsh-native-p08-dual.sh "$m" 2>&1); code=$?
+        diag=$(NSH_SERIAL="$serial" sh tools/nsh-native-p08-dual.sh "$m" 2>&1); code=$?
         set -e
-        printf 'REAL_BLOCKER dual mode=%s exit=%s output=%s\n' "$m" "$code" "$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-140)"
+        printf 'REAL_BLOCKER dual mode=%s exit=%s output=%s\n' "$m" "$code" "$(printf '%s' "$diag" | tr '\n' ' ' | cut -c1-140)"
     done
     set +e
-    out=$(NSH_SERIAL="$serial" sh tools/nsh-android-signed-appview-test.sh 2>&1); code=$?
+    diag=$(NSH_SERIAL="$serial" sh tools/nsh-android-signed-appview-test.sh 2>&1); code=$?
     set -e
-    printf 'REAL_BLOCKER appview-script exit=%s output=%s\n' "$code" "$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-140)"
+    printf 'REAL_BLOCKER appview-script exit=%s output=%s\n' "$code" "$(printf '%s' "$diag" | tr '\n' ' ' | cut -c1-140)"
     set +e
-    out=$(python3 -B androidTest/p08/transport.py "$serial" /data/local/tmp/pawko-p08-android-AAAAAAAA 2>&1); code=$?
+    diag=$(python3 -B androidTest/p08/transport.py "$serial" /data/local/tmp/pawko-p08-android-AAAAAAAA 2>&1); code=$?
     set -e
-    printf 'REAL_BLOCKER transport exit=%s output=%s\n' "$code" "$(printf '%s' "$out" | tr '\n' ' ' | tail -c 180)"
+    printf 'REAL_BLOCKER transport exit=%s output=%s\n' "$code" "$(printf '%s' "$diag" | tr '\n' ' ' | tail -c 180)"
     rg -n 'NSH_SERIAL.*emulator-5598|pawko_nsh_test|serial != "emulator-5598"|\(1080, 1920\)|<= 1920|emu", "avd' \
         tools/nsh-native-p08-dual.sh tools/nsh-p08-window.sh tools/nsh-android-signed-appview-test.sh \
         androidTest/p08/transport.py androidTest/p08/window.py \
@@ -133,7 +178,12 @@ if [ "$mode" = blockers ]; then
 fi
 
 out=$(mktemp -d "$PWD/build/real-device-p08.XXXXXX")
+case "$out" in "$PWD"/build/real-device-p08.??????) ;; *) echo 'unexpected temporary directory' >&2; exit 1;; esac
 mkdir -p "$out/source" "$out/tmp"
+
+keyguard_clear() {
+    [ "$(adb -s "$serial" shell 'dumpsys window policy | grep -c "showing=true"' 2>/dev/null | tr -d '\r')" = 0 ]
+}
 
 ndk="${ANDROID_HOME:-$HOME/Library/Android/sdk}/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
 rust=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin
@@ -285,7 +335,8 @@ fi
 
 # Official NSH Android SDK signed AppView probe on the physical device.
 app=com.example.pawkorealoffline
-[ -z "$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r')" ]
+listed=$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r') || { echo 'test package query failed' >&2; exit 1; }
+[ -z "$listed" ] || { echo 'test package already installed' >&2; exit 1; }
 [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
 [ "$(hash build/nsh-official/nsh-embed-android.zip)" = 9102f125ad1effbe613f8ba07bb566d066819c179c7f1775907211337ca4e2c8 ]
 input=/tmp/pawko-android-split-handoff-e5a64a
@@ -349,49 +400,82 @@ echo "REAL_APK_PERMISSIONS $(tr '\n' ' ' < "$out/permissions")"
 echo "REAL_APK_DEX sha256=$(hash "$out/runtime/android/release/classes.dex")"
 echo "REAL_APK_LIBNSH sha256=$(hash "$out/runtime/android/release/lib/arm64-v8a/libnsh.so")"
 "$ndk/bin/llvm-readelf" -d "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" | rg NEEDED | sed 's/^/REAL_APK_NEEDED /'
+# Recheck the keyguard right before install; do not install or drive UI while locked.
+adb -s "$serial" shell input keyevent 224 >/dev/null 2>&1 || true
+sleep 1
+if ! keyguard_clear; then
+    echo 'REAL_APK_FLOW skipped keyguard_showing_before_install'
+    exit 70
+fi
+echo "REAL_APK_KEYGUARD $(adb -s "$serial" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=" | head -3' | tr -d '\r' | tr '\n' ' ')"
 remote=$(adb -s "$serial" shell mktemp -d /data/local/tmp/pawko-split-window-XXXXXXXX | tr -d '\r')
 printf '%s\n' "$remote" | rg -qx '/data/local/tmp/pawko-split-window-[A-Za-z0-9]{8}'
 adb -s "$serial" install --no-incremental "$out/test.apk"
 app_installed=1
 echo "REAL_APK_INSTALL $(adb -s "$serial" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
 echo "REAL_APK_GRANTS $(adb -s "$serial" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
-adb -s "$serial" shell 'input keyevent 224' >/dev/null 2>&1 || true
-sleep 1
-echo "REAL_APK_KEYGUARD $(adb -s "$serial" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=" | head -3' | tr -d '\r' | tr '\n' ' ')"
 echo "REAL_APK_START $(adb -s "$serial" shell am start -W -n "$app/com.longbridge.nsh.AppActivity" 2>&1 | tr -d '\r' | tr '\n' ' ')"
 sleep 4
 pid=$(adb -s "$serial" shell pidof "$app" | tr -d '\r')
 echo "REAL_APK_PROCESS pid=${pid:-none}"
+app_uid=
 if [ -n "$pid" ]; then
     echo "REAL_APK_PS $(adb -s "$serial" shell "ps -A -o USER,PID,NAME | grep ' $app\$' || true" | tr -d '\r' | tr '\n' ' ')"
-    echo "REAL_APK_STATUS $(adb -s "$serial" shell "cat /proc/$pid/status 2>/dev/null | grep -E '^(Name|Uid|Gid|Groups):' || true" | tr -d '\r' | tr '\n' ' ')"
+    status=$(adb -s "$serial" shell "cat /proc/$pid/status 2>/dev/null | grep -E '^(Name|Uid|Gid|Groups):' || true" | tr -d '\r' | tr '\n' ' ')
+    echo "REAL_APK_STATUS $status"
+    app_uid=$(adb -s "$serial" shell "sed -n 's/^Uid:[[:space:]]*//p' /proc/$pid/status" 2>/dev/null | tr -d '\r' | awk '{print $1}')
+    case "$app_uid" in ''|*[!0-9]*) app_uid=;; esac
+    echo "REAL_APK_LOGCAT_1 $(adb -s "$serial" logcat -d --pid "$pid" 2>/dev/null | grep -F "run=$PAWKO_RUN_ID" | tail -10 | tr '\n' ' ')"
 fi
-echo "REAL_APK_LOGCAT_1 $(adb -s "$serial" logcat -d 2>/dev/null | grep -F "run=$PAWKO_RUN_ID" | tail -10 | tr '\n' ' ')"
-echo "REAL_APK_ACTIVITY $(adb -s "$serial" shell 'dumpsys activity activities | grep -E "topResumedActivity=|mResumedActivity=|ResumedActivity" | head -4' | tr -d '\r' | tr '\n' ' ')"
-adb -s "$serial" shell uiautomator dump "$remote/ui.xml" >/dev/null 2>&1 || true
-adb -s "$serial" shell cat "$remote/ui.xml" 2>/dev/null | python3 -B -c 'import sys,xml.etree.ElementTree as ET
-raw=sys.stdin.read()
+activity=$(adb -s "$serial" shell dumpsys activity activities 2>/dev/null | tr -d '\r')
+echo "REAL_APK_ACTIVITY $(printf '%s\n' "$activity" | grep -E 'topResumedActivity=|mResumedActivity=|ResumedActivity' | head -4 | tr '\n' ' ')"
+foreground=0
+if [ -n "$pid" ] && printf '%s\n' "$activity" | grep -q "topResumedActivity=.*$app/"; then
+    foreground=1
+fi
+if [ "$foreground" = 1 ]; then
+    adb -s "$serial" shell uiautomator dump "$remote/ui.xml" >/dev/null 2>&1 || true
+    if adb -s "$serial" shell cat "$remote/ui.xml" 2>/dev/null | python3 -B -c 'import sys, xml.etree.ElementTree as ET
+app = sys.argv[1]
+raw = sys.stdin.read()
 if not raw.strip():
     print("REAL_APK_UI absent")
-else:
-    root=ET.fromstring(raw)
-    nodes=list(root.iter("node"))
-    pkgs=sorted({n.get("package") for n in nodes if n.get("package")})
-    print("REAL_APK_UI nodes="+str(len(nodes))+" packages="+",".join(pkgs))' || echo 'REAL_APK_UI unparsed'
+    raise SystemExit(0)
+root = ET.fromstring(raw)
+nodes = list(root.iter("node"))
+pkgs = sorted({n.get("package") for n in nodes if n.get("package")})
+if pkgs != [app]:
+    print("REAL_APK_UI refused foreign_or_empty_package")
+    raise SystemExit(2)
+print("REAL_APK_UI nodes=" + str(len(nodes)) + " packages=" + ",".join(pkgs))' "$app"; then
+        :
+    else
+        echo 'REAL_APK_UI refused_or_unparsed'
+        foreground=0
+    fi
+else
+    echo 'REAL_APK_UI skipped_foreground_absent'
+fi
 flow=0
-if [ -n "$pid" ] && [ "$(adb -s "$serial" shell 'dumpsys window policy | grep -c "showing=true"' | tr -d '\r')" = 0 ]; then
+if [ -n "$pid" ] && [ "$foreground" = 1 ] && keyguard_clear; then
     PAWKO_REAL_DEVICE=adb-a8012cb-mG27u7 python3 -B androidTest/nsh-rust-appview/drive_offline.py \
         "$serial" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" offline > "$out/flow.txt" 2>&1 || flow=$?
     sed 's/^/REAL_APK_FLOW /' "$out/flow.txt"
     echo "REAL_APK_FLOW exit=$flow"
 else
     flow=70
-    echo "REAL_APK_FLOW skipped keyguard_showing_or_no_process"
+    echo 'REAL_APK_FLOW skipped keyguard_showing_or_not_foreground_or_no_process'
 fi
-echo "REAL_APK_EVENTS $(adb -s "$serial" logcat -d 2>/dev/null | grep -F "run=$PAWKO_RUN_ID" | tail -20 | tr '\n' ' ')"
+if [ -n "$app_uid" ]; then
+    echo "REAL_APK_EVENTS $(adb -s "$serial" logcat -d --uid="$app_uid" 2>/dev/null | grep -F "run=$PAWKO_RUN_ID" | tail -20 | tr '\n' ' ')"
+else
+    echo 'REAL_APK_EVENTS unavailable_uid'
+fi
 adb -s "$serial" uninstall "$app" >/dev/null
 app_installed=0
-[ -z "$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r')" ]
-echo "REAL_APK_CLEANUP app_removed=1 pawko_present=$(adb -s "$serial" shell pm list packages local.pawko.travel | tr -d '\r')"
+listed=$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r') || { echo 'post-uninstall package query failed' >&2; exit 1; }
+[ -z "$listed" ]
+pawko=$(adb -s "$serial" shell pm list packages local.pawko.travel | tr -d '\r') || { echo 'pawko package query failed' >&2; exit 1; }
+echo "REAL_APK_CLEANUP app_removed=1 pawko_present=$pawko"
 [ "$flow" = 0 ]
 echo "REAL_DEVICE_APPVIEW_OK"

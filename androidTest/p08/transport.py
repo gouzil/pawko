@@ -52,8 +52,8 @@ def android_command(serial, directory, install):
     real = os.environ.get("PAWKO_REAL_DEVICE")
     if real is not None:
         # Explicit physical-device path. Only the pinned handset is accepted; AVD entries never set this.
-        if real != "adb-a8012cb-mG27u7" or not (
-                serial == real or serial.startswith(real + ".")):
+        allowed = (real, real + "._adb-tls-connect._tcp")
+        if real != "adb-a8012cb-mG27u7" or serial not in allowed:
             raise ValueError("pinned physical device required")
         if not re.fullmatch(r"/data/local/tmp/pawko-p08-android-[a-zA-Z0-9]{8}", directory):
             raise ValueError("isolated device and temporary path required")
