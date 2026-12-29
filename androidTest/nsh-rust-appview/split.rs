@@ -11,6 +11,9 @@ use pawko_personal_shared::{Service,Ticket,exclusive::ExclusiveHost,page,policy:
 use pawko_personal_trust::{StoreAccess,accept,open_store};
 use serde_json::{json,Value};
 use sha2::{Digest,Sha256};
+#[cfg(feature="equal")]
+const APP:&str="com.example.n07.healthy";
+#[cfg(not(feature="equal"))]
 const APP:&str="com.example.chat-split";
 const RUN_ID:&str=env!("PAWKO_RUN_ID");
 const EXPECTED_PACKAGE:&str=env!("PAWKO_FIXTURE_PACKAGE");
@@ -163,6 +166,8 @@ impl MiniApp {
         match result {
             Ok(bytes)=>{
                 let value:Value=serde_json::from_slice(&bytes).unwrap();
+                #[cfg(feature="equal")]
+                offline::check_receipt(&mut s, &value);
                 if update {
                     let State{h,read,..}=&mut *s;
                     let saved=h.execute(|service|service.open_draft(read,APP)).unwrap().unwrap();

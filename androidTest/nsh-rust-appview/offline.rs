@@ -21,7 +21,9 @@ fn revision(h: &mut ExclusiveHost, action: &str) -> Ticket {
 
 fn request() -> Request {
     Request {
-        prompt: "增加快速调节交互".into(),
+        prompt: if cfg!(feature="equal") {
+            "保留原分账成员、总额、默认权重和现有输入，新增一个滑杆，用户操作时将所有成员的权重设置为相同数值。"
+        } else { "增加快速调节交互" }.into(),
         base: Some(BaseVersion {
             build: 1,
             package_sha256: EXPECTED_PACKAGE.into(),
@@ -82,6 +84,7 @@ fn cache(h: &mut ExclusiveHost, input: &TrustInput, hash: &str) -> Vec<u8> {
 
 // Process restarts are controlled by the driver. Observe durable queue and version state.
 pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
+    assert_eq!(digest(ROOT.as_bytes()), env!("PAWKO_FIXTURE_ROOT"));
     let mut h = ExclusiveHost::acquire(&base, "synthetic", "device").unwrap();
     h.recover().unwrap();
     let trust_dir = base.join("trust");
@@ -108,6 +111,15 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
             include_bytes!("../verified-2.js").as_slice(),
         ),
         _ => panic!("unknown or claimed work: no automatic replay"),
+    };
+    let attempt = if cfg!(feature = "equal") && build == 2 {
+        // The same installation opens v2 twice with distinct single-use leases.
+        let seen: bool = db(&base).query_row(
+            "SELECT EXISTS(SELECT 1 FROM startup_attempts WHERE attempt='enabled' AND build=2 AND user=?1 AND app=?2)",
+            ["synthetic", APP], |r| r.get(0)).unwrap();
+        if seen { "equal-reopened" } else { attempt }
+    } else {
+        attempt
     };
     let v2 = build == 2;
     audit(&base, build, v2 as i64, v2 as i64);
@@ -139,6 +151,9 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     tr.add_root(nsh_engine::package::PublicKey::from_base64(ROOT.trim()).unwrap());
     let verified = tr.verify(&bytes, "").unwrap();
     assert_eq!(verified.source.as_bytes(), source);
+    assert_eq!(verified.app.id, APP);
+    assert_eq!(verified.app.build, build);
+    assert_eq!(verified.app.version, build.to_string());
     let mut bundle = Bundle::from_package(&verified).unwrap();
     bundle.policy.granted = Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
     let read = issue(&mut h, "draft.read");
@@ -155,9 +170,19 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         "cached" => ("Synthetic", json!([6, 10, 10])),
         "pending" => (TITLE, json!([4, 10, 10])),
         "enabled" => (TITLE, json!([3, 10, 10])),
+        "equal-reopened" => (TITLE, json!([6, 6, 6])),
         _ => unreachable!(),
     };
     assert_eq!((draft.0.as_str(), weights), (title, expected));
+    if cfg!(feature = "equal") {
+        let inputs = serde_json::from_str::<Value>(&draft.2).unwrap();
+        assert_eq!(inputs["total"], 30000);
+        assert_eq!(inputs["ids"], json!(["adult1", "adult2", "child"]));
+        log::warn!(
+            "N08_MODEL_OPEN build={build} total=30000 weights={} title_ok=1 run={RUN_ID}",
+            inputs["weights"]
+        );
+    }
     log::warn!("N08_CACHE stage={attempt} build={build} digest_ok=1 run={RUN_ID}");
     let state = State {
         h,
@@ -284,5 +309,28 @@ pub fn control(s: &mut State, action: &str) {
             log::warn!("N08_APPROVED claims=1 activations=1 run={RUN_ID}");
         }
         _ => panic!("invalid host control"),
+    }
+}
+
+#[cfg(feature = "equal")]
+pub fn check_receipt(s: &mut State, value: &Value) {
+    let inputs = &value["inputs"];
+    assert_eq!(inputs["total"], 30000);
+    assert_eq!(inputs["ids"], json!(["adult1", "adult2", "child"]));
+    assert_eq!(
+        value["amounts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_u64().unwrap())
+            .sum::<u64>(),
+        30000
+    );
+    let State { h, read, .. } = s;
+    if let Some(saved) = h.execute(|v| v.open_draft(read, APP)).unwrap() {
+        assert_eq!(serde_json::from_str::<Value>(&saved.2).unwrap(), *inputs);
+        if s.build == 2 {
+            assert_eq!(saved.0, TITLE);
+        }
     }
 }

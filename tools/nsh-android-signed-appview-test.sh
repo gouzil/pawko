@@ -7,6 +7,7 @@ set -eu
 [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
 cross=${NSH_CROSS_TEST:-off}
 case "$cross" in
+  equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
   offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
   off) app=com.example.pawkosplitrustprobe3 ;;
   upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
@@ -37,10 +38,17 @@ if [ "$cross" != off ]; then
   [ "$PAWKO_HEALTH_MODE:$PAWKO_REVOKE_AFTER_FIRST:$PAWKO_UPGRADE_TEST:$build:$FOCUS_TEST" = observe:0:0:1:0 ]
   export PAWKO_CROSS_MODE="$cross"
 fi
+if [ "$cross" = equal ]; then
+  PAWKO_FIXTURE_PACKAGE=3c00b24a51b040e88467d0d720b5ec36ce5040870961e4a191f63ed1062a08ec
+  export PAWKO_FIXTURE_ROOT=e747cdde2af121e8b30aeaaae98d66fed83ed659e2f3dc8a80616001ef7ef8bd
+  export PAWKO_N08_V2=d1aaa7ce70968447b1ec94810ca0fd6f23e9f885bffd7c4b69182f0ce5fb1b53
+fi
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
-[ "$(hash "$input/root.pub")" = bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306 ]
-[ "$(hash "$input/v$build.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
-[ "$(hash "$input/verified-$build.js")" = "$PAWKO_FIXTURE_SOURCE" ]
+if [ "$cross" != equal ]; then
+  [ "$(hash "$input/root.pub")" = bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306 ]
+  [ "$(hash "$input/v$build.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
+  [ "$(hash "$input/verified-$build.js")" = "$PAWKO_FIXTURE_SOURCE" ]
+fi
 [ "$(hash build/nsh-official/nsh-embed-android.zip)" = 9102f125ad1effbe613f8ba07bb566d066819c179c7f1775907211337ca4e2c8 ]
 out=$(mktemp -d "$PWD/build/nsh-split-window.XXXXXXXX")
 remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-split-window-XXXXXXXX | tr -d '\r')
@@ -55,15 +63,19 @@ trap cleanup EXIT HUP INT TERM
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 shared=2cc404c27de77d43d5e37f5f142570b38fe910d0
 if [ "$cross" = offline ]; then shared=6c9e73ce710decaf9355f5781c3033a01e7c0af2; fi
+if [ "$cross" = equal ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
 cp androidTest/nsh-rust-appview/split.rs "$out/src/lib.rs"
 cp androidTest/nsh-rust-appview/health.rs "$out/src/health.rs"
 cp androidTest/nsh-rust-appview/outer/App.tsx androidTest/nsh-rust-appview/outer/nsh.json "$out/outer/"
-cp "$input/root.pub" "$out/root.pub"
-cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
-cp "$input/verified-$build.js" "$out/verified-1.js"
-if [ "$cross" = offline ]; then
-  [ "$(hash "$input/verified-2.js")" = 4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc ]
+if [ "$cross" = equal ]; then
+  python3 -B androidTest/nsh-rust-appview/prepare_equal.py "$out"
+else
+  cp "$input/root.pub" "$out/root.pub"
+  cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
+  cp "$input/verified-$build.js" "$out/verified-1.js"
+fi
+if [ "$cross" = offline ] || [ "$cross" = equal ]; then
   cp androidTest/nsh-rust-appview/offline.rs "$out/src/"
   cp androidTest/nsh-rust-appview/outer/Offline.tsx "$out/outer/App.tsx"
 elif [ "$cross" != off ]; then
@@ -84,6 +96,7 @@ crate-type = ["cdylib"]
 [features]
 cross = []
 offline = []
+equal = ["offline"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -115,6 +128,7 @@ if [ "$cross" = offline ]; then
   chmod u+w "$out/round"
   cp -f "$out/round/"* "$out/"
   export PAWKO_FIXTURE_ROOT="$(hash "$out/root.pub")" PAWKO_FIXTURE_PACKAGE="$(hash "$out/v1.nshpkg")" PAWKO_N08_V2="$(hash "$out/v2.nshpkg")"
+elif [ "$cross" = equal ]; then features=equal
 elif [ "$cross" != off ]; then features=cross; fi
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
@@ -152,7 +166,7 @@ while :; do
   sleep 1
 done
 if [ "$PAWKO_HEALTH_MODE" != revoke ]; then
-  [ "$cross" = offline ] || rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
+  [ "$cross" = offline ] || [ "$cross" = equal ] || rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
 fi
 adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app"
 adb -s "$NSH_SERIAL" shell dumpsys window windows > "$out/window.txt"
@@ -166,8 +180,8 @@ for value in ("mViewVisibility=0x0", "mHasSurface=true", "mDrawState=HAS_DRAWN",
 print("SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN")
 PYWINDOW
 pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
-if [ "$cross" = offline ]; then
-  python3 -B androidTest/nsh-rust-appview/drive_offline.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" offline
+if [ "$cross" = offline ] || [ "$cross" = equal ]; then
+  python3 -B androidTest/nsh-rust-appview/drive_offline.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   exit 0
 elif [ "$cross" != off ]; then
   python3 -B androidTest/nsh-rust-appview/drive_cross.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"

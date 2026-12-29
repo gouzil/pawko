@@ -9,7 +9,7 @@ serial, app, remote, pid, run, mode = sys.argv[1:]
 direct = ["adb", "-s", serial]
 
 
-target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline"}[mode]
+target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal"}[mode]
 if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
     raise RuntimeError("isolated test package and serial required")
 if not re.fullmatch(r"/data/local/tmp/pawko-split-window-[a-zA-Z0-9]{8}", remote):
