@@ -1,15 +1,15 @@
 """Bounded local test pipes. All operation and replay decisions belong to shared Rust."""
 import json
-import secrets
-import sys
 import re
+import secrets
 import subprocess
+import sys
 from pathlib import Path
 
 MAX_LINE = 4096
 
 
-def exchange(command, request, *, env=None, expect=0):
+def exchange(command, request, *, env=None, expect=0, diagnostic=None):
     line = json.dumps(request, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
     if len(line) > MAX_LINE:
         raise ValueError("request exceeds the isolated test line limit")
@@ -28,6 +28,8 @@ def exchange(command, request, *, env=None, expect=0):
         error = proc.stderr.read(MAX_LINE + 1)
     if code != expect or len(out) > MAX_LINE or len(error) > MAX_LINE:
         raise RuntimeError(f"unexpected child exit={code}, stdout={len(out)}, stderr={len(error)}")
+    if diagnostic is not None:
+        diagnostic(error.decode("utf-8"))
     if expect:
         if out:
             raise RuntimeError("lost-receipt process unexpectedly replied")

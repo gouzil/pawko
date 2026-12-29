@@ -1,0 +1,119 @@
+CASE deny
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone deny denied payload_bytes= 0 submissions= 0
+receiver_invocations=0 exports=0 dispatch=absent
+CASE revoked
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone revoked denied payload_bytes= 0 submissions= 0
+receiver_invocations=0 exports=0 dispatch=absent
+CASE reject
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac reject denied write_calls= 0
+08 mac approve denied write_calls= 0
+CASE approve-loss
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+10 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=1
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+13 phone accept rejected exit=2
+14 phone accept verified payload_bytes= 0 submissions= 0
+15 phone accept verified payload_bytes= 0 submissions= 0
+16 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+CASE approve
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve written write_calls= 1
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+10 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+13 phone accept rejected exit=2
+14 phone accept verified payload_bytes= 0 submissions= 0
+15 phone accept verified payload_bytes= 0 submissions= 0
+16 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+CASE missing
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+10 mac query unknown write_calls= 0
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query unknown write_calls= 0
+submissions=1 additional_material=0 writes=1 outputs= 0
+CASE interrupted
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+04 mac query unknown write_calls= 0
+CASE duplicate
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive rejected exit=2
+04 mac receive rejected exit=2
+05 mac receive review write_calls= 0
+06 mac approve rejected exit=2
+07 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+08 mac query unknown write_calls= 0
+09 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+10 mac approve unknown write_calls= 0
+injected_delivery_bytes= 605
+11 mac receive unknown write_calls= 0
+12 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+13 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=1
+14 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+15 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+16 phone accept rejected exit=2
+17 phone accept verified payload_bytes= 0 submissions= 0
+18 phone accept verified payload_bytes= 0 submissions= 0
+19 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+P08_ANDROID_MAC_ISOLATED_OK
