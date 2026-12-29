@@ -220,6 +220,7 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
             anchor_path = Path(tmp) / f"pawko-p08-anchor-fixture-mac-{install}"
             gap_sealed = sealed_files()
             anchor_before = anchor_path.read_bytes()
+            host_blocked = []
 
             def restore_files(snapshot):
                 for path in list(folder.iterdir()):
@@ -231,6 +232,7 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
                     path.chmod(0o600)
 
             def assert_blocked_host(reply, missing=None, conflict=False):
+                host_blocked.append(1)
                 assert reply["status"] == "unknown" and reply["write_calls"] == 0, reply
                 assert reply["conflict"] is conflict, reply
                 if missing is not None:
@@ -285,8 +287,14 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
             host_interview.write_bytes(json.dumps(data, separators=(",", ":")).encode())
             assert_blocked_host(verify(env=valid_auth), missing=[], conflict=True)
             host_interview.write_bytes(saved)
-            print("host_inputs missing_or_conflicting_blocked=9 checkpoints=2 exports=0",
-                  "new_material=0", flush=True)
+            data = json.loads(saved)
+            data["prefix_digest"] = "x" * 43
+            host_interview.write_bytes(json.dumps(data, separators=(",", ":")).encode())
+            assert_blocked_host(verify(env=valid_auth), missing=[], conflict=True)
+            host_interview.write_bytes(saved)
+            assert len(host_blocked) == 9
+            print("host_inputs missing_or_conflicting_blocked=%d" % len(host_blocked),
+                  "checkpoints=2 exports=0 new_material=0", flush=True)
 
             reply = verify(env=valid_auth)
             assert reply["status"] == "review" and reply["recovered"] and not reply["replay"], reply
