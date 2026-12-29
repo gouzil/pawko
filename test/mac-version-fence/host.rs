@@ -6,6 +6,11 @@ use pawko_personal_shared::{Service,Ticket,exclusive::ExclusiveHost,page,policy:
 use pawko_personal_trust::{StoreAccess,accept,open_store,verify};
 use rusqlite::Connection;
 use serde_json::{json,Value};use sha2::{Digest,Sha256};
+#[cfg(feature="model-n08")]
+mod probe;
+#[cfg(feature="model-n08")]
+const APP:&str="com.example.n07.healthy";
+#[cfg(not(feature="model-n08"))]
 const APP:&str="com.example.chat-split";
 const IDS:[&str;3]=["adult1","adult2","child"];
 static VIEWS:AtomicU64=AtomicU64::new(0);
@@ -35,6 +40,7 @@ fn initialize(base:&Path,root:&PublicKey,caps:&Option<Value>,packages:&[Vec<u8>;
  let seed=build(&Contents::new(App{id:"com.example.bootstrap".into(),name:"Seed".into(),version:"1".into(),build:1},""),&key,&cert).unwrap();
  let mut ts=open_store(&base.join("trust"),StoreAccess::AuthorizedFirstInitialization).unwrap();ts.add_root(bootstrap.public());accept(&mut ts,&seed,"","com.example.bootstrap",&HostProfile::new("0.11.1"),&None).unwrap();drop(ts);
  let mut h=ExclusiveHost::acquire(base,"alice","isolated").unwrap();h.recover().unwrap();
+ #[cfg(not(feature="model-n08"))]
  if !fresh {let w=issue(&mut h,"view","draft.write");let data=json!({"total":30000,"ids":IDS,"weights":[5,6,7]});h.execute(|s|s.save_draft(&w,APP,"synthetic","trusted fixture",&data.to_string())).unwrap();}
  let db=Connection::open(base.join("state.sqlite")).unwrap();db.execute_batch("CREATE TABLE fixture_writes(n INTEGER); CREATE TRIGGER fixture_update AFTER UPDATE ON drafts BEGIN INSERT INTO fixture_writes VALUES(1); END; CREATE TRIGGER fixture_insert AFTER INSERT ON drafts BEGIN INSERT INTO fixture_writes VALUES(1); END;").unwrap();drop(db);
  assert_eq!(count(base),0);if fresh {assert!(current(base).is_none());}
@@ -50,10 +56,15 @@ fn answer(shared:&Arc<Mutex<Shared>>,id:u64,call:HostCall){
 }
 fn attach(parent:*mut c_void, shared:Arc<Mutex<Shared>>, root:&PublicKey,caps:&Option<Value>,base:&Path,pkg:&[u8],index:usize,data:&Path)->View {
  let dir=base.join("trust");let t=trust(&dir,root,caps);let mut s=shared.lock().unwrap();let st=issue(&mut s.h,"view","version.start");let op=issue(&mut s.h,"view","version.open");
- let prepared=s.h.execute(|x|x.begin_start(&st,&op,APP,&digest(pkg),if index==0{"view-one"}else{"view-two"},&t)).unwrap();assert_eq!(prepared.package,pkg);
+ let prepared=s.h.execute(|x|x.begin_start(&st,&op,APP,&digest(pkg),if index==0{"view-one"}else if cfg!(feature="model-n08") && std::env::var("N08_STEP").as_deref()==Ok("reopen") {"view-reopen"}else{"view-two"},&t)).unwrap();assert_eq!(prepared.package,pkg);
  let r=issue(&mut s.h,"view","draft.read");let w=issue(&mut s.h,"view","draft.write");let c=issue(&mut s.h,"view","split.calculate");s.tickets=Some(Tickets{read:r,write:w,calc:c});
  let mut store=open_store(&dir,StoreAccess::Existing).unwrap();store.add_root(root.clone());let v=verify(&store,&prepared.package,"",APP,&HostProfile::new("0.11.1"),caps).unwrap();assert_eq!(v.app.build,index as u64+1);
- let expected=if index==0{include_bytes!(env!("SIGNED_JS1")).as_slice()}else{include_bytes!(env!("SIGNED_JS2")).as_slice()};assert_eq!(v.source.as_bytes(),expected);
+ #[cfg(not(feature="model-n08"))]
+ let expected=if index==0{include_bytes!(env!("SIGNED_JS1")).as_slice()}else{include_bytes!(env!("SIGNED_JS2")).as_slice()};
+ #[cfg(not(feature="model-n08"))]
+ assert_eq!(v.source.as_bytes(),expected);
+ #[cfg(feature="model-n08")]
+ probe::check_source(&v,index);
  let captext=serde_json::to_string(caps.as_ref().unwrap()).unwrap();
  #[cfg(feature="direct-package-test")]
  let bundle={
@@ -82,6 +93,8 @@ fn attach(parent:*mut c_void, shared:Arc<Mutex<Shared>>, root:&PublicKey,caps:&O
   let mut trusted=nsh_package::TrustStore::new();trusted.add_root(root.clone());
   let mut tampered=packages[0].clone();let last=tampered.len()-1;tampered[last]^=1;
   assert!(verify(&trusted,&tampered,"",APP,&HostProfile::new("0.11.1"),&caps).is_err());
+  #[cfg(not(feature="model-n08"))]
+  {
   let expired_root=PublicKey::from_base64(include_str!(env!("FENCE_EXPIRED_ROOT")).trim()).unwrap();
   let mut expired=nsh_package::TrustStore::new();expired.add_root(expired_root);
   for pkg in [include_bytes!(env!("FENCE_EXPIRED1")).as_slice(),include_bytes!(env!("FENCE_EXPIRED2")).as_slice()] {
@@ -89,7 +102,11 @@ fn attach(parent:*mut c_void, shared:Arc<Mutex<Shared>>, root:&PublicKey,caps:&O
    assert_eq!(verify(&expired,pkg,"",APP,&HostProfile::new("0.11.1"),&caps).unwrap_err(),"certificate not currently valid");
   }
   println!("TAMPER_AND_EXPIRED_REJECTED_BEFORE_LOAD");
+  }
  }
+ #[cfg(feature="model-n08")]
+ let state=probe::installation(&base,&root,&caps,&packages,fresh);
+ #[cfg(not(feature="model-n08"))]
  let state=initialize(&base,&root,&caps,&packages,fresh);let shared=Arc::new(Mutex::new(state));let index=if fresh{1}else{0};let view=attach(parent,shared.clone(),&root,&caps,&base,&packages[index],index,&data);
  LIVE.with(|v|*v.borrow_mut()=Some(Live{shared,view:Some(view),root,caps,base,packages,fresh}));true
 }
