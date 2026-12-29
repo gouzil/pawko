@@ -1,0 +1,135 @@
+#!/bin/sh
+set -eu
+: "${NSH_SERIAL:?isolated emulator required}"
+[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+[ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
+[ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
+app=com.example.pawkosplitrustprobe3
+[ -z "$(adb -s "$NSH_SERIAL" shell pm list packages "$app" | tr -d '\r')" ]
+input=/tmp/pawko-android-split-handoff-e5a64a
+build=${NSH_BUILD:-1}
+case "$build" in
+  1) PAWKO_FIXTURE_PACKAGE=1afdea3f03a0cc74d57929d00f9c687b2ae09f0cd6fdaa4f9e4ea625c4d1abb3; PAWKO_FIXTURE_SOURCE=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9; amount_a='成人A 100.00'; amount_b='成人B 100.00'; amount_c='儿童 100.00';;
+  2) PAWKO_FIXTURE_PACKAGE=0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2; PAWKO_FIXTURE_SOURCE=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc; amount_a='成人A 120.00'; amount_b='成人B 120.00'; amount_c='儿童 60.00';;
+  *) echo 'NSH_BUILD must be 1 or 2' >&2; exit 1;;
+esac
+PAWKO_FIXTURE_BUILD=$build
+export PAWKO_FIXTURE_PACKAGE PAWKO_FIXTURE_SOURCE PAWKO_FIXTURE_BUILD
+hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
+[ "$(hash "$input/root.pub")" = bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306 ]
+[ "$(hash "$input/v$build.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
+[ "$(hash "$input/verified-$build.js")" = "$PAWKO_FIXTURE_SOURCE" ]
+[ "$(hash build/nsh-official/nsh-embed-android.zip)" = 9102f125ad1effbe613f8ba07bb566d066819c179c7f1775907211337ca4e2c8 ]
+out=$(mktemp -d "$PWD/build/nsh-split-window.XXXXXXXX")
+remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-split-window-XXXXXXXX | tr -d '\r')
+case "$remote" in /data/local/tmp/pawko-split-window-????????) ;; *) exit 1;; esac
+installed=0
+cleanup() {
+  if [ "$installed" = 1 ]; then adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null 2>&1 || true; fi
+  adb -s "$NSH_SERIAL" shell rm -r "$remote" >/dev/null 2>&1 || true
+  rm -r "$out"
+}
+trap cleanup EXIT HUP INT TERM
+mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
+git archive 2cc404c27de77d43d5e37f5f142570b38fe910d0 personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
+cp androidTest/nsh-rust-appview/split.rs "$out/src/lib.rs"
+cp androidTest/nsh-rust-appview/outer/App.tsx androidTest/nsh-rust-appview/outer/nsh.json "$out/outer/"
+cp "$input/root.pub" "$out/root.pub"
+cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
+cp "$input/verified-$build.js" "$out/verified-1.js"
+cp build/nsh-mac-source/Cargo.lock "$out/Cargo.lock"
+cat > "$out/Cargo.toml" <<MANIFEST
+[package]
+name = "pawko-official-appview-probe"
+version = "0.1.0"
+edition = "2024"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
+nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
+nsh-engine = { path = "$PWD/build/nsh-mac-source/crates/nsh-engine", default-features = false, features = ["js-core"] }
+pawko-personal-shared = { path = "personal/shared" }
+pawko-personal-trust = { path = "personal/trust" }
+nsh-package = "=0.11.1"
+serde_json = "1"
+sha2 = "=0.10.9"
+rusqlite = { version = "=0.32.1", features = ["bundled"] }
+log = "0.4"
+MANIFEST
+rust=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin
+sdk=/Users/gouzi/Library/Android/sdk
+ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
+jdk=/Library/Java/JavaVirtualMachines/jdk-17.0.5.jdk/Contents/Home
+export CARGO_HOME="$PWD/build/pawko-native-929-cargo" CARGO_TARGET_DIR="$PWD/build/nsh-headless-android.hNf9t8/target" RUSTC="$rust/rustc"
+export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" CC_aarch64_linux_android="$ndk/bin/aarch64-linux-android30-clang" AR_aarch64_linux_android="$ndk/bin/llvm-ar"
+export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android30 --sysroot=$ndk/sysroot"
+sandbox='(version 1)(allow default)(deny network*)'
+/usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" metadata --offline --format-version 1 --filter-platform aarch64-linux-android --manifest-path "$out/Cargo.toml" > "$out/metadata.json"
+/usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
+cp "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so" "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"
+unzip -p build/nsh-official/extracted/nsh-embed-android/nsh.aar classes.jar > "$out/classes.jar"
+[ "$(hash "$out/classes.jar")" = 062a8f5f3a62d3e92074879a1c5a4ff888379e2786a9ba71d1ee61e87b80b1bf ]
+JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/d8" --min-api 24 --output "$out/dex" "$out/classes.jar"
+cp "$out/dex/classes.dex" "$out/runtime/android/release/classes.dex"
+"$jdk/bin/keytool" -genkeypair -keystore "$out/test.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Isolated NSH AppView' >/dev/null 2>&1
+env NSH_RUNTIME="$out/runtime" ANDROID_HOME="$sdk" JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin:/usr/sbin:/sbin" NSH_KEYSTORE_PASSWORD=android /usr/bin/sandbox-exec -p "$sandbox" \
+  build/nsh-official/nsh/bin/nsh package "$out/outer" --offline --target android --abi arm64-v8a --id "$app" --name PawkoSplitWindow \
+  --keystore "$out/test.keystore" --key-alias androiddebugkey --out "$out/pkg"
+sed "s/com.example.pawkosplitrustprobe2/$app/" androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest.xml"
+"$sdk/build-tools/35.0.0/aapt2" link -I "$sdk/platforms/android-35/android.jar" --manifest "$out/manifest.xml" -o "$out/unsigned.apk"
+python3 - "$out/pkg/PawkoSplitWindow.apk" "$out/unsigned.apk" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'a', compression=zipfile.ZIP_DEFLATED) as target:
+    for name in ('classes.dex', 'lib/arm64-v8a/libnsh.so', 'assets/nsh/bundle.nshc', 'assets/nsh/app.json'):
+        target.writestr(name, source.read(name))
+PY
+JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/apksigner" sign --ks "$out/test.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --out "$out/test.apk" "$out/unsigned.apk"
+JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/apksigner" verify --verbose "$out/test.apk"
+"$sdk/build-tools/35.0.0/aapt2" dump permissions "$out/test.apk" > "$out/permissions"
+if rg -q '^uses-permission:' "$out/permissions"; then cat "$out/permissions"; exit 1; fi
+adb -s "$NSH_SERIAL" install "$out/test.apk"
+installed=1
+adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
+i=0
+while :; do
+  i=$((i+1)); [ "$i" -le 15 ] || { echo 'PAGE_TIMEOUT'; exit 1; }
+  adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+  adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui.xml"
+  if rg -q "$amount_a" "$out/ui.xml" && rg -q "$amount_b" "$out/ui.xml" && rg -q "$amount_c" "$out/ui.xml"; then break; fi
+  sleep 1
+done
+rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
+adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app"
+adb -s "$NSH_SERIAL" shell dumpsys window windows > "$out/window.txt"
+python3 - "$out/window.txt" "$app" <<'PYWINDOW'
+import re, sys
+text = open(sys.argv[1]).read()
+match = re.search(r"Window #\d+ Window\{[^}]*" + re.escape(sys.argv[2]) + r"/[^\n]*.*?(?=\n  Window #|\Z)", text, re.S)
+assert match, "test Activity window absent"
+for value in ("mViewVisibility=0x0", "mHasSurface=true", "mDrawState=HAS_DRAWN", "isOnScreen=true"):
+    assert value in match.group(), "test Activity window missing " + value
+print("SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN")
+PYWINDOW
+pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
+adb -s "$NSH_SERIAL" shell input swipe 748 686 430 686 500
+adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-after.xml"
+rg -q 'Update denied' "$out/ui-after.xml"
+for value in "$amount_a" "$amount_b" "$amount_c"; do rg -q "$value" "$out/ui-after.xml"; done
+adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_UNCONFIRMED_UPDATE_REJECTED_NO_DRAFT'
+adb -s "$NSH_SERIAL" shell am force-stop "$app"
+adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
+i=0
+while :; do
+  i=$((i+1)); [ "$i" -le 15 ] || { echo 'RESTART_TIMEOUT'; exit 1; }
+  newpid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
+  if [ -n "$newpid" ] && [ "$newpid" != "$pid" ] && adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg -q 'SYNTHETIC_EXISTING_INSTALL_START_DENIED'; then break; fi
+  sleep 1
+done
+adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-restart.xml"
+if rg -q '旅行分账|Ready|成人A 100.00|成人A 120.00' "$out/ui-restart.xml"; then echo 'UNEXPECTED_RESTART_PAGE'; exit 1; fi
+printf 'SIGNED_APPVIEW_BUILD_%s_OPEN_TOUCH_DENIAL_AND_RESTART_OK\n' "$build"
