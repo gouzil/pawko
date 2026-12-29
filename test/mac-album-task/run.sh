@@ -48,6 +48,10 @@ for mode in normal crash recover; do
  case "$mode" in normal) dir="$work/normal";; *) dir="$work/crash";; esac
  /usr/bin/sandbox-exec -p "$profile" "$app/Contents/MacOS/AlbumTaskTest" "$mode" "$dir" > "$work/$mode.log" 2>&1
  cat "$work/$mode.log"
- case "$mode" in normal) grep -F NSH_B_SELECT_MENU_A_SINGLE_EXPORT_PASS "$work/$mode.log";; crash) grep -F TEST_PROCESS_EXIT_AFTER_WRITE "$work/$mode.log";; recover) grep -F READPERMIT_RECOVERY_AND_RESULT_PASS "$work/$mode.log";; esac
+ case "$mode" in
+  normal) grep -F P03_AGENT_SWITCH_INTERVIEW_PASS "$work/$mode.log"; grep -F NSH_B_SELECT_MENU_A_SINGLE_EXPORT_PASS "$work/$mode.log";;
+  crash) grep -F P03_AGENT_SWITCH_INTERVIEW_PASS "$work/$mode.log"; grep -F TEST_PROCESS_EXIT_AFTER_WRITE "$work/$mode.log";;
+  recover) grep -F READPERMIT_RECOVERY_AND_RESULT_PASS "$work/$mode.log";;
+ esac
 done
 printf 'Private album test output: %s\n' "$work"

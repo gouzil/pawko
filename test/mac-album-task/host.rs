@@ -36,11 +36,28 @@ impl State {
   if self.task.select_cover(&self.policy,&target,expected_term,expected_revision,&old,cover,&a,|_|panic!("revoked checkpoint")).is_ok() || files(&self.dir)!=0 {return Err(());}
   self.policy.grant(target.clone());
   self.task.select_cover(&self.policy,&target,expected_term,expected_revision,&old,cover,&a,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
-  let rev=self.task.snapshot().revision;self.token=self.task.switch_scheduler(&self.policy,&scope("export.confirm"),1,rev,"priority".into(),1,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
-  let rev=self.task.snapshot().revision;
-  if self.task.select_cover(&self.policy,&target,1,rev,&old,1,&a,|_|panic!("stale checkpoint")).is_ok(){return Err(());}
   let inputs=[Photo{data:&self.photos[0],captured_at:0},Photo{data:&self.photos[1],captured_at:1}];
-  self.preview=self.task.preview(&self.policy,&scope("export.confirm"),&source(),1,rev,&self.token,&inputs,&services::album_exporter("画册").unwrap(),&a,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
+  let binding=services::album_exporter("画册").unwrap();let rev=self.task.snapshot().revision;
+  self.preview=self.task.preview(&self.policy,&scope("export.confirm"),&source(),1,rev,&old,&inputs,&binding,&a,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
+  let original=agent::built_in("original-first",1).ok_or(())?;
+  if !original.respond(&self.task,&self.policy,&scope("export.confirm"),&old,"封面").map_err(|_|())?.contains("第 2 张") {return Err(());}
+  let (sent,received)=std::sync::mpsc::sync_channel(0);let (advance,wait)=std::sync::mpsc::sync_channel(0);
+  let interview=std::thread::spawn(move ||->Result<(),()> {sent.send("第一段").map_err(|_|())?;wait.recv_timeout(std::time::Duration::from_secs(5)).map_err(|_|())?;sent.send("第二段").map_err(|_|())?;sent.send("第三段").map_err(|_|())?;Ok(())});
+  if received.recv_timeout(std::time::Duration::from_secs(5)).map_err(|_|())?!="第一段" {return Err(());}
+  let rev=self.task.snapshot().revision;self.token=self.task.switch_agent(&self.policy,&scope("export.confirm"),1,rev,"date-first".into(),1,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
+  let rev=self.task.snapshot().revision;let saved=self.vault.restore(ID).map_err(|_|())?;
+  if self.task.lease().agent()!="date-first" || saved.lease().agent()!="date-first" || self.task.preview_binding().is_none() || self.policy.authorize(&source()).is_none() || self.policy.authorize(&scope("export.confirm")).is_none() || self.policy.authorize(&scope("export.write")).is_none() || self.task.snapshot().cover!=2 || self.task.progress()!=2 || self.task.draft()!="synthetic draft" || self.task.snapshot().status!=Status::Review || self.task.snapshot().confirmed || saved.snapshot().cover!=2 || saved.progress()!=2 || saved.draft()!="synthetic draft" || saved.snapshot().status!=Status::Review || saved.snapshot().confirmed || files(&self.dir)!=0 {return Err(());}
+  if self.task.lease().check(&old).is_ok() || self.task.confirm(&self.policy,&scope("export.confirm"),1,rev,&old,&a,|_|panic!("old agent checkpoint")).is_ok() || original.resume(&self.task,&inputs,&binding,&self.policy,&source(),&old,&a).is_ok() || files(&self.dir)!=0 {return Err(());}
+  let replacement=agent::built_in("date-first",1).ok_or(())?;
+  let reply=replacement.respond(&self.task,&self.policy,&scope("export.confirm"),&self.token,"草稿").map_err(|_|())?;
+  if !reply.contains("第 2 张") || !reply.contains("synthetic draft") || !reply.contains("2 / 2") || !reply.contains("待确认") {return Err(());}
+  advance.send(()).map_err(|_|())?;
+  if received.recv_timeout(std::time::Duration::from_secs(5)).map_err(|_|())?!="第二段" || received.recv_timeout(std::time::Duration::from_secs(5)).map_err(|_|())?!="第三段" || interview.join().map_err(|_|())?.is_err() {return Err(());}
+  println!("P03_AGENT_SWITCH_INTERVIEW_PASS");
+  let agent_token=self.token.clone();self.token=self.task.switch_scheduler(&self.policy,&scope("export.confirm"),1,rev,"priority".into(),1,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
+  let rev=self.task.snapshot().revision;
+  if self.task.select_cover(&self.policy,&target,1,rev,&agent_token,1,&a,|_|panic!("stale checkpoint")).is_ok(){return Err(());}
+  self.preview=self.task.preview(&self.policy,&scope("export.confirm"),&source(),1,rev,&self.token,&inputs,&binding,&a,|t|self.vault.checkpoint(t).map_err(|_|())).map_err(|_|())?;
   let html=std::str::from_utf8(&self.preview).map_err(|_|())?;
   if !html.contains("封面 · 第 2 张") || !matches!((html.find(BLUE),html.find(RED)),(Some(a),Some(b)) if a<b) || self.vault.restore(ID).map_err(|_|())?.snapshot().cover!=2 {return Err(());}
   self.selected=true;Ok(())
