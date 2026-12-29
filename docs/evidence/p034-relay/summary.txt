@@ -1,0 +1,18 @@
+native exit=0 observed_processes=12 java_matches=0 elapsed_s=1.53 sampling_error=None
+native-test exit=0 observed_processes=52 java_matches=0 elapsed_s=5.96 sampling_error=None
+p08 exit=0 observed_processes=7 java_matches=0 elapsed_s=0.27 sampling_error=None
+features exit=0 observed_processes=43 java_matches=0 elapsed_s=1.81 sampling_error=None
+example exit=0 observed_processes=10 java_matches=0 elapsed_s=1.55 sampling_error=None
+relay exit=0 observed_processes=12 java_matches=0 elapsed_s=0.88 sampling_error=None
+local8 exit=0 observed_processes=19 java_matches=0 elapsed_s=1.45 sampling_error=None
+outside exit=0 observed_processes=22 java_matches=0 elapsed_s=1.47 sampling_error=None
+default-example exit=101 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+release-example exit=101 observed_processes=112 java_matches=0 elapsed_s=4.27 sampling_error=None
+adapter exit=0 observed_processes=9 java_matches=0 sampling_error=None
+fixture-test exit=0 observed_processes=16 java_matches=0 sampling_error=None
+libpawko_album.rlib fixture_markers=0
+libpawko_album.dylib fixture_markers=0
+libpawko_album.a fixture_markers=0
+example positive control matched P034
+phone and mac invocations=41 distinct_pids=41
+checkpoints=14 write_output=1
