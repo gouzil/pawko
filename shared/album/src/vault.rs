@@ -102,7 +102,10 @@ impl NativeVault {
         if let Some(index)=&self.index {
             return index.commit(self, task, &data, ||self.replace(&name,&data));
         }
-        self.replace(&name,&data)
+        self.replace(&name,&data)?;
+        #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+        p08::isolated::handoff::record(self, "checkpoints", Some(task))?;
+        Ok(())
     }
     fn replace(&self,name:&str,data:&[u8])->io::Result<()> {
         let mut random=[0u8;16];getrandom::fill(&mut random).map_err(|_|invalid())?;
@@ -122,6 +125,8 @@ impl NativeVault {
     fn write_output(&self,id:&str,operation:&str,digest:&str,data:&[u8],permit:crate::WritePermit<'_>)->io::Result<()> {
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
         if !permit.matches(id,operation,digest) || URL_SAFE_NO_PAD.encode(Sha256::digest(data))!=digest {return Err(invalid());}
+        #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+        p08::isolated::handoff::record(self, "exports", None)?;
         let name=task_name("out",id)?;let sealed=self.seal(&name,data)?;let mut file=self.create(&name)?;
         file.write_all(&sealed)?;file.sync_all()?;self.dir.sync_all()
     }

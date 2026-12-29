@@ -462,7 +462,7 @@ fn export(vault: &NativeVault, request: Delivery, mode: Export) -> String {
             state,
             Lease::new(ID.into(), "original-first".into(), "round-robin".into()).unwrap(),
             2,
-            String::new(),
+            "合成旅行草稿".into(),
             plan,
         )
         .unwrap()
@@ -518,6 +518,26 @@ fn export(vault: &NativeVault, request: Delivery, mode: Export) -> String {
     if let Export::Approve(expected) = &mode {
         assert_eq!(&digest, expected);
     }
+    #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+    let retired = if task.lease().agent() == "date-first" {
+        let saved = isolated::load(vault, "original-agent").unwrap().unwrap();
+        let old: crate::handoff::Token = serde_json::from_slice(&saved).unwrap();
+        assert_eq!(
+            task.confirm(
+                &policy,
+                &confirm,
+                1,
+                revision + 1,
+                &old,
+                &access,
+                |_| panic!("old confirmation")
+            ),
+            Err(crate::task::TaskError::Stale)
+        );
+        Some(old)
+    } else {
+        None
+    };
     let mut auth = MockAuth::default();
     let grant = auth
         .challenge(&policy, &write, OP, Response::Approved)
@@ -531,6 +551,32 @@ fn export(vault: &NativeVault, request: Delivery, mode: Export) -> String {
         NativeAlbumHost::new(vault, &policy, write.clone(), &task, OP.into(), html).unwrap();
     assert_eq!(inner.digest(), digest);
     assert!(grant.current(&policy, &write, OP));
+    #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+    if let Some(old) = retired {
+        assert_eq!(
+            task.execute(
+                &policy,
+                &write,
+                1,
+                revision + 2,
+                &old,
+                OP,
+                &digest,
+                &access,
+                &mut inner
+            ),
+            WriteOutcome::Denied
+        );
+        eprintln!("P03 stale_agent_write=denied");
+    }
+    let mut scheduler = crate::scheduler::built_in(task.lease().scheduler(), 1).unwrap();
+    assert_eq!(
+        scheduler.choose(&[crate::scheduler::Candidate {
+            task: &task,
+            priority: 1
+        }]),
+        Some(0)
+    );
     let result = if matches!(mode, Export::LoseReceipt) {
         task.execute(
             &policy,

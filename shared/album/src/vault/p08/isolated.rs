@@ -1,5 +1,6 @@
 //! One private, synthetic operation per installation. No socket or caller-supplied file.
 use super::*;
+pub(in crate::vault) mod handoff;
 use serde_json::{json, Value};
 use std::io::{self, BufRead};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
@@ -10,6 +11,12 @@ const EXPECTED: &str = "9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20";
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "kebab-case", deny_unknown_fields)]
 enum Action {
+    Stats,
+    Interview,
+    Request { change: handoff::Change },
+    SwitchAgent { review: String, frame: Value },
+    SwitchScheduler { frame: Value },
+    Late { frame: Value },
     Inspect,
     Send,
     Deny,
@@ -27,7 +34,7 @@ fn save(v: &NativeVault, name: &str, data: &[u8]) -> io::Result<()> {
     v.replace(name, &v.seal(name, data)?)
 }
 
-fn load(v: &NativeVault, name: &str) -> io::Result<Option<Vec<u8>>> {
+pub(super) fn load(v: &NativeVault, name: &str) -> io::Result<Option<Vec<u8>>> {
     match v.read(name) {
         Ok(data) => v.unseal(name, &data).map(Some),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
@@ -51,7 +58,12 @@ fn phone(v: &NativeVault, root: PathBuf, run: &str, action: Action) -> io::Resul
     }
     if !matches!(
         action,
-        Action::Send | Action::Deny | Action::Revoked | Action::Recover | Action::Accept { .. }
+        Action::Send
+            | Action::Deny
+            | Action::Revoked
+            | Action::Recover
+            | Action::Request { .. }
+            | Action::Accept { .. }
     ) {
         return Err(invalid());
     }
@@ -68,6 +80,13 @@ fn phone(v: &NativeVault, root: PathBuf, run: &str, action: Action) -> io::Resul
             | Write::Verified { operation, digest }
                 if operation == OP && digest == EXPECTED => {}
             _ => return Err(invalid()),
+        }
+        if let Action::Request { change } = action {
+            if !matches!(lease.write(), Write::Submitted { .. }) {
+                return Err(invalid());
+            }
+            return Ok(json!({"status":"request","payload_bytes":0,"submissions":0,
+                "frame":{"install":run,"wire":STANDARD.encode(change.bytes())}}));
         }
         if matches!(action, Action::Deny | Action::Revoked) {
             return Ok(deny());
@@ -134,6 +153,12 @@ fn wire(frame: Value, run: &str) -> io::Result<Vec<u8>> {
 }
 
 fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
+    if matches!(action, Action::Interview) {
+        return handoff::continue_interview(v);
+    }
+    if matches!(action, Action::Stats) {
+        return handoff::stats(v);
+    }
     let unknown = json!({"status":"unknown","write_calls":0});
     if let Action::Query { frame } = action {
         if wire(frame, run)? != query_bytes() {
@@ -154,12 +179,41 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
             _ => Ok(unknown),
         };
     }
-    let review =
-        URL_SAFE_NO_PAD.encode(Sha256::digest(format!("{run}/{ID}/{OP}/{MAC}/{EXPECTED}")));
+    let current = match v.restore(ID) {
+        Ok(task) => Some(task),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    let review = handoff::review(
+        run,
+        current
+            .as_ref()
+            .map(|task| task.lease().agent())
+            .unwrap_or("original-first"),
+    );
     let pending = json!({"status":"review","review":review,"task":ID,"operation":OP,"executor":MAC,"cover":2,"required":FILES,"write_calls":0});
     let denied = json!({"status":"denied","write_calls":0});
     if load(v, "refused")?.is_some() {
         return Ok(denied);
+    }
+    let late = matches!(action, Action::Late { .. });
+    match action {
+        Action::SwitchAgent {
+            frame,
+            review: previous,
+        } => {
+            if previous != review || wire(frame, run)? != handoff::Change::Agent.bytes() {
+                return Err(invalid());
+            }
+            return handoff::agent(v, run, current.ok_or_else(invalid)?);
+        }
+        Action::SwitchScheduler { frame } | Action::Late { frame } => {
+            if wire(frame, run)? != handoff::Change::Scheduler.bytes() {
+                return Err(invalid());
+            }
+            return handoff::scheduler(v, current.ok_or_else(invalid)?, late);
+        }
+        _ => {}
     }
     let staged = load(v, "received")?;
     if let Action::Receive { frame } = action {
@@ -195,7 +249,7 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
         return Err(invalid());
     }
     let bytes = staged.ok_or_else(invalid)?;
-    if v.restore(ID)?.snapshot().status != Status::Review {
+    if current.ok_or_else(invalid)?.snapshot().status != Status::Review {
         return Ok(unknown);
     }
     if matches!(action, Action::Reject { .. }) {
