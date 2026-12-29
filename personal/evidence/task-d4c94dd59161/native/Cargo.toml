@@ -1,0 +1,15 @@
+[package]
+name = "nsh-personal-offline-model"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+nsh-testing = { path = "/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing", default-features = false, features = ["bundle"] }
+nsh-engine = { path = "/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine", features = ["js"] }
+nsh-base = { path = "/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base" }
+pawko-personal-shared = { path = "../../../shared" }
+serde_json = "=1.0.154"
+nsh-core = { path = "/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core" }
+nsh-package = "=0.11.1"
+pawko-personal-trust = { path = "../../../trust" }
+sha2 = "=0.10.9"
+rusqlite = "=0.32.1"

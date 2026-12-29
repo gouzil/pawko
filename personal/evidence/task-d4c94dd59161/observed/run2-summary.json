@@ -1,0 +1,30 @@
+{
+  "create_claims": 1,
+  "create_model_calls": 2,
+  "create_corrections": 1,
+  "create_candidates": 1,
+  "create_activations": 1,
+  "revision_claims": 1,
+  "revision_model_calls": 1,
+  "revision_corrections": 0,
+  "revision_candidates": 1,
+  "revision_activations": 1,
+  "revision_input": {
+    "total": 30000,
+    "ids": [
+      "adult1",
+      "adult2",
+      "child"
+    ],
+    "weights": [
+      5,
+      6,
+      7
+    ]
+  },
+  "build1_sha256": "03c3c60e72c334910b6a7528b1b4fbca7eb55e00577998807c2dd00ccff9d01e",
+  "build2_sha256": "1676269fcebc4d71c7fff8d03e6979328ea5015024f16b2ac7dae3db08af9612",
+  "root_sha256": "dc0366bb6b53f8df57aa5c89fac3be7dcec3ecaf94c6537665c7b011b5fe1e2e",
+  "unknown_retry_calls": 0,
+  "revoked_calls": 0
+}
