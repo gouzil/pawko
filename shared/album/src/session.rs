@@ -9,6 +9,8 @@ pub struct Evidence {
     pub session_id: String,
     pub grant_id: String,
     pub grant_source: String,
+    /// A trusted, non-reused grant epoch, advanced on revocation and re-grant.
+    pub grant_generation: u64,
     pub expires_at: u64,
     pub now: u64,
     pub checkpoint_version: u64,
@@ -37,6 +39,7 @@ impl Session {
         Self::validate(&current, scope)?;
         if current.scope != self.evidence.scope || current.session_id != self.evidence.session_id ||
             current.grant_id != self.evidence.grant_id || current.grant_source != self.evidence.grant_source ||
+            current.grant_generation != self.evidence.grant_generation ||
             current.expires_at != self.evidence.expires_at || current.trusted_version != self.evidence.trusted_version {
             return Err(Denied::Stale);
         }
@@ -44,7 +47,7 @@ impl Session {
     }
     fn validate(e: &Evidence, scope: &Scope) -> Result<(), Denied> {
         if &e.scope != scope || [&scope.user,&scope.device,&scope.page,&scope.action,&scope.task,&scope.resource].iter().any(|v|v.is_empty()) { return Err(Denied::Scope); }
-        if e.session_id.is_empty() || e.grant_id.is_empty() || e.grant_source.is_empty() || e.now == 0 || e.expires_at <= e.now { return Err(Denied::Expired); }
+        if e.session_id.is_empty() || e.grant_id.is_empty() || e.grant_source.is_empty() || e.grant_generation == 0 || e.now == 0 || e.expires_at <= e.now { return Err(Denied::Expired); }
         if e.checkpoint_version == 0 || e.trusted_version == 0 || e.checkpoint_version != e.trusted_version { return Err(Denied::Stale); }
         Ok(())
     }
@@ -58,11 +61,12 @@ mod tests {
     #[test]
     fn rejects_revocation_expiry_and_old_checkpoint() {
         let scope=Scope {user:"u".into(),device:"d".into(),page:"album".into(),action:"export.write".into(),task:"t".into(),resource:"private-album".into()};
-        let evidence=Evidence {scope:scope.clone(),session_id:"s".into(),grant_id:"g".into(),grant_source:"test".into(),expires_at:20,now:10,checkpoint_version:2,trusted_version:2};
+        let evidence=Evidence {scope:scope.clone(),session_id:"s".into(),grant_id:"g".into(),grant_source:"test".into(),grant_generation:1,expires_at:20,now:10,checkpoint_version:2,trusted_version:2};
         let mut auth=TestAuthority(Some(evidence.clone()));
         let session=Session::bind(&mut auth,&scope).unwrap();
         assert_eq!(session.recheck(&mut auth,&scope),Ok(()));
         auth.0=None; assert_eq!(session.recheck(&mut auth,&scope),Err(Denied::Unavailable));
+        auth.0=Some(Evidence {grant_generation:2,..evidence.clone()}); assert_eq!(session.recheck(&mut auth,&scope),Err(Denied::Stale));
         auth.0=Some(Evidence {now:20,..evidence.clone()}); assert_eq!(session.recheck(&mut auth,&scope),Err(Denied::Expired));
         auth.0=Some(Evidence {checkpoint_version:1,..evidence}); assert_eq!(session.recheck(&mut auth,&scope),Err(Denied::Stale));
     }
