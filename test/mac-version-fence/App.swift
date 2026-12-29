@@ -10,6 +10,9 @@ import Darwin
 @_silgen_name("fence_new_written") func written()->Bool
 @_silgen_name("fence_fresh_empty") func empty()->Bool
 @_silgen_name("fence_close") func closeView()
+#if DIRECT_PACKAGE_TEST
+@_silgen_name("fence_revoke_pending") func revokePending()->Bool
+#endif
 @main struct Test {
  static func main() {
   guard let sentinel=ProcessInfo.processInfo.environment["PAWKO_SYNTHETIC_SENTINEL"] else {exit(2)}
@@ -36,8 +39,22 @@ import Darwin
    if phase==0 && ready() && expected.allSatisfy(text.contains) {
     if fresh {guard empty() else{exit(4)};print("FRESH_NO_DRAFT_DEFAULT_PASS")}
     guard healthy() else{fputs("HEALTH_FAILED\n",stderr);exit(5)}
-    if fresh {print("FRESH_HEALTH_PASS");closeView();fflush(stdout);app.terminate(nil);return}
-    print("V1_READY_HEALTH_PASS");guard hold() else{exit(6)};phase=1;change()
+    if fresh {
+     print("FRESH_HEALTH_PASS")
+     #if DIRECT_PACKAGE_TEST
+     guard hold() else{exit(6)};phase=4;change()
+     #else
+     closeView();fflush(stdout);app.terminate(nil);return
+     #endif
+    }
+    if !fresh {print("V1_READY_HEALTH_PASS");guard hold() else{exit(6)};phase=1;change()}
+   } else if phase==4 && pending() {
+    #if DIRECT_PACKAGE_TEST
+    guard revokePending() else{fputs("REVOKED_CALLBACK_FAILED\n",stderr);exit(6)}
+    print("INFLIGHT_REVOKED_ZERO_WRITES");closeView();fflush(stdout);app.terminate(nil);return
+    #else
+    exit(6)
+    #endif
    } else if phase==1 && pending() {
     let ok=dir.appendingPathComponent("view").path.withCString{upgrade(Unmanaged.passUnretained(container).toOpaque(),$0)}
     guard ok else{fputs("UPGRADE_FAILED\n",stderr);exit(6)};phase=2

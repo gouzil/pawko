@@ -15,6 +15,12 @@ check() { [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$2" ] || { echo 'Test inp
 check "$PAWKO_VERSION_SOURCE/bundle-1.js" 6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
 check "$PAWKO_VERSION_SOURCE/bundle-2.js" 4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc
 check "$PAWKO_VERSION_SOURCE/capabilities.json" 03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+if [ "${PAWKO_DIRECT_PACKAGE_TEST:-}" = 1 ]; then
+ check "$PAWKO_VERSION_SOURCE/root.pub" 2cf978ed0b2408a93b0de5c10f40be3a71b5954271728afabaea19f514fab0d5
+ check "$PAWKO_VERSION_SOURCE/v1.nshpkg" 41aaa8c98cf5d1dc5e35a2dc5435f428aff5fbc6a8cc68ece3e66ccd10ae4fa8
+ check "$PAWKO_VERSION_SOURCE/v2.nshpkg" c042835de244c4adfaae0b97c3bb5aba8462ec5c20170597c5edec855dc087ae
+ export FENCE_EXPIRED_ROOT="$PAWKO_VERSION_SOURCE/root.pub" FENCE_EXPIRED1="$PAWKO_VERSION_SOURCE/v1.nshpkg" FENCE_EXPIRED2="$PAWKO_VERSION_SOURCE/v2.nshpkg"
+fi
 umask 077
 unset CC CXX CFLAGS CXXFLAGS
 mkdir -p "$PAWKO_VERSION_TEST_ROOT"
@@ -38,7 +44,7 @@ cp "$root/test/mac-version-fence/host.rs" "$work/host/src/lib.rs"
 python3 - "$work/host/Cargo.toml" "$NSH_SOURCE" "$work/source/personal/shared" <<'PY'
 import json,sys
 q=json.dumps
-open(sys.argv[1],'w').write('''[package]\nname="pawko-mac-signed-split-probe"\nversion="0.1.0"\nedition="2024"\n[lib]\ncrate-type=["staticlib"]\n[dependencies]\n'''+
+open(sys.argv[1],'w').write('''[package]\nname="pawko-mac-signed-split-probe"\nversion="0.1.0"\nedition="2024"\n[features]\ndirect-package-test=[]\n[lib]\ncrate-type=["staticlib"]\n[dependencies]\n'''+
  'nsh-platform-macos={path='+q(sys.argv[2]+'/crates/nsh-platform-macos')+',default-features=false,features=["js"]}\n'+
  'nsh-engine={path='+q(sys.argv[2]+'/crates/nsh-engine')+',default-features=false,features=["js-core"]}\n'+
  'nsh-base={path='+q(sys.argv[2]+'/crates/nsh-base')+',default-features=false}\n'+
@@ -48,7 +54,8 @@ open(sys.argv[1],'w').write('''[package]\nname="pawko-mac-signed-split-probe"\nv
 PY
 cp "$root/test/mac-version-fence/Cargo.lock" "$work/host/Cargo.lock"
 export FENCE_ROOT="$work/material/root.pub" FENCE_CAPS="$work/material/capabilities.json" FENCE_PKG1="$work/material/v1.nshpkg" FENCE_PKG2="$work/material/v2.nshpkg" SIGNED_JS1="$work/material/verified-1.js" SIGNED_JS2="$work/material/verified-2.js"
-/usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" build --offline --locked --manifest-path "$work/host/Cargo.toml" --release
+if [ "${PAWKO_DIRECT_PACKAGE_TEST:-}" = 1 ]; then set -- --features direct-package-test; else set --; fi
+/usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" build --offline --locked --manifest-path "$work/host/Cargo.toml" --release "$@"
 suffix=$(basename "$work" | tr -cd '[:alnum:]')
 frameworks='-framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network'
 printf 'synthetic' > "$work/outside/sentinel"
@@ -58,7 +65,8 @@ for mode in upgrade fresh; do
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.pawko.version.$mode.$suffix</string><key>CFBundleExecutable</key><string>VersionTest</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>VersionTest</string></dict></plist>
 PLIST
  # shellcheck disable=SC2086
- /usr/bin/swiftc -parse-as-library -target "$(uname -m)-apple-macosx15.2" "$root/test/mac-version-fence/App.swift" "$work/target/release/libpawko_mac_signed_split_probe.a" $frameworks -lsqlite3 -o "$app/Contents/MacOS/VersionTest"
+ if [ "${PAWKO_DIRECT_PACKAGE_TEST:-}" = 1 ]; then swift_define="-D DIRECT_PACKAGE_TEST"; else swift_define=""; fi
+ /usr/bin/swiftc $swift_define -parse-as-library -target "$(uname -m)-apple-macosx15.2" "$root/test/mac-version-fence/App.swift" "$work/target/release/libpawko_mac_signed_split_probe.a" $frameworks -lsqlite3 -o "$app/Contents/MacOS/VersionTest"
  /usr/bin/codesign --force --sign - --entitlements "$root/test/mac-panel-sandbox/entitlements.plist" "$app"
  /usr/bin/codesign --verify --strict "$app"
  /usr/bin/codesign -d --entitlements :- "$app" > "$work/entitlements-$mode.plist" 2> "$work/codesign-$mode.log"
@@ -78,6 +86,7 @@ for mode in ('upgrade','fresh'):
  (root/(mode+'.log')).write_text(p.stdout+p.stderr);print(p.stdout,end='');print(p.stderr,end='',file=sys.stderr)
  assert p.returncode==0
  required=('ISOLATION_PASS','V1_READY_HEALTH_PASS','OLD_QUEUED_AND_TICKETS_DENIED_ZERO_WRITES','V2_INHERITED_HEALTH_PASS','V2_REAL_CONTROL_SINGLE_WRITE_PASS','APPVIEW_CLOSED') if mode=='upgrade' else ('ISOLATION_PASS','FRESH_NO_DRAFT_BEFORE_OPEN','FRESH_NO_DRAFT_DEFAULT_PASS','FRESH_HEALTH_PASS')
+ if os.environ.get('PAWKO_DIRECT_PACKAGE_TEST')=='1':required+=('TAMPER_AND_EXPIRED_REJECTED_BEFORE_LOAD',) + (('INFLIGHT_REVOKED_ZERO_WRITES',) if mode=='fresh' else ())
  for token in required:assert token in p.stdout
 PY
 printf 'Private version test output: %s\n' "$work"

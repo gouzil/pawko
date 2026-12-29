@@ -54,7 +54,19 @@ fn attach(parent:*mut c_void, shared:Arc<Mutex<Shared>>, root:&PublicKey,caps:&O
  let r=issue(&mut s.h,"view","draft.read");let w=issue(&mut s.h,"view","draft.write");let c=issue(&mut s.h,"view","split.calculate");s.tickets=Some(Tickets{read:r,write:w,calc:c});
  let mut store=open_store(&dir,StoreAccess::Existing).unwrap();store.add_root(root.clone());let v=verify(&store,&prepared.package,"",APP,&HostProfile::new("0.11.1"),caps).unwrap();assert_eq!(v.app.build,index as u64+1);
  let expected=if index==0{include_bytes!(env!("SIGNED_JS1")).as_slice()}else{include_bytes!(env!("SIGNED_JS2")).as_slice()};assert_eq!(v.source.as_bytes(),expected);
- let captext=serde_json::to_string(caps.as_ref().unwrap()).unwrap();let bundle=Bundle::source(v.source).with_capabilities_json(Some(&captext)).unwrap();
+ let captext=serde_json::to_string(caps.as_ref().unwrap()).unwrap();
+ #[cfg(feature="direct-package-test")]
+ let bundle={
+  // The engine and personal trust use distinct Cargo sources of nsh-package; reverify the same bytes for the engine type.
+  let mut store=nsh_engine::package::TrustStore::new();
+  store.add_root(nsh_engine::package::PublicKey::from_base64(&root.to_base64()).unwrap());
+  let engine_verified=store.verify(&prepared.package,"").unwrap();
+  assert_eq!(engine_verified.app.id,APP);assert_eq!(engine_verified.app.build,index as u64+1);assert_eq!(engine_verified.capabilities,*caps);
+  let mut b=Bundle::from_package(&engine_verified).unwrap();assert_eq!(b.package.as_ref().unwrap().build,index as u64+1);
+  b.policy.granted=Some(nsh_engine::parse_capabilities(&captext).unwrap());b
+ };
+ #[cfg(not(feature="direct-package-test"))]
+ let bundle=Bundle::source(v.source).with_capabilities_json(Some(&captext)).unwrap();
  let mtm=MainThreadMarker::new().unwrap();set_ui_sets(vec![nsh_base::registry()]);let limits=Limits{memory_bytes:64<<20,stack_bytes:2<<20,max_nodes:10000,max_op_values:200000,max_canvas_ops:10000,..Limits::default()};
  let app=AppView::new(mtm,AppOptions{limits,data_dir:Some(data.into()),cache:nsh_engine::CacheOptions::off(),app_id:APP.into(),..AppOptions::default()});let id=VIEWS.fetch_add(1,Ordering::SeqCst)+1;s.live=id;s.calls.clear();drop(s);
  let host=app.host();for name in ["pawko.split.open","pawko.split.update"]{let state=shared.clone();host.handle(name,move |call|answer(&state,id,call));}
@@ -65,6 +77,19 @@ fn attach(parent:*mut c_void, shared:Arc<Mutex<Shared>>, root:&PublicKey,caps:&O
  let base=PathBuf::from(unsafe{CStr::from_ptr(base)}.to_str().unwrap());let data=PathBuf::from(unsafe{CStr::from_ptr(data)}.to_str().unwrap());
  let root=PublicKey::from_base64(include_str!(env!("FENCE_ROOT")).trim()).unwrap();let caps=Some(serde_json::from_slice(include_bytes!(env!("FENCE_CAPS"))).unwrap());
  let packages=[include_bytes!(env!("FENCE_PKG1")).to_vec(),include_bytes!(env!("FENCE_PKG2")).to_vec()];
+ #[cfg(feature="direct-package-test")]
+ {
+  let mut trusted=nsh_package::TrustStore::new();trusted.add_root(root.clone());
+  let mut tampered=packages[0].clone();let last=tampered.len()-1;tampered[last]^=1;
+  assert!(verify(&trusted,&tampered,"",APP,&HostProfile::new("0.11.1"),&caps).is_err());
+  let expired_root=PublicKey::from_base64(include_str!(env!("FENCE_EXPIRED_ROOT")).trim()).unwrap();
+  let mut expired=nsh_package::TrustStore::new();expired.add_root(expired_root);
+  for pkg in [include_bytes!(env!("FENCE_EXPIRED1")).as_slice(),include_bytes!(env!("FENCE_EXPIRED2")).as_slice()] {
+   assert!(expired.verify(pkg,"").is_ok());
+   assert_eq!(verify(&expired,pkg,"",APP,&HostProfile::new("0.11.1"),&caps).unwrap_err(),"certificate not currently valid");
+  }
+  println!("TAMPER_AND_EXPIRED_REJECTED_BEFORE_LOAD");
+ }
  let state=initialize(&base,&root,&caps,&packages,fresh);let shared=Arc::new(Mutex::new(state));let index=if fresh{1}else{0};let view=attach(parent,shared.clone(),&root,&caps,&base,&packages[index],index,&data);
  LIVE.with(|v|*v.borrow_mut()=Some(Live{shared,view:Some(view),root,caps,base,packages,fresh}));true
 }
@@ -94,5 +119,15 @@ fn attach(parent:*mut c_void, shared:Arc<Mutex<Shared>>, root:&PublicKey,caps:&O
  s.tickets=Some(Tickets{read:r,write:w,calc:c});true
 })}
 #[unsafe(no_mangle)] pub extern "C" fn fence_new_written()->bool {LIVE.with(|v|{let v=v.borrow();let v=v.as_ref().unwrap();let s=v.shared.lock().unwrap();let calls:Vec<_>=s.calls.iter().filter(|c|c.0=="pawko.split.update" && c.1.get("inputs").is_some()).collect();let saved=current(&v.base);count(&v.base)==1 && calls.len()==1 && saved.as_ref().is_some_and(|x|*x==calls[0].1["inputs"] && x["weights"]!=json!([5,6,7]) && x["total"]==30000)})}
+#[cfg(feature="direct-package-test")]
+#[unsafe(no_mangle)] pub extern "C" fn fence_revoke_pending()->bool {LIVE.with(|v|{
+ let v=v.borrow();let Some(v)=v.as_ref()else{return false;};let mut s=v.shared.lock().unwrap();
+ let Some(call)=s.pending.take()else{return false;};
+ let raw=serde_json::to_vec(call.data()).unwrap();
+ let Shared{h,tickets,..}=&mut *s;let Some(t)=tickets.as_ref()else{return false;};
+ if h.execute(|x|x.revoke(&scope("view","draft.write"))).is_err(){return false;}
+ let denied=page::dispatch_json(h,call.name(),call.is_post(),&t.read,&t.write,&t.calc,APP,"synthetic","test",&ids(),&raw).is_err();
+ call.reject("scope revoked");denied && count(&v.base)==0 && current(&v.base).is_none()
+})}
 #[unsafe(no_mangle)] pub extern "C" fn fence_fresh_empty()->bool {LIVE.with(|v|{let v=v.borrow();let v=v.as_ref().unwrap();v.fresh && count(&v.base)==0 && current(&v.base).is_none()})}
 #[unsafe(no_mangle)] pub extern "C" fn fence_close(){LIVE.with(|v|if let Some(mut v)=v.borrow_mut().take(){let mut s=v.shared.lock().unwrap();s.live=0;drop(s);if let Some(view)=v.view.take(){view.app.stop();view.app.view().removeFromSuperview();}})}
