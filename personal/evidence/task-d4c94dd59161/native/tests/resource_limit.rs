@@ -1075,3 +1075,6 @@ fn restart_verify() {
         std::process::id()
     );
 }
+
+#[path = "offline_n08.rs"]
+mod offline_n08;

@@ -32,7 +32,7 @@ pub fn handle(service: &mut Service, read: &Ticket, write: &Ticket, calc: &Ticke
     if chosen_ids != ids { return Err("member ids changed".into()); }
     if update { if let Some((_,_,saved))=&current { let v:Value=serde_json::from_str(saved).map_err(|_|"invalid stored inputs")?; if inputs(&v)?.1 != ids { return Err("member ids changed".into()); } } }
     let amounts=service.calculate(calc,app,chosen_total,0,&chosen_weights)?;
-    if update { service.save_draft(write,app,title,source,&selected.to_string())?; }
+    if update { let local_title=current.as_ref().map(|(name,_,_)|name.as_str()).unwrap_or(title); service.save_draft(write,app,local_title,source,&selected.to_string())?; }
     Ok(json!({"inputs":selected,"amounts":amounts}))
 }
 

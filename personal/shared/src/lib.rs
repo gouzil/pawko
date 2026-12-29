@@ -567,6 +567,19 @@ impl Service {
         tx.execute("INSERT INTO drafts VALUES (?1,?2,?3,?4,?5) ON CONFLICT(user,app) DO UPDATE SET title=excluded.title,source=excluded.source,inputs=excluded.inputs",params![self.user,app,title,source,inputs]).map_err(|e|e.to_string())?;
         tx.commit().map_err(|e| e.to_string())
     }
+    /// Changes the host-owned display title without rewriting inputs or source.
+    pub fn rename_draft(&mut self, ticket: &Ticket, app: &str, title: &str) -> Result<(), String> {
+        self.check(ticket, "draft.write", app)?;
+        if title.trim().is_empty() || title.len() > 240 || title.contains('\0') {
+            return Err("invalid title".into());
+        }
+        let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        if tx.execute("UPDATE drafts SET title=?1 WHERE user=?2 AND app=?3", params![title, self.user, app]).map_err(|e| e.to_string())? != 1 {
+            return Err("draft missing".into());
+        }
+        tx.commit().map_err(|e| e.to_string())
+    }
     pub fn open_draft(
         &self,
         ticket: &Ticket,
