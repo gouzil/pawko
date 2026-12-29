@@ -63,7 +63,7 @@ impl NativeVault {
             (Write::Ready,Write::Submitted{..})=>b.confirmed&&matches!(b.status,Status::Running|Status::Verifying),
             (Write::Submitted{..},Write::Submitted{..})=>old.lease().write()==next.lease().write(),
             (Write::Submitted{operation:old_op,digest:x,..},Write::Verified{operation:new_op,digest:y})=>old_op==new_op&&x==y&&b.status==Status::Done&&b.receipt.as_ref().is_some_and(|r|r.digest==*y),
-            (Write::Verified{..},Write::Verified{..})=>serde_json::to_vec(old).ok()==serde_json::to_vec(next).ok(),
+            (Write::Verified{..},Write::Verified{..})=>serde_json::to_vec(old).ok()==serde_json::to_vec(next).ok() || old.completed_rebind_matches(next),
             _=>false,
         };
         if !transition {return false;}
@@ -108,6 +108,11 @@ impl NativeVault {
         file.write_all(&sealed)?;file.sync_all()?;self.dir.sync_all()
     }
     fn read_output(&self,id:&str)->io::Result<Vec<u8>> {let name=task_name("out",id)?;self.unseal(&name,&self.read(&name)?)}
+    /// Only a call-scoped task permit can open a verified result for delivery.
+    pub fn read_result(&self,id:&str,operation:&str,digest:&str,permit:crate::task::ReadPermit<'_>)->io::Result<Vec<u8>> {
+        if !self.current() || !permit.allows_delivery() || !permit.matches(id,operation,digest) {return Err(invalid());}
+        self.read_output(id)
+    }
 }
 
 /// A native-only host bound to one task, operation, and immutable output.
@@ -213,6 +218,39 @@ mod tests {
         let photos:Vec<Photo<'_>>=(0..task.snapshot().count).map(|i|Photo{data:if i%2==0 {&red} else {&blue},captured_at:i as i64}).collect();
         let mut read=confirm.clone();read.action="album.read".into();read.resource="fixture-source".into();let revision=task.snapshot().revision;
         task.preview(policy,confirm,&read,1,revision,token,&photos,&crate::services::album_exporter(layout).unwrap(),&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap()
+    }
+    #[test]
+    fn verified_delivery_rechecks_session_and_reopens_without_writing() {
+        use crate::session::{Authority,Evidence,Session};use std::{cell::Cell,rc::Rc};
+        struct Auth {scope:Scope,live:Rc<Cell<bool>>,version:u64}
+        impl Authority for Auth {fn current(&mut self,scope:&Scope)->Option<Evidence> {
+            if !self.live.get() || scope!=&self.scope {return None;}
+            Some(Evidence{scope:scope.clone(),session_id:"synthetic".into(),grant_id:"grant".into(),grant_source:"test".into(),grant_generation:1,expires_at:20,now:10,checkpoint_version:self.version,trusted_version:self.version})
+        }}
+        let dir=std::env::temp_dir().join(format!("pawko-deliver-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let vault=NativeVault::open(File::open(&dir).unwrap(),[42;32],"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let recovery=scope("export.reconcile");let mut policy=Policy::default();for g in [&confirm,&write,&recovery] {policy.grant(g.clone());}
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
+        let (mut task,html,mut ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let old=task.lease().token();
+        task.confirm(&policy,&confirm,1,2,&old,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
+        assert_eq!(task.execute(&policy,&write,1,3,&old,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);drop(host);
+        ctx.recover(&mut policy,&recovery);let live=Rc::new(Cell::new(true));let mut auth=Auth{scope:recovery.clone(),live:live.clone(),version:1};let session=Session::bind(&mut auth,&recovery).unwrap();
+        let rev=task.snapshot().revision;
+        let result=task.deliver_result(&policy,&recovery,1,rev,&old,&ctx.access(),&session,&mut auth,|p|vault.read_result(ID,"op",&digest,p).map_err(|_|())).unwrap();assert_eq!(result.as_slice(),html);drop(result);
+        assert!(task.deliver_result(&policy,&recovery,1,rev,&old,&ctx.access(),&session,&mut auth,|p|{let data=vault.read_result(ID,"op",&digest,p).map_err(|_|())?;live.set(false);Ok(data)}).is_err());
+        assert!(task.deliver_result(&policy,&recovery,1,rev,&old,&ctx.access(),&session,&mut auth,|_|panic!("revoked read")).is_err());live.set(true);
+        let mut restored=vault.restore(ID).unwrap();assert!(restored.deliver_result(&policy,&recovery,1,rev,&old,&ctx.access(),&session,&mut auth,|_|panic!("old session")).is_err());
+        let current=rebind(&vault,&mut policy,&mut restored);let rev=restored.snapshot().revision;auth.version=2;
+        assert!(restored.deliver_result(&policy,&recovery,1,rev,&current,&ctx.access(),&session,&mut auth,|_|panic!("old session after checkpoint")).is_err());
+        let session=Session::bind(&mut auth,&recovery).unwrap();
+        assert!(restored.deliver_result(&policy,&recovery,1,rev,&old,&ctx.access(),&session,&mut auth,|_|panic!("old token")).is_err());
+        assert!(restored.deliver_result(&policy,&recovery,1,rev,&current,&ctx.access(),&session,&mut auth,|p|vault.read_result(ID,"wrong",&digest,p).map_err(|_|())).is_err());
+        for _ in 0..2 {assert_eq!(restored.deliver_result(&policy,&recovery,1,rev,&current,&ctx.access(),&session,&mut auth,|p|vault.read_result(ID,"op",&digest,p).map_err(|_|())).unwrap().as_slice(),html);}
+        assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
+        policy.revoke(&recovery);assert!(restored.deliver_result(&policy,&recovery,1,rev,&current,&ctx.access(),&session,&mut auth,|_|panic!("revoked policy read")).is_err());
+        drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn cover_selection_is_checkpointed_and_survives_handoffs() {

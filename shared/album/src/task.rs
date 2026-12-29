@@ -26,9 +26,11 @@ pub struct AlbumTask {
 /// use pawko_album::task::ReadPermit;
 /// let _ = ReadPermit::issue("task", "operation", "digest");
 /// ```
-pub struct ReadPermit<'a> { task:&'a str, operation:&'a str, digest:&'a str }
+pub struct ReadPermit<'a> { task:&'a str, operation:&'a str, digest:&'a str, #[cfg(any(test, feature = "experimental-native-vault"))] delivery:bool }
 impl ReadPermit<'_> {
     pub fn matches(&self,task:&str,operation:&str,digest:&str)->bool {self.task==task && self.operation==operation && self.digest==digest}
+    #[cfg(any(test, feature = "experimental-native-vault"))]
+    pub(crate) fn allows_delivery(&self)->bool {self.delivery}
 }
 pub trait AlbumTaskHost {
     fn checkpoint(&mut self, task:&AlbumTask)->Result<(),()>;
@@ -89,7 +91,8 @@ impl AlbumTask {
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version_raw(term,revision)?;
         if self.session_live || view.is_empty() || view.len()>256 || view==self.snapshot.view_id ||
-            !matches!(self.snapshot.status,Status::Review|Status::Running|Status::Verifying) ||
+            !matches!(self.snapshot.status,Status::Review|Status::Running|Status::Verifying|Status::Done) ||
+            (self.snapshot.status==Status::Done && !matches!(self.lease.write(),crate::handoff::Write::Verified{digest,..} if self.snapshot.receipt.as_ref().is_some_and(|r|&r.digest==digest))) ||
             scope.user!=self.snapshot.owner_id || scope.device!=self.snapshot.executing_device || scope.task!=self.snapshot.task_id ||
             scope.page!="album" || scope.action!="session.rebind" || scope.resource!=self.resource || policy.authorize(scope).is_none() {return Err(TaskError::Denied);}
         let mut next=self.clone();
@@ -98,6 +101,26 @@ impl AlbumTask {
         next.snapshot.view_id=view;next.snapshot.revision+=1;next.session_live=true;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(self.lease.token())
+    }
+    #[cfg(any(test, feature = "experimental-native-vault"))]
+    pub(crate) fn completed_rebind_matches(&self,next:&Self)->bool {
+        if self.snapshot.status!=Status::Done || next.snapshot.view_id==self.snapshot.view_id || next.snapshot.revision!=self.snapshot.revision.saturating_add(1) {return false;}
+        let mut expected=self.clone();
+        if expected.lease.switch_agent(self.lease.agent().to_owned()).is_err() || expected.lease.switch_scheduler(self.lease.scheduler().to_owned()).is_err() {return false;}
+        expected.snapshot.view_id=next.snapshot.view_id.clone();expected.snapshot.revision+=1;
+        serde_json::to_vec(&expected).ok()==serde_json::to_vec(next).ok()
+    }
+    /// Idempotent read of a verified result. The trusted host serializes revocation and delivery with this call.
+    #[cfg(any(test, feature = "experimental-native-vault"))]
+    pub fn deliver_result<F,A>(&self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,access:&crate::services::RuntimeAccess<'_>,session:&crate::session::Session,authority:&mut A,read:F)->Result<zeroize::Zeroizing<Vec<u8>>,TaskError>
+    where A:crate::session::Authority, F:FnOnce(ReadPermit<'_>)->Result<Vec<u8>,()> {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
+        self.version(term,revision)?;
+        let (operation,digest)=match self.lease.write() {crate::handoff::Write::Verified{operation,digest} if self.snapshot.status==Status::Done && self.snapshot.receipt.as_ref().is_some_and(|r|&r.digest==digest)=>(operation,digest),_=>return Err(TaskError::Denied)};
+        if scope.user!=self.snapshot.owner_id || scope.device!=self.snapshot.executing_device || scope.task!=self.snapshot.task_id || scope.page!="album" || scope.action!="export.reconcile" || scope.resource!=self.resource || policy.authorize(scope).is_none() || !access.permits_recovery(policy,self) || self.lease.check(token).is_err() || session.recheck(authority,scope).is_err() {return Err(TaskError::Denied);}
+        let data=zeroize::Zeroizing::new(read(ReadPermit{task:&self.snapshot.task_id,operation,digest,delivery:true}).map_err(|_|TaskError::Denied)?);
+        if URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice()))!=*digest || !access.permits_recovery(policy,self) || policy.authorize(scope).is_none() || self.lease.check(token).is_err() || session.recheck(authority,scope).is_err() {return Err(TaskError::Denied);}
+        Ok(data)
     }
     /// A restored, unsubmitted task must be reviewed and confirmed again.
     pub fn reopen_review<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<(),TaskError>
@@ -200,7 +223,7 @@ impl AlbumTask {
             crate::handoff::Write::Submitted {operation,digest,..}=>(operation.clone(),digest.clone()),
             _=>return WriteOutcome::Denied,
         };
-        let permit=ReadPermit{task:&self.snapshot.task_id,operation:&operation,digest:&expected};
+        let permit=ReadPermit{task:&self.snapshot.task_id,operation:&operation,digest:&expected,#[cfg(any(test, feature = "experimental-native-vault"))] delivery:false};
         let actual=match host.readback(&operation,permit) {Ok(Some(digest)) if digest==expected=>digest,_=>return WriteOutcome::Unknown};
         // The host serializes revocation with result delivery and checks again after the read.
         if !access.permits_recovery(policy,self) || !host.recheck() || self.lease.check(token).is_err() {return WriteOutcome::Unknown;}
