@@ -1,4 +1,5 @@
 """System taps on the signed slider and the isolated runner's lifecycle controls."""
+import os
 import re
 import subprocess
 import sys
@@ -8,10 +9,22 @@ import xml.etree.ElementTree as ET
 serial, app, remote, pid, run, mode = sys.argv[1:]
 direct = ["adb", "-s", serial]
 
-
-target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal"}[mode]
-if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
-    raise RuntimeError("isolated test package and serial required")
+real = os.environ.get("PAWKO_REAL_DEVICE")
+if real is not None:
+    if (
+        real != "adb-a8012cb-mG27u7"
+        or not (serial == real or serial.startswith(real + "."))
+        or app != "com.example.pawkorealoffline"
+    ):
+        raise RuntimeError("pinned physical device and isolated package required")
+    if mode != "offline":
+        raise RuntimeError("only the offline flow is enabled on the physical device")
+    SCREEN = (1080, 2400)
+else:
+    target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal"}[mode]
+    if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
+        raise RuntimeError("isolated test package and serial required")
+    SCREEN = (1080, 1920)
 if not re.fullmatch(r"/data/local/tmp/pawko-split-window-[a-zA-Z0-9]{8}", remote):
     raise RuntimeError("invalid fixture directory")
 if not re.fullmatch(r"[0-9a-fA-F]{32}", run) or not pid.isdigit():
@@ -24,7 +37,7 @@ def device(*args):
     return subprocess.check_output([*direct, *args], text=True, timeout=15).strip()
 
 
-if device("emu", "avd", "name").splitlines()[0] != "pawko_nsh_test":
+if real is None and device("emu", "avd", "name").splitlines()[0] != "pawko_nsh_test":
     raise RuntimeError("isolated emulator required")
 
 
@@ -33,6 +46,8 @@ def events():
     rows = [line.split("probe", 1)[-1] for line in lines if line.endswith(f"run={run}")]
     assert all("CROSS_UNEXPECTED" not in row for row in rows)
     if any("native component panicked" in line for line in lines):
+        panic = [line for line in lines if "panic" in line.lower() or "nsh" in line.lower()]
+        print("PANIC_DETAIL " + " | ".join(panic[-20:]), file=sys.stderr, flush=True)
         raise RuntimeError("native component failed during lifecycle step")
     return rows
 
@@ -62,7 +77,7 @@ def bounds(root, label):
                and label in (node.get("text"), node.get("content-desc"))]
     assert len(matches) == 1, label
     x, y, right, bottom = map(int, re.findall(r"\d+", matches[0].get("bounds")))
-    assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
+    assert 0 <= x < right <= SCREEN[0] and 0 <= y < bottom <= SCREEN[1]
     return x, y, right, bottom
 
 

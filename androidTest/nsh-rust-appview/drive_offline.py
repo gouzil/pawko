@@ -19,7 +19,7 @@ def caption_pixels(root, text):
                for row in d.device("shell", "dumpsys", "activity", "activities").splitlines())
     raw = subprocess.check_output([*d.direct, "exec-out", "screencap"], timeout=15)
     w, h, fmt, _ = struct.unpack_from("<4I", raw)
-    assert (w, h) == (1080, 1920) and fmt in (1, 2) and len(raw) == 16 + w*h*4
+    assert (w, h) == d.SCREEN and fmt in (1, 2) and len(raw) == 16 + w*h*4
     ink = set()
     for row in range(top, bottom):
         line = raw[16 + (w*row+left)*4:16 + (w*row+right)*4]

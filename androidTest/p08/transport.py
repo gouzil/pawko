@@ -1,5 +1,6 @@
 """Bounded local test pipes. All operation and replay decisions belong to shared Rust."""
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -45,12 +46,21 @@ def exchange(command, request, *, env=None, expect=0, diagnostic=None, capture=N
 
 
 def android_command(serial, directory, install):
-    if serial != "emulator-5598" or not re.fullmatch(
-            r"/data/local/tmp/pawko-p08-android-[a-zA-Z0-9]{8}", directory):
-        raise ValueError("isolated device and temporary path required")
     if not re.fullmatch("[0-9a-f]{32}", install):
         raise ValueError("invalid synthetic installation")
     adb = ["adb", "-s", serial]
+    real = os.environ.get("PAWKO_REAL_DEVICE")
+    if real is not None:
+        # Explicit physical-device path. Only the pinned handset is accepted; AVD entries never set this.
+        if real != "adb-a8012cb-mG27u7" or not (
+                serial == real or serial.startswith(real + ".")):
+            raise ValueError("pinned physical device required")
+        if not re.fullmatch(r"/data/local/tmp/pawko-p08-android-[a-zA-Z0-9]{8}", directory):
+            raise ValueError("isolated device and temporary path required")
+        return [*adb, "shell", "-T", f"TMPDIR={directory} {directory}/phone phone {install}"]
+    if serial != "emulator-5598" or not re.fullmatch(
+            r"/data/local/tmp/pawko-p08-android-[a-zA-Z0-9]{8}", directory):
+        raise ValueError("isolated device and temporary path required")
     for field, expected in (("name", "pawko_nsh_test"),
                             ("path", str(Path.cwd() / "build/nsh-avd/pawko_nsh_test.avd"))):
         if subprocess.check_output([*adb, "emu", "avd", field], text=True, timeout=8).splitlines()[0] != expected:

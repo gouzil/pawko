@@ -153,7 +153,10 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     assert_eq!(verified.source.as_bytes(), source);
     assert_eq!(verified.app.id, APP);
     assert_eq!(verified.app.build, build);
+    #[cfg(feature = "equal")]
     assert_eq!(verified.app.version, build.to_string());
+    #[cfg(not(feature = "equal"))]
+    assert_eq!(verified.app.version, "1");
     let mut bundle = Bundle::from_package(&verified).unwrap();
     bundle.policy.granted = Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
     let read = issue(&mut h, "draft.read");

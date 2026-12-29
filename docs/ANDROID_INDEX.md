@@ -1,6 +1,6 @@
 # Android 验收索引（PRD v0.9 第 21、22 章）
 
-基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机、正式包、受保护身份和真实录放尚无本轮证据。
+基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机单列见 [Redmi K30 5G 真机隔离验收](ANDROID_REAL_DEVICE.md)；该轮不改写本页原有模拟器/主机各行的范围。正式包、受保护身份和真实录放尚无证据。
 
 ## 复测入口
 
@@ -27,6 +27,16 @@ NSH_BUILD=2 NSH_HEALTH=observe sh tools/nsh-android-signed-appview-test.sh
 NSH_HEALTH=observe NSH_CROSS_TEST=upgrade sh tools/nsh-android-signed-appview-test.sh
 NSH_HEALTH=observe NSH_CROSS_TEST=upgrade-revoke sh tools/nsh-android-signed-appview-test.sh
 NSH_HEALTH=deny sh tools/nsh-android-signed-appview-test.sh
+# 真机（Redmi K30 5G）单列入口，详见 ANDROID_REAL_DEVICE.md
+sh tools/nsh-real-device-p08.sh audit
+sh tools/nsh-real-device-p08.sh blockers
+sh tools/nsh-real-device-p08.sh native-index
+sh tools/nsh-real-device-p08.sh relay
+sh tools/nsh-real-device-p08.sh handoff
+sh tools/nsh-real-device-p08.sh restart
+sh tools/nsh-real-device-p08.sh interrupt
+sh tools/nsh-real-device-p08.sh link-drop
+sh tools/nsh-real-device-p08.sh appview
 ```
 
 E 的 build 1/2 分别于 2026-12-29 05:20:41 / 05:21:05 UTC 到期，U 两包于 2026-12-30 02:31:25 UTC 到期。过期要拒绝并另开独立签名轮，不能更改时钟、混用测试根或把重签结果回填原轮。L 用校验过的源码另签一次性测试包。材料依赖、根与摘要见各行原始记录。早期自有 Java/JNI 桥入口仍封闭，历史样例和失败结论仅查档。
@@ -61,6 +71,20 @@ P03、P04 的[两次切换丢应答复测](ANDROID_P034_RESTART.md)固定 4c6034
 - 手机拒绝传送或模拟撤回第二张权限，提交 0、素材 0 字节、无接收调用、导出 0。
 - 手机同意一次后 Mac 按拒绝，已收到两张，旧票无法批准，导出 0。在线传回裸决定也缺少可验证回执，扣留后一并重开均待核实。
 - Mac 直接关窗，无拒绝控件事件，原票可再次查看。查询同样 unknown，手机待核实。三种接收端场景共七次协议查询、零新增素材和导出。[原逐事件](ANDROID_P08_REFUSAL.trace.txt)单独保留。新版[拒绝回执独立进程与双窗口](ANDROID_P08_DECISIONS.md)按 fef753b 另测，旧版计数单列。
+
+## 真机（Redmi K30 5G，Android 15 / API 35，ProjectPixelage）
+
+真机为 `adb-a8012cb-mG27u7`（实际 mDNS 序列号），arm64-v8a，`local.pawko.travel` 0.3.0 (3) 已装但全程未启动/修改；RECORD_AUDIO 未授予。只读核对、现有 AVD 入口拒绝证据、APK 摘要、进程权限和完整逐项输出见 [Redmi K30 5G 真机隔离验收](ANDROID_REAL_DEVICE.md) 与 [逐项记录](ANDROID_REAL_DEVICE.trace.txt)。
+
+| 真机轮 | 固定输入 | 实际观察 | 未验/边界 |
+|---|---|---|---|
+| 原生离线（真机 shell） | P08 `fbd0e94`，个人 `6c9e73c` | 三份 arm64 ELF，uid 2000 shell，16/16 通过（13+2+1）；Cargo 树无 jni；真机运行，无 APK | 主机编译、shell 运行，非应用沙盒 |
+| P08 相册隔离 | `fbd0e94` | `relay` 8 场景全通过：拒绝/撤权 0 提交 0 导出；批准/丢回执/重复注入 1 提交 138 字节、1 写入、1 导出 979 字节、零新增素材；缺失保持待核实 | 合成相册与 ADB 信箱，无 UI、无真实网络 |
+| P03/P04 交接与中断 | `fbd0e94`、`4c6034b`、`a6c9470` | `handoff` 43 步（14 检查点/1 导出/138 字节）；`restart` 丢应答 2 次（56 进程/14 检查点/1 导出）；`interrupt` 两组半交接阻断旧批准（2 检查点/0 导出），主链三处真机进程退出 75（15 检查点/1 导出/摘要匹配） | 注入退出点与丢应答，非物理掉电或真实网络丢包 |
+| 真机传输断链模拟 | `fbd0e94` | `link-drop` 在暂存后与写入后各一次真实 `adb reconnect`：1 提交 138 字节、1 写入、1 导出不变、2 次重连、2 条 109 字节查询、封面 2、摘要匹配 | 无线 ADB 传输中断，不是应用网络栈断网 |
+| 官方 NSH 离线实窗 | NSH 0.11.1 源码 `9b9260c`、AAR `9102f1…`、离线签名材料 | `appview`：签包 `com.example.pawkorealoffline`（v2/v3 验签，权限声明 0，uid 10356）安装并实窗健康；完整离线流程含滑块 [6,10,10]→[4,10,10]→[3,10,10]→v2 [6,10,10]、改名不变输入/源包、待处理 1/领取 0/激活 0→领取 1/激活 1、三次进程重开不重放、宿主标题像素持久；过程中发现并修复 `offline.rs` build 2 版本断言与离线签名器 `version="1"` 不符的回归（`bed84ef` 引入，同样影响 AVD `L` 入口；本轮未在 AVD 复跑） | 单应用离线分账页，合成证书；非正式客户端、跨端、真实模型或真人确认 |
+
+真机未执行 P08 双窗口 UI 场景（`window`、`window-refusal`、`window-pair`）和 `nsh-android-signed-appview-test.sh` 的 `cross/equal/upgrade/revoke/badpixel/focus` 模式：原脚本强制 AVD 序列号/路径、Mac 窗口/可调试包信箱与 1080×1920 坐标；真机为 1080×2400。未验证真实系统权限/目录授权、麦克风与扬声器录放、锁屏解锁、物理掉电、真实应用网络 / 外网、正式应用双端配对、真实模型生成及长期低内存稳定性。真机期间仅发 `KEYCODE_WAKEUP` 保持无线 ADB，未改设置或权限。
 
 ## 构建、进程、依赖与 APK
 
