@@ -25,6 +25,7 @@ mount(() => (
       <Text>{() => details()}</Text>
       <Text>{() => summary()}</Text>
       <Text>{() => status()}</Text>
+      <Text>{() => ["review", "resume"].includes(stage()) ? "Mac 导出结果待核实" : ""}</Text>
     </View>
     {choice("查看执行位置", "inspect", "start")}
     {choice("拒绝传送", "deny", "offer")}
@@ -37,6 +38,7 @@ mount(() => (
       const next = JSON.parse(raw);
       if (next.details) details.set(next.details);
       if (next.summary) summary.set(next.summary);
+      action.set("");
       status.set(next.status);
       stage.set(next.stage);
     }} style={{ height: 1 }} />

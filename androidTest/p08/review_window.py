@@ -69,3 +69,4 @@ def show(executable, run_id, env, mode, frame, review, code, events, *, ready=No
             f"mac window mode={mode} exit={code} output={'empty' if code else 'checked'}",
             flush=True,
         )
+        return None if code else result

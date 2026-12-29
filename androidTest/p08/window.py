@@ -16,7 +16,16 @@ from review_window import show
 from transport import exchange
 
 serial, app, remote, binary, mode = sys.argv[1:]
-if mode not in ("window", "window-handoff", "window-pair", "window-reject"):
+if mode not in (
+    "window",
+    "window-handoff",
+    "window-pair",
+    "window-reject",
+    "window-withheld",
+    "window-close",
+    "window-positive",
+    "window-local-deny",
+):
     raise RuntimeError("isolated window mode required")
 if (
     sys.flags.optimize
@@ -144,6 +153,8 @@ def run(case, root):
         )
         assert "dispatch" not in private("ls", home).splitlines()
         assert not private("find", home, "-name", "out_\\*") and not vault.exists()
+        if case == "deny":
+            print("NSH 已拒绝，未发送素材")
         print("denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0")
         return
 
@@ -226,6 +237,49 @@ def run(case, root):
     )
     assert stats("ready", 0) == prior
 
+    def restart():
+        global pid
+        prior_pid = pid
+        device("shell", "am", "force-stop", app)
+        assert not subprocess.check_output(
+            [*adb, "shell", "-T", f"if pidof {app} >/dev/null; then exit 1; fi"],
+            timeout=10,
+        )
+        assert private("cat", "files/pending-install") == install
+        device(
+            "shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity"
+        )
+        pid = device("shell", "pidof", app)
+        assert pid.isdigit() and pid != prior_pid
+        tap("查看执行位置")
+        assert private("cat", "files/pending-install") == install
+        assert "source.offline" in private("ls", home).splitlines()
+        assert "source" not in private("ls", home).splitlines()
+        assert not {"submitted", "pending", "agent", "scheduler"}.intersection(
+            private("ls", folder).splitlines()
+        )
+        print("NSH restart new_pid=1 same_private_vault=1 sources_offline=1")
+        return "已重开，仅查询原任务"
+
+    def pending_frame():
+        pending = read("pending")
+        assert pending["frame"]["install"] == install
+        assert (
+            pending["status"] == "pending"
+            and pending["payload_bytes"] == pending["submissions"] == 0
+        )
+        query = base64.b64decode(pending["frame"]["wire"], validate=True)
+        assert pending["query_bytes"] == len(query) == 109
+        assert json.loads(query) == {
+            "query": offer["operation"],
+            "task": offer["task"],
+            "executor": offer["executor"],
+        }
+        return pending["frame"]
+
+    def query_mac():
+        return mac("query", frame=pending_frame())
+
     def change(kind, button, *visible, point=None):
         if point is None:
             tap(button, *visible, absent=choices)
@@ -245,8 +299,9 @@ def run(case, root):
         }
         return frame
 
-    paired = mode in ("window-pair", "window-reject")
-    handoff = case in ("handoff", "mac-reject")
+    negative = case in ("mac-reject", "mac-withheld", "mac-close")
+    paired = mode == "window-pair" or negative
+    handoff = case == "handoff" or negative
     if handoff:
 
         def mac_review(ticket, snapshot):
@@ -261,7 +316,7 @@ def run(case, root):
                 if on_ready:
                     on_ready()
 
-            show(
+            return show(
                 os.environ["P08_REVIEW_WINDOW"],
                 install,
                 env,
@@ -283,23 +338,88 @@ def run(case, root):
         if paired:
             window("inspect", old, prior, 0, ["READY", "RESULT write_calls=0"])
             assert stats("ready", 0) == prior
-            if case == "mac-reject":
-                window(
-                    "reject",
-                    old,
-                    prior,
-                    0,
-                    ["READY", "PRESS reject", "RESULT write_calls=0"],
+            if negative:
+                if case == "mac-close":
+                    window("close", old, prior, 2, ["READY", "REFUSED"])
+                    mac_review(old, prior)
+                    window("inspect", old, prior, 0, ["READY", "RESULT write_calls=0"])
+                    print("mac closed press=0 decision=absent review_still_valid=1")
+                else:
+                    decision = window(
+                        "reject",
+                        old,
+                        prior,
+                        0,
+                        ["READY", "PRESS reject", "RESULT write_calls=0"],
+                    )
+                    assert decision == {"status": "denied", "write_calls": 0}
+                    assert stats("ready", 0) == prior
+                    window("approve", old, prior, 2, ["REFUSED"])
+                    assert mac("approve", review=old)[0] == decision
+                    print("P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0")
+                assert stats("ready", 0) == prior
+                pending_label = "Mac 导出结果待核实"
+                retry = "未取得可验证回执，仅可再次查询"
+                hidden = (
+                    *choices,
+                    agent_button,
+                    scheduler_button,
+                    "已拒绝，未发送素材",
+                    "已核实唯一结果，封面为第 2 张",
                 )
-                assert stats("ready", 0) == prior
-                window("approve", old, prior, 2, ["REFUSED"])
-                assert mac("approve", review=old)[0] == {
-                    "status": "denied",
-                    "write_calls": 0,
-                }
-                assert stats("ready", 0) == prior
-                screen(waiting, initial_summary, agent_button, absent=choices)
-                print("P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0")
+                screen(waiting, initial_summary, pending_label, verify, absent=choices)
+                print("NSH", waiting, pending_label, "before_query=1")
+                private("mv", home + "/source", home + "/source.offline")
+                dispatch = private("sha256sum", home + "/dispatch")
+
+                def check_pending():
+                    screen(pending_label, retry, verify, details, absent=hidden)
+                    assert private("sha256sum", home + "/dispatch") == dispatch
+                    assert not {
+                        "submitted",
+                        "pending",
+                        "agent",
+                        "scheduler",
+                    }.intersection(private("ls", folder).splitlines())
+                    assert stats("ready", 0) == prior
+                    print("NSH", pending_label, retry, "dispatch_unchanged=1 exports=0")
+
+                if case == "mac-reject":
+                    # Negative control: the actual Mac stdout has no task-bound frame.
+                    # Deliver it over the test mailbox only; it cannot settle the task.
+                    tap(verify, waiting, pending_label, absent=choices)
+                    pending_frame()
+                    reply("pending", decision)
+                    check_pending()
+                    print(
+                        "relay online unbound_decision=delivered query_forwarded=0 extra_material=0"
+                    )
+                else:
+                    print(
+                        "relay decision="
+                        + ("withheld" if case == "mac-withheld" else "absent")
+                    )
+
+                def check_query(label, phase):
+                    tap(verify, label, pending_label, details, absent=hidden)
+                    answer, log = query_mac()
+                    assert answer == {"status": "unknown", "write_calls": 0}
+                    assert "P034 exports " not in log
+                    reply("pending", answer)
+                    check_pending()
+                    print(
+                        f"{phase} query=1 bytes=109 extra_material=0 submissions=0 mac=unknown write_calls=0"
+                    )
+
+                if case == "mac-reject":
+                    check_query(retry, "online")
+                restored = restart()
+                screen(restored, verify, pending_label, details, absent=hidden)
+                print("NSH", restored, pending_label)
+                check_query(restored, "reopen")
+                check_query(retry, "repeat")
+                assert not private("find", home, "-name", r"out_\*")
+                print("P08_UNCONFIRMED_OK", case, "phone_submissions=1 mac_exports=0")
                 return
         agent_ui = (agent_button, waiting, details, initial_summary)
         if paired:
@@ -455,28 +575,8 @@ def run(case, root):
             print("mac late=2 stale=2 writes=0 unchanged=1")
 
         stale(checkpoint)
-        prior_pid = pid
-        device("shell", "am", "force-stop", app)
-        assert not subprocess.check_output(
-            [*adb, "shell", "-T", f"if pidof {app} >/dev/null; then exit 1; fi"],
-            timeout=10,
-        )
-        assert private("cat", "files/pending-install") == install
-        device(
-            "shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity"
-        )
-        pid = device("shell", "pidof", app)
-        assert pid.isdigit() and pid != prior_pid
-        tap("查看执行位置")
         details = original_details
-        waiting = "已重开，仅查询原任务"
-        assert private("cat", "files/pending-install") == install
-        assert "source.offline" in private("ls", home).splitlines()
-        assert "source" not in private("ls", home).splitlines()
-        assert not {"submitted", "pending", "agent", "scheduler"}.intersection(
-            private("ls", folder).splitlines()
-        )
-        print("NSH restart new_pid=1 same_private_vault=1 sources_offline=1")
+        waiting = restart()
         tap(verify, waiting, details, absent=(*choices, agent_button, scheduler_button))
     else:
         tap(
@@ -486,20 +586,7 @@ def run(case, root):
             initial_summary,
             absent=(*choices, scheduler_button),
         )
-    pending = read("pending")
-    assert pending["frame"]["install"] == install
-    assert (
-        pending["status"] == "pending"
-        and pending["payload_bytes"] == pending["submissions"] == 0
-    )
-    query = base64.b64decode(pending["frame"]["wire"], validate=True)
-    assert pending["query_bytes"] == len(query) == 109
-    assert json.loads(query) == {
-        "query": offer["operation"],
-        "task": offer["task"],
-        "executor": offer["executor"],
-    }
-    answer, log = mac("query", frame=pending["frame"])
+    answer, log = query_mac()
     assert (
         answer["status"] == "verified"
         and answer["cover"] == 2
@@ -542,7 +629,11 @@ with tempfile.TemporaryDirectory(
     cases = {
         "window": ("deny", "revoked", "approve-loss"),
         "window-handoff": ("handoff",),
+        "window-local-deny": ("deny",),
         "window-reject": ("mac-reject",),
+        "window-withheld": ("mac-withheld",),
+        "window-close": ("mac-close",),
+        "window-positive": ("approve-loss",),
         "window-pair": ("handoff",),
     }[mode]
     for scenario in cases:

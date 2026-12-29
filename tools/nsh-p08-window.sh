@@ -55,6 +55,7 @@ cleanup() {
 trap cleanup EXIT
 case "$4" in
     window-pair) set -- window-reject window-pair ;;
+    window-refusal) set -- window-local-deny window-reject window-withheld window-close window-positive ;;
     *) set -- "$4" ;;
 esac
 for scenario in "$@"; do

@@ -129,6 +129,23 @@ impl Run {
         Err(io::ErrorKind::TimedOut.into())
     }
 
+    fn verify_result(&self, result: &Value) -> io::Result<()> {
+        let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+        let reply = self.transfer("pending", result)?;
+        if reply["status"] != "verified" || reply["cover"] != 2 || reply["write_calls"] != 0 {
+            return Err(invalid());
+        }
+        let verified = self.phone(json!({"action":"accept","frame":reply["frame"]}))?;
+        if verified["status"] != "verified"
+            || verified["frame"] != reply["frame"]
+            || verified["submissions"] != 0
+            || verified["payload_bytes"] != 0
+        {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     fn act(&mut self, action: &str) -> io::Result<Value> {
         fn summary(view: &Value) -> io::Result<String> {
             let agent = match view["agent"].as_str() {
@@ -301,20 +318,13 @@ impl Run {
             ("recover", Some("pending"))
                 if result["submissions"] == 0 && result["payload_bytes"] == 0 =>
             {
-                let reply = self.transfer("pending", &result)?;
-                if reply["status"] != "verified" || reply["cover"] != 2 || reply["write_calls"] != 0
-                {
-                    return Err(invalid());
+                // A local reject event or an unbound reply is not a receiver receipt.
+                // The sealed phone dispatch stays pending until the pinned CLI accepts it.
+                if self.verify_result(&result).is_ok() {
+                    ("done", "已核实唯一结果，封面为第 2 张")
+                } else {
+                    ("resume", "未取得可验证回执，仅可再次查询")
                 }
-                let verified = self.phone(json!({"action":"accept","frame":reply["frame"]}))?;
-                if verified["status"] != "verified"
-                    || verified["frame"] != reply["frame"]
-                    || verified["submissions"] != 0
-                    || verified["payload_bytes"] != 0
-                {
-                    return Err(invalid());
-                }
-                ("done", "已核实唯一结果，封面为第 2 张")
             }
             _ => return Err(invalid()),
         };
