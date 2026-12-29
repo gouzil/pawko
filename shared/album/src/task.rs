@@ -147,6 +147,30 @@ impl AlbumTask {
         *self=next;Ok(self.lease.token())
     }
     /// The trusted host holds the task lock through authorization and checkpoint.
+    /// Experimental P03/P04 path: publish a proven revision-3 Agent handoff once.
+    #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+    pub(crate) fn recover_handoff<F>(&mut self, policy:&Policy, scope:&Scope, old_token:&Token, name:&str, interface_version:u32, checkpoint:F) -> Result<Token,TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
+        self.authorize_review(policy,scope)?;
+        if self.blocked || self.snapshot.revision!=3 || self.lease.agent()!="original-first" || self.lease.scheduler()!="round-robin" ||
+            !matches!(self.lease.write(),crate::handoff::Write::Ready) || self.progress!=self.snapshot.count ||
+            self.snapshot.count!=2 || self.snapshot.cover!=2 || self.resource!="private-album" ||
+            self.draft.is_empty() || self.draft.len()>16384 ||
+            self.plan.as_ref().map_or(true,|p|!p.bound() || !p.valid(2) || !p.bound_to(&self.snapshot)) ||
+            self.bound_preview_digest().is_none() || self.lease.check(old_token).is_err() ||
+            name!="date-first" || crate::agent::built_in(name,interface_version).is_none() {
+            return Err(TaskError::Denied);
+        }
+        let mut next=self.clone();
+        next.lease.switch_agent(name.to_owned()).map_err(|_|TaskError::Invalid)?;
+        next.agent_version=Some(interface_version);
+        next.snapshot.revision=next.snapshot.revision.checked_add(1).ok_or(TaskError::Invalid)?;
+        next.session_live=true;
+        next.preview_authority=None;
+        if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
+        *self=next;Ok(self.lease.token())
+    }
+    /// The trusted host holds the task lock through authorization and checkpoint.
     pub fn select_cover<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,cover:u32,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<(),TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;

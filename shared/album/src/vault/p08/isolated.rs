@@ -1,7 +1,9 @@
 //! One private, synthetic operation per installation. No socket or caller-supplied file.
 use super::*;
+mod anchor;
 mod refusal;
 pub(in crate::vault) mod handoff;
+mod host;
 use serde_json::{json, Value};
 use std::io::{self, BufRead};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
@@ -30,6 +32,7 @@ enum Action {
     ApproveLoss { review: String },
     Reject { review: String },
     Query { frame: Value },
+    VerifyHandoff,
 }
 
 // Synthetic process exits are private to this debug host, outside the wire protocol.
@@ -185,6 +188,9 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
     if matches!(action, Action::Stats) {
         return handoff::stats(v);
     }
+    if matches!(action, Action::VerifyHandoff) {
+        return handoff::verify(v, run);
+    }
     let unknown = json!({"status":"unknown","write_calls":0});
     if let Action::Query { frame } = action {
         if wire(frame, run)? != query_bytes() {
@@ -195,6 +201,9 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(unknown),
             Err(e) => return Err(e),
         };
+        if handoff::anchor_verify(v, &task).is_err() {
+            return Ok(unknown);
+        }
         if matches!(task.lease().write(), Write::Ready) {
             return Ok(refusal::query(v, run, &task)?.unwrap_or(unknown));
         }
@@ -358,7 +367,8 @@ pub fn serve() -> io::Result<()> {
         .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY)
         .open(&root)?;
     let key = fixture_key(role, run);
-    let vault = NativeVault::open(dir, key, "fixture-user".into(), device.into())?;
+    let vault = NativeVault::open(dir, key, "fixture-user".into(), device.into())?
+        .with_isolated_run(run.clone())?;
     let result = if device == PHONE {
         phone(&vault, root, run, action)?
     } else {

@@ -11,7 +11,8 @@ if not __debug__:
     sys.exit("Assertions required")
 binary = Path(sys.argv[1]).resolve(strict=True)
 scenario = sys.argv[2] if len(sys.argv) > 2 else "--lost"
-assert scenario in ("--lost", "--interrupt", "--agent-rebind", "--agent-staged")
+assert scenario in ("--lost", "--interrupt", "--agent-rebind", "--agent-staged",
+                    "--host-rebind", "--host-recover")
 interrupt = scenario == "--interrupt"
 counts = {"checkpoints": 0, "exports": 0}
 roles = set()
@@ -19,12 +20,16 @@ reads = []
 sends = deliveries = payload = lost = 0
 
 
-def call(role, action, *, code=0, discard=False, point="", **fields):
+def call(role, action, *, code=0, discard=False, point="", env_extra=None, **fields):
     global sends, deliveries, payload, lost
     request = json.dumps(dict(action=action, **fields), separators=(",", ":")).encode() + b"\n"
     assert len(request) <= 4096
     output = subprocess.DEVNULL if discard else subprocess.PIPE
-    env = dict(os.environ, TMPDIR=tmp, P034_EXIT_AT=point)
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith("P034_HOST_")}
+    env.update(TMPDIR=tmp, P034_EXIT_AT=point)
+    if env_extra:
+        env.update(env_extra)
     if point:
         assert role == "mac" and not discard
         code = 75
@@ -81,6 +86,10 @@ def mac(action, **fields):
     return call("mac", action, **fields)
 
 
+def verify(env=None, code=0):
+    return mac("verify-handoff", code=code, env_extra=env)
+
+
 def inspect(label):
     data = mac("stats")
     assert data["cover"] == data["progress"] == 2 and data["draft"] and data["preview"]
@@ -117,20 +126,26 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     assert before["agent"] == "original-first" and before["scheduler"] == "round-robin"
     assert before["progress"] == 2 and not before["confirmed"] and not before["exports"]
     assert before["checkpoints"] == 1 and before["revision"] == 2
-    incomplete = scenario in ("--agent-rebind", "--agent-staged")
+    incomplete = scenario in ("--agent-rebind", "--agent-staged",
+                              "--host-rebind", "--host-recover")
+    host_rebind = scenario == "--host-rebind"
+    host_recover = scenario == "--host-recover"
     if incomplete:
         checkpoint, = folder.glob("task_*")
         prior = checkpoint.read_bytes()
     request = phone("request", change="agent")["frame"]
     if incomplete:
-        mac("switch-agent", frame=request, review=old, point=scenario[2:])
+        exit_point = ("agent-rebind" if host_rebind else
+                      "agent-staged" if scenario in ("--agent-staged", "--host-recover")
+                      else scenario[2:])
+        mac("switch-agent", frame=request, review=old, point=exit_point)
         gap = inspect("agent_uncommitted")
         assert gap["revision"] == 3 and gap["agent"] == before["agent"]
         for key in ("task", "scheduler", "state", "confirmed", "cover", "progress", "draft",
                     "preview", "resource", "received_scope"):
             assert gap[key] == before[key]
         assert gap["state"] == "ready" and gap["received_scope"] == "received-selection"
-        staged = scenario == "--agent-staged"
+        staged = scenario in ("--agent-staged", "--host-recover")
         assert (folder / "original-agent").is_file() == staged
         assert (folder / "transcript").is_file() == staged
 
@@ -185,19 +200,197 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
             path.write_bytes(saved)
         blocked()
         print("task_only_rollback=blocked missing_and_conflicting_records=blocked new_approval=0")
-        if staged:
+        if staged and not host_recover:
             # Separate, explicit interview action after the read-only probes.
             transcript = mac("interview")
             assert transcript["segments"] == ["a1", "b1", "a2"] and not transcript["duplicate"]
             assert transcript["revision"] == 3 and transcript["status"] == "active"
             assert mac("interview")["duplicate"]
             print("interview persisted=2 independent_append=1 duplicate_ignored=1")
-        else:
+        elif not staged:
             mac("interview", code=2)
             assert not (folder / "transcript").exists()
             print("interview persisted=0 fabricated=0")
         blocked()
         assert mac("stats") == gap and (sends, deliveries, payload) == (1, 1, 138)
+        if host_rebind or host_recover:
+            valid_auth = {"P034_HOST_AUTH_CURRENT": "1", "P034_HOST_REVOCATION_EPOCH": "1"}
+            host_commit = Path(tmp) / f"pawko-p08-host-commit-{install}"
+            host_interview = Path(tmp) / f"pawko-p08-host-interview-{install}"
+            anchor_path = Path(tmp) / f"pawko-p08-anchor-fixture-mac-{install}"
+            gap_sealed = sealed_files()
+            anchor_before = anchor_path.read_bytes()
+
+            def restore_files(snapshot):
+                for path in list(folder.iterdir()):
+                    if path.is_file() and path.name not in snapshot:
+                        path.unlink()
+                for name, data in snapshot.items():
+                    path = folder / name
+                    path.write_bytes(data)
+                    path.chmod(0o600)
+
+            def assert_blocked_host(reply, missing=None, conflict=False):
+                assert reply["status"] == "unknown" and reply["write_calls"] == 0, reply
+                assert reply["conflict"] is conflict, reply
+                if missing is not None:
+                    assert reply["missing"] == missing, reply
+                assert counts == {"checkpoints": 2, "exports": 0}
+                assert sealed_files() == gap_sealed and not list(folder.glob("out_*"))
+                assert anchor_path.read_bytes() == anchor_before
+
+            if host_rebind:
+                # This group has no host commit, interview record or retired token.
+                reply = verify(env=valid_auth)
+                assert_blocked_host(reply, missing=[
+                    "authorization", "commit", "interview", "original-agent", "transcript"])
+                print("host_rebind missing_authorization=1 missing_commit=1 missing_interview=1",
+                      "old_retired_record=0 transcript=0 new_writes=0", counts)
+                assert mac("stats") == gap and (sends, deliveries, payload) == (1, 1, 138)
+                print("P034 incomplete review blocked", len(roles), "processes redelivery=0", counts)
+                sys.exit(0)
+
+            # --host-recover: staged group has host commit/interview files and transcript.
+            assert host_commit.is_file() and host_interview.is_file() and anchor_path.is_file()
+            assert_blocked_host(verify(), missing=["authorization"])
+            assert_blocked_host(
+                verify(env={"P034_HOST_AUTH_CURRENT": "0", "P034_HOST_REVOCATION_EPOCH": "1"}),
+                missing=["authorization"])
+            assert_blocked_host(
+                verify(env={"P034_HOST_AUTH_CURRENT": "1", "P034_HOST_REVOCATION_EPOCH": "2"}),
+                missing=[], conflict=True)
+            held = Path(tmp) / "held_commit"
+            host_commit.rename(held)
+            assert_blocked_host(verify(env=valid_auth),
+                                missing=["authorization", "commit"])
+            held.rename(host_commit)
+            held = Path(tmp) / "held_interview"
+            host_interview.rename(held)
+            assert_blocked_host(verify(env=valid_auth), missing=["interview"])
+            held.rename(host_interview)
+            held = Path(tmp) / "held_transcript"
+            (folder / "transcript").rename(held)
+            reply = verify(env=valid_auth)
+            held.rename(folder / "transcript")
+            assert_blocked_host(reply, missing=["transcript"])
+            saved = host_commit.read_bytes()
+            data = json.loads(saved)
+            data["binding"]["material_scope"] = "other-selection"
+            host_commit.write_bytes(json.dumps(data, separators=(",", ":")).encode())
+            assert_blocked_host(verify(env=valid_auth), missing=[], conflict=True)
+            host_commit.write_bytes(saved)
+            saved = host_interview.read_bytes()
+            data = json.loads(saved)
+            data["binding"]["handoff_id"] = "0" * 64
+            host_interview.write_bytes(json.dumps(data, separators=(",", ":")).encode())
+            assert_blocked_host(verify(env=valid_auth), missing=[], conflict=True)
+            host_interview.write_bytes(saved)
+            print("host_inputs missing_or_conflicting_blocked=9 checkpoints=2 exports=0",
+                  "new_material=0", flush=True)
+
+            reply = verify(env=valid_auth)
+            assert reply["status"] == "review" and reply["recovered"] and not reply["replay"], reply
+            assert reply["write_calls"] == 0 and reply["revision"] == 4 and reply["review"] != old
+            assert reply["task"] == offer["task"] and reply["operation"] == offer["operation"]
+            assert reply["executor"] == offer["executor"] and reply["cover"] == 2
+            assert reply["required"] == offer["required"]
+            recovered_review = reply["review"]
+            assert counts == {"checkpoints": 3, "exports": 0}
+            recovered = inspect("host_recovered")
+            assert recovered["agent"] == "date-first" and recovered["scheduler"] == "round-robin"
+            assert recovered["state"] == "ready" and recovered["revision"] == 4
+            assert not recovered["confirmed"]
+            for key in ("task", "cover", "progress", "draft", "preview", "resource",
+                        "received_scope"):
+                assert recovered[key] == before[key]
+            assert (folder / "verified-handoff").is_file()
+            replay = verify(env=valid_auth)
+            assert replay["status"] == "review" and replay["recovered"] and replay["replay"]
+            assert replay["review"] == recovered_review and replay["write_calls"] == 0
+            assert counts == {"checkpoints": 3, "exports": 0} and mac("stats") == recovered
+            for revision in (2, 3):
+                mac("resume-review", revision=revision, code=2)
+            current = mac("resume-review", revision=4)
+            assert current["review"] == recovered_review and current["write_calls"] == 0
+            mac("approve", review=old, code=2)
+            mac("approve-loss", review=old, code=2)
+            mac("switch-agent", frame=request, review=old, code=2)
+            assert check() == {"status": "unknown", "write_calls": 0}
+            assert mac("stats") == recovered and counts == {"checkpoints": 3, "exports": 0}
+            print("host_inputs verified revision=4 old_approval=denied old_revision=denied",
+                  "duplicate_checkpoint_delta=0 duplicate_export_delta=0", flush=True)
+
+            transcript = mac("interview")
+            assert transcript["segments"] == ["a1", "b1", "a2"] and not transcript["duplicate"]
+            assert transcript["revision"] == 3 and transcript["status"] == "active"
+            assert mac("interview")["duplicate"]
+            replay_after_interview = verify(env=valid_auth)
+            assert replay_after_interview["status"] == "review"
+            assert replay_after_interview["replay"]
+            assert replay_after_interview["review"] == recovered_review
+            assert counts == {"checkpoints": 3, "exports": 0}
+
+            # Whole-directory rollback while the independent anchor remains at revision 4.
+            current_files = sealed_files()
+            anchor_recovered = anchor_path.read_bytes()
+            restore_files(gap_sealed)
+            mac("stats", code=2)
+            assert verify(env=valid_auth)["status"] == "unknown"
+            assert check() == {"status": "unknown", "write_calls": 0}
+            assert counts == {"checkpoints": 3, "exports": 0}
+            assert not list(folder.glob("out_*"))
+            assert anchor_path.read_bytes() == anchor_recovered
+            restore_files(current_files)
+            assert mac("stats") == recovered
+            assert verify(env=valid_auth)["replay"]
+            assert counts == {"checkpoints": 3, "exports": 0}
+            held_anchor = Path(tmp) / "held_anchor"
+            anchor_path.rename(held_anchor)
+            mac("stats", code=2)
+            assert verify(env=valid_auth)["status"] == "unknown"
+            held_anchor.rename(anchor_path)
+            assert mac("stats") == recovered
+            print("anchor whole_vault_rollback=blocked missing_anchor=blocked",
+                  "anchor_survives_folder_restore=1 new_writes=0", flush=True)
+
+            mac("approve-loss", review=recovered_review, code=73)
+            pending = inspect("host_export_restart")
+            assert pending["state"] == "submitted" and pending["agent"] == "date-first"
+            assert pending["scheduler"] == "round-robin" and pending["confirmed"]
+            assert pending["revision"] == 7 and counts == {"checkpoints": 7, "exports": 1}
+            for key in ("task", "agent", "resource", "received_scope", "preview",
+                        "progress", "draft", "cover"):
+                assert pending[key] == recovered[key]
+            authorized = output()
+            identity = authorized.stat().st_ino, authorized.read_bytes()
+            receipt = check()
+            assert receipt["status"] == "verified" and receipt["cover"] == 2
+            assert receipt["write_calls"] == 0
+            assert receipt["frame"]["digest"] == before["preview"]
+            assert receipt["frame"]["task"] == offer["task"]
+            assert receipt["frame"]["executor"] == offer["executor"]
+            assert receipt["frame"]["operation"] == offer["operation"]
+            assert receipt == check()
+            assert phone("accept", frame=receipt["frame"])["status"] == "verified"
+            done = inspect("host_done")
+            assert done["state"] == "verified" and done["confirmed"]
+            assert done["agent"] == "date-first" and done["cover"] == 2
+            assert done["preview"] == before["preview"]
+            assert counts == {"checkpoints": 10, "exports": 1}
+            assert (output().stat().st_ino, output().read_bytes()) == identity
+            late_verify = verify(env=valid_auth)
+            assert late_verify["status"] == "unknown" and late_verify["write_calls"] == 0
+            assert mac("approve", review=recovered_review)["status"] == "unknown"
+            assert mac("approve-loss", review=recovered_review)["status"] == "unknown"
+            mac("switch-agent", frame=request, review=old, code=2)
+            assert counts == {"checkpoints": 10, "exports": 1}
+            assert (output().stat().st_ino, output().read_bytes()) == identity
+            assert (sends, deliveries, payload) == (1, 1, 138)
+            print("explicit_approval exports=1 cover=2 digest_matches_preview=1",
+                  "late_verify=unknown late_approval=unknown", flush=True)
+            print("P034 host recovery passed", len(roles), "processes",
+                  "sends=1 payload=138 redelivery=0 exports=1", counts)
+            sys.exit(0)
         print("P034 incomplete review blocked", len(roles), "processes redelivery=0", counts)
         sys.exit(0)
     if interrupt:

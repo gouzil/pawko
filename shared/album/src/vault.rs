@@ -17,7 +17,7 @@ const MAGIC:&[u8;4]=b"PV01";
 
 /// The trusted native host supplies a private, approved directory descriptor and a random secret key.
 /// This type does not authenticate a user or create a grant.
-pub struct NativeVault { dir:File, key:Zeroizing<[u8;32]>, owner:String, device:String, index:Option<Box<task_index::Writer>> }
+pub struct NativeVault { dir:File, key:Zeroizing<[u8;32]>, owner:String, device:String, index:Option<Box<task_index::Writer>>, #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))] isolated_run:Option<String> }
 fn invalid()->io::Error {io::Error::new(io::ErrorKind::InvalidData,"native vault rejected data")}
 fn task_name(prefix:&str,id:&str)->io::Result<String> {
     if id.len()!=36 || !id.bytes().enumerate().all(|(i,c)| if [8,13,18,23].contains(&i) {c==b'-'} else {c.is_ascii_digit() || (b'a'..=b'f').contains(&c)}) {return Err(invalid());}
@@ -28,7 +28,13 @@ impl NativeVault {
         let m=dir.metadata()?;
         if !m.is_dir() || m.uid()!=unsafe{libc::geteuid()} || m.mode()&0o077!=0 || m.mode()&0o700!=0o700 || owner.is_empty() || device.is_empty() || owner.len()>256 || device.len()>256 || owner.contains('\0') || device.contains('\0') {return Err(invalid());}
         if unsafe{libc::flock(dir.as_raw_fd(),libc::LOCK_EX|libc::LOCK_NB)}!=0 {return Err(io::Error::last_os_error());}
-        Ok(Self{dir,key:Zeroizing::new(key),owner,device,index:None})
+        Ok(Self{dir,key:Zeroizing::new(key),owner,device,index:None,#[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))] isolated_run:None})
+    }
+    /// Bind one explicit debug fixture installation for independent anchor/journal paths.
+    #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+    pub(crate) fn with_isolated_run(mut self, run: String) -> io::Result<Self> {
+        if run.len()!=32 || !run.bytes().all(|b|b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {return Err(invalid());}
+        self.isolated_run=Some(run);Ok(self)
     }
     fn current(&self)->bool {
         self.dir.metadata().is_ok_and(|m|m.is_dir() && m.uid()==unsafe{libc::geteuid()} && m.mode()&0o077==0 && m.mode()&0o700==0o700)
@@ -92,20 +98,27 @@ impl NativeVault {
         let s=task.snapshot();
         if s.owner_id!=self.owner || s.executing_device!=self.device {return Err(invalid());}
         let name=task_name("task",&s.task_id)?;
-        match self.restore(&s.task_id) {
+        let previous=match self.restore(&s.task_id) {
             Ok(old) if !Self::forward(&old,task)=>return Err(invalid()),
-            Ok(_)=>{},
-            Err(e) if e.kind()==io::ErrorKind::NotFound=>{},
+            Ok(old)=>Some(old),
+            Err(e) if e.kind()==io::ErrorKind::NotFound=>None,
             Err(e)=>return Err(e),
-        }
+        };
+        #[cfg(not(all(debug_assertions, feature = "experimental-p08-fixture")))]
+        let _ = &previous;
+        #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+        p08::isolated::handoff::before_checkpoint(self, previous.as_ref(), task)?;
         let plain=Zeroizing::new(serde_json::to_vec(task).map_err(|_|invalid())?);
         let data=self.seal(&name,&plain)?;
         if let Some(index)=&self.index {
-            return index.commit(self, task, &data, ||self.replace(&name,&data));
+            index.commit(self, task, &data, ||self.replace(&name,&data))?;
+            #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+            p08::isolated::handoff::after_checkpoint(self, previous.as_ref(), task)?;
+            return Ok(());
         }
         self.replace(&name,&data)?;
         #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
-        p08::isolated::handoff::record(self, "checkpoints", Some(task))?;
+        p08::isolated::handoff::after_checkpoint(self, previous.as_ref(), task)?;
         Ok(())
     }
     fn replace(&self,name:&str,data:&[u8])->io::Result<()> {
@@ -127,7 +140,7 @@ impl NativeVault {
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
         if !permit.matches(id,operation,digest) || URL_SAFE_NO_PAD.encode(Sha256::digest(data))!=digest {return Err(invalid());}
         #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
-        p08::isolated::handoff::record(self, "exports", None)?;
+        p08::isolated::handoff::record_export(self)?;
         let name=task_name("out",id)?;let sealed=self.seal(&name,data)?;let mut file=self.create(&name)?;
         file.write_all(&sealed)?;file.sync_all()?;self.dir.sync_all()
     }
