@@ -81,8 +81,8 @@ pub struct Declaration {
 pub struct ServiceStatus {
     pub declaration: Declaration,
     pub selected: bool,
-    /// Runtime observations are supplied by the trusted host, not inferred from selection.
-    pub effective: bool,
+    /// None means no trusted observation; Some(false) means observed not locally effective.
+    pub effective: Option<bool>,
     pub availability: Availability,
 }
 pub fn inspect(declarations:&[Declaration],selected:&HashMap<Capability,String>,effective:&HashMap<Capability,String>)->Vec<ServiceStatus> {
@@ -90,7 +90,7 @@ pub fn inspect(declarations:&[Declaration],selected:&HashMap<Capability,String>,
         let availability=if !d.compatible {Availability::Incompatible} else if !d.enabled {Availability::Disabled}
             else if matches!(d.location,Location::Remote(_)) {Availability::Remote} else {Availability::Available};
         ServiceStatus {declaration:d.clone(),selected:selected.get(&d.service.capability)==Some(&d.service.package),
-            effective:availability==Availability::Available && effective.get(&d.service.capability)==Some(&d.service.package),availability}
+            effective:effective.get(&d.service.capability).map(|observed|availability==Availability::Available && observed==&d.service.package),availability}
     }).collect()
 }
 /// Metadata for the two actual built-in renderers, without running them.
@@ -184,9 +184,11 @@ mod tests {
         let mut incompatible=items[0].clone();incompatible.service.package="unsupported".into();incompatible.compatible=false;items.push(incompatible);
         let selected=HashMap::from([(cap.clone(),"画册".into())]);let none=HashMap::new();
         let status=inspect(&items,&selected,&none);
-        assert!(status[0].selected && !status[0].effective);assert_eq!(status[1].availability,Availability::Disabled);
+        assert!(status[0].selected);assert_eq!(status[0].effective,None);assert_eq!(status[1].availability,Availability::Disabled);
         assert_eq!(status[2].availability,Availability::Remote);assert_eq!(status[3].availability,Availability::Incompatible);
-        let effective=HashMap::from([(cap,"remote-only".into())]);assert!(!inspect(&items,&selected,&effective)[2].effective);
+        let effective=HashMap::from([(cap.clone(),String::new())]);assert_eq!(inspect(&items,&selected,&effective)[0].effective,Some(false));
+        let effective=HashMap::from([(cap.clone(),"画册".into())]);assert_eq!(inspect(&items,&selected,&effective)[0].effective,Some(true));assert_eq!(inspect(&items,&selected,&effective)[1].effective,Some(false));
+        let effective=HashMap::from([(cap,"remote-only".into())]);assert_eq!(inspect(&items,&selected,&effective)[2].effective,Some(false));
     }
     #[test]
     fn guarded_provider_and_listener_cannot_survive_disable_or_restart() {
