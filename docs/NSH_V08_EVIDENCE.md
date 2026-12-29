@@ -1259,3 +1259,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N07: Headless JS memory and call budgets
 
 [The personal limit evidence](../personal/evidence/task-1950819a40f7/RESULTS.md) observes a 16 MiB JS heap exhaustion and a 50 ms JS call interruption in actual NSH Headless engines, alongside the node-limit regression. The call timeout leaves the VM alive until the test host explicitly drops it; the sender then closes, another real page continues, and synthetic revocation denies an old ticket. These are JS engine limits and simulated host operations, not platform memory/CPU quotas, production lifecycle, or voice/device acceptance.
+
+### N07: automatic stop signal remains open
+
+[The call-budget signal comparison](../personal/evidence/task-93b8238f55c8/RESULTS.md) reproduces the real 50 ms interruption and a page-thrown error containing the same budget text. NSH exposes a generic uncaught-error kind rather than a typed budget reason, and the Headless helper returns formatted text; only manual destruction was tested, so automatic fencing, callback draining and restart safety remain open.

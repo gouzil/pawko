@@ -1,0 +1,22 @@
+# N07: call-budget signal boundary
+
+Base `49985f4917bc72dbcf138898db641f17dcc8f43e`; NSH source `9b9260cd8ce04e797729e424c6188f79715bce85`, version 0.11.1. The isolated synthetic Headless test uses the real Rust engine and personal `ExclusiveHost`, simulated authorization, synthetic data and separate page engines. The healthy bundle is the existing build-1 fixture; the limited copies are modified test source, not signed packages.
+
+A 50 ms callback budget interrupted the limited page's infinite loop and produced `the app threw: the script was interrupted: a call into JS exceeded its budget of 50 ms`. The VM was still responsive and the sender still open. The test then **manually** dropped the view, observed its sender closed and send rejected, exercised the other real page, denied a synthetically revoked old write ticket, and checked two simulated queue handoffs were claimed once. This is the manual control inherited from the earlier test, not automatic limit response or proof of ordering before destruction.
+
+A separate real engine with a five-second budget ran a modified callback that immediately threw a string containing the same budget message; the returned error included that text but also had a different QuickJS exception prefix. Both tests passed. Matching the budget text as a substring is therefore unsafe; this comparison does not prove that all possible full-message matching can be forged.
+
+The NSH `AppErrorKind` gives the platform a trusted generic `Uncaught` category, but the call budget is added to the error message by `nsh-js` and is reported as that same generic category by `nsh-engine`; there is no exposed typed call-budget reason in this version. `nsh-testing` keeps `AppError` in a private channel and its public drag operation returns a formatted `String`, with no exposed asynchronous error callback for an embedding host. A conservative policy to stop on every generic uncaught error could be explored with an engine sink or a host adapter, but this test does not implement or verify it. A typed engine-origin budget event and host error subscription, or a separately specified stop-on-all-errors policy, are needed to test automatic response without treating page-controlled text as authority.
+
+Automatic ticket fencing before cleanup, in-flight and queued callback rejection, listener cleanup, restart replay and automatic-stop independence remain unverified. Existing manual-control revocation happens after view destruction and is not evidence of that ordering. Platform memory/CPU limits, real lifecycle, devices and voice are not tested; formal dynamic loading and personal-input cross-device transfer stay disabled.
+
+## Reproduction
+
+```sh
+PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo \
+  personal/evidence/task-93b8238f55c8/run.sh
+```
+
+Requires the existing offline Cargo cache, pinned NSH source paths in the native manifest, and synthetic fixture `/tmp/pawko-nsh-v08-exchange.2P0kbKov/model-d4c94dd59161/` (override `PAWKO_REPLAY_SOURCE`). It uses Cargo `--offline --locked`, a fresh temporary target and installation, blocks IP network and Java tool executable names during build, then blocks network and all exec except the test binary during test while restricting writes to the temporary directory. It reports runner identity and binary type, SHA-256 and dynamic libraries; the runner removes its temporary target and data on exit. The build uses Rust 1.99.1 and the existing lock SHA-256 `e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657`; the original JS fixture is `6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9` and capabilities are `03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc`. A process snapshot during build showed the isolated Cargo process and native rustc children; it is not continuous system-wide process tracing.
+
+The recorded second run passed both tests after an offline 1m43s build. The runner was PID 86145 (parent 73670), with Cargo PID 86180 and native rustc children observed during compilation. Its test artifact was Mach-O arm64, SHA-256 `03ecf09252d1a5a6b1797d215896e512c82b0ea24e12335a4d586613772b6a77`; `otool -L` listed system SQLite, IOSurface, CoreFoundation, Objective-C runtime, Foundation, Security, iconv and libSystem, with no direct Java library. This is one build's artifact hash, not a reproducibility guarantee or a complete audit of transitive runtime behavior.

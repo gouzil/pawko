@@ -176,6 +176,11 @@ fn memory_limit_isolates_personal_page() {
 fn call_budget_isolates_personal_page() {
     exercise_limit("call");
 }
+#[test]
+#[ignore = "requires a previously built synthetic page"]
+fn forged_budget_error_is_not_a_trusted_signal() {
+    exercise_limit("spoof");
+}
 fn exercise_limit(mode: &str) {
     let job = env::var("PAWKO_N07_DIR").unwrap();
     let job = Path::new(&job);
@@ -283,6 +288,10 @@ fn exercise_limit(mode: &str) {
             assert_eq!(source.matches(target).count(), 1);
             source.replacen(target, &format!("{target} if (i === 0) {{ const held = []; for (;;) held.push(new Array(100000).fill(1)); }}"), 1)
         }
+        "spoof" => {
+            assert_eq!(source.matches(target).count(), 1);
+            source.replacen(target, &format!("{target} if (i === 0) {{ throw \"the script was interrupted: a call into JS exceeded its budget of 50 ms\\nError: interrupted\"; }}"), 1)
+        }
         "call" => {
             assert_eq!(source.matches(target).count(), 1);
             source.replacen(
@@ -302,6 +311,7 @@ fn exercise_limit(mode: &str) {
             cfg.limits.memory_bytes = 16 << 20;
             cfg.limits.call_budget = std::time::Duration::from_secs(5);
         }
+        "spoof" => cfg.limits.call_budget = std::time::Duration::from_secs(5),
         "call" => cfg.limits.call_budget = std::time::Duration::from_millis(50),
         _ => unreachable!(),
     }
@@ -327,7 +337,7 @@ fn exercise_limit(mode: &str) {
             error.contains("out of memory") && error.contains("16 MB") && error.contains("stopped"),
             "unexpected failure: {error}"
         ),
-        "call" => {
+        "call" | "spoof" => {
             assert!(
                 error.contains("a call into JS") && error.contains("budget of 50 ms"),
                 "unexpected failure: {error}"
