@@ -43,8 +43,6 @@ def reconnect(phase):
             if subprocess.run([*adb, "shell", "true"], timeout=10, capture_output=True).returncode == 0:
                 print(f"LINK_DROP phase={phase} state=device polls={attempt} reconnected=1", flush=True)
                 return
-        if attempt in (1, 10, 20):
-            subprocess.run(["adb", "reconnect", "offline"], timeout=10, capture_output=True)
         time.sleep(1)
     raise RuntimeError(f"link did not recover after {phase}")
 

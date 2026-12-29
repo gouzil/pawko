@@ -182,7 +182,10 @@ case "$out" in "$PWD"/build/real-device-p08.??????) ;; *) echo 'unexpected tempo
 mkdir -p "$out/source" "$out/tmp"
 
 keyguard_clear() {
-    [ "$(adb -s "$serial" shell 'dumpsys window policy | grep -c "showing=true"' 2>/dev/null | tr -d '\r')" = 0 ]
+    raw=$(adb -s "$serial" shell 'dumpsys window policy' 2>/dev/null) || return 1
+    printf '%s\n' "$raw" | tr -d '\r' | grep -q 'showing=false' || return 1
+    printf '%s\n' "$raw" | tr -d '\r' | grep -q 'screenState=SCREEN_STATE_ON' || return 1
+    return 0
 }
 
 ndk="${ANDROID_HOME:-$HOME/Library/Android/sdk}/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
@@ -335,7 +338,8 @@ fi
 
 # Official NSH Android SDK signed AppView probe on the physical device.
 app=com.example.pawkorealoffline
-listed=$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r') || { echo 'test package query failed' >&2; exit 1; }
+listed_raw=$(adb -s "$serial" shell pm list packages -u "$app") || { echo 'test package query failed' >&2; exit 1; }
+listed=$(printf '%s' "$listed_raw" | tr -d '\r')
 [ -z "$listed" ] || { echo 'test package already installed' >&2; exit 1; }
 [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
 [ "$(hash build/nsh-official/nsh-embed-android.zip)" = 9102f125ad1effbe613f8ba07bb566d066819c179c7f1775907211337ca4e2c8 ]
@@ -408,12 +412,20 @@ if ! keyguard_clear; then
     exit 70
 fi
 echo "REAL_APK_KEYGUARD $(adb -s "$serial" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=" | head -3' | tr -d '\r' | tr '\n' ' ')"
+listed_raw=$(adb -s "$serial" shell pm list packages -u "$app") || { echo 'test package query failed before install' >&2; exit 1; }
+listed=$(printf '%s' "$listed_raw" | tr -d '\r')
+[ -z "$listed" ] || { echo 'test package appeared before install' >&2; exit 1; }
 remote=$(adb -s "$serial" shell mktemp -d /data/local/tmp/pawko-split-window-XXXXXXXX | tr -d '\r')
 printf '%s\n' "$remote" | rg -qx '/data/local/tmp/pawko-split-window-[A-Za-z0-9]{8}'
+# Default install refuses an existing package; never pass -r/-R to replace one.
 adb -s "$serial" install --no-incremental "$out/test.apk"
 app_installed=1
 echo "REAL_APK_INSTALL $(adb -s "$serial" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
 echo "REAL_APK_GRANTS $(adb -s "$serial" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
+if ! keyguard_clear; then
+    echo 'REAL_APK_FLOW skipped keyguard_showing_before_start'
+    exit 70
+fi
 echo "REAL_APK_START $(adb -s "$serial" shell am start -W -n "$app/com.longbridge.nsh.AppActivity" 2>&1 | tr -d '\r' | tr '\n' ' ')"
 sleep 4
 pid=$(adb -s "$serial" shell pidof "$app" | tr -d '\r')
@@ -433,7 +445,7 @@ foreground=0
 if [ -n "$pid" ] && printf '%s\n' "$activity" | grep -q "topResumedActivity=.*$app/"; then
     foreground=1
 fi
-if [ "$foreground" = 1 ]; then
+if [ "$foreground" = 1 ] && keyguard_clear; then
     adb -s "$serial" shell uiautomator dump "$remote/ui.xml" >/dev/null 2>&1 || true
     if adb -s "$serial" shell cat "$remote/ui.xml" 2>/dev/null | python3 -B -c 'import sys, xml.etree.ElementTree as ET
 app = sys.argv[1]
@@ -454,7 +466,7 @@ print("REAL_APK_UI nodes=" + str(len(nodes)) + " packages=" + ",".join(pkgs))' "
         foreground=0
     fi
 else
-    echo 'REAL_APK_UI skipped_foreground_absent'
+    echo 'REAL_APK_UI skipped_foreground_or_keyguard_absent'
 fi
 flow=0
 if [ -n "$pid" ] && [ "$foreground" = 1 ] && keyguard_clear; then
@@ -473,9 +485,11 @@ else
 fi
 adb -s "$serial" uninstall "$app" >/dev/null
 app_installed=0
-listed=$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r') || { echo 'post-uninstall package query failed' >&2; exit 1; }
+listed_raw=$(adb -s "$serial" shell pm list packages -u "$app") || { echo 'post-uninstall package query failed' >&2; exit 1; }
+listed=$(printf '%s' "$listed_raw" | tr -d '\r')
 [ -z "$listed" ]
-pawko=$(adb -s "$serial" shell pm list packages local.pawko.travel | tr -d '\r') || { echo 'pawko package query failed' >&2; exit 1; }
+pawko_raw=$(adb -s "$serial" shell pm list packages local.pawko.travel) || { echo 'pawko package query failed' >&2; exit 1; }
+pawko=$(printf '%s' "$pawko_raw" | tr -d '\r')
 echo "REAL_APK_CLEANUP app_removed=1 pawko_present=$pawko"
 [ "$flow" = 0 ]
 echo "REAL_DEVICE_APPVIEW_OK"

@@ -62,10 +62,20 @@ def wait_for(marker):
     raise RuntimeError(f"missing current process event {marker}, observed={rows}")
 
 
+def keyguard_clear():
+    raw = subprocess.check_output([*direct, "shell", "dumpsys", "window", "policy"], text=True, timeout=15)
+    return "showing=false" in raw and "screenState=SCREEN_STATE_ON" in raw
+
+
 def foreground():
-    return device("shell", "pidof", app) == pid and any(
+    ready = device("shell", "pidof", app) == pid and any(
         "topResumedActivity=" in line and app + "/" in line
         for line in device("shell", "dumpsys", "activity", "activities").splitlines())
+    if not ready:
+        return False
+    if real is not None and not keyguard_clear():
+        return False
+    return True
 
 
 def ui(*values):

@@ -12,11 +12,10 @@ queued = ("成人A 39.13", "成人B 130.44", "儿童 130.43")
 
 
 def caption_pixels(root, text):
-    # Only compare the synthetic host caption, in memory, on the dedicated AVD.
+    # Full-screen screencap is read only after test-package foreground and unlocked checks,
+    # then cropped in memory to the synthetic host caption bounds.
     left, top, right, bottom = d.bounds(root, text)
-    assert bottom < 450 and d.device("shell", "pidof", d.app) == d.pid
-    assert any("topResumedActivity=" in row and d.app + "/" in row
-               for row in d.device("shell", "dumpsys", "activity", "activities").splitlines())
+    assert bottom < 450 and d.foreground()
     raw = subprocess.check_output([*d.direct, "exec-out", "screencap"], timeout=15)
     w, h, fmt, _ = struct.unpack_from("<4I", raw)
     assert (w, h) == d.SCREEN and fmt in (1, 2) and len(raw) == 16 + w*h*4

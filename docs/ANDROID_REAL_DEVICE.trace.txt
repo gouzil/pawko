@@ -639,6 +639,11 @@ POST_REVIEW_REJECT transport-wrong-serial ValueError pinned physical device requ
 POST_REVIEW_OFFLINE_AUDIT mock_no_device exit=1 adb_calls=devices-only no_reconnect=1 no_input=1
 POST_REVIEW_OFFLINE_AUDIT mock_online exit=0 no_reconnect=1 no_input=1
 POST_REVIEW_OFFLINE_BLOCKERS mock_online exit=0 no_reconnect=1 no_input=1 leftover_temp=none
+POST_REVIEW_OFFLINE_APPVIEW_QUERY_FAIL exit=1 output="test package query failed" install_started=0
+POST_REVIEW_OFFLINE_APPVIEW_EXISTING_INSTALL exit=1 output="test package already installed" install_started=0
+POST_REVIEW_OFFLINE_KEYGUARD showing_false_and_on=0 missing_screen=1 locked=1 adb_fail=1
+POST_REVIEW_REAL_KEYGUARD_CLEAR exit=0 showing=false screenState=SCREEN_STATE_ON
+POST_REVIEW_DIFF_CHECK exit=0
 
 # 4) Hardened appview full flow on real device (fresh disposable key; per-run APK/libnsh digest)
 REAL_APK sha256=3168d208f8f08d01ba66186e3d2d80edefcfa1d9d7fc130a29f390a0bbf6a7d1 size=27566685 run_id=07C8822D5DB84E768150D2A250665F8A

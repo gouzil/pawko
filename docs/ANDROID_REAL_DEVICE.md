@@ -42,11 +42,11 @@
 | `androidTest/p08/window.py`、`androidTest/nsh-rust-appview/window_driver.py` | 不适用于真机 | 硬编码 `emulator-5598`、`com.example.pawkop08window` 或 `com.example.pawkosplitrust*`、AVD 检查、1080×1920 边界 |
 | `androidTest/nsh-rust-appview/drive_offline.py` | 原始版本不能直接用于真机；本提交经 `PAWKO_REAL_DEVICE` 分支复用 | 原第 22 行硬编码截屏 `(1080, 1920)`；现改为读取 `window_driver.SCREEN`（AVD 仍 1080×1920，真机 1080×2400） |
 
-**真机可复测入口**：`tools/nsh-real-device-p08.sh`，只接受任务序列号 `adb-a8012cb-mG27u7` 或其记录过的 mDNS 传输序列号（任务序列号加 `._adb-tls-connect._tcp` 后缀）、机型、设备、API 35、ABI、ROM、`user`/`release-keys`，并拒绝 `emulator-` 与其他序列号；`audit`/`blockers` 只读，不唤醒、不重连。为复用同一份场景脚本，仅在显式环境变量 `PAWKO_REAL_DEVICE=adb-a8012cb-mG27u7` 时，`transport.py`、`window_driver.py` 才接受该固定真机与固定测试包，且只接受上述两种序列号；未设置时原有 AVD 检查逐字保留。真机 `window_driver.ui()` 读取界面前核对测试包进程与前台 Activity；`appview` 在安装前和驱动 UI 前均确认 `showing=false`，仅解析全部属于测试包的 UI 节点，日志只取测试进程/UID，避免读取其他应用界面或整机日志。
+**真机可复测入口**：`tools/nsh-real-device-p08.sh`，只接受任务序列号 `adb-a8012cb-mG27u7` 或其记录过的 mDNS 传输序列号（任务序列号加 `._adb-tls-connect._tcp` 后缀）、机型、设备、API 35、ABI、ROM、`user`/`release-keys`，并拒绝 `emulator-` 与其他序列号；`audit`/`blockers` 只读，不唤醒、不重连。为复用同一份场景脚本，仅在显式环境变量 `PAWKO_REAL_DEVICE=adb-a8012cb-mG27u7` 时，`transport.py`、`window_driver.py` 才接受该固定真机与固定测试包，且只接受上述两种序列号；未设置时原有 AVD 检查逐字保留。真机每次读取 UI 或点击前都在 `window_driver.foreground()` 中核对测试包进程、前台 Activity 及锁屏状态（`showing=false` 且 `screenState=SCREEN_STATE_ON`）；`appview` 在安装前、启动前和驱动 UI 前均确认锁屏状态，仅解析全部属于测试包的 UI 节点，日志只取测试进程 PID/UID，避免读取其他应用界面或整机日志。`drive_offline.py` 的标题像素核对使用 `screencap` 全屏帧缓冲，但只在前台为测试包且锁屏未显示时读取，并仅在内存中切取标题控件区域比对，不保存或输出其他屏幕内容。
 
 ## 真机实测
 
-所有模式均从仓库根目录、离线缓存与固定输入就绪时运行；各次运行使用独立安装号、临时 `TMPDIR` 与设备私有目录，结束后清理。`audit`/`blockers` 只读；其他模式先核对设备身份，再点亮屏幕并保持无线 ADB。`appview` 在安装前与驱动 UI 前均确认 `showing=false`，否则以 `REAL_APK_FLOW skipped` 退出，不把锁屏当成通过；读取 UI 前核对测试包前台，日志只取测试进程或测试 UID。
+所有模式均从仓库根目录、离线缓存与固定输入就绪时运行；各次运行使用独立安装号、临时 `TMPDIR` 与设备私有目录，结束后清理。`audit`/`blockers` 只读；其他模式先核对设备身份，再点亮屏幕并保持无线 ADB。`appview` 在安装前、启动前与驱动 UI 前均确认 `showing=false` 且 `screenState=SCREEN_STATE_ON`，否则以 `REAL_APK_FLOW skipped` 退出，不把锁屏当成通过；读取 UI 前核对测试包前台，日志只取测试进程或测试 UID。
 
 ```sh
 sh tools/nsh-real-device-p08.sh audit
@@ -64,10 +64,10 @@ sh tools/nsh-real-device-p08.sh appview
 |---|---|---|
 | `native-index` | 三份 arm64 ELF 在真机 `/data/local/tmp` 以 `shell` 身份（uid 2000，`u:r:shell:s0`）运行：`pawko_album` 13 项、`pawko_personal_trust` 2 项（个人 `6c9e73c`）、`pawko_personal_shared` 1 项，共 **16/16 通过**；Cargo 依赖树无 `jni/jni-sys/jvm-sys`；ELF 摘要与 NEEDED 见记录（`libc/libdl` 或 `libc/libdl/libm`）。未生成 APK | 编译在主机；运行在真机 shell，非应用沙盒 |
 | `relay` | 共用 `fbd0e94` 的 `p08-isolated` 手机 ELF 在真机、Mac 本机 Mach-O arm64 可执行文件在本机，8 个场景全通过（`deny`/`revoked`/`reject`/`approve-loss`/`approve`/`missing`/`interrupted`/`duplicate`）。`deny`/`revoked`：0 提交、0 字节、0 导出；`approve-loss`/`approve`/`duplicate`：首次 138 字节、1 次提交、1 次写入、1 个导出（979 字节密文）、后续查询 109 字节、零新增素材；`missing` 无导出仍待核实；`interrupted` 不自动重放。`P08_ANDROID_MAC_ISOLATED_OK` | 合成相册、ADB 传输、本机 Mac 进程；非 UI、非应用网络、非真实授权 |
-| `handoff` | 共用 `fbd0e94` 的 P03/P04 交接 43 步通过：1 次提交 138 字节、1 次导出、14 个检查点、查询 545 字节、4 次迟到拒绝、封面 2、原草稿/范围/预览摘要一致；`P034_ANDROID_MAC_OK` | 合成分账与 ADB 私有信箱；非 UI、非真实录音/转写 |
-| `restart` | 共用 `4c6034b` 的两次切换丢应答：56 个角色进程（14 真机 + 42 Mac）、2 次切换应答丢弃后重开复核；1 次提交 138 字节、1 次导出、14 个检查点、封面 2、摘要匹配、零重放写入；`P034_ANDROID_MAC_OK` | 应答丢失由固定夹具注入（掉电/丢应答模拟，非真实网络掉包或物理断电） |
-| `interrupt` | 共用 `a6c9470` 的三组中断：`--agent-rebind`（4 真机/11 Mac 进程，2 检查点，0 导出）、`--agent-staged`（同）、`--interrupt`（真机 15 个进程/47 Mac 进程，15 检查点，1 次导出，8 次查询生成/6 次发送，4 次迟到，摘要匹配）；两组半交接阻断旧批准，主链三处退出 75 来自 Mac 执行端注入（`switch-agent`/`approve-loss`/`switch-scheduler`），不是手机进程退出；`P034_ANDROID_MAC_OK` | 退出点由夹具注入（掉电/进程退出模拟，非物理断电）；未验断电后文件系统损坏 |
-| `link-drop` | 新增真机传输断链模拟：在 Mac 已暂存后、Mac 写入后各执行一次真实 `adb reconnect`（重连轮询 4–8 轮，每轮间隔 1 秒；轮数受重连速度影响，不能直接当作精确掉线秒数），重连后继续 recover/query/accept；1 次提交 138 字节、1 次写入、1 个导出不变、2 次重连、3 次恢复/接收、2 条 109 字节查询、封面 2、摘要匹配；`P08_REAL_LINK_DROP_OK` | 只模拟无线 ADB 传输中断，不是应用网络栈断网；未改手机网络/VPN/飞行模式 |
+| `handoff` | 共用 `fbd0e94` 的 P03/P04 交接 43 步通过：1 次提交 138 字节、1 次导出、14 个检查点、查询 545 字节、4 次迟到拒绝、封面 2、原草稿/范围/预览摘要一致；`P034_ANDROID_MAC_OK` | 合成相册、合成访谈与 ADB 私有信箱；非 UI、非真实录音/转写 |
+| `restart` | 共用 `4c6034b` 的两次切换丢应答：56 个角色进程（14 真机 + 42 Mac）、2 次切换应答丢弃后重开复核；1 次提交 138 字节、1 次导出、14 个检查点、封面 2、摘要匹配、零重放写入；`P034_ANDROID_MAC_OK` | 切换应答丢失由固定夹具注入并重开进程核对（丢应答/进程重开模拟，非掉电模拟、非真实网络掉包或物理断电） |
+| `interrupt` | 共用 `a6c9470` 的三组中断：`--agent-rebind`（4 真机/11 Mac 进程，2 检查点，0 导出）、`--agent-staged`（同）、`--interrupt`（真机 15 个进程/47 Mac 进程，15 检查点，1 次导出，8 次查询生成/6 次发送，4 次迟到，摘要匹配）；两组半交接阻断旧批准，主链三处退出 75 来自 Mac 执行端注入（`switch-agent`/`approve-loss`/`switch-scheduler`），不是手机进程退出；`P034_ANDROID_MAC_OK` | 退出点由夹具注入（进程退出模拟，非物理掉电）；未验断电后文件系统损坏 |
+| `link-drop` | 新增真机传输断链模拟：在 Mac 已暂存后、Mac 写入后各执行一次 `adb -s <serial> reconnect`（仅在确认无其他设备连接后调用；轮询只等待该指定设备恢复，4–8 轮，每轮间隔 1 秒，轮数非精确掉线秒数），重连后继续 recover/query/accept；1 次提交 138 字节、1 次写入、1 个导出不变、2 次重连、3 次恢复/接收、2 条 109 字节查询、封面 2、摘要匹配；`P08_REAL_LINK_DROP_OK` | 只模拟无线 ADB 传输中断，不是应用网络栈断网；未改手机网络/VPN/飞行模式 |
 | `appview` | 官方 NSH Android SDK 0.11.1 签名的离线 AppView 测试包 `com.example.pawkorealoffline`：见下表与完整流程 | 单应用离线分账页，合成证书/身份；非正式客户端、非跨端、非真实模型 |
 
 ### `appview` 构建、APK、进程与结果
@@ -89,7 +89,7 @@ sh tools/nsh-real-device-p08.sh appview
 - **未在真机执行 P08 双窗口 UI 场景**（`window`、`window-refusal`、`window-pair`）：现有入口与 `window.py` 强制 AVD 序列号/路径，并依赖 Mac `PawkoReview.app` 窗口、可调试 `com.example.pawkop08window` 的 `run-as` 私有信箱、1080×1920 坐标/边界；本轮未改这些 UI 入口。真机侧以共用 Rust 状态机的 headless 场景（`relay`、`handoff`、`restart`、`interrupt`、`link-drop`）与官方 NSH AppView 离线实窗流程（`appview`）覆盖，不把二者等价为双窗口 UI 通过。
 - **未在真机执行** `nsh-android-signed-appview-test.sh` 的 `cross`/`equal`/`upgrade`/`upgrade-revoke`/`revoke`/`badpixel`/`focus` 模式：其中 `equal` 依赖外部 `/tmp` 原始模型材料与有效证书窗口，`cross`/`upgrade` 依赖两版签名材料；本轮只跑离线流程。
 - **未验证**：真实系统权限授予/撤销、真实目录授权、麦克风/扬声器/录屏/合成播报听感、锁屏认证与解锁、真机重启/物理掉电/文件系统损坏、应用网络栈断网或外网、云/模型生成与人工转译、真人确认、正式 `local.pawko.travel` 启动、正式跨端配对与双真机、长期资源与低内存压力、系统防回滚。
-- **补充的模拟项与双窗口中断**：`restart`（切换应答丢失）、`interrupt`（夹具注入三处退出 75，掉电/进程退出模拟）和 `link-drop`（两次真实无线 ADB 重连，真实断网模拟项）已在本真机执行；它们分别不代表物理掉电、真实应用网络断网或双窗口 UI 中断。双窗口中断未新增、未在真机执行：`window`/`window-refusal`/`window-pair` 仍依赖 AVD 专用 `window.py`、Mac `PawkoReview.app` 窗口和可调试测试包信箱，需另加真机分支与 1080×2400 坐标核对后才能测试；不能用上述 headless 模拟替代双窗口 UI 通过。
+- **补充的模拟项与双窗口中断**：`restart`（切换应答丢失并重开）、`interrupt`（夹具注入三处 Mac 执行端退出 75 并重开真机进程，进程退出模拟）和 `link-drop`（两次真实无线 ADB 重连，传输断链模拟）已在本真机执行；它们不是物理掉电模拟、不是应用网络栈断网，也不是双窗口 UI 中断；物理掉电/真实应用断网仍未验证。双窗口中断未新增、未在真机执行：`window`/`window-refusal`/`window-pair` 仍依赖 AVD 专用 `window.py`、Mac `PawkoReview.app` 窗口和可调试测试包信箱，需另加真机分支与 1080×2400 坐标核对后才能测试；不能用上述 headless 模拟替代双窗口 UI 通过。
 - **限制**：真机为低内存（约 166–281 MB 空闲）且无线 ADB 在屏幕熄灭时会掉线；测试期间只发 `KEYCODE_WAKEUP` 保持连接，未改系统设置、权限或正式应用数据。`link-drop` 只模拟无线 ADB 传输中断，`interrupt` 的退出点由夹具注入，均非物理掉电或真实网络栈断网。
 
 ## 独立核验与修正（2026-12-30）
@@ -99,8 +99,9 @@ sh tools/nsh-real-device-p08.sh appview
 - 序列号只接受任务序列号 `adb-a8012cb-mG27u7` 或记录过的 mDNS 传输序列号，拒绝其他序列号和前缀伪装；全局 `adb reconnect` 只在确认没有其他设备连接时调用。`transport.py`、`window_driver.py`、`link_drop.py` 同步收紧。
 - `audit`/`blockers` 保持真正只读，不发送 `KEYCODE_WAKEUP`、不重连；其余模式先核对固定身份，再点亮屏幕并保持无线 ADB。
 - 修复 `blockers` 用命令输出覆盖临时目录变量 `out`、退出时可能误删任意路径的问题：诊断文本改用独立变量，清理只接受校验过的 `build/real-device-p08.XXXXXX` 与固定 `/data/local/tmp` 私有目录模式。
-- `appview` 在安装前和驱动 UI 前均检查锁屏 `showing=false`，否则不安装、不读 UI 并退出；读取 UI 前确认测试包在前台，仅接受节点全部属于本测试包的界面树；日志改为按测试进程 PID 或测试 UID 过滤；包查询失败立即停止；真机 `window_driver.ui()` 读取界面前也核对进程与前台 Activity。
-- 独立复跑 `audit`、`blockers` 和完整 `appview` 离线流程：`run_id=07C8822D5DB84E768150D2A250665F8A`，APK SHA-256 `3168d208f8f08d01ba66186e3d2d80edefcfa1d9d7fc130a29f390a0bbf6a7d1`，v2/v3 验签、权限声明 0，进程 uid 10357，完整流程 `REAL_APK_FLOW exit=0`、`REAL_DEVICE_APPVIEW_OK`；结束后 `local.pawko.travel` APK 摘要仍为 `40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4`，权限未变，测试包与 `/data/local/tmp` 本轮目录无残留。逐项输出见 [trace 末尾](ANDROID_REAL_DEVICE.trace.txt)。
+- `appview` 在安装前、启动前和驱动 UI 前均检查锁屏（明确匹配 `showing=false` 且 `screenState=SCREEN_STATE_ON`），否则不安装、不读 UI 并退出；读取 UI 前确认测试包在前台，仅接受节点全部属于本测试包的界面树；日志改为按测试进程 PID 或测试 UID 过滤；包查询失败立即停止，安装前再次查询且不传替换参数；真机 `window_driver.foreground()` 在每次读取 UI 或点击前核对进程、前台 Activity 和锁屏状态，`caption_pixels` 也只在该状态下读取全屏帧缓冲并在内存切取标题区域。
+- 独立复跑 `audit`、`blockers` 和完整 `appview` 离线流程（`be3d543` 状态）：`run_id=07C8822D5DB84E768150D2A250665F8A`，APK SHA-256 `3168d208f8f08d01ba66186e3d2d80edefcfa1d9d7fc130a29f390a0bbf6a7d1`，v2/v3 验签、权限声明 0，进程 uid 10357，完整流程 `REAL_APK_FLOW exit=0`、`REAL_DEVICE_APPVIEW_OK`；结束后 `local.pawko.travel` APK 摘要仍为 `40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4`，权限未变，测试包与 `/data/local/tmp` 本轮目录无残留。逐项输出见 [trace 末尾](ANDROID_REAL_DEVICE.trace.txt)。
+- 后续收紧验证（未再次整轮安装）：用模拟 adb 确认包查询失败、已有测试包安装、锁屏 `showing=true`、缺少 `screenState=SCREEN_STATE_ON` 及 adb 失败均拒绝继续，且未创建临时目录残留；真实设备 `keyguard_clear` 实测返回 0（`showing=false` 且 `screenState=SCREEN_STATE_ON`）；`sh -n`、Python 语法与 `git diff --check` 通过。`link_drop.py` 轮询仅等待指定设备恢复，不再调用全局 `adb reconnect offline`。
 - 修正文档和 trace：`interrupt` 的三处退出 75 来自 Mac 执行端（真机侧 15 个进程）；Mac 侧为 Mach-O arm64 可执行文件；`9102f1…` 是发行 ZIP，AAR 为 `627bfdf9…`；`link-drop` 轮询次数不能直接当作精确掉线秒数，且 ADB 重连不是应用网络断网；trace 已去除完整 mDNS 序列号后缀和主机绝对路径。本页 APK/`libnsh.so` 摘要按轮记录，每轮临时密钥与构建临时路径不同，跨轮不作为固定输入。
 
 ## 复测前提
