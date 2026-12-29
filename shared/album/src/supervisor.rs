@@ -146,6 +146,7 @@ impl AlbumSupervisor {
 
 #[cfg(test)]
 mod tests {
+    mod business;
     use super::*;
     use crate::{handoff::{Error,Lease},services::AlbumRuntime};
     #[derive(Default)]

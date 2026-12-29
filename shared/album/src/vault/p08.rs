@@ -713,6 +713,9 @@ fn probe(vault: &NativeVault) -> Option<String> {
 }
 
 #[cfg(test)]
+pub(crate) mod supervised;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     fn originals(dir: &Path) -> Vec<(String, Vec<u8>, u64)> {
