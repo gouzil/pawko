@@ -52,8 +52,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         ])
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_NATIVE_STANDALONE
-        status.stringValue = "语音服务暂不可用"
-        result.stringValue = "当前功能暂不可用"
+        lockPresentation()
         #else
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
@@ -107,8 +106,25 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     @objc private func openMain() { emit("open", "") }
     #if PAWKO_NATIVE_STANDALONE
     func show() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    func showTaskState(_ text: String) { result.stringValue = text }
+    func lockPresentation() {
+        updating = true; draft.stringValue = ""; updating = false
+        contextId = ""; editable = false; draft.isEnabled = false; send.isEnabled = false
+        history.stringValue = ""; title.stringValue = "Pawko · 主对话"; draft.placeholderString = "主对话草稿"
+        status.stringValue = "语音服务暂不可用"; result.stringValue = NativeAvailability.locked
+        mute.isEnabled = false; end.isEnabled = false
+    }
     #if PAWKO_NATIVE_TESTING
     var isShowing: Bool { window.isVisible }
+    func hasTaskState(_ text: String) -> Bool { result.stringValue == text && draft.stringValue.isEmpty && !draft.isEnabled && !send.isEnabled }
+    var hasLockedPresentation: Bool {
+        result.stringValue == NativeAvailability.locked && contextId.isEmpty && history.stringValue.isEmpty &&
+        draft.stringValue.isEmpty && !draft.isEnabled && !send.isEnabled && !mute.isEnabled && !end.isEnabled
+    }
+    func seedLockFixture() {
+        contextId = "test-session"; history.stringValue = "test-private-history"; draft.stringValue = "test-private-draft"
+        editable = true; draft.isEnabled = true; send.isEnabled = true
+    }
     #endif
     func windowShouldClose(_ sender: NSWindow) -> Bool { sender.orderOut(nil); return false }
     #else

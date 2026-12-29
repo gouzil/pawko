@@ -1,5 +1,8 @@
 import AppKit
 
+// The standalone host has no authenticated session provider yet.
+enum NativeAvailability { static let locked = "尚无可用会话，任务与对话已锁定" }
+
 @main
 struct NativeEntrypoint {
     static func main() {

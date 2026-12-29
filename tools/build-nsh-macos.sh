@@ -13,6 +13,8 @@ work="$root/build/nsh-host-source"
 mkdir -p "$work/src"
 cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
 cp "$root/mac/nsh-host/tasks.rs" "$work/src/tasks.rs"
+cp "$root/mac/nsh-host/desktop_view.rs" "$work/src/desktop_view.rs"
+cp "$root/mac/nsh-host/desktop_fixture.rs" "$work/src/desktop_fixture.rs"
 cp "$root/shared/task-ui/intent.rs" "$work/src/task_intent.rs"
 cp "$root/mac/nsh-host/conversation.rs" "$work/src/conversation.rs"
 cp "$root/mac/nsh-host/trust_audit.rs" "$work/src/trust_audit.rs"
@@ -31,6 +33,8 @@ crate-type = ["staticlib"]
 trust-audit = []
 task-list = []
 chat-ui = []
+desktop-view = []
+desktop-view-test = ["desktop-view", "pawko-album/experimental-native-vault", "dep:libc"]
 personal-audit = []
 personal65-audit = []
 [dependencies]
@@ -38,14 +42,16 @@ personal65-audit = []
 'nsh-package = { path = '+path(source+'/crates/nsh-package')+' }\n' +
 'nsh-engine = { path = '+path(source+'/crates/nsh-engine')+', default-features = false, features = ["js-core"] }\n' +
 'nsh-base = { path = '+path(source+'/crates/nsh-base')+', default-features = false }\n' +
-'pawko-album = { path = '+path(root+'/shared/album')+' }\nserde_json = "1"\n')
+'pawko-album = { path = '+path(root+'/shared/album')+' }\nserde_json = "1"\nlibc = { version = "0.2", optional = true }\n')
 PY
 cp "$root/mac/nsh-host/Cargo.lock" "$work/Cargo.lock"
 if [ "${PAWKO_FETCH_RUST_DEPS:-}" = 1 ]; then cargo fetch --locked --manifest-path "$work/Cargo.toml"; fi
-set -- --features task-list,chat-ui
+set -- --features task-list,chat-ui,desktop-view
+if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then set -- --features task-list,chat-ui,desktop-view-test; fi
 if [ "${PAWKO_NSH_TRUST_TEST:-}" = 1 ]; then
   "$NSH_BIN" build --offline "$root/test/nsh-policy/App.tsx" --release --out "$root/build/nsh-policy-test"
-  set -- --features task-list,chat-ui,trust-audit
+  if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then set -- --features task-list,chat-ui,desktop-view-test,trust-audit
+  else set -- --features task-list,chat-ui,desktop-view,trust-audit; fi
 fi
 PAWKO_NSH_CHAT_JS="$root/build/nsh-chat/bundle.js" PAWKO_NSH_TASKS_JS="$root/build/nsh-tasks/bundle.js" PAWKO_NSH_POLICY_JS="$root/build/nsh-policy-test/bundle.js" PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
   MACOSX_DEPLOYMENT_TARGET=15.2 cargo build --offline --locked --manifest-path "$work/Cargo.toml" --release "$@"

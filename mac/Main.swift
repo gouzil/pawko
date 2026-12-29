@@ -5,6 +5,14 @@ import UniformTypeIdentifiers
 @_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
 @_silgen_name("pawko_select") func pawkoSelect(_ page: UInt, _ index: UInt)
 @_silgen_name("pawko_selected") func pawkoSelected(_ page: UInt, _ count: UInt) -> UInt
+#if PAWKO_NATIVE_STANDALONE
+@_silgen_name("pawko_desktop_task_read") func desktopTaskRead(_ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
+@_silgen_name("pawko_desktop_task_invalidate") func desktopTaskInvalidate()
+#if PAWKO_NATIVE_TESTING
+@_silgen_name("pawko_desktop_test_case") func desktopTestCase(_ which: UInt32) -> Bool
+@_silgen_name("pawko_desktop_test_reads") func desktopTestReads() -> UInt
+#endif
+#endif
 
 #if PAWKO_NSH
 #if PAWKO_NSH_CHAT
@@ -203,6 +211,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
     #if PAWKO_NATIVE_STANDALONE
     private var statusItem: NSStatusItem?
+    private var taskMenuItem: NSMenuItem?
+    private var standaloneTaskState = "locked"
     private var companion: Companion?
     #endif
 
@@ -233,18 +243,20 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_NATIVE_STANDALONE
         generation = "1"; editable = false; input.isEnabled = false; send.isEnabled = false
-        status.stringValue = "任务与语音暂不可用"
+        status.stringValue = NativeAvailability.locked
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = "Pawko"
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "打开 Pawko", action: #selector(showNativeMain), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "伴随侧栏", action: #selector(openCompanion), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
-        let unavailable = NSMenuItem(title: "任务与语音暂不可用", action: nil, keyEquivalent: ""); unavailable.isEnabled = false; menu.addItem(unavailable)
+        let unavailable = NSMenuItem(title: NativeAvailability.locked, action: nil, keyEquivalent: ""); unavailable.isEnabled = false; menu.addItem(unavailable); taskMenuItem = unavailable
+        let voiceUnavailable = NSMenuItem(title: "语音服务暂不可用", action: nil, keyEquivalent: ""); voiceUnavailable.isEnabled = false; menu.addItem(voiceUnavailable)
         menu.addItem(NSMenuItem(title: "退出 Pawko", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
         for entry in menu.items where entry.action == #selector(showNativeMain) || entry.action == #selector(openCompanion) { entry.target = self }
         item.menu = menu; statusItem = item
-        render()
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(standaloneSessionResigned(_:)), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        refreshDesktopTask()
         #if PAWKO_NATIVE_TESTING
         beginNativeTest()
         #endif
@@ -474,7 +486,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         var groups: [String] = [], group = ""
         for card in cards {
             let next = page == 0 ? (card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
-                card.title.contains("执行中") ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始") : ""
+                (card.title.contains("执行中") || card.title.contains("进行中")) ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始") : ""
             groups.append(next != group ? next : ""); group = next
         }
         var listRendered = false
@@ -487,7 +499,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let payload: [String: Any] = ["generation": generation, "mode": "list", "selected": Int(pawkoSelected(UInt(page), UInt(cards.count))),
                 "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": "", "actions": [String]()] as [String: Any] }]
             #if PAWKO_NATIVE_STANDALONE
-            let published = tasksId != 0
+            // No session is not an empty task list; retain the unavailable state.
+            let published = tasksId != 0 && ((cards.isEmpty && standaloneTaskState != "empty") || (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) }.map { json in json.withCString { tasksUpdate(tasksId, $0) } } == true)
             #else
             let published = tasksId != 0 && (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) }.map { json in json.withCString { tasksUpdate(tasksId, $0) } } == true
             #endif
@@ -539,7 +552,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             #endif
         }
         #if PAWKO_NATIVE_STANDALONE
-        guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "内容暂不可用")); return }
+        guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: status.stringValue)); return }
         #else
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
         #endif
@@ -601,12 +614,61 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if let companion = companion { companion.show(); return }
         let side = Companion(); side.onEvent = { [weak self] kind, _ in if kind == "open" { self?.showNativeMain() } }
         companion = side; side.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        side.showTaskState(status.stringValue)
         #else
         emit("companion", "")
         #endif
     }
     #if PAWKO_NATIVE_STANDALONE
     @objc private func showNativeMain() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    @objc private func standaloneSessionResigned(_ notification: Notification) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.standaloneSessionResigned(notification) }; return
+        }
+        desktopTaskInvalidate()
+        refreshDesktopTask()
+    }
+    private func refreshDesktopTask() {
+        #if PAWKO_NSH
+        cancelPhotoPanel()
+        #endif
+        cards.removeAll(); pending.removeAll(); selectedTasks.removeAll(); generation = "1"; pendingGeneration = ""
+        for index in pages.indices { pawkoSelect(UInt(index), 0) }
+        contextId = ""; contextLabel = "主对话"; history = ""; sendPending = ""; editable = false
+        updating = true; input.stringValue = ""; updating = false; input.isEnabled = false; send.isEnabled = false
+        cover.image = nil; cover.isHidden = true
+        #if PAWKO_NSH_CHAT
+        chatGeneration = ""; chatPayload = ""; chatMounted = false
+        #endif
+        companion?.lockPresentation()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        let length = buffer.withUnsafeMutableBufferPointer { desktopTaskRead($0.baseAddress, $0.count) }
+        let value: [String: Any]
+        if length > 0, length <= buffer.count,
+           let decoded = (try? JSONSerialization.jsonObject(with: Data(buffer.prefix(length)))) as? [String: Any] { value = decoded }
+        else { value = ["state": "unavailable"] }
+        standaloneTaskState = value["state"] as? String ?? "unavailable"
+        let message: String
+        switch standaloneTaskState {
+        case "locked": message = NativeAvailability.locked
+        case "denied": message = "无权查看任务"
+        case "empty": message = "暂无任务"
+        case "present":
+            if let id = value["id"] as? String, !id.isEmpty,
+               let revision = value["revision"] as? UInt64, let count = value["count"] as? Int,
+               let cover = value["cover"] as? Int, let progress = value["progress"] as? Int,
+               let taskStatus = value["status"] as? String {
+                let labels = ["review": "待确认", "running": "进行中", "paused": "已暂停", "pause_pending": "暂停中", "stop_unconfirmed": "尚未确认停止", "waiting_transfer": "等待接手", "authorization_required": "待授权", "verifying": "结果待核实", "done": "已完成", "cancelled": "已取消", "failed": "失败"]
+                let label = labels[taskStatus] ?? "状态暂不可用"
+                message = "\(label) · 进度 \(progress)/\(count) · 封面第 \(cover) 张"
+                generation = String(revision)
+                cards = [Card(title: label, body: message, kind: "任务", id: id, actions: [])]
+            } else { standaloneTaskState = "unavailable"; message = "任务暂不可用" }
+        default: standaloneTaskState = "unavailable"; message = "任务暂不可用"
+        }
+        status.stringValue = message; taskMenuItem?.title = message; companion?.showTaskState(message)
+        render()
+    }
     #endif
     @objc private func sendText() {
         guard editable, sendPending.isEmpty, !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -721,13 +783,82 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
     }
     private func beginNativeTest() {
-        guard window.isVisible, let menu = statusItem?.menu, menu.items.count >= 2 else { nativeTestFailure("window or menu") }
+        guard window.isVisible, page == 0, input.superview == nil, status.stringValue == NativeAvailability.locked,
+              let menu = statusItem?.menu, menu.items.count >= 2,
+              menu.items.contains(where: { $0.title == NativeAvailability.locked && !$0.isEnabled }) else { nativeTestFailure("locked startup") }
         window.performClose(nil)
         guard !window.isVisible else { nativeTestFailure("hide") }
         menu.performActionForItem(at: 0)
         guard window.isVisible else { nativeTestFailure("menu reopen") }
         menu.performActionForItem(at: 1)
-        guard companion?.isShowing == true else { nativeTestFailure("companion") }
+        guard companion?.isShowing == true, companion?.hasLockedPresentation == true else { nativeTestFailure("companion") }
+        let cases: [(UInt32, String, Bool)] = [
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (0, NativeAvailability.locked, false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (1, "无权查看任务", false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (2, "任务暂不可用", false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (3, "暂无任务", false),
+            (8, "进行中 · 进度 2/2 · 封面第 2 张", true),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (5, NativeAvailability.locked, false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (6, "无权查看任务", false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (7, "无权查看任务", false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (9, "任务暂不可用", false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (10, "任务暂不可用", false),
+            (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (11, "任务暂不可用", false)
+        ]
+        for (which, expected, present) in cases {
+            guard desktopTestCase(which) else { nativeTestFailure("projection fixture") }
+            #if PAWKO_NSH_TASKS
+            let oldView = tasksId
+            #endif
+            refreshDesktopTask()
+            if which == 0 || which == 1 { guard desktopTestReads() == 0 else { nativeTestFailure("unauthorized index read") } }
+            guard status.stringValue == expected, taskMenuItem?.title == expected, companion?.hasTaskState(expected) == true,
+                  (cards.first?.id == "01234567-89ab-cdef-0123-456789abcdef") == present, present || cards.isEmpty else { nativeTestFailure("three-entry task projection") }
+            #if PAWKO_NSH_TASKS
+            if !present { tasksSelect(oldView, "select,4,0"); guard cards.isEmpty else { nativeTestFailure("stale task callback") } }
+            #endif
+        }
+        #if PAWKO_NSH_TASKS
+        guard desktopTestCase(8) else { nativeTestFailure("projection fixture") }; refreshDesktopTask()
+        let projectionDeadline = Date().addingTimeInterval(20); var projectionPhase = 0
+        func containsTask(_ view: NSView, _ label: String) -> Bool {
+            if view.accessibilityLabel() == label { return true }
+            return view.subviews.contains { containsTask($0, label) }
+        }
+        func waitForTask() {
+            if projectionPhase == 0, tasksContainer.map({ containsTask($0, "任务 进行中") }) == true {
+                guard desktopTestCase(4) else { nativeTestFailure("review fixture") }; refreshDesktopTask(); projectionPhase = 1
+            } else if projectionPhase == 1, tasksContainer.map({ containsTask($0, "任务 待确认") }) == true {
+                print("NATIVE_TASK_VIEW_NSH_PASS: running and review projections rendered"); continueNativeTestAfterTaskProjection(); return
+            }
+            if Date() >= projectionDeadline { nativeTestFailure("task projection not rendered") }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: waitForTask)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: waitForTask)
+        #else
+        continueNativeTestAfterTaskProjection()
+        #endif
+    }
+    private func continueNativeTestAfterTaskProjection() {
+        standaloneSessionResigned(Notification(name: NSWorkspace.sessionDidResignActiveNotification))
+        guard status.stringValue == NativeAvailability.locked else { nativeTestFailure("locked reset") }
+        print("NATIVE_TASK_VIEW_PASS: five states and stale projections across three entries")
+        cards = [Card(title: "test-private-task", body: "test-private-body", kind: "测试", id: "test-task", actions: [])]
+        contextId = "test-session"; history = "test-private-history"; input.stringValue = "test-private-draft"; editable = true
+        #if PAWKO_NSH_CHAT
+        chatPayload = "test-private-chat"; chatGeneration = "2"; chatMounted = true
+        #endif
+        companion?.seedLockFixture()
+        standaloneSessionResigned(Notification(name: NSWorkspace.sessionDidResignActiveNotification))
+        guard cards.isEmpty, contextId.isEmpty, history.isEmpty, input.stringValue.isEmpty, !input.isEnabled, !send.isEnabled,
+              status.stringValue == NativeAvailability.locked, companion?.hasLockedPresentation == true else { nativeTestFailure("session invalidation") }
+        #if PAWKO_NSH
+        guard nshId == 0 else { nativeTestFailure("old album view") }
+        #endif
+        #if PAWKO_NSH_CHAT
+        guard chatPayload.isEmpty, chatGeneration.isEmpty else { nativeTestFailure("chat invalidation") }
+        #endif
+        print("NATIVE_LOCKED_SESSION_PASS: main, menu, companion and synthetic invalidation")
         print("NATIVE_WINDOW_PASS: main, menu and companion")
         cards = [Card(title: "隔离相册", body: "", kind: "相册", id: "fixture", actions: [])]
         page = 2; generation = "1"; render()
@@ -738,9 +869,20 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             if view.accessibilityLabel() == "选择第 2 张封面" && view.accessibilityPerformPress() { return true }
             return view.subviews.contains(where: press)
         }
+        #if PAWKO_NSH_TASKS
+        func taskPublished(_ view: NSView) -> Bool {
+            if view.accessibilityLabel() == "任务 隔离相册" { return true }
+            return view.subviews.contains(where: taskPublished)
+        }
+        #endif
         func retry() {
             if nativeTestDone { return }
             if Date() >= deadline { nativeTestFailure("NSH button timeout") }
+            #if PAWKO_NSH_TASKS
+            if tasksContainer.map(taskPublished) != true {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry); return
+            }
+            #endif
             if nshContainer.map(press) == true { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
         }
