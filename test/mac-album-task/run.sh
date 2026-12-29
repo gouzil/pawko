@@ -13,8 +13,8 @@ case "$("$NSH_BIN" --version)" in 'nsh 0.11.1 (9b9260c)'*) ;; *) exit 2;; esac
 umask 077
 mkdir -p "$PAWKO_ALBUM_TEST_ROOT"
 work=$(mktemp -d "$PAWKO_ALBUM_TEST_ROOT/core.XXXXXXXX");work=$(cd "$work" && pwd -P)
-mkdir -p "$work/source" "$work/host/src" "$work/ui" "$work/tmp" "$work/home" "$work/cache" "$work/normal" "$work/crash"
-git -C "$root" archive 9bd581f0a334292bac7debe464d2a833ea847aa9 shared/album | tar -x -C "$work/source"
+mkdir -p "$work/source" "$work/host/src" "$work/ui" "$work/tmp" "$work/home" "$work/cache" "$work/normal" "$work/crash" "$work/reopen"
+git -C "$root" archive 8b7dc22b99a067dd018eea7a449da7509d90f9fe shared/album | tar -x -C "$work/source"
 cp "$root/shared/album-ui/App.tsx" "$root/shared/album-ui/nsh.json" "$work/ui/"
 cp "$root/test/mac-album-task/host.rs" "$work/host/src/lib.rs"
 export PATH="$RUST_TOOLCHAIN_BIN:/usr/bin:/bin:/usr/sbin:/sbin" RUSTC="$RUST_TOOLCHAIN_BIN/rustc" CARGO_HOME="$PAWKO_ALBUM_CARGO_HOME" CARGO_TARGET_DIR="$work/target" CARGO_INCREMENTAL=0 RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= MACOSX_DEPLOYMENT_TARGET=15.2 HOME="$work/home" XDG_CACHE_HOME="$work/cache" NSH_HOME="$work/home/nsh" TMPDIR="$work/tmp"
@@ -33,6 +33,10 @@ PY
 if [ -f "$root/test/mac-album-task/Cargo.lock" ]; then cp "$root/test/mac-album-task/Cargo.lock" "$work/host/Cargo.lock"; else /usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" generate-lockfile --offline --manifest-path "$work/host/Cargo.toml"; fi
 export ALBUM_JS="$work/ui/out/bundle.js"
 /usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" build --offline --locked --manifest-path "$work/host/Cargo.toml" --release
+/usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" tree --offline --locked --manifest-path "$work/host/Cargo.toml" > "$work/dependencies.log"
+grep -F 'pawko-album v0.3.0' "$work/dependencies.log" >/dev/null
+grep -F 'nsh-engine v0.11.1' "$work/dependencies.log" >/dev/null
+printf 'ALBUM_PINNED_DEPENDENCIES_PASS\n'
 app="$work/AlbumTaskTest.app";mkdir -p "$app/Contents/MacOS"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.pawko.albumtask.$(basename "$work" | tr -cd '[:alnum:]')</string><key>CFBundleExecutable</key><string>AlbumTaskTest</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>AlbumTaskTest</string></dict></plist>
@@ -43,15 +47,47 @@ PLIST
 if /usr/bin/otool -L "$app/Contents/MacOS/AlbumTaskTest" | /usr/bin/grep -Eiq 'libjvm|libjava'; then
  echo 'Unexpected JVM dependency in test bundle' >&2;exit 1
 fi
-for d in normal crash; do mkdir "$work/$d/view"; done
-for mode in normal crash recover; do
- case "$mode" in normal) dir="$work/normal";; *) dir="$work/crash";; esac
- /usr/bin/sandbox-exec -p "$profile" "$app/Contents/MacOS/AlbumTaskTest" "$mode" "$dir" > "$work/$mode.log" 2>&1
- cat "$work/$mode.log"
- case "$mode" in
-  normal) grep -F P03_AGENT_SWITCH_INTERVIEW_PASS "$work/$mode.log"; grep -F NSH_B_SELECT_MENU_A_SINGLE_EXPORT_PASS "$work/$mode.log";;
-  crash) grep -F P03_AGENT_SWITCH_INTERVIEW_PASS "$work/$mode.log"; grep -F TEST_PROCESS_EXIT_AFTER_WRITE "$work/$mode.log";;
-  recover) grep -F READPERMIT_RECOVERY_AND_RESULT_PASS "$work/$mode.log";;
- esac
-done
+if find "$app" \( -iname '*.jar' -o -name java -o -name libjvm.dylib \) -print | grep -q .; then echo 'Unexpected JVM artifact' >&2;exit 1;fi
+printf 'ALBUM_NO_JVM_ARTIFACT_PASS\n'
+for d in normal crash reopen; do mkdir "$work/$d/view"; done
+python3 - "$app/Contents/MacOS/AlbumTaskTest" "$work" "$profile" <<'PYRUN'
+import os,subprocess,sys,time
+app,work,profile=sys.argv[1:]
+required={
+ 'normal':('P03_AGENT_SWITCH_INTERVIEW_PASS','NSH_B_SELECT_MENU_A_SINGLE_EXPORT_PASS'),
+ 'crash':('P03_AGENT_SWITCH_INTERVIEW_PASS','TEST_PROCESS_EXIT_AFTER_WRITE'),
+ 'recover':('READPERMIT_RECOVERY_AND_RESULT_PASS',),
+ 'prepare':('P03_AGENT_SWITCH_INTERVIEW_PASS','INTERVIEW_REVIEW_SAVED_FOR_REOPEN'),
+ 'resume':('INTERVIEW_REOPEN_REVIEW_AND_STALE_PASS','INTERVIEW_REOPEN_MENU_A_SINGLE_EXPORT_PASS'),
+}
+pids={}
+for mode,signals in required.items():
+ folder='normal' if mode=='normal' else 'crash' if mode in ('crash','recover') else 'reopen'
+ with open(os.path.join(work,mode+'.log'),'w+') as log:
+  proc=subprocess.Popen(['/usr/bin/sandbox-exec','-p',profile,app,mode,os.path.join(work,folder)],stdout=log,stderr=subprocess.STDOUT)
+  pids[mode]=proc.pid
+  deadline=time.monotonic()+45;forbidden=False;observed=set()
+  while proc.poll() is None and time.monotonic()<deadline:
+   rows=subprocess.check_output(['/bin/ps','-axo','pid=,ppid=,comm='],text=True).splitlines()
+   parsed=[r.strip().split(None,2) for r in rows];owned={proc.pid};changed=True
+   while changed:
+    changed=False
+    for r in parsed:
+     if len(r)==3 and r[0].isdigit() and r[1].isdigit() and (int(r[0])==proc.pid or int(r[1]) in owned):
+      pid=int(r[0]);name=os.path.basename(r[2]).strip("()");observed.add(name)
+      if name.lower() in {'java','javac','jpackage','gradle','kotlinc'}:forbidden=True
+      if pid not in owned:owned.add(pid);changed=True
+   if forbidden:break
+   time.sleep(0.05)
+  if proc.poll() is None:
+   proc.terminate()
+   try:proc.wait(timeout=3)
+   except subprocess.TimeoutExpired:proc.kill();proc.wait()
+   raise SystemExit('owned test process timed out or forbidden descendant observed')
+  log.seek(0);output=log.read();print(output,end='')
+  if forbidden or proc.returncode!=0 or any(x not in output for x in signals):raise SystemExit('test failed: '+mode)
+  print('ALBUM_PROCESS_AUDIT_PASS '+mode+': '+','.join(sorted(observed)))
+if pids['prepare']==pids['resume']:raise SystemExit('reopen did not use a distinct process')
+print('INTERVIEW_DISTINCT_PROCESS_REOPEN_PASS')
+PYRUN
 printf 'Private album test output: %s\n' "$work"
