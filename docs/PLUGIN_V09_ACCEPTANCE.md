@@ -64,13 +64,31 @@
 | P01 | 同时列出内置、未启用、平台不兼容及仅 Mac 有的实现 | 显示来源、位置、版本、依赖和实际状态。读清单不触发插件执行，不把远端显示成本机安装 | 部分：Rust 只读清单合并合成的本地及远端可信观测，区分来源、位置、版本、依赖、选择、禁用、不兼容和实际状态；不触发服务，远端不标本机安装。真实平台发现、远端身份及端上展示未验。 |
 | P02 | 先缺一个必需服务，再恢复。另造循环依赖，移除一个可选服务 | 必需项缺失时等待，恢复后只注册一次。能指出循环，其他能力仍可用 | 部分：内置相册的 Rust 受控生命周期验证必需依赖缺失等待、恢复仅一次启动、停用阻断、可选移除和局部循环；声明的跨端依赖即使报告在线也保持等待。依赖事件与设备观测为可信宿主模拟，实际平台事件、跨端传输和端上接线未验。 |
 | P03 | 相册待确认时切换 Agent，再确认导出。访谈并行转写 | 保留封面、草稿和确认状态。旧 Agent 不能再提交，访谈不被暂停。只有一份导出文件 | 部分：两个内置实现支持有限关键词文本问答及交接摘要，隔离相册持久选择第二张封面，切换 Agent 和调度、重开后保留待确认状态并只写一份；访谈采用独立会话，两个合成转写线程在相册交接前后提交，其中一段在交接持久化期间提交，覆盖来源顺序、去重、暂停和重开恢复；文件夹具为隔离明文及模拟授权，真实模型、录音、受保护存储、产品转写和端上验收未验。 |
-| P04 | 替换调度插件，让旧执行端迟到回执，再断线重连 | 只有一个可写执行端。回执未知先核对，重启后也不重复写入 | 部分：隔离加密相册子进程写后退出，同一任务重开切换调度，注入重复迟到结果及核对前、核对中模拟撤权，授权重绑后只读核对原操作且一份文件；源授权未授予，无源素材重读。进程退出为本机实测，授权与通信是模拟，缺可信平台授权、真实断线及双端验收。 |
+| P04 | 替换调度插件，让旧执行端迟到回执，再断线重连 | 只有一个可写执行端。回执未知先核对，重启后也不重复写入 | 部分：同一隔离加密相册由轮转调度选中，子进程写后退出，重开切换优先调度；重复旧回执和旧写请求被拒，加密文件字节不变，核对前及核对中模拟撤权，授权重绑后仅核对原操作，一份结果回读为第二张封面。旧写请求对照时临时授予来源读取票据，之后撤销且恢复阶段不重读素材。进程退出为本机实测，授权与通信为模拟，真实断线、系统授权及双端验收未验。 |
 | P05 | 替换记忆插件，模拟迁移失败后恢复 | 已确认偏好仍可用，未授权记录不可见。已删除内容不会因回退重新出现 | 部分：实验协议以不可变候选和独立模拟锚点原子发布迁移，保存删除、撤权及操作账本；覆盖已知失败、提交结果未知后子进程退出、重复重开、旧候选与旧锚点回退、未授权不可见且删除项不复活。候选及锚点是合成明文文件，同用户可一并回退；生产认证存储、真正独立防回滚、系统授权和个人应用迁移未验。 |
 | P06 | 语音中替换交互插件，关闭页面后从系统入口打断、静音、停止 | 无重复收音和旧音复播。无法立即切换时显示生效条件。撤权与停止始终可用 | 部分：两个内置文本交互实现及合成事件测试覆盖旧票据隔离、收音和播报停止条件、去重、迟到完成、撤权与待切换取消；新增强制持久化领取契约，隔离文件和真实子进程覆盖重启、并发重复与提交结果未知阻断；设备停止回执和授权由模拟可信宿主提供。真实录放、系统入口、可信防回滚存储、设备跨进程独占、Mac 接线和端上验收未验。 |
 | P07 | 用测试鉴权服务模拟缺失、超时、拒绝、通过但目录已撤权 | 以上情况均无受限写入。其他语音指令正常，不自动重放旧请求。无需采集声纹 | 部分：仅测试构建的模拟鉴权覆盖缺失、超时、拒绝和通过后目录撤权，均零写；显式复权与新请求后加密相册一次写回读，旧请求不重放，无关相册渲染继续。无真实语音、系统目录授权、持久反重放或产品鉴权接线，不能判整项通过。 |
 | P08 | 手机调用仅 Mac 有的导出插件，断线后恢复。再拒绝传输所需文件 | 显示必要数据和执行端。恢复不重复提交。拒绝后不传输、不自动换云端 | 未通过：Android 侧负责联测；执行端与文件授权接口未完成。 |
 | P09 | 升级要求新增联网权限，拒绝后停用、卸载并重装 | 旧版可用或明确停用。无额外外发，无残留监听或重复触发。用户能核对数据保留情况 | 部分：隔离权限差异比较拒绝新增网络权，受控运行时注册进程内监听并在停用或替换时清理，拒绝旧票据和迟到回调；未实现 OS 监听注销、安装升级或个人数据对照。 |
 | P10 | 模拟初始化失败、插件进程崩溃与重启后再次失败 | 无关任务可继续。可用内置组合恢复，定位并关闭故障项，无需清空个人数据 | 部分：Rust 监管器等待所持子进程真实退出，模拟初始化失败后持久化故障原因并启用备用内置渲染；隔离及用户停用状态在隔离测试文件重开后保留，旧运行票据失效，状态不明时阻断并需显式核实，合成配置和待核实租约不重发。子进程仅为退出夹具，持久化为未加密测试存储，真实插件、系统授权、可信防回滚及两端宿主接线未验。 |
+
+P04 本轮复测基线 `70a9e013991e626b378c6385adec3abe257654b3`，`04271ff` 为其祖先；本次仅增强已有 [`native_process_exit_after_album_write`](../shared/album/src/vault.rs) 用例和本索引，原 50 项与 P01–P10 条目及顺序保留。**通过**：定向用例及 `make native`、`make native-test`（69 单测、8 集成、3 编译拒绝），旧回执/旧请求被拒且回调零新增写、加密目标字节不变、未知时不再调度、撤权拒绝及授权重绑后的只读核对。**失败**：本轮无测试失败；此前无 Java 环境缺 `rustdoc` 的失败和默认 rlib 元数据标记对照保留在 [原复测记录](evidence/no-java-core-8b7dc22/README.md)；本轮白名单 PATH 采样未发现 Java，但不能排除极短进程。**未验**：真实网络断连、双端与真机、OS 授权、真实来源文件零写（本用例素材仅为内存合成 PNG）、系统电源故障及生产宿主；不将本机进程退出或模拟回执视为这些验收。
+
+可复测命令如下；在 [无 Java 隔离环境步骤](evidence/no-java-core-8b7dc22/README.md#原机复测) 创建的白名单 PATH 中执行，`P04_TARGET` 使用独立临时目录，`RUSTDOC` 使用原生绝对路径：
+
+```sh
+PATH="$TASK_ROOT/bin"; export PATH
+TMPDIR="$TASK_ROOT/tmp"; export TMPDIR
+P04_TARGET="$(/usr/bin/mktemp -d "$PWD/build/p04-target.XXXXXXXX")"
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
+  CARGO_INCREMENTAL=0 RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc \
+  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc CARGO_TARGET_DIR="$P04_TARGET" \
+  /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked --manifest-path shared/album/Cargo.toml vault::tests::native_process_exit_after_album_write -- --exact
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
+  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc /usr/bin/make native NATIVE_TARGET="$P04_TARGET"
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
+  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc /usr/bin/make native-test NATIVE_TARGET="$P04_TARGET"
+```
 
 实际切换时机均为 Rust 隔离测试中的能力，并非已交付的端上入口：
 
