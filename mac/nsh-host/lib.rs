@@ -50,7 +50,7 @@ fn payload(intent:Intent,current:&Value)->Option<String> {
 pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback, context:*mut c_void)->u64 {
     if parent.is_null(){return 0;}
     let Some(mtm)=MainThreadMarker::new() else {return 0;};
-    let caps=match nsh_engine::parse_capabilities(r#"{"host":["album.snapshot","album.intent"]}"#){Ok(v)=>v,Err(_)=>return 0};
+    let caps=match nsh_engine::parse_capabilities(r#"{"host":["album.snapshot","album.intent","album.choose_photos"]}"#){Ok(v)=>v,Err(_)=>return 0};
     let mut bundle=Bundle::source(include_str!(env!("PAWKO_NSH_ALBUM_JS")).to_owned());
     bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     let limits=Limits { memory_bytes:64<<20, stack_bytes:2<<20, max_nodes:10000, max_op_values:200000, max_canvas_ops:10000, ..Limits::default() };
@@ -61,7 +61,19 @@ pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback,
     let bridge=Arc::new(Bridge{snapshot:Mutex::new(Value::Null),pending:Mutex::new(HashMap::new()),callback,context:context as usize,seen:AtomicBool::new(false)});
     let host=app.host();let state=bridge.clone();
     host.handle("album.snapshot",move |call|{
-        state.seen.store(true,Ordering::Release);let value=state.snapshot.lock().map(|v|v.clone()).unwrap_or(Value::Null);call.resolve(value);
+        state.seen.store(true,Ordering::Release);let mut value=state.snapshot.lock().map(|v|v.clone()).unwrap_or(Value::Null);
+        if let Some(object)=value.as_object_mut(){object.insert("supports_photo_picker".into(),Value::Bool(true));}call.resolve(value);
+    });
+    let state=bridge.clone();let view_id=id;
+    host.handle("album.choose_photos",move |call|{
+        let allowed = !call.is_post() && state.snapshot.lock().ok().and_then(|v|v.get("snapshot").cloned())
+            .and_then(|v|serde_json::from_value::<Snapshot>(v).ok())
+            .is_some_and(|s| matches!(s.status,pawko_album::Status::Review) && !s.confirmed);
+        if !allowed {call.reject("任务或页面已过期");return;}
+        let request=NEXT.fetch_add(1,Ordering::Relaxed);
+        if let Ok(mut pending)=state.pending.lock(){pending.insert(request,call);}else{return;}
+        let text=c"choose";
+        (state.callback)(state.context as *mut c_void,view_id,request,text.as_ptr());
     });
     let state=bridge.clone();let view_id=id;
     host.handle("album.intent",move |call|{

@@ -10,7 +10,7 @@ fi
 cat "$run/build.log"
 formal=$(find "$run" -path '*/Pawko.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$formal" ] && [ "$(printf '%s\n' "$formal" | wc -l | tr -d ' ')" = 1 ]
-if strings "$formal" | grep -Eq 'NATIVE_NSH_RENDER_PASS|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
+if strings "$formal" | grep -Eq 'NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
   echo 'Test fixture found in formal app' >&2; exit 1
 fi
 app=$(find "$run" -path '*/PawkoTest.app/Contents/MacOS/Pawko' -type f -print)
@@ -44,7 +44,7 @@ with open(os.path.join(run, "test.log"), "w+") as log:
         except subprocess.TimeoutExpired: process.kill(); process.wait()
         raise SystemExit("Native test timed out or found a forbidden child")
     log.seek(0); output = log.read(); print(output, end="")
-    if forbidden or process.returncode != 0 or "NATIVE_WINDOW_PASS" not in output or "NATIVE_NSH_RENDER_PASS" not in output:
+    if forbidden or process.returncode != 0 or "NATIVE_WINDOW_PASS" not in output or "NATIVE_NSH_RENDER_PASS" not in output or "NATIVE_PANEL_CANCEL_PASS" not in output or "NATIVE_PANEL_STALE_PASS" not in output:
         raise SystemExit("Native test failed")
     for prefix in ("pawko-task-", "pawko-album-"):
         paths = [os.path.join(run, name) for name in os.listdir(run) if name.startswith(prefix)]

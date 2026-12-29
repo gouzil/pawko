@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import UniformTypeIdentifiers
 
 @_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
 @_silgen_name("pawko_select") func pawkoSelect(_ page: UInt, _ index: UInt)
@@ -130,8 +131,52 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     #endif
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
+    private var photoPanel: NSOpenPanel?
+    private var photoRequest: (view: UInt64, request: UInt64, context: String)?
+    private func cancelPhotoPanel() {
+        guard let request = photoRequest else { return }
+        photoRequest = nil
+        photoPanel?.cancel(nil); photoPanel = nil
+        nshReply(request.view, request.request, false)
+    }
+    private func choosePhotos(_ view: UInt64, _ request: UInt64) {
+        guard view == nshId, photoRequest == nil, window.isVisible else { nshReply(view, request, false); return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true; panel.canChooseDirectories = false; panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.png, .jpeg]
+        #if PAWKO_NATIVE_TESTING
+        if let root = ProcessInfo.processInfo.environment["TMPDIR"] {
+            let dir = URL(fileURLWithPath: root).appendingPathComponent("panel-fixture-" + UUID().uuidString, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+                for (i, data) in nativeTestPhotos.enumerated() { try data.write(to: dir.appendingPathComponent("fixture-\(i).png")) }
+                panel.directoryURL = dir
+            } catch { nshReply(view, request, false); return }
+        } else { nshReply(view, request, false); return }
+        #endif
+        photoPanel = panel
+        photoRequest = (view, request, contextId)
+        panel.beginSheetModal(for: window) { [weak self] response in
+            self?.completePhotoPanel(view, request, response)
+        }
+    }
+    private func completePhotoPanel(_ view: UInt64, _ request: UInt64, _ response: NSApplication.ModalResponse) {
+        guard let current = photoRequest, current.view == view, current.request == request else { return }
+        photoRequest = nil; photoPanel = nil
+        guard nshId == view, contextId == current.context, window.isVisible else {
+            nshReply(view, request, false); return
+        }
+        // A panel selection is not a durable system grant; do not read the URLs.
+        if response == .cancel {
+            #if PAWKO_NATIVE_TESTING
+            nativePanelCancelled = true
+            #endif
+            nshReply(view, request, true)
+        } else { nshReply(view, request, false) }
+    }
     func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) {
         guard view == nshId else { return }
+        if text == "choose" { choosePhotos(view, request); return }
         #if PAWKO_NATIVE_TESTING
         nativeTestIntent(view, request, text)
         #elseif PAWKO_NATIVE_STANDALONE
@@ -247,6 +292,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             if parts.count == 2 {
                 let target = parts[0].split(separator: ",")
                 if target.count == 2, String(target[0]) == generation, Int(target[1]) == Int(pawkoSelected(UInt(page), UInt(cards.count))), nshId != 0 {
+                    cancelPhotoPanel()
                     _ = String(parts[1]).withCString { nshUpdate(nshId, $0) }
                 }
             }
@@ -254,7 +300,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let parts = value.split(separator: ","); if parts.count == 2, let request = UInt64(parts[0]), nshId != 0 { nshReply(nshId, request, parts[1] == "1") }
         #endif
         case "status": status.stringValue = value
-        case "contextId": contextId = value; sendPending = ""; input.isEnabled = false; send.isEnabled = false
+        case "contextId":
+            #if PAWKO_NSH
+            if contextId != value { cancelPhotoPanel() }
+            #endif
+            contextId = value; sendPending = ""; input.isEnabled = false; send.isEnabled = false
         case "context": contextLabel = value
         case "history": history = value
         #if PAWKO_NSH_CHAT
@@ -404,6 +454,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private func clear(_ stack: NSStackView) { for view in stack.arrangedSubviews { stack.removeArrangedSubview(view); view.removeFromSuperview() } }
     private func render() {
         #if PAWKO_NSH
+        cancelPhotoPanel()
         if nshId != 0 { nshDestroy(nshId); nshId = 0 }; nshContainer = nil
         #endif
         #if PAWKO_NSH_TASKS
@@ -580,6 +631,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     ]
     private var nativeTestDone = false
     private var nativeTestRejected = false
+    private var nativePanelCancelled = false
     private func nativeTestFailure(_ message: String) -> Never {
         fputs("NATIVE_TEST_FAILED: \(message)\n", stderr); exit(1)
     }
@@ -626,13 +678,47 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         func verify() {
             if nativeTestRejected {
                 print("NATIVE_NSH_RENDER_PASS: second cover, both bindings, version and length boundary, confirmation denied")
-                fflush(stdout); NSApp.terminate(nil); return
+                testPanelCancellation(); return
             }
             if Date() >= deadline { nativeTestFailure("updated state or denied confirmation") }
             if !pressed, nshContainer.map(contains) == true { pressed = nshContainer.map(press) == true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: verify)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: verify)
+    }
+    private func testPanelCancellation() {
+        let deadline = Date().addingTimeInterval(20)
+        var pressed = false, cancelled = false
+        func press(_ view: NSView) -> Bool {
+            if view.accessibilityLabel() == "选择相册图片" && view.accessibilityPerformPress() { return true }
+            return view.subviews.contains(where: press)
+        }
+        func retry() {
+            if nativePanelCancelled {
+                guard photoPanel == nil, photoRequest == nil else { nativeTestFailure("panel resource") }
+                print("NATIVE_PANEL_CANCEL_PASS: NSH control opened system panel, cancellation completed")
+                let view = nshId
+                photoRequest = (view, 9001, contextId)
+                update("contextId", "other-test-session")
+                completePhotoPanel(view, 9001, .OK)
+                guard photoPanel == nil, photoRequest == nil else { nativeTestFailure("old session") }
+                photoRequest = (view, 9002, contextId)
+                render()
+                completePhotoPanel(view, 9002, .OK)
+                guard photoPanel == nil, photoRequest == nil else { nativeTestFailure("old view") }
+                print("NATIVE_PANEL_STALE_PASS: simulated session and view callbacks denied")
+                fflush(stdout); NSApp.terminate(nil); return
+            }
+            if Date() >= deadline { nativeTestFailure("system panel cancellation") }
+            if !pressed { pressed = nshContainer.map(press) == true }
+            if !cancelled, let panel = photoPanel, let current = photoRequest {
+                choosePhotos(current.view, current.request + 1)
+                guard photoRequest?.request == current.request else { nativeTestFailure("duplicate panel") }
+                cancelled = true; panel.cancel(nil)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: retry)
     }
     private func beginNativeTest() {
         guard window.isVisible, let menu = statusItem?.menu, menu.items.count >= 2 else { nativeTestFailure("window or menu") }
@@ -666,7 +752,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if personalId != 0 { personalDestroy(personalId); personalId = 0 }
     }
     #endif
-    func windowShouldClose(_ sender: NSWindow) -> Bool { window.orderOut(nil); emit("hide", ""); return false }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        #if PAWKO_NSH
+        cancelPhotoPanel()
+        #endif
+        window.orderOut(nil); emit("hide", ""); return false
+    }
 }
 #if !PAWKO_NATIVE_STANDALONE
 @main
