@@ -39,9 +39,18 @@ sh tools/nsh-real-device-p08.sh restart
 sh tools/nsh-real-device-p08.sh interrupt
 sh tools/nsh-real-device-p08.sh link-drop
 sh tools/nsh-real-device-p08.sh appview
+sh tools/nsh-real-device-p08.sh window
+sh tools/nsh-real-device-p08.sh window-refusal
+sh tools/nsh-real-device-p08.sh window-pair
+sh tools/nsh-real-device-p08.sh window-interrupt
+sh tools/nsh-real-device-p08.sh signed-appview-offline
+sh tools/nsh-real-device-p08.sh signed-appview-equal
+sh tools/nsh-real-device-p08.sh signed-appview-equal-fresh
+sh tools/nsh-real-device-p08.sh signed-appview-upgrade
+sh tools/nsh-real-device-p08.sh signed-appview-upgrade-revoke
 ```
 
-E 的 build 1/2 分别于 2026-12-29 05:20:41 / 05:21:05 UTC 到期，U 两包于 2026-12-30 02:31:25 UTC 到期。过期要拒绝并另开独立签名轮，不能更改时钟、混用测试根或把重签结果回填原轮。L 用校验过的源码另签一次性测试包。材料依赖、根与摘要见各行原始记录。早期自有 Java/JNI 桥入口仍封闭，历史样例和失败结论仅查档。
+E 的 build 1/2 分别于 2026-12-29 05:20:41 / 05:21:05 UTC 到期，U 两包于 2026-12-30 02:31:25 UTC 到期。过期要拒绝并另开独立签名轮，不能更改时钟、混用测试根或把重签结果回填原轮。L 用校验过的源码另签一次性测试包。材料依赖、根与摘要见各行原始记录。真机轮于 2026-12-29/30 UTC 记录：原 `equal` 已过期并在 `prepare_equal.py` 拒绝（退出 1，未安装）；随后在 `signed-appview-equal-fresh` 中用固定公开源码、Rust `nsh-package` 和全新临时根另开独立轮（新根/新包/新证书，旧根不复用），详见 [真机记录](ANDROID_REAL_DEVICE.md)。
 
 ## N01–N08
 
@@ -85,8 +94,10 @@ P03、P04 的[两次切换丢应答复测](ANDROID_P034_RESTART.md)固定 4c6034
 | P03/P04 交接与中断 | `fbd0e94`、`4c6034b`、`a6c9470` | `handoff` 43 步（14 检查点/1 导出/138 字节）；`restart` 丢应答 2 次（56 进程/14 检查点/1 导出）；`interrupt` 两组半交接阻断旧批准（2 检查点/0 导出），主链三处退出 75 为 Mac 执行端注入（真机侧 15 个进程，15 检查点/1 导出/摘要匹配） | 注入退出点与丢应答（丢应答/进程退出模拟），非物理掉电或真实网络丢包 |
 | 真机传输断链模拟 | `fbd0e94` | `link-drop` 在暂存后与写入后各一次真实 `adb reconnect`（轮询重连 4–8 轮，非精确掉线秒数）：1 提交 138 字节、1 写入、1 导出不变、2 次重连、2 条 109 字节查询、封面 2、摘要匹配 | 仅无线 ADB 传输中断，不是应用网络栈断网 |
 | 官方 NSH 离线实窗 | NSH 0.11.1 源码 `9b9260c`、发行 ZIP `9102f1…`、AAR `627bfdf9…`、离线签名材料 | `appview`：签包 `com.example.pawkorealoffline`（v2/v3 验签，权限声明 0，uid 10356）安装并实窗健康；完整离线流程含滑块 [6,10,10]→[4,10,10]→[3,10,10]→v2 [6,10,10]、改名不变输入/源包、待处理 1/领取 0/激活 0→领取 1/激活 1、三次进程重开不重放、宿主标题像素持久；过程中发现并修复 `offline.rs` build 2 版本断言与离线签名器 `version="1"` 不符的回归（`bed84ef` 引入，同样影响 AVD `L` 入口；本轮未在 AVD 复跑） | 单应用离线分账页，合成证书；非正式客户端、跨端、真实模型或真人确认 |
+| P08 双窗口 UI（真机续轮） | `fbd0e94`；Mac `PawkoReview.app` pin `714a4bd9…` | `window`（APK `856b09…`，uid 10358）3 场景、`window-refusal`（APK `f63c8f…`，uid 10362–10366）5 场景、`window-pair`（APK `4c60e9…`，uid 10360/10361）2 场景、`window-interrupt`（APK `a3d2d1…`，uid 10359）全部真机退出 0；1080×2400 实际 bounds、`run-as` 私有信箱 0700、锁屏/前台守卫；中断轮 Mac 实窗 READY 后 SIGKILL、手机重开仅查 unknown、原票重开写一次并 verified、唯一导出一致 | 合成画册/Mac 实窗；中断为进程 SIGKILL/重开模拟，非物理掉电或应用网络断网；`window-interrupt` 仅真机，未在 AVD 复跑 |
+| 签名 AppView（真机续轮） | U `9b9260c` 两版签名材料；offline/equal 固定 `/tmp` 材料；equal-fresh 新独立签名轮 | `upgrade`（APK `3605f8…`）、`upgrade-revoke`（APK `353d2a…`）在 U 证书 2026-12-30 02:31:25 UTC 前真机通过（记录 host 18:44:30/18:47:44 UTC）；`offline`（APK `698542…`）通过；原 `equal` 因证书过期（至 05:20/05:21 UTC）被 `prepare_equal.py` 拒绝且未安装；`equal-fresh`（APK `b92542…`）用固定源码+新临时根/证书（18:53:26–次日 18:54:26 UTC）真机均分滑块/三次回读/重开通过 | 合成签名页与测试根；原 `equal` 拒绝记录单列，新轮不回填旧轮；未跑 `off`/`revoke`/`badpixel`/`focus`/`NSH_BUILD=2` 等真机模式 |
 
-真机未执行 P08 双窗口 UI 场景（`window`、`window-refusal`、`window-pair`）和 `nsh-android-signed-appview-test.sh` 的 `cross/equal/upgrade/revoke/badpixel/focus` 模式：原脚本强制 AVD 序列号/路径、Mac 窗口/可调试包信箱与 1080×1920 坐标；真机为 1080×2400。未验证真实系统权限/目录授权、麦克风与扬声器录放、锁屏解锁、物理掉电、真实应用网络 / 外网、正式应用双端配对、真实模型生成及长期低内存稳定性。真机期间非只读模式仅发 `KEYCODE_WAKEUP` 保持无线 ADB，未输入凭证、未改设置或权限。双窗口中断未新增、未在真机执行；已补模拟项为 `restart`/`interrupt`（丢应答/进程退出模拟）与 `link-drop`（无线 ADB 重连模拟），均不能替代双窗口 UI 中断、应用断网或物理掉电（未做真实断电模拟）。
+真机续轮（基于 `d744674`）已执行 P08 双窗口 UI（`window`、`window-refusal`、`window-pair`、`window-interrupt`）和签名 AppView 的 `offline`、`upgrade`、`upgrade-revoke`、`equal`（过期拒绝）、`equal-fresh`（独立新签名轮）；真机入口显式白名单，默认 AVD 检查保留在 `else` 分支，未授权序列号和 emulator 序列号在设备操作前拒绝。真机为 1080×2400，所有 UI 坐标取本包控件实际 bounds，`run-as` 私有信箱 0700，读 UI/点击前核对前台与 `showing=false`/`screenState=SCREEN_STATE_ON`；旧 `window.py`/`window_driver.py` 的 1080×1920 路径仅留给 AVD。真机未复跑原有 AVD 入口和未列出的 `off`/`revoke`/`badpixel`/`focus` 模式；未验证真实系统权限/目录授权、麦克风与扬声器录放、锁屏解锁、物理掉电、真实应用网络/外网、正式应用双端配对、真实模型现场生成及长期低内存稳定性。`window-interrupt` 的 Mac 侧 SIGKILL 与 Android 重开、历史 `restart`/`interrupt` 注入、`link-drop` 无线 ADB 重连均不能替代物理掉电或应用网络断网（未做真实断电模拟）。最终只读 `audit` 与 APK 摘要确认测试包与 `/data/local/tmp/pawko-*` 无残留、`local.pawko.travel` APK SHA-256 仍为 `40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4` 且权限/版本未变。
 
 ## 构建、进程、依赖与 APK
 

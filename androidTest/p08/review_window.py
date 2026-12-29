@@ -8,7 +8,7 @@ import time
 PREFIX = b"P08_WINDOW_"
 
 
-def show(executable, run_id, env, mode, frame, review, code, events, *, ready=None):
+def show(executable, run_id, env, mode, frame, review, code, events, *, ready=None, interrupt=False):
     request = {"action": "receive", "frame": frame, "review": review}
     wire = json.dumps(request, separators=(",", ":")).encode() + b"\n"
     if len(wire) > 4096:
@@ -48,6 +48,9 @@ def show(executable, run_id, env, mode, frame, review, code, events, *, ready=No
                 print("P08_WINDOW_" + seen[-1], flush=True)
                 if seen[-1] == "READY" and ready:
                     ready()
+                if interrupt and seen[-1] == "READY":
+                    view.kill()
+                    print("P08_WINDOW_INTERRUPTED after=READY signal=SIGKILL", flush=True)
             view.wait(timeout=5)
             reply = view.stdout.read(4097)
         finally:

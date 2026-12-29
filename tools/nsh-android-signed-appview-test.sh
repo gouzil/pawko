@@ -1,19 +1,65 @@
 #!/bin/sh
 set -eu
-: "${NSH_SERIAL:?isolated emulator required}"
-[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
-[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
-[ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
-[ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
-cross=${NSH_CROSS_TEST:-off}
-case "$cross" in
-  equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
-  offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
-  off) app=com.example.pawkosplitrustprobe3 ;;
-  upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
-  *) exit 1 ;;
-esac
-[ -z "$(adb -s "$NSH_SERIAL" shell pm list packages "$app" | tr -d '\r')" ]
+real=${PAWKO_REAL_DEVICE:-}
+if [ -n "$real" ]; then
+  [ "$real" = adb-a8012cb-mG27u7 ]
+  : "${NSH_SERIAL:?pinned physical serial required}"
+  case "$NSH_SERIAL" in
+    "$real"|"$real._adb-tls-connect._tcp") ;;
+    *) echo 'signed appview real entry accepts only the pinned Redmi serial' >&2; exit 1 ;;
+  esac
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.model | tr -d '\r')" = 'Redmi K30 5G' ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.device | tr -d '\r')" = picasso ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.type | tr -d '\r')" = user ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.tags | tr -d '\r')" = release-keys ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.boot.qemu | tr -d '\r')" != 1 ]
+  [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
+  cross=${NSH_CROSS_TEST:-off}
+  case "$cross" in
+    equal) app=com.example.pawkosplitrustequal ;;
+    equal-fresh) app=com.example.pawkosplitrustequalfresh ;;
+    offline) app=com.example.pawkosplitrustoffline ;;
+    off) app=com.example.pawkosplitrustprobe3 ;;
+    upgrade|upgrade-revoke) app=com.example.pawkosplitrustinflight ;;
+    *) exit 1 ;;
+  esac
+else
+  : "${NSH_SERIAL:?isolated emulator required}"
+  [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+  [ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
+  [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
+  cross=${NSH_CROSS_TEST:-off}
+  case "$cross" in
+    equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
+    offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
+    off) app=com.example.pawkosplitrustprobe3 ;;
+    upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
+    *) exit 1 ;;
+  esac
+fi
+keyguard_clear() {
+  raw=$(adb -s "$NSH_SERIAL" shell 'dumpsys window policy' 2>/dev/null) || return 1
+  printf '%s\n' "$raw" | tr -d '\r' | grep -q 'showing=false' || return 1
+  printf '%s\n' "$raw" | tr -d '\r' | grep -q 'screenState=SCREEN_STATE_ON' || return 1
+  return 0
+}
+ui_guard() {
+  [ -z "$real" ] && return 0
+  if ! keyguard_clear; then
+    echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_ui' >&2
+    exit 70
+  fi
+  adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app" || {
+    echo 'test app not foreground before UI read' >&2
+    exit 1
+  }
+}
+listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app") || { echo 'test package query failed' >&2; exit 1; }
+[ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ] || { echo 'test package already installed' >&2; exit 1; }
 input=/tmp/pawko-android-split-handoff-e5a64a
 build=${NSH_BUILD:-1}
 case "$build" in
@@ -44,7 +90,7 @@ if [ "$cross" = equal ]; then
   export PAWKO_N08_V2=d1aaa7ce70968447b1ec94810ca0fd6f23e9f885bffd7c4b69182f0ce5fb1b53
 fi
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
-if [ "$cross" != equal ]; then
+if [ "$cross" != equal ] && [ "$cross" != equal-fresh ]; then
   [ "$(hash "$input/root.pub")" = bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306 ]
   [ "$(hash "$input/v$build.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
   [ "$(hash "$input/verified-$build.js")" = "$PAWKO_FIXTURE_SOURCE" ]
@@ -63,19 +109,21 @@ trap cleanup EXIT HUP INT TERM
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 shared=2cc404c27de77d43d5e37f5f142570b38fe910d0
 if [ "$cross" = offline ]; then shared=6c9e73ce710decaf9355f5781c3033a01e7c0af2; fi
-if [ "$cross" = equal ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
+if [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
 cp androidTest/nsh-rust-appview/split.rs "$out/src/lib.rs"
 cp androidTest/nsh-rust-appview/health.rs "$out/src/health.rs"
 cp androidTest/nsh-rust-appview/outer/App.tsx androidTest/nsh-rust-appview/outer/nsh.json "$out/outer/"
 if [ "$cross" = equal ]; then
   python3 -B androidTest/nsh-rust-appview/prepare_equal.py "$out"
+elif [ "$cross" = equal-fresh ]; then
+  python3 -B androidTest/nsh-rust-appview/prepare_equal_fresh.py "$out"
 else
   cp "$input/root.pub" "$out/root.pub"
   cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
   cp "$input/verified-$build.js" "$out/verified-1.js"
 fi
-if [ "$cross" = offline ] || [ "$cross" = equal ]; then
+if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then
   cp androidTest/nsh-rust-appview/offline.rs "$out/src/"
   cp androidTest/nsh-rust-appview/outer/Offline.tsx "$out/outer/App.tsx"
 elif [ "$cross" != off ]; then
@@ -123,22 +171,57 @@ features=
 if [ "$cross" = offline ]; then
   features=offline
   python3 androidTest/nsh-rust-appview/prepare_offline.py "$input" "$out"
+elif [ "$cross" = equal-fresh ]; then
+  features=equal
+fi
+if [ "$cross" = offline ] || [ "$cross" = equal-fresh ]; then
   /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --manifest-path "$out/signer/Cargo.toml" --target-dir "$out/host-target"
   /usr/bin/sandbox-exec -p "$sandbox" "$out/host-target/debug/pawko-handoff-signer" "$out" "$out/round"
   chmod u+w "$out/round"
   cp -f "$out/round/"* "$out/"
   export PAWKO_FIXTURE_ROOT="$(hash "$out/root.pub")" PAWKO_FIXTURE_PACKAGE="$(hash "$out/v1.nshpkg")" PAWKO_N08_V2="$(hash "$out/v2.nshpkg")"
+  echo "FRESH_SIGNED_ROUND root=$PAWKO_FIXTURE_ROOT package1=$PAWKO_FIXTURE_PACKAGE package2=$PAWKO_N08_V2"
 elif [ "$cross" = equal ]; then features=equal
 elif [ "$cross" != off ]; then features=cross; fi
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
 . tools/nsh-test-apk.inc.sh
-adb -s "$NSH_SERIAL" install "$out/test.apk"
+if [ -n "$real" ]; then
+  echo "SIGNED_APPVIEW_APK sha256=$(hash "$out/test.apk") size=$(stat -f %z "$out/test.apk") permissions=$(tr '\n' ' ' < "$out/permissions")"
+  python3 -B - "$out/v1.nshpkg" "$out/v2.nshpkg" 2>/dev/null <<'PYCERT' || true
+import base64, json, struct, sys, time
+for name in sys.argv[1:]:
+    raw = open(name, "rb").read()
+    size, = struct.unpack_from("<I", raw, 8)
+    header = json.loads(raw[12:12 + size])
+    cert = json.loads(base64.b64decode(header["certificate"]["body"]))
+    print(f"SIGNED_CERT {name.rsplit('/', 1)[-1]} not_before={cert['notBefore']} not_after={cert['notAfter']} host_unix={int(time.time())} app={header['app']['id']} build={header['app']['build']}")
+PYCERT
+  adb -s "$NSH_SERIAL" shell input keyevent 224 >/dev/null 2>&1 || true
+  sleep 1
+  if ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_install'; exit 70; fi
+  echo "SIGNED_APPVIEW_KEYGUARD $(adb -s "$NSH_SERIAL" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=" | head -3' | tr -d '\r' | tr '\n' ' ')"
+fi
+listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app") || { echo 'test package query failed before install' >&2; exit 1; }
+[ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ] || { echo 'test package appeared before install' >&2; exit 1; }
+adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
 installed=1
+echo "SIGNED_APPVIEW_INSTALL $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
+echo "SIGNED_APPVIEW_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
+if [ -n "$real" ]; then
+  j=0
+  while :; do
+    j=$((j+1)); [ "$j" -le 30 ] || { echo 'SIGNED_APPVIEW_FOREGROUND_TIMEOUT'; exit 1; }
+    if [ -n "$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')" ] && adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app" && keyguard_clear; then break; fi
+    sleep 0.5
+  done
+  echo "SIGNED_APPVIEW_FOREGROUND app=$app pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r') keyguard=clear top_resumed=1"
+fi
 i=0
 while :; do
   i=$((i+1)); [ "$i" -le 15 ] || { echo 'PAGE_TIMEOUT'; exit 1; }
+  ui_guard
   adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
   adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui.xml"
   if [ "$PAWKO_HEALTH_MODE" = revoke ]; then
@@ -147,7 +230,13 @@ while :; do
   sleep 1
 done
 if [ "$PAWKO_HEALTH_MODE" != revoke ]; then
-  [ "$cross" = offline ] || [ "$cross" = equal ] || rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
+  if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then
+    :
+  elif [ -n "$real" ]; then
+    rg -q 'content-desc="成人A weight"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$out/ui.xml"
+  else
+    rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
+  fi
 fi
 adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app"
 adb -s "$NSH_SERIAL" shell dumpsys window windows > "$out/window.txt"
@@ -161,8 +250,10 @@ for value in ("mViewVisibility=0x0", "mHasSurface=true", "mDrawState=HAS_DRAWN",
 print("SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN")
 PYWINDOW
 pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
-if [ "$cross" = offline ] || [ "$cross" = equal ]; then
-  python3 -B androidTest/nsh-rust-appview/drive_offline.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then
+  driver_mode=equal
+  [ "$cross" = offline ] && driver_mode=offline
+  python3 -B androidTest/nsh-rust-appview/drive_offline.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$driver_mode"
   exit 0
 elif [ "$cross" != off ]; then
   python3 -B androidTest/nsh-rust-appview/drive_cross.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
@@ -203,6 +294,7 @@ elif [ "$PAWKO_HEALTH_MODE" = observe ]; then
   cat "$out/updates"
   [ "$(wc -l < "$out/updates" | tr -d ' ')" = 1 ]
   rg -q 'count=1' "$out/updates"
+  ui_guard
   adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
   adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-after.xml"
   if rg -q 'Update denied' "$out/ui-after.xml"; then echo UPDATE_DENIED; exit 1; fi
@@ -235,12 +327,14 @@ PYGRAPH
     i=0
     while :; do
       i=$((i+1)); [ "$i" -le 15 ] || { echo FOCUS_RETURN_TIMEOUT; exit 1; }
+      ui_guard
       adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
       adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-focus.xml"
       if rg -q '成人A 69.23' "$out/ui-focus.xml"; then break; fi
       sleep 1
     done
     adb -s "$NSH_SERIAL" shell input tap 200 686
+    ui_guard
     adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
     adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-focus-denied.xml"
     rg -q 'Update denied' "$out/ui-focus-denied.xml"
@@ -256,6 +350,7 @@ PYGRAPH
       if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_INFLIGHT_REVOKE_DENIED_SAVED_UNCHANGED' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
       sleep 1
     done
+    ui_guard
     adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
     adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-revoked.xml"
     rg -q 'Update denied' "$out/ui-revoked.xml"
@@ -263,7 +358,11 @@ PYGRAPH
     [ "$(adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg -c 'SYNTHETIC_UPDATE_READBACK')" = 1 ]
   fi
 else
+  if [ -n "$real" ]; then
+    ui_guard
+  fi
   adb -s "$NSH_SERIAL" shell input swipe 748 686 430 686 500
+  ui_guard
   adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
   adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-after.xml"
   rg -q 'Update denied' "$out/ui-after.xml"
@@ -309,6 +408,7 @@ PYUPGRADE
     sleep 1
   done
   adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_UPGRADE_EXISTING_INPUT_VERIFIED|SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY'
+  ui_guard
   adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
   adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-upgrade.xml"
   for value in '成人A 69.23' '成人B 115.39' '儿童 115.38'; do rg -q "$value" "$out/ui-upgrade.xml"; done
@@ -335,6 +435,16 @@ while :; do
   if [ -n "$newpid" ] && [ "$newpid" != "$pid" ] && adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_EXISTING_INSTALL_START_DENIED' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
   sleep 1
 done
+if [ -n "$real" ]; then
+  j=0
+  while :; do
+    j=$((j+1)); [ "$j" -le 30 ] || { echo 'SIGNED_APPVIEW_RESTART_FOREGROUND_TIMEOUT'; exit 1; }
+    if adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app" && keyguard_clear; then break; fi
+    sleep 0.5
+  done
+  echo "SIGNED_APPVIEW_RESTART_FOREGROUND app=$app pid=$newpid keyguard=clear top_resumed=1"
+fi
+ui_guard
 adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
 adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-restart.xml"
 if rg -q '旅行分账|Ready|成人A 100.00|成人A 120.00' "$out/ui-restart.xml"; then echo 'UNEXPECTED_RESTART_PAGE'; exit 1; fi

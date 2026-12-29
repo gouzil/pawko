@@ -696,3 +696,342 @@ REAL_DEVICE_APPVIEW_OK
 
 # 5) Device state after post-review appview run (read-only)
 POST_REVIEW_CLEANUP pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 test_packages=none tmp_leftovers=none pawko_pid=none
+
+# 6) P08 double-window UI and signed appview modes on real device (2026-12-30 UTC; per-run keys)
+
+# 6.1) window (uid 10358; deny/revoked/approve-loss)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=856b0977d9e8289b1b09d5f81d0148096685ed2895bf0c010a8fe370c01df3a6
+P08_APK_SHA256 sha256=856b0977d9e8289b1b09d5f81d0148096685ed2895bf0c010a8fe370c01df3a6 size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=ca28f581ddce3d2dc9741207901c21e2f478362bf84c73be339cb6fbc4218dc3
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~qNmwqIj-H13_bxFnwn1Dqw==/com.example.pawkop08window-ko-K56auG-PDmBu7xUM64g==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10358(u0_a358) gid=10358(u0_a358) groups=10358(u0_a358),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50358(all_a358) context=u:r:runas_app:s0:c102,c257,c512,c768
+CASE deny
+tap 查看执行位置 x 540 y 506
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 拒绝传送 x 540 y 633
+NSH 已拒绝，未发送素材
+CASE revoked
+tap 查看执行位置 x 540 y 506
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许一次并模拟撤权 x 540 y 761
+CASE approve-loss
+tap 查看执行位置 x 540 y 506
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 889
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process
+mac submitted original-first round-robin checkpoints 5 exports 1
+tap 仅核对结果 x 540 y 1271
+mac verified original-first round-robin checkpoints 7 exports 1
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window
+REAL_DEVICE_window_OK
+# 6.2) window-refusal (uids 10362-10366; 5 scenarios; PawkoReview pin 714a4bd9)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_APK_SHA256 sha256=f63c8f0b5aec27b3efedcb6847f4f7f5cb47bfa03c4fb5af32b1c69a68bc62f7 size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=14a25f71d79212d29486f8f1e79edfa7d30579b9216035aefd1aaf74b2afe7b7
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~4mna0BUW0AKBei-ljo9BNg==/com.example.pawkop08window-rNvexYbrwuGasuq2OUYdIA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10362(u0_a362) gid=10362(u0_a362) groups=10362(u0_a362),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50362(all_a362) context=u:r:runas_app:s0:c106,c257,c512,c768
+CASE deny
+P08_NSH_WINDOW_ANDROID_MAC_OK window-local-deny
+P08_APK_INSTALL     codePath=/data/app/~~WvZsb7X7_qEtVImz4o0EYA==/com.example.pawkop08window-yr4EIw1HARwT23BvML6eHw==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10363(u0_a363) gid=10363(u0_a363) groups=10363(u0_a363),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50363(all_a363) context=u:r:runas_app:s0:c107,c257,c512,c768
+CASE mac-reject
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_REFUSED
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_INSTALL     codePath=/data/app/~~ojlyZhZswRQEMAf8ErrbFw==/com.example.pawkop08window-K6vHWy6oTSvrys_uaABovg==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10364(u0_a364) gid=10364(u0_a364) groups=10364(u0_a364),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50364(all_a364) context=u:r:runas_app:s0:c108,c257,c512,c768
+CASE mac-withheld
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_REFUSED
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_UNCONFIRMED_OK mac-withheld phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-withheld
+P08_APK_INSTALL     codePath=/data/app/~~9SV2C6z-uezpm3f3PV8-kw==/com.example.pawkop08window-CrK78Oj5QVJbFYsvp-xQ2A==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10365(u0_a365) gid=10365(u0_a365) groups=10365(u0_a365),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50365(all_a365) context=u:r:runas_app:s0:c109,c257,c512,c768
+CASE mac-close
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_REFUSED
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_UNCONFIRMED_OK mac-close phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-close
+P08_APK_INSTALL     codePath=/data/app/~~aozZVXQtECZsMl1gr-rylg==/com.example.pawkop08window-4Bh8_ksRHoDKJWHj-2ZEPA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10366(u0_a366) gid=10366(u0_a366) groups=10366(u0_a366),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50366(all_a366) context=u:r:runas_app:s0:c110,c257,c512,c768
+CASE approve-loss
+P08_NSH_WINDOW_ANDROID_MAC_OK window-positive
+REAL_DEVICE_window-refusal_OK
+# 6.3) window-pair (uids 10360/10361; window-reject + handoff)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_APK_SHA256 sha256=4c60e9306d6437a1788fc2aca1fe7f026c9e1b5ecf29023400c380afe58e84fd size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=f369c96210435cce3d10c50d82b39644d36f8f218496718258a6fa8f9ad0bea6
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~iJcgv44KxOW-KQktUAhkWw==/com.example.pawkop08window-15wr5PiVbH1H8IKuIv4I8A==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10360(u0_a360) gid=10360(u0_a360) groups=10360(u0_a360),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50360(all_a360) context=u:r:runas_app:s0:c104,c257,c512,c768
+CASE mac-reject
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_REFUSED
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_INSTALL     codePath=/data/app/~~DwDtZIoZVnF0FYaAG8xp5w==/com.example.pawkop08window-9Uc_1xU8KYl7fD7yyRSZ7g==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10361(u0_a361) gid=10361(u0_a361) groups=10361(u0_a361),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50361(all_a361) context=u:r:runas_app:s0:c105,c257,c512,c768
+CASE handoff
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS approve
+P08_WINDOW_REFUSED
+P08_WINDOW_REFUSED
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-pair
+REAL_DEVICE_window-pair_OK
+# 6.4) window-interrupt (uid 10359; Mac manual window SIGKILL after READY; Android restart; reopen)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_APK_SHA256 sha256=a3d2d148f2f53b0d10fb48d13d6f19f8aaf5221b9aaa1cbd398173a2707e4fcc size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=f4306f4fe32b019ac2393bf513196e409a606dfab14e94ac1c9cda5ce3c39e15
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~ClN8lo71h5tpZyXYeBAoKg==/com.example.pawkop08window-zrabCdJvwATwn55OWRU3tw==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10359(u0_a359) gid=10359(u0_a359) groups=10359(u0_a359),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50359(all_a359) context=u:r:runas_app:s0:c103,c257,c512,c768
+CASE interrupt
+tap 查看执行位置 x 540 y 506
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 889
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac ready original-first round-robin checkpoints 1 exports 0
+mac local_receive same_ticket=1 unchanged=1 write_calls=0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_INTERRUPTED after=READY signal=SIGKILL
+mac window mode=manual exit=-9 output=empty
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PAIR_MAC_WINDOW_INTERRUPTED press=0 decision=absent exports=0
+tap 仅核对结果 x 540 y 1271
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PAIR_INTERRUPT_QUERY unknown write_calls=0 dispatch_unchanged=1 exports=0
+tap 查看执行位置 x 540 y 506
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1271
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PAIR_PHONE_RESTART_INTERRUPT query=109 submissions=0 exports=0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+mac window mode=approve-loss exit=73 output=empty
+mac submitted original-first round-robin checkpoints 5 exports 1
+P08_PAIR_INTERRUPT_RECOVER_WINDOW write_calls=1 receipt=lost exports=1
+tap 仅核对结果 x 540 y 1271
+mac verified original-first round-robin checkpoints 7 exports 1
+P08_PAIR_INTERRUPT_OK mac_window_killed=1 android_restart=1 recovery_probes=2 submissions=1 exports=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-interrupt
+REAL_DEVICE_window-interrupt_OK
+# 6.5) signed-appview upgrade (U cert before 2026-12-30 02:31:25 UTC)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+SIGNED_APPVIEW_APK sha256=3605f8a6a7c5031f5b543b697534bd659fc60b9fc74c032d2d3bf5774df2036c size=27558493 permissions=package: com.example.pawkosplitrustinflight
+SIGNED_CERT v1.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798569870 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798569870 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~pqukKg85WL_QvGWPBQId0Q==/com.example.pawkosplitrustinflight-BJ9r_uKXvCFwGUu6ZG5umA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustinflight pid=21269 keyguard=clear top_resumed=1
+::health: CROSS_HEALTHY build=1
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538]
+::cross: CROSS_1_REAL_UPDATE_HELD weights=[3,10,10]
+::cross: CROSS_2_V2_COMMITTED_OLD_CALL_PENDING mode=upgrade
+::cross: CROSS_3_REAL_OLD_CALL_DENIED reason=view version changed late_writes=0
+::cross: CROSS_4_DUPLICATE_OLD_LEASE_DENIED_V2_ATTEMPTS_ZERO
+::cross: CROSS_5_OLD_COMPONENT_DESTROYED_NO_REPLAY
+::cross: CROSS_6_NEW_SESSION_PENDING
+: CROSS_7_V2_OPEN_INHERITED
+::health: CROSS_HEALTHY build=2
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500]
+: CROSS_8_V2_UPDATED_ONCE_READBACK
+SIGNED_APPVIEW_RESTART_FOREGROUND app=com.example.pawkosplitrustinflight pid=21270 keyguard=clear top_resumed=1
+12-30 02:45:26.300 21270 21270 W nsh     : pawko_official_appview_probe: SYNTHETIC_RESTART_AUDIT count=1 weights=[4,10,10] run=661ADA71C92948D9973CB0B0C48EA6A6
+SIGNED_APPVIEW_CROSS_upgrade_RESTART_NO_REPLAY_OK
+# 6.6) signed-appview upgrade-revoke (U cert before 2026-12-30 02:31:25 UTC)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+SIGNED_APPVIEW_APK sha256=353d2a275fd77335fd6a57bd514a0d8c19d359ec49181ecbe5aeb6a1906d55a6 size=27558493 permissions=package: com.example.pawkosplitrustinflight
+SIGNED_CERT v1.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798570064 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798570064 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~2XmTbJKOuxDmfUpNk0hytg==/com.example.pawkosplitrustinflight-19jisz5GdEGXHpJVsCwiHg==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustinflight pid=23149 keyguard=clear top_resumed=1
+::health: CROSS_HEALTHY build=1
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538]
+::cross: CROSS_1_REAL_UPDATE_HELD weights=[3,10,10]
+::cross: CROSS_2_V2_COMMITTED_OLD_CALL_PENDING mode=upgrade-revoke
+::cross: CROSS_3_REAL_OLD_CALL_DENIED reason=stale or denied late_writes=0
+::cross: CROSS_4_DUPLICATE_OLD_LEASE_DENIED_V2_ATTEMPTS_ZERO
+::cross: CROSS_5_OLD_COMPONENT_DESTROYED_NO_REPLAY
+::cross: CROSS_6_NEW_SESSION_PENDING
+: CROSS_7_V2_OPEN_INHERITED
+::health: CROSS_HEALTHY build=2
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500]
+: CROSS_8_V2_UPDATED_ONCE_READBACK
+SIGNED_APPVIEW_RESTART_FOREGROUND app=com.example.pawkosplitrustinflight pid=23150 keyguard=clear top_resumed=1
+12-30 02:48:41.273 23150 23150 W nsh     : pawko_official_appview_probe: SYNTHETIC_RESTART_AUDIT count=1 weights=[4,10,10] run=BC447A1B15EE412DA6D3EFC2024FD6FA
+SIGNED_APPVIEW_CROSS_upgrade-revoke_RESTART_NO_REPLAY_OK
+# 6.7) signed-appview offline (fresh offline signer cert)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+SIGNED_APPVIEW_APK sha256=6985429817709784993f9992a2b0b589bfd490b3a45be268eda83dd2428220f7 size=27566685 permissions=package: com.example.pawkosplitrustoffline
+SIGNED_CERT v1.nshpkg not_before=1798570100 not_after=1798656560 host_unix=1798570195 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798570100 not_after=1798656560 host_unix=1798570195 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~Il7ibgc_7K_UOMm3COHlwQ==/com.example.pawkosplitrustoffline-4hkR4QOJgbKxtpBAACJJiA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustoffline pid=23151 keyguard=clear top_resumed=1
+N08_SLIDER 成人A weight [6,10,10]
+N08_PROCESS_REOPEN cached no_replay
+N08_RENAMED
+N08_SLIDER 成人A weight [4,10,10]
+N08_PENDING
+N08_PROCESS_REOPEN pending no_replay
+N08_SLIDER 成人A weight [3,10,10]
+N08_MOCK_HANDOFF
+N08_APPROVED
+N08_PROCESS_REOPEN enabled no_replay
+N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+N08_SLIDER Quick adjust [6,10,10]
+N08_WINDOW_CACHED_RENAME_QUEUE_RESUME_ONCE_OK
+# 6.8) signed-appview equal old round refused after expiry (no install)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+valid: com.example.n07.healthy 1 (build 1), release key 05a983d64f82164c, sha256 d08ca34d38dde753cfc5c4bdf76bb0ef32e1c3a33e66bc1742e73d156c6cfa83, 0 assets, bytecode for another runtime (the source runs)
+ValueError: synthetic certificate interval invalid or expired, fresh round required
+SIGNED_APPVIEW_EQUAL_REFUSAL exit=1 installed=0 clock_changed=0 old_root_reused=0
+# 6.9) signed-appview equal-fresh independent signing round (new root/cert/packages)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+EQUAL_FRESH_SOURCE bundle-1.js sha256=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+EQUAL_FRESH_SOURCE bundle-2.js sha256=f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5
+EQUAL_FRESH_SOURCE capabilities.json sha256=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+EQUAL_FRESH_PREPARED signer=pawko-handoff-signer fresh_root_not_created_yet=1
+FRESH_SIGNED_ROUND root=80f0919718d7826cfe69c7682a321e2ec41b61141b0469fe339d16660fce7ee1 package1=0b5c1128128235f7256bd476e65c34743a37fdace7c2154bb053a8f0f2e1950e package2=60efb80c8d1460bde8c39793900ba38d8529183e4f87fbeb416cbfc4260a8c22
+SIGNED_APPVIEW_APK sha256=b92542ade546c154a07d681bd1a90c45ef4b895801a73d0afb72ff4bc356fc52 size=27574877 permissions=package: com.example.pawkosplitrustequalfresh
+SIGNED_CERT v1.nshpkg not_before=1798570406 not_after=1798656866 host_unix=1798570496 app=com.example.n07.healthy build=1
+SIGNED_CERT v2.nshpkg not_before=1798570406 not_after=1798656866 host_unix=1798570496 app=com.example.n07.healthy build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~YQVBgPpoc_dC_ncqofy7RA==/com.example.pawkosplitrustequalfresh-8Cdsl403pDUHqpJc42GqTg==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustequalfresh pid=25963 keyguard=clear top_resumed=1
+N08_SLIDER 成人A weight [6,10,10]
+::offline: N08_MODEL_OPEN build=1 total=30000 weights=[6,10,10] title_ok=1
+N08_PROCESS_REOPEN cached no_replay
+N08_RENAMED
+N08_SLIDER 成人A weight [4,10,10]
+N08_PENDING
+::offline: N08_MODEL_OPEN build=1 total=30000 weights=[4,10,10] title_ok=1
+N08_PROCESS_REOPEN pending no_replay
+N08_SLIDER 成人A weight [3,10,10]
+N08_MOCK_HANDOFF
+N08_APPROVED
+::offline: N08_MODEL_OPEN build=2 total=30000 weights=[3,10,10] title_ok=1
+N08_PROCESS_REOPEN enabled no_replay
+N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+N08_V1_LAST_AND_V2_OPEN_WIDTHS [87, 288, 288] [87, 288, 288]
+N08_GRAPH_WIDTHS [87, 288, 288] to [221, 221, 221]
+N08_MODEL_ONE_SWIPE_CALLBACKS 3
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,4,4] amounts=[10000,10000,10000]
+: SYNTHETIC_UPDATE_READBACK count=2 weights=[5,5,5] amounts=[10000,10000,10000]
+: SYNTHETIC_UPDATE_READBACK count=3 weights=[6,6,6] amounts=[10000,10000,10000]
+::offline: N08_MODEL_OPEN build=2 total=30000 weights=[6,6,6] title_ok=1
+N08_PROCESS_REOPEN equal-reopened no_replay
+N08_EQUAL_MODEL_ORIGINAL_SIGNED_TOTAL_30000_REOPEN_OK
+# 6.10) Unauthorized guard checks (no device writes)
+
+REAL_GUARD_REJECT emulator_audit exit=1 output="real device entry refuses an emulator serial"
+REAL_GUARD_REJECT signed_wrong_pin exit=1 output=""
+REAL_GUARD_REJECT window_emulator exit=1 output="real window entry accepts only the pinned Redmi serial"
+REAL_GUARD_REJECT window_py_emulator exit=1 output="RuntimeError: pinned physical device and isolated package required"
+# 6.11) Final read-only audit and cleanup check
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_AUDIT_SERIAL adb-a8012cb-mG27u7 device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
+REAL_AUDIT_BUILD model=Redmi K30 5G manufacturer=Xiaomi device=picasso android=15 sdk=35 abi=arm64-v8a abilist=arm64-v8a,armeabi-v7a,armeabi
+REAL_AUDIT_ROM display=BP1A.250305.020 release-keys rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 fingerprint=Redmi/picasso/picasso:12/RKQ1.200826.002/V13.0.5.0.SGICNXM:user/release-keys type=user tags=release-keys debuggable=0 secure=1 vb=green locked=1
+REAL_AUDIT_DISPLAY Physical size: 1080x2400 Physical density: 420 Override density: 378
+REAL_AUDIT_POWER   mWakefulness=Awake   AC powered: true   USB powered: false   status: 5   level: 100   temperature: 249   Capacity level: 5
+REAL_AUDIT_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON       interactiveState=INTERACTIVE_STATE_AWAKE false
+REAL_AUDIT_TRUST deviceLocked=0
+REAL_AUDIT_STORAGE /dev/block/dm-38 107G  81G   26G  76% /storage/emulated/0/Android/obb 		total        used        free      shared     buffers Mem:             5482        5259         222          81           0
+REAL_AUDIT_USERS 0 Users: 	UserInfo{0:机主:4c13} running
+REAL_AUDIT_PAWKO package:local.pawko.travel     versionCode=3 minSdk=30 targetSdk=35     versionName=0.3.0     lastUpdateTime=2026-12-26 23:40:09       firstInstallTime=2026-12-26 23:40:09 pid=
+REAL_AUDIT_PAWKO_GRANTS       android.permission.INTERNET       android.permission.RECORD_AUDIO       android.permission.INTERNET: granted=true         android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+REAL_AUDIT_TEST_PACKAGE com.example.pawkorealoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkop08window=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustequal=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustequalfresh=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustinflight=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustprobe3=
+REAL_AUDIT_QEMU kernel_qemu= boot_qemu= hardware=qcom
+REAL_AUDIT_PROCESSES
+REAL_AUDIT_EMU_CMD exit=1 output=
+REAL_FINAL_CLEANUP test_packages=none tmp_leftovers=none pawko_pid=none pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 pawko_permissions_unchanged=1 screen=ON showing=false

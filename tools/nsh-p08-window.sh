@@ -4,12 +4,41 @@ set -eu
 out=$1
 phone=$2
 mac=$3
-[ "$NSH_SERIAL" = emulator-5598 ]
-[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
-[ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
-[ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
+real=${PAWKO_REAL_DEVICE:-}
+if [ -n "$real" ]; then
+    [ "$real" = adb-a8012cb-mG27u7 ]
+    case "$NSH_SERIAL" in
+        "$real"|"$real._adb-tls-connect._tcp") ;;
+        *) echo 'real window entry accepts only the pinned Redmi serial' >&2; exit 1;;
+    esac
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.model | tr -d '\r')" = 'Redmi K30 5G' ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.device | tr -d '\r')" = picasso ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.type | tr -d '\r')" = user ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.tags | tr -d '\r')" = release-keys ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.boot.qemu | tr -d '\r')" != 1 ]
+    [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
+    export PAWKO_REAL_DEVICE="$real" PAWKO_REAL_SERIAL="$NSH_SERIAL"
+else
+    [ "$NSH_SERIAL" = emulator-5598 ]
+    [ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+    [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
+fi
 app=com.example.pawkop08window
-[ -z "$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app" | tr -d '\r')" ]
+package_absent() {
+    listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app") || return 1
+    [ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ]
+}
+keyguard_clear() {
+    raw=$(adb -s "$NSH_SERIAL" shell 'dumpsys window policy' 2>/dev/null) || return 1
+    printf '%s\n' "$raw" | tr -d '\r' | grep -q 'showing=false' || return 1
+    printf '%s\n' "$raw" | tr -d '\r' | grep -q 'screenState=SCREEN_STATE_ON' || return 1
+    return 0
+}
+package_absent || { echo 'test package query failed or already installed' >&2; exit 1; }
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 cp androidTest/p08/window.rs "$out/src/lib.rs"
 cp androidTest/p08/App.tsx "$out/outer/"
@@ -62,10 +91,21 @@ with zipfile.ZipFile(apk) as z:
         raise SystemExit("unexpected APK executable contents")
     print("P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=" + hashlib.sha256(apk.read_bytes()).hexdigest())
 PYAPK
+echo "P08_APK_SHA256 sha256=$(hash "$out/test.apk") size=$(stat -f %z "$out/test.apk")"
+echo "P08_APK_PERMISSIONS $(tr '\n' ' ' < "$out/permissions")"
+echo "P08_APK_DEX sha256=$(hash "$out/dex/classes.dex")"
+echo "P08_APK_LIBNSH sha256=$(hash "$out/runtime/android/release/lib/arm64-v8a/libnsh.so")"
+echo "P08_APK_LIBPHONE sha256=$(hash "$out/libphone.so")"
 for lib in "$out/libphone.so" "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"; do
     echo "P08_ELF $(basename "$lib")"
     "$ndk/bin/llvm-readelf" -d "$lib" | rg 'NEEDED'
 done
+if [ -n "$real" ]; then
+    adb -s "$NSH_SERIAL" shell input keyevent 224 >/dev/null 2>&1 || true
+    sleep 1
+    if ! keyguard_clear; then echo 'P08_WINDOW_FLOW skipped keyguard_showing_before_install'; exit 70; fi
+    echo "P08_WINDOW_KEYGUARD $(adb -s "$NSH_SERIAL" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=" | head -3' | tr -d '\r' | tr '\n' ' ')"
+fi
 remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-p08-ui-XXXXXXXX | tr -d '\r')
 printf '%s\n' "$remote" | rg -qx '/data/local/tmp/pawko-p08-ui-[A-Za-z0-9]{8}'
 installed=0
@@ -78,17 +118,26 @@ cleanup() {
 trap cleanup EXIT
 case "$4" in
     window-pair) set -- window-reject window-pair ;;
+    window-interrupt) set -- window-interrupt ;;
     window-receipts|window-receipts-pair) set -- "$4" ;;
     window-refusal) set -- window-local-deny window-reject window-withheld window-close window-positive ;;
     *) set -- "$4" ;;
 esac
 for scenario in "$@"; do
-    [ -z "$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app" | tr -d '\r')" ]
+    package_absent || { echo 'test package query failed or appeared before install' >&2; exit 1; }
+    if [ -n "$real" ]; then
+        if ! keyguard_clear; then echo 'P08_WINDOW_FLOW skipped keyguard_showing_before_start'; exit 70; fi
+    fi
     adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
     installed=1
+    echo "P08_APK_INSTALL $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
+    echo "P08_APK_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
+    echo "P08_APK_RUNAS $(adb -s "$NSH_SERIAL" shell run-as "$app" id | tr -d '\r' | tr '\n' ' ')"
     [ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
     printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
     python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$scenario"
     adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null
     installed=0
+    listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app") || { echo 'post-uninstall package query failed' >&2; exit 1; }
+    [ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ] || { echo 'test package remained after uninstall' >&2; exit 1; }
 done

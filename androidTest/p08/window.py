@@ -16,10 +16,12 @@ from review_window import show
 from transport import exchange
 
 serial, app, remote, binary, mode = sys.argv[1:]
+real = os.environ.get("PAWKO_REAL_DEVICE")
 if mode not in (
     "window",
     "window-handoff",
     "window-pair",
+    "window-interrupt",
     "window-receipts",
     "window-receipts-pair",
     "window-reject",
@@ -29,12 +31,23 @@ if mode not in (
     "window-local-deny",
 ):
     raise RuntimeError("isolated window mode required")
-if (
-    sys.flags.optimize
-    or serial != "emulator-5598"
-    or app != "com.example.pawkop08window"
-):
-    raise RuntimeError("isolated test and assertions required")
+if real is not None:
+    allowed = (real, real + "._adb-tls-connect._tcp")
+    if (
+        sys.flags.optimize
+        or real != "adb-a8012cb-mG27u7"
+        or serial not in allowed
+        or app != "com.example.pawkop08window"
+    ):
+        raise RuntimeError("pinned physical device and isolated package required")
+else:
+    if (
+        sys.flags.optimize
+        or serial != "emulator-5598"
+        or app != "com.example.pawkop08window"
+    ):
+        raise RuntimeError("isolated test and assertions required")
+SCREEN = (1080, 2400) if real is not None else (1080, 1920)
 if not re.fullmatch("/data/local/tmp/pawko-p08-ui-[A-Za-z0-9]{8}", remote):
     raise RuntimeError("invalid private UI scratch directory")
 golden = re.search(
@@ -54,9 +67,29 @@ def private(*args, data=None):
     return device("shell", "-T", "run-as", app, *args, data=data)
 
 
+def keyguard_clear():
+    raw = subprocess.check_output(
+        [*adb, "shell", "dumpsys", "window", "policy"], timeout=15
+    ).decode()
+    return "showing=false" in raw and "screenState=SCREEN_STATE_ON" in raw
+
+
+def ready():
+    for _ in range(75):
+        if device("shell", "pidof", app) == pid:
+            top = any(
+                "topResumedActivity=" in line and app + "/" in line
+                for line in device("shell", "dumpsys", "activity", "activities").splitlines()
+            )
+            if top and (real is None or keyguard_clear()):
+                return True
+        time.sleep(0.2)
+    return False
+
+
 def screen(*required, absent=()):
     for _ in range(6):
-        assert device("shell", "pidof", app) == pid
+        assert ready()
         device("shell", "uiautomator", "dump", remote + "/ui.xml")
         xml = ET.fromstring(device("shell", "cat", remote + "/ui.xml"))
         labels = {
@@ -75,17 +108,13 @@ def screen(*required, absent=()):
 def locate(label, *expected, absent=()):
     root = screen(label, *expected, absent=absent)
     x, y, right, bottom = map(int, re.findall(r"\d+", root[label]))
-    assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
+    assert 0 <= x < right <= SCREEN[0] and 0 <= y < bottom <= SCREEN[1]
     return (x + right) // 2, (y + bottom) // 2
 
 
 def press(label, point):
     x, y = point
-    assert any(
-        "topResumedActivity=" in line and app + "/" in line
-        for line in device("shell", "dumpsys", "activity", "activities").splitlines()
-    )
-    assert device("shell", "pidof", app) == pid
+    assert ready()
     device("shell", "input", "tap", str(x), str(y))
     print("tap", label, "x", x, "y", y, flush=True)
 
@@ -314,9 +343,12 @@ def run(case, root, other=None):
         "mac-close",
     ) and not mode.startswith("window-receipts")
     decisions = mode in ("window-receipts", "window-receipts-pair")
-    paired = mode in ("window-pair", "window-receipts-pair") or negative
+    paired = mode in ("window-pair", "window-receipts-pair", "window-interrupt") or negative
     handoff = (
-        case == "handoff" or negative or (decisions and case in ("switch", "stale"))
+        case == "handoff"
+        or case == "interrupt"
+        or negative
+        or (decisions and case in ("switch", "stale"))
     )
 
     def window(action, ticket, snapshot, code, events, on_ready=None):
@@ -515,6 +547,131 @@ def run(case, root, other=None):
         )
         assert prior["draft"] and prior["progress"] == 2 and prior["received_scope"]
         old = review["review"]
+        if case == "interrupt":
+            pending_label = "Mac 导出结果待核实"
+            retry = "未取得可验证回执，仅可再次查询"
+            hidden = (
+                *choices,
+                agent_button,
+                scheduler_button,
+                "已拒绝，未发送素材",
+                "已核实唯一结果，封面为第 2 张",
+            )
+
+            def interrupted_ready():
+                assert stats("ready", 0) == prior
+
+            show(
+                os.environ["P08_REVIEW_WINDOW"],
+                install,
+                env,
+                "manual",
+                submitted["frame"],
+                old,
+                -9,
+                ["READY"],
+                ready=interrupted_ready,
+                interrupt=True,
+            )
+            assert stats("ready", 0) == prior
+            assert not list(vault.glob("out_*"))
+            print(
+                "P08_PAIR_MAC_WINDOW_INTERRUPTED press=0 decision=absent exports=0",
+                flush=True,
+            )
+            private("mv", home + "/source", home + "/source.offline")
+            sealed = private("sha256sum", home + "/dispatch")
+            tap(verify, waiting, initial_summary, details, absent=choices)
+            pending_frame()
+            unknown, log = query_mac()
+            assert unknown == {"status": "unknown", "write_calls": 0}
+            assert "P034 exports " not in log
+            reply("pending", unknown)
+            screen(retry, pending_label, verify, details, absent=hidden)
+            assert private("sha256sum", home + "/dispatch") == sealed
+            assert stats("ready", 0) == prior and not list(vault.glob("out_*"))
+            print(
+                "P08_PAIR_INTERRUPT_QUERY unknown write_calls=0 dispatch_unchanged=1 exports=0",
+                flush=True,
+            )
+            reopened = restart()
+            screen(reopened, pending_label, verify, details, absent=hidden)
+            tap(verify, reopened, pending_label, details, absent=hidden)
+            pending_frame()
+            unknown, log = query_mac()
+            assert unknown == {"status": "unknown", "write_calls": 0}
+            assert "P034 exports " not in log
+            reply("pending", unknown)
+            screen(retry, pending_label, verify, details, absent=hidden)
+            assert private("sha256sum", home + "/dispatch") == sealed
+            assert stats("ready", 0) == prior and not list(vault.glob("out_*"))
+            print(
+                "P08_PAIR_PHONE_RESTART_INTERRUPT query=109 submissions=0 exports=0",
+                flush=True,
+            )
+            window(
+                "approve-loss",
+                old,
+                prior,
+                73,
+                ["READY", "PRESS approve", "RESULT write_calls=1 receipt=lost"],
+            )
+            written = stats("submitted", 1)
+            assert (
+                written["exports"] == 1
+                and written["checkpoints"] > prior["checkpoints"]
+            )
+            assert written["confirmed"] and written["revision"] > prior["revision"]
+            (only,) = vault.glob("out_*")
+
+            def export_state():
+                return (
+                    only.stat().st_ino,
+                    only.stat().st_mtime_ns,
+                    hashlib.sha256(only.read_bytes()).digest(),
+                )
+
+            before = export_state()
+            assert before[0] > 0 and only.stat().st_nlink == 1
+            print(
+                "P08_PAIR_INTERRUPT_RECOVER_WINDOW write_calls=1 receipt=lost exports=1",
+                flush=True,
+            )
+            tap(verify, retry, pending_label, details, absent=hidden)
+            answer, log = query_mac()
+            assert answer["status"] == "verified" and answer["cover"] == 2
+            assert answer["write_calls"] == 0
+            assert (
+                answer["frame"]["digest"] == golden
+                and answer["frame"]["install"] == install
+            )
+            assert all(
+                answer["frame"][k] == offer[k]
+                for k in ("executor", "task", "operation")
+            )
+            assert (
+                "reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2" in log
+                and f"P08 verified={golden}" in log
+            )
+            assert "P034 exports " not in log
+            assert len(list(vault.glob("out_*"))) == 1 and export_state() == before
+            reply("pending", answer)
+            screen(
+                "已核实唯一结果，封面为第 2 张",
+                details,
+                absent=(*choices, "仅核对结果"),
+            )
+            verified = stats("verified", 1)
+            assert not {"pending", "submitted"}.intersection(
+                private("ls", folder).splitlines()
+            )
+            assert export_state() == before
+            print(
+                "P08_PAIR_INTERRUPT_OK mac_window_killed=1 android_restart=1 "
+                "recovery_probes=2 submissions=1 exports=1 cover=2 same_export=1",
+                flush=True,
+            )
+            return
         if paired:
             window("inspect", old, prior, 0, ["READY", "RESULT write_calls=0"])
             assert stats("ready", 0) == prior
@@ -833,6 +990,7 @@ with tempfile.TemporaryDirectory(
         "window-close": ("mac-close",),
         "window-positive": ("approve-loss",),
         "window-pair": ("handoff",),
+        "window-interrupt": ("interrupt",),
     }[mode]
     other = None
     for scenario in cases:

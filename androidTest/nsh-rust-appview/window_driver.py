@@ -12,14 +12,25 @@ direct = ["adb", "-s", serial]
 real = os.environ.get("PAWKO_REAL_DEVICE")
 if real is not None:
     allowed = (real, real + "._adb-tls-connect._tcp")
+    physical_apps = {
+        "offline": (
+            "com.example.pawkorealoffline",
+            "com.example.pawkosplitrustoffline",
+        ),
+        "equal": (
+            "com.example.pawkosplitrustequal",
+            "com.example.pawkosplitrustequalfresh",
+        ),
+        "upgrade": ("com.example.pawkosplitrustinflight",),
+        "upgrade-revoke": ("com.example.pawkosplitrustinflight",),
+    }
     if (
         real != "adb-a8012cb-mG27u7"
         or serial not in allowed
-        or app != "com.example.pawkorealoffline"
+        or mode not in physical_apps
+        or app not in physical_apps[mode]
     ):
         raise RuntimeError("pinned physical device and isolated package required")
-    if mode != "offline":
-        raise RuntimeError("only the offline flow is enabled on the physical device")
     SCREEN = (1080, 2400)
 else:
     target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal"}[mode]

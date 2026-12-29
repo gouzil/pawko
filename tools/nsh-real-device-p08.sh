@@ -5,8 +5,8 @@ set -eu
 # Java is used only by the official NSH Android packaging/signing tools, as in the AVD entries.
 mode=${1:-audit}
 case "$mode" in
-    audit|native-index|relay|handoff|restart|interrupt|link-drop|appview|blockers) ;;
-    *) echo 'expected audit, native-index, relay, handoff, restart, interrupt, link-drop, appview or blockers' >&2; exit 1;;
+    audit|native-index|relay|handoff|restart|interrupt|link-drop|appview|blockers|window|window-refusal|window-pair|window-interrupt|signed-appview-offline|signed-appview-equal|signed-appview-equal-fresh|signed-appview-upgrade|signed-appview-upgrade-revoke) ;;
+    *) echo 'expected audit, native-index, relay, handoff, restart, interrupt, link-drop, appview, blockers, window, window-refusal, window-pair, window-interrupt, signed-appview-offline, signed-appview-equal, signed-appview-equal-fresh, signed-appview-upgrade or signed-appview-upgrade-revoke' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 
@@ -140,7 +140,7 @@ if [ "$mode" = audit ]; then
     echo "REAL_AUDIT_USERS $(adb -s "$serial" shell 'am get-current-user; pm list users' | tr -d '\r' | tr '\n' ' ')"
     echo "REAL_AUDIT_PAWKO $(adb -s "$serial" shell 'pm list packages local.pawko.travel; dumpsys package local.pawko.travel | grep -E "versionName=|versionCode=|minSdk=|targetSdk=|firstInstallTime=|lastUpdateTime=" | head -6 | tr "\n" " "; echo -n "pid="; pidof local.pawko.travel || true' | tr -d '\r' | tr '\n' ' ')"
     echo "REAL_AUDIT_PAWKO_GRANTS $(adb -s "$serial" shell 'dumpsys package local.pawko.travel | grep -E "android.permission" | head -8' | tr -d '\r' | tr '\n' ' ')"
-    for app in com.example.pawkorealoffline com.example.pawkop08window com.example.pawkosplitrustoffline com.example.pawkosplitrustprobe3; do
+    for app in com.example.pawkorealoffline com.example.pawkop08window com.example.pawkosplitrustoffline com.example.pawkosplitrustequal com.example.pawkosplitrustequalfresh com.example.pawkosplitrustinflight com.example.pawkosplitrustprobe3; do
         echo "REAL_AUDIT_TEST_PACKAGE $app=$(adb -s "$serial" shell pm list packages -u "$app" | tr -d '\r')"
     done
     echo "REAL_AUDIT_QEMU kernel_qemu=$(prop ro.kernel.qemu) boot_qemu=$(prop ro.boot.qemu) hardware=$(prop ro.hardware)"
@@ -175,6 +175,22 @@ if [ "$mode" = blockers ]; then
         androidTest/nsh-rust-appview/window_driver.py androidTest/nsh-rust-appview/drive_offline.py \
         | sed 's/^/REAL_BLOCKER_GUARD /'
     exit 0
+fi
+
+if [ "${mode#signed-appview-}" != "$mode" ]; then
+    export PAWKO_REAL_DEVICE=adb-a8012cb-mG27u7 PAWKO_REAL_SERIAL="$serial" NSH_SERIAL="$serial"
+    case "$mode" in
+        signed-appview-offline) export NSH_HEALTH=observe NSH_CROSS_TEST=offline ;;
+        signed-appview-equal) export NSH_HEALTH=observe NSH_CROSS_TEST=equal ;;
+        signed-appview-equal-fresh) export NSH_HEALTH=observe NSH_CROSS_TEST=equal-fresh ;;
+        signed-appview-upgrade) export NSH_HEALTH=observe NSH_CROSS_TEST=upgrade ;;
+        signed-appview-upgrade-revoke) export NSH_HEALTH=observe NSH_CROSS_TEST=upgrade-revoke ;;
+    esac
+    set +e
+    sh tools/nsh-android-signed-appview-test.sh
+    signed_status=$?
+    set -e
+    exit "$signed_status"
 fi
 
 out=$(mktemp -d "$PWD/build/real-device-p08.XXXXXX")
@@ -332,6 +348,30 @@ if [ "$mode" = restart ] || [ "$mode" = interrupt ]; then
             python3 -B androidTest/p08/restart.py "$serial" "$device_dir" "$mac" "$scenario" "$point"
         done
     fi
+    echo "REAL_DEVICE_${mode}_OK"
+    exit 0
+fi
+
+if [ "$mode" = window ] || [ "$mode" = window-refusal ] || [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ]; then
+    shared=fbd0e943defa216902f3ce5cce528ebc4b3806b8
+    printf 'P08_ISOLATED_CORE %s\n' "$shared"
+    git archive "$shared" shared/album | tar -x -C "$out/source"
+    fixture --target aarch64-linux-android
+    phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
+    fixture --target aarch64-apple-darwin
+    mac="$out/target/aarch64-apple-darwin/debug/examples/p08-isolated"
+    file "$phone" | rg -q 'ELF 64-bit.*ARM aarch64'
+    file "$mac" | rg -q 'Mach-O 64-bit executable arm64'
+    export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
+    export NSH_SERIAL="$serial" PAWKO_REAL_DEVICE=adb-a8012cb-mG27u7 PAWKO_REAL_SERIAL="$serial"
+    if [ "$mode" = window-refusal ] || [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ]; then
+        sh tools/nsh-p08-review-build.sh "$out" "$shared"
+        mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
+        export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"
+        [ -x "$P08_REVIEW_WINDOW" ]
+        [ -x "$mac" ]
+    fi
+    sh tools/nsh-p08-window.sh "$out" "$phone" "$mac" "$mode"
     echo "REAL_DEVICE_${mode}_OK"
     exit 0
 fi
