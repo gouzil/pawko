@@ -1,0 +1,42 @@
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[1271]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/tmp/pawko-aff-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-macros` (lib) generated 1 warning
+   Compiling nsh-personal-offline-model v0.1.0 (/private/tmp/pawko-task-4fa6a0097dd9/personal/evidence/task-aff0e45e482c/native)
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[4639]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/tmp/pawko-aff-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-personal-offline-model` (test "protected_reopen") generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 1.45s
+     Running tests/protected_reopen.rs (/tmp/pawko-aff-target/debug/deps/protected_reopen-055461fe8da9a4c4)
+
+running 1 test
+NORMAL_VERSION_REOPEN verified
+DEFAULT_DENIES_PENDING actual committed fixture
+EXPERIMENT_DENIES_PENDING no page started
+
+thread 'committed_fixture_blocks_pending_and_reopens_confirmed' (45602837) panicked at tests/protected_reopen.rs:361:32:
+called `Result::unwrap()` on an `Err` value: "`Ready` showing never happened in 5000 ms; on screen: [\"旅行分账\", \"Open denied\", \"Total 300.00\", \"成人A 0.00\", \"成人B 0.00\", \"儿童 0.00\"]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test committed_fixture_blocks_pending_and_reopens_confirmed ... FAILED
+
+failures:
+
+failures:
+    committed_fixture_blocks_pending_and_reopens_confirmed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.19s
+
+error: test failed, to rerun pass `--test protected_reopen`

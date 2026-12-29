@@ -91,6 +91,10 @@ fn require_nonconversation_request(
     }
     Ok(())
 }
+#[cfg(feature = "experimental-build-activation")]
+type ExperimentalHead<'a> = Option<&'a dyn crate::experimental_activation::ActivationHead>;
+#[cfg(not(feature = "experimental-build-activation"))]
+type ExperimentalHead<'a> = Option<&'a ()>;
 type Current = Option<(String, i64)>;
 fn current(db: &rusqlite::Connection, user: &str, app: &str) -> Result<Current, String> {
     db.query_row(
@@ -252,6 +256,27 @@ impl Service {
         attested_sha256: &str,
         t: &TrustInput<'_>,
     ) -> Result<Option<Vec<u8>>, String> {
+        self.reopen_inner(ticket, app, attested_sha256, t, None)
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub(crate) fn reopen_experimental(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<Option<Vec<u8>>, String> {
+        self.reopen_inner(ticket, app, attested_sha256, t, Some(head))
+    }
+    fn reopen_inner(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: ExperimentalHead<'_>,
+    ) -> Result<Option<Vec<u8>>, String> {
         self.check(ticket, "version.open", app)?;
         let tx = self
             .db
@@ -272,6 +297,41 @@ impl Service {
             // For versions installed by this recovery path, a start must never be
             // retried while its receipt is missing or its failure is recorded.
             let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,id,build],|r|r.get(0)).map_err(|e|e.to_string())?;
+            if head.is_none() && crate::table_exists(&tx, "experimental_activations")? {
+                let protected: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2 AND identity=?3 AND build=?4)", params![self.user, app, id, build], |r| r.get(0)).map_err(|_| "activation evidence unavailable")?;
+                if protected {
+                    return Err("protected reopen required".into());
+                }
+            }
+            let source: Option<(String, String)> = tx
+                .query_row(
+                    "SELECT source,digest FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+                    params![self.user, app, request],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()
+                .map_err(|_| "version request unavailable")?;
+            if tracked && source.is_none() {
+                return Err("version request unavailable".into());
+            }
+            if let Some((source, source_digest)) = source {
+                if hash(source.as_bytes()) != source_digest {
+                    return Err("version request corrupt".into());
+                }
+                let conversation = serde_json::from_str::<Value>(&source)
+                    .ok()
+                    .and_then(|v| v.get("kind").and_then(Value::as_str).map(str::to_owned))
+                    .as_deref()
+                    == Some("personal.conversation.v1");
+                if conversation && head.is_none() {
+                    return Err("protected reopen required".into());
+                }
+                if head.is_some() && !conversation {
+                    return Err("protected request required".into());
+                }
+            } else if head.is_some() {
+                return Err("protected request required".into());
+            }
             if tracked {
                 let status: Option<String> = tx
                     .query_row(
@@ -305,6 +365,32 @@ impl Service {
             {
                 return Err("current trust mismatch".into());
             }
+            #[cfg(feature = "experimental-build-activation")]
+            if let Some(head) = head {
+                let (_, _, raw) = crate::experimental_activation::verify(
+                    &tx,
+                    ticket,
+                    app,
+                    &request,
+                    &bytes,
+                    &v,
+                    t,
+                    head,
+                    "confirmed",
+                )?;
+                let marker: Option<(String,String,String,String,i64)> = tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3", params![self.user,app,request], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_| "activation evidence unavailable")?;
+                if marker
+                    != Some((
+                        crate::experimental_activation::record_field(&raw, "operation")?,
+                        crate::experimental_activation::record_field(&raw, "pending_digest")?,
+                        attested_sha256.into(),
+                        id,
+                        build,
+                    ))
+                {
+                    return Err("activation evidence unavailable".into());
+                }
+            }
             Some(bytes)
         } else {
             None
@@ -324,6 +410,31 @@ impl Service {
         attempt: &str,
         t: &TrustInput<'_>,
     ) -> Result<PreparedStart, String> {
+        self.begin_start_inner(start, open, app, digest, attempt, t, None)
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub(crate) fn begin_start_experimental(
+        &mut self,
+        start: &Ticket,
+        open: &Ticket,
+        app: &str,
+        digest: &str,
+        attempt: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<PreparedStart, String> {
+        self.begin_start_inner(start, open, app, digest, attempt, t, Some(head))
+    }
+    fn begin_start_inner(
+        &mut self,
+        start: &Ticket,
+        open: &Ticket,
+        app: &str,
+        digest: &str,
+        attempt: &str,
+        t: &TrustInput<'_>,
+        head: ExperimentalHead<'_>,
+    ) -> Result<PreparedStart, String> {
         self.check(start, "version.start", app)?;
         self.check(open, "version.open", app)?;
         if start.scope.page != open.scope.page || start.scope.task != open.scope.task {
@@ -338,7 +449,7 @@ impl Service {
             return Err("invalid start attempt".into());
         }
         let package = self
-            .reopen_version(open, app, digest, t)?
+            .reopen_inner(open, app, digest, t, head)?
             .ok_or("no current version")?;
         let tx = self
             .db
@@ -350,6 +461,47 @@ impl Service {
         let (request,build,identity,stored):(String,i64,String,Vec<u8>)=tx.query_row("SELECT request,build,identity,package FROM current_versions WHERE user=?1 AND app=?2",params![self.user,app],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(|_|"current version missing")?;
         if stored != package || hash(&stored) != digest {
             return Err("current version changed".into());
+        }
+        #[cfg(feature = "experimental-build-activation")]
+        if let Some(head) = head {
+            let tr = trust(t)?;
+            let v = verify(
+                &tr,
+                &stored,
+                "",
+                app,
+                &HostProfile::new(t.runtime),
+                t.approved,
+            )?;
+            if v.sha256 != identity
+                || i64::try_from(v.app.build).ok() != Some(build)
+                || tr.accepted_build(app) != u64::try_from(build).ok()
+            {
+                return Err("current trust mismatch".into());
+            }
+            let (_, _, raw) = crate::experimental_activation::verify(
+                &tx,
+                open,
+                app,
+                &request,
+                &stored,
+                &v,
+                t,
+                head,
+                "confirmed",
+            )?;
+            let marker: Option<(String,String,String,String,i64)> = tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3", params![self.user,app,request], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_| "activation evidence unavailable")?;
+            if marker
+                != Some((
+                    crate::experimental_activation::record_field(&raw, "operation")?,
+                    crate::experimental_activation::record_field(&raw, "pending_digest")?,
+                    digest.into(),
+                    identity.clone(),
+                    build,
+                ))
+            {
+                return Err("activation evidence unavailable".into());
+            }
         }
         let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,identity,build],|r|r.get(0)).map_err(|e|e.to_string())?;
         if !tracked {

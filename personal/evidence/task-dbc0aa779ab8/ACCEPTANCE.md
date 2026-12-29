@@ -81,3 +81,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### N08 actual-activation follow-up remains open
 
 [Task 951 investigation](../task-951c1ab69c5b/RESULTS.md) preserves an unmerged experimental prototype and confirms the default library regression only. Real SQLite activation, protected Head-backed reopen and independent-process lost-confirmation reconciliation remain unverified; the prototype is not enabled or acceptance evidence.
+
+### N08 protected reopen/start fixture
+
+[Task aff0](../task-aff0e45e482c/RESULTS.md) executes default and experimental Head-checked reopen/start controls against a synthetic committed SQLite fixture, including a real NSH Headless page and slider. The Head and confirmed approval are test fixtures; actual activation, protected platform Head and independent-process lost-confirmation reconciliation remain open.

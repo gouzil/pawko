@@ -1,0 +1,64 @@
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[1271]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/tmp/pawko-aff-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-macros` (lib) generated 1 warning
+   Compiling pawko-personal-shared v0.1.0 (/private/tmp/pawko-task-4fa6a0097dd9/personal/shared)
+   Compiling nsh-personal-offline-model v0.1.0 (/private/tmp/pawko-task-4fa6a0097dd9/personal/evidence/task-aff0e45e482c/native)
+warning: unused imports: `Point` and `Points`
+ --> tests/protected_reopen.rs:2:16
+  |
+2 | use nsh_core::{Point, Points};
+  |                ^^^^^  ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Bundle`, `EngineConfig`, `HostCall`, and `HostChannel`
+ --> tests/protected_reopen.rs:3:18
+  |
+3 | use nsh_engine::{Bundle, EngineConfig, HostCall, HostChannel};
+  |                  ^^^^^^  ^^^^^^^^^^^^  ^^^^^^^^  ^^^^^^^^^^^
+
+warning: unused imports: `DragOptions` and `Headless`
+ --> tests/protected_reopen.rs:5:19
+  |
+5 | use nsh_testing::{DragOptions, Headless};
+  |                   ^^^^^^^^^^^  ^^^^^^^^
+
+warning: unused imports: `StartupOutcome` and `page`
+  --> tests/protected_reopen.rs:9:5
+   |
+ 9 |     page,
+   |     ^^^^
+10 |     policy::Scope,
+11 |     recovery::{StartupOutcome, TrustInput},
+   |                ^^^^^^^^^^^^^^
+
+warning: unused imports: `Arc` and `Mutex`
+  --> tests/protected_reopen.rs:21:12
+   |
+21 |     sync::{Arc, Mutex},
+   |            ^^^  ^^^^^
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[14286]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/tmp/pawko-aff-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-personal-offline-model` (test "protected_reopen") generated 6 warnings (run `cargo fix --test "protected_reopen" -p nsh-personal-offline-model` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1.40s
+     Running tests/protected_reopen.rs (/tmp/pawko-aff-target/debug/deps/protected_reopen-5d4834b50713c71c)
+
+running 1 test
+TEST_CERT now=1798529352 not_before=1798529292 not_after=1798532952
+NORMAL_VERSION_REOPEN verified
+DEFAULT_DENIES_PENDING actual committed fixture and changed request
+DEFAULT_DENIES_CONFIRMED
+test committed_fixture_blocks_pending_and_reopens_confirmed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s

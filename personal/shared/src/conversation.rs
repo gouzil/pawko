@@ -84,7 +84,7 @@ fn encode(r: &Request) -> Result<String, String> {
     Ok(encodings(r)?.0)
 }
 
-fn decode(source: &str) -> Result<Request, String> {
+pub(crate) fn decode(source: &str) -> Result<Request, String> {
     let v: Value = serde_json::from_str(source).map_err(|_| "invalid queued request")?;
     let o = v.as_object().ok_or("invalid queued request")?;
     if o.len() != 3 || o.get("kind").and_then(Value::as_str) != Some("personal.conversation.v1") {

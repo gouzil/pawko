@@ -13,6 +13,7 @@ nsh-package = "=0.11.1"
 pawko-personal-trust = { path = "../trust" }
 
 [features]
+experimental-build-activation = []
 json-preserve-order-test = ["serde_json/preserve_order"]
 recovery-test-hooks = []
 offline-model-test = []

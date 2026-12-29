@@ -92,6 +92,32 @@ impl ExclusiveHost {
         self.ready = true;
         Ok(())
     }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reopen_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        digest: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<Option<Vec<u8>>, String> {
+        self.execute(|service| service.reopen_experimental(ticket, app, digest, trust, head))
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn begin_start_experimental(
+        &mut self,
+        start: &crate::Ticket,
+        open: &crate::Ticket,
+        app: &str,
+        digest: &str,
+        attempt: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<crate::recovery::PreparedStart, String> {
+        self.execute(|service| {
+            service.begin_start_experimental(start, open, app, digest, attempt, trust, head)
+        })
+    }
     /// One serialized host request; any error makes this host fail closed.
     /// Caller must stop side effects and explicitly recover after reconciliation.
     pub fn execute<T>(

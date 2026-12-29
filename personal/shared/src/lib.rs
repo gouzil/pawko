@@ -11,6 +11,8 @@ pub mod page;
 #[path = "../../policy.rs"]
 pub mod policy;
 pub mod recovery;
+#[cfg(feature = "experimental-build-activation")]
+pub mod experimental_activation;
 #[path = "../../split.rs"]
 mod split;
 use policy::{Permit, Policy, Scope};
