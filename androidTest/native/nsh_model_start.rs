@@ -164,6 +164,12 @@ fn main(){
             println!("ACCESSIBILITY_CONTROL_SAVED_5_6_7");
         }
     }
+    if !revoke {
+        let mut state=state.lock().unwrap();
+        let status=issue(&mut state.h,"version.status");
+        assert_eq!(state.h.execute(|service|service.startup_state(&status,APP)).unwrap(),Some(StartupState::Unconfirmed));
+        println!("MOUNT_WITHOUT_WINDOW_HEALTH_REMAINS_UNCONFIRMED");
+    }
     drop(engine);drop(state);
     // A synthetic view was closed before a trusted health observation. No healthy receipt is issued.
     let mut h=session(&base);let stale=issue(&mut h,"version.start");
