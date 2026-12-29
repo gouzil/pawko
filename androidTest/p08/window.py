@@ -14,7 +14,9 @@ from pathlib import Path
 
 from transport import exchange
 
-serial, app, remote, binary = sys.argv[1:]
+serial, app, remote, binary, mode = sys.argv[1:]
+if mode not in ("window", "window-handoff"):
+    raise RuntimeError("isolated window mode required")
 if (
     sys.flags.optimize
     or serial != "emulator-5598"
@@ -150,19 +152,23 @@ def run(case, root):
 
     def stats(state, count):
         observed, _ = mac("stats")
+        assert observed["write_calls"] == 0
         assert observed["state"] == state and observed["task"] == offer["task"]
         assert observed["exports"] == count and observed["cover"] == 2
         assert observed["confirmed"] == bool(count) and observed["preview"] == golden
         assert len(list(vault.glob("out_*"))) == count
         print(
             "mac",
-            observed["state"],
+            state,
+            observed["agent"],
+            observed["scheduler"],
             "checkpoints",
             observed["checkpoints"],
             "exports",
             count,
             flush=True,
         )
+        return observed
 
     tap("允许仅发送这两张", details, scope)
     submitted = read("submitted")
@@ -193,16 +199,112 @@ def run(case, root):
     assert all(
         review[k] == offer[k] for k in ("task", "operation", "executor", "cover")
     )
-    stats("ready", 0)
-    reply("submitted", review)
-    screen("已提交两张，等待 Mac 独立确认", "仅核对结果", details, absent=choices)
-    print("NSH review submissions=1 files=2 bytes=138 wire=605 cover=2")
-    stats("ready", 0)
+    prior = stats("ready", 0)
+    # Never send a Mac approval credential back to Android.
+    reply(
+        "submitted",
+        {**{k: v for k, v in review.items() if k != "review"}, "snapshot": prior},
+    )
+    initial_summary = "原序优先 · " + prior["draft"] + " · 进度 2/2 · 封面第 2 张"
+    waiting = "已提交两张，等待 Mac 独立确认"
+    agent_button = "切换到日期优先"
+    scheduler_button = "回执未到，切换为优先级调度"
+    verify = "仅核对结果"
+    screen(waiting, verify, agent_button, details, initial_summary, absent=choices)
+    print(
+        "NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2"
+    )
+    assert stats("ready", 0) == prior
+
+    def change(kind, button, *visible):
+        tap(button, *visible, absent=choices)
+        message = read(kind)
+        assert (
+            message["status"] == "request"
+            and message["submissions"] == message["payload_bytes"] == 0
+        )
+        frame = message["frame"]
+        assert frame["install"] == install
+        decoded = json.loads(base64.b64decode(frame["wire"], validate=True))
+        assert decoded == {
+            "change": kind,
+            **{k: offer[k] for k in ("task", "operation", "executor")},
+        }
+        return frame
+
+    handoff = case == "handoff"
+    if handoff:
+
+        def mac_review(ticket, snapshot):
+            local, _ = mac("receive", frame=submitted["frame"])
+            assert local["status"] == "review" and local["review"] == ticket
+            assert local["write_calls"] == 0 and stats("ready", 0) == snapshot
+            print("mac local_receive same_review=1 unchanged=1 write_calls=0")
+
+        assert prior["checkpoints"] == 1 and prior["revision"] == 2
+        mac_review(review["review"], prior)
+        assert (
+            prior["agent"] == "original-first" and prior["scheduler"] == "round-robin"
+        )
+        assert prior["draft"] and prior["progress"] == 2 and prior["received_scope"]
+        old = review["review"]
+        agent = change("agent", agent_button, waiting, details, initial_summary)
+        review, _ = mac("switch-agent", review=old, frame=agent)
+        assert review["status"] == "review" and review["review"] != old
+        assert review["old_token"] == "stale" and review["extra_permissions"] is False
+        assert review["agent"] == "date-first" and review["interview"] == 2
+        assert review["before"] != review["after"] and prior["draft"] in review["after"]
+        bound = (
+            "task",
+            "cover",
+            "progress",
+            "resource",
+            "draft",
+            "received_scope",
+            "preview",
+        )
+        assert all(
+            review[k] == prior[k] for k in (*bound, "scheduler", "state", "confirmed")
+        )
+        after = stats("ready", 0)
+        assert all(review[k] == after[k] for k in after if k != "status")
+        assert after["checkpoints"] == 3 and after["revision"] == 4
+        mac_review(review["review"], after)
+        reply("agent", {k: v for k, v in review.items() if k != "review"})
+        original_details = details
+        details = "日期优先 · " + prior["draft"] + " · 进度 2/2 · 封面第 2 张"
+        waiting = "等待 Mac 重新确认，旧凭据已失效"
+        screen(
+            details,
+            waiting,
+            scheduler_button,
+            original_details,
+            absent=(*choices, verify, agent_button),
+        )
+        print(
+            "NSH date-first draft_same=1 progress=2 cover=2 scope_same=1 preview_same=1 extra_permissions=0"
+        )
+        mac("approve", expect=2, review=old)
+        assert stats("ready", 0) == after
+        print("mac stale_review exit=2 stdout=empty state_unchanged=1 exports=0")
+        record, _ = mac("interview")
+        assert record["segments"] == ["a1", "b1", "a2"] and not record["duplicate"]
+        assert mac("interview")[0]["duplicate"]
+        print("mac interview segments=a1,b1,a2 duplicate_ignored=1")
+        screen(
+            details,
+            waiting,
+            scheduler_button,
+            original_details,
+            absent=(*choices, verify, agent_button),
+        )
     _, log = mac("approve-loss", expect=73, review=review["review"])
     assert log.count("write_calls=1 receipt=lost") == 1
     assert log.count("P034 exports ") == 1 and log.count("P08 mac_pid=") == 1
-    print("mac explicit approve-loss exit=73 stdout=empty write_calls=1")
-    stats("submitted", 1)
+    print(
+        "mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process"
+    )
+    written = stats("submitted", 1)
     (only,) = vault.glob("out_*")
 
     def original():
@@ -215,8 +317,78 @@ def run(case, root):
     before = original()
     assert before[0] > 0 and only.stat().st_nlink == 1
     private("mv", home + "/source", home + "/source.offline")
-    tap("仅核对结果", "已提交两张，等待 Mac 独立确认", absent=choices)
+    if handoff:
+        assert "stale_agent_write=denied" in log
+        print("mac stale_agent_write=denied")
+        assert (
+            written["agent"] == "date-first"
+            and written["scheduler"] == prior["scheduler"]
+        )
+        assert all(written[k] == prior[k] for k in bound)
+        scheduler = change("scheduler", scheduler_button, details, waiting)
+        mac("switch-scheduler", expect=2, frame=agent)
+        assert stats("submitted", 1) == written
+        switched, _ = mac("switch-scheduler", frame=scheduler)
+        assert switched["status"] == "pending" and switched["scheduler"] == "priority"
+        assert switched["dispatch"] == "blocked" and switched["old_dispatch"] == "stale"
+        assert (
+            switched["old_execute"] == "denied"
+            and switched["agent"] == written["agent"]
+        )
+        assert all(switched[k] == offer[k] for k in ("operation", "task", "executor"))
+        assert all(switched[k] == prior[k] for k in bound)
+        assert switched["checkpoints"] > written["checkpoints"]
+        checkpoint = stats("submitted", 1)
+        assert all(switched[k] == checkpoint[k] for k in checkpoint if k != "status")
+        reply("scheduler", switched)
+        screen(
+            "优先级调度 · 结果待核对，禁止再派发",
+            details,
+            verify,
+            absent=(*choices, agent_button, scheduler_button),
+        )
+        print(
+            "NSH priority submitted=1 old_dispatch=stale old_execute=denied dispatch=blocked extra_material=0"
+        )
+        assert original() == before
+
+        def stale(snapshot):
+            for _ in range(2):
+                assert mac("late", frame=scheduler)[0] == {
+                    "status": "stale",
+                    "write_calls": 0,
+                }
+            assert stats(snapshot["state"], 1) == snapshot and original() == before
+            print("mac late=2 stale=2 writes=0 unchanged=1")
+
+        stale(checkpoint)
+        prior_pid = pid
+        device("shell", "am", "force-stop", app)
+        assert not subprocess.check_output(
+            [*adb, "shell", "-T", f"if pidof {app} >/dev/null; then exit 1; fi"],
+            timeout=10,
+        )
+        assert private("cat", "files/pending-install") == install
+        device(
+            "shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity"
+        )
+        pid = device("shell", "pidof", app)
+        assert pid.isdigit() and pid != prior_pid
+        tap("查看执行位置")
+        details = original_details
+        waiting = "已重开，仅查询原任务"
+        assert private("cat", "files/pending-install") == install
+        assert "source.offline" in private("ls", home).splitlines()
+        assert "source" not in private("ls", home).splitlines()
+        assert not {"submitted", "pending", "agent", "scheduler"}.intersection(
+            private("ls", folder).splitlines()
+        )
+        print("NSH restart new_pid=1 same_private_vault=1 sources_offline=1")
+        tap(verify, waiting, details, absent=(*choices, agent_button, scheduler_button))
+    else:
+        tap(verify, waiting, agent_button, initial_summary, absent=(*choices, scheduler_button))
     pending = read("pending")
+    assert pending["frame"]["install"] == install
     assert (
         pending["status"] == "pending"
         and pending["payload_bytes"] == pending["submissions"] == 0
@@ -246,7 +418,16 @@ def run(case, root):
     assert len(list(vault.glob("out_*"))) == 1 and original() == before
     reply("pending", answer)
     screen("已核实唯一结果，封面为第 2 张", details, absent=(*choices, "仅核对结果"))
-    stats("verified", 1)
+    verified = stats("verified", 1)
+    if handoff:
+        assert verified["checkpoints"] > checkpoint["checkpoints"]
+        assert verified["scheduler"] == "priority" and verified["agent"] == "date-first"
+        assert all(verified[k] == prior[k] for k in bound)
+        stale(verified)
+        assert mac("interview")[0]["revision"] == 3
+        print(
+            "P034_WINDOW_OK cover=2 draft_scope_preview_same=1 change_frames=2 submissions=1 recovery_probes=1 exports=1"
+        )
     assert not {"pending", "submitted"}.intersection(private("ls", folder).splitlines())
     assert original() == before and not private("find", home, "-name", "out_\\*")
     print(
@@ -259,6 +440,11 @@ with tempfile.TemporaryDirectory(
 ) as temp:
     directory = Path(temp)
     assert directory.stat().st_mode & 0o777 == 0o700
-    for scenario in ("deny", "revoked", "approve-loss"):
+    cases = (
+        ("handoff",)
+        if mode == "window-handoff"
+        else ("deny", "revoked", "approve-loss")
+    )
+    for scenario in cases:
         run(scenario, directory)
     print("P08_NSH_WINDOW_ANDROID_MAC_OK")

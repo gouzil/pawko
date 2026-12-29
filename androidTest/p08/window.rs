@@ -26,10 +26,12 @@ struct Run {
     install: String,
     phase: &'static str,
     offer: Value,
+    resume: PathBuf,
+    review_state: Value,
 }
 
 impl Run {
-    fn new(context: &ComponentContext) -> Self {
+    fn new(context: &ComponentContext) -> io::Result<Self> {
         let (lib, path): (String, String) = context
             .with_env(|env| {
                 let ctx = context.android_context().as_obj();
@@ -54,22 +56,41 @@ impl Run {
                 );
                 Ok((env.get_string(&lib)?.into(), env.get_string(&path)?.into()))
             })
-            .unwrap();
-        let mut bytes = [0u8; 16];
-        fs::File::open("/dev/urandom")
-            .unwrap()
-            .read_exact(&mut bytes)
-            .unwrap();
-        let install = format!("{:032x}", u128::from_be_bytes(bytes));
-        let dir = PathBuf::from(path).join(&install);
-        fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
-        Self {
+            .map_err(|_| io::Error::other("unavailable test paths"))?;
+        // Keep only a locator. The shared phone vault owns the dispatch and checks its receipt.
+        let base = PathBuf::from(path);
+        let resume = base.join("pending-install");
+        let (install, dir) = if resume.try_exists()? {
+            let id = fs::read_to_string(&resume)?;
+            if id.len() != 32
+                || !id
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            let dir = base.join(&id);
+            if !dir.symlink_metadata()?.is_dir() {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            (id, dir)
+        } else {
+            let mut bytes = [0u8; 16];
+            fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+            let id = format!("{:032x}", u128::from_be_bytes(bytes));
+            let dir = base.join(&id);
+            fs::DirBuilder::new().mode(0o700).create(&dir)?;
+            (id, dir)
+        };
+        Ok(Self {
             bin: PathBuf::from(lib).join("libphone.so"),
             dir,
             install,
             phase: "start",
             offer: Value::Null,
-        }
+            resume,
+            review_state: Value::Null,
+        })
     }
 
     fn phone(&self, request: Value) -> io::Result<Value> {
@@ -109,8 +130,32 @@ impl Run {
     }
 
     fn act(&mut self, action: &str) -> io::Result<Value> {
+        fn summary(view: &Value) -> io::Result<String> {
+            let agent = match view["agent"].as_str() {
+                Some("original-first") => "原序优先",
+                Some("date-first") => "日期优先",
+                _ => return Err(io::ErrorKind::InvalidData.into()),
+            };
+            let draft = view["draft"].as_str().ok_or(io::ErrorKind::InvalidData)?;
+            Ok(format!(
+                "{agent} · {draft} · 进度 {}/2 · 封面第 {} 张",
+                view["progress"], view["cover"]
+            ))
+        }
         let invalid = || io::Error::from(io::ErrorKind::InvalidData);
-        let result = self.phone(json!({"action":action}))?;
+        let request = match action {
+            "agent" | "scheduler" => json!({"action":"request","change":action}),
+            "send" => {
+                // Reserve before dispatch. An interrupted launch may query, never repeat consent.
+                let mut marker = fs::File::create_new(&self.resume)?;
+                marker.write_all(self.install.as_bytes())?;
+                marker.sync_all()?;
+                fs::File::open(self.dir.parent().ok_or_else(invalid)?)?.sync_all()?;
+                json!({"action":"send"})
+            }
+            _ => json!({"action":action}),
+        };
+        let result = self.phone(request)?;
 
         let (phase, status) = match (action, result["status"].as_str()) {
             ("inspect", Some("offer"))
@@ -133,6 +178,12 @@ impl Run {
                     result["cover"]
                 );
                 self.offer = result;
+                if self.resume.try_exists()? {
+                    self.phase = "resume";
+                    return Ok(
+                        json!({"stage":"resume","status":"已重开，仅查询原任务","details":details}),
+                    );
+                }
                 self.phase = "offer";
                 return Ok(json!({"stage":"offer","status":files,"details":details}));
             }
@@ -155,7 +206,8 @@ impl Run {
                 if result["submissions"] == 1 && result["payload_bytes"] == 138 =>
             {
                 let reply = self.transfer("submitted", &result)?;
-                if reply["status"] != "review"
+                if reply.get("review").is_some()
+                    || reply["status"] != "review"
                     || reply["write_calls"] != 0
                     || !["executor", "task", "operation", "required", "cover"]
                         .iter()
@@ -163,7 +215,88 @@ impl Run {
                 {
                     return Err(invalid());
                 }
-                ("review", "已提交两张，等待 Mac 独立确认")
+                let snapshot = &reply["snapshot"];
+                if snapshot["task"] != self.offer["task"]
+                    || snapshot["cover"] != self.offer["cover"]
+                    || snapshot["state"] != "ready"
+                    || snapshot["confirmed"] != false
+                    || snapshot["exports"] != 0
+                    || snapshot["progress"] != 2
+                    || snapshot["agent"] != "original-first"
+                    || snapshot["scheduler"] != "round-robin"
+                    || snapshot["draft"].as_str().is_none_or(str::is_empty)
+                {
+                    return Err(invalid());
+                }
+                self.review_state = snapshot.clone();
+                self.phase = "review";
+                return Ok(
+                    json!({"stage":"review","status":"已提交两张，等待 Mac 独立确认",
+                    "summary":summary(snapshot)?}),
+                );
+            }
+            ("agent" | "scheduler", Some("request"))
+                if result["submissions"] == 0 && result["payload_bytes"] == 0 =>
+            {
+                let update = self.transfer(action, &result)?;
+                if ![
+                    "task",
+                    "draft",
+                    "progress",
+                    "cover",
+                    "received_scope",
+                    "resource",
+                    "preview",
+                ]
+                .iter()
+                .all(|key| update[*key] == self.review_state[*key])
+                    || update["cover"] != self.offer["cover"]
+                    || update["progress"] != 2
+                    || update["agent"] != "date-first"
+                    || update.get("review").is_some()
+                {
+                    return Err(invalid());
+                }
+                if action == "agent" {
+                    if update["state"] != "ready"
+                        || update["status"] != "review"
+                        || update["confirmed"] != false
+                        || update["exports"] != 0
+                        || update["old_token"] != "stale"
+                        || update["extra_permissions"] != false
+                        || update["scheduler"] != "round-robin"
+                        || update["before"] == update["after"]
+                    {
+                        return Err(invalid());
+                    }
+                    let draft = update["draft"].as_str().ok_or_else(invalid)?;
+                    if draft.is_empty()
+                        || !update["after"]
+                            .as_str()
+                            .ok_or_else(invalid)?
+                            .contains(draft)
+                    {
+                        return Err(invalid());
+                    }
+                    self.phase = "changed";
+                    return Ok(
+                        json!({"stage":"changed","summary":summary(&update)?,"status":"等待 Mac 重新确认，旧凭据已失效"}),
+                    );
+                }
+                if update["status"] != "pending"
+                    || update["operation"] != self.offer["operation"]
+                    || update["executor"] != self.offer["executor"]
+                    || update["scheduler"] != "priority"
+                    || update["state"] != "submitted"
+                    || update["dispatch"] != "blocked"
+                    || update["old_dispatch"] != "stale"
+                    || update["old_execute"] != "denied"
+                    || update["confirmed"] != true
+                    || update["exports"] != 1
+                {
+                    return Err(invalid());
+                }
+                ("resume", "优先级调度 · 结果待核对，禁止再派发")
             }
             ("recover", Some("pending"))
                 if result["submissions"] == 0 && result["payload_bytes"] == 0 =>
@@ -193,7 +326,7 @@ impl Run {
 struct Host {
     view: AppView,
     context: ComponentContext,
-    run: Arc<Mutex<Run>>,
+    run: Arc<Mutex<io::Result<Run>>>,
 }
 
 impl NativeComponent for Host {
@@ -208,17 +341,26 @@ impl NativeComponent for Host {
         let Some(action) = value.and_then(JsonValue::as_str) else {
             return;
         };
-        let Ok(mut state) = self.run.try_lock() else {
+        let Ok(mut guard) = self.run.try_lock() else {
+            return;
+        };
+        let Ok(state) = guard.as_mut() else {
+            self.context.emit(
+                "state",
+                json!(json!({"stage":"stopped","status":"原任务不可用，已停止"}).to_string()),
+            );
             return;
         };
         match (state.phase, action) {
             ("start", "inspect")
             | ("offer", "send" | "deny" | "revoked")
-            | ("review", "recover") => (),
+            | ("review", "recover" | "agent")
+            | ("changed", "scheduler")
+            | ("resume", "recover") => (),
             _ => return,
         }
         state.phase = "stopped";
-        drop(state);
+        drop(guard);
         let action = action.to_owned();
         let run = self.run.clone();
         let context = self.context.clone();
@@ -226,7 +368,9 @@ impl NativeComponent for Host {
             let event = run
                 .lock()
                 .unwrap()
-                .act(&action)
+                .as_mut()
+                .map_err(|_| io::Error::other("unavailable session"))
+                .and_then(|state| state.act(&action))
                 .unwrap_or_else(|_| json!({"stage":"stopped","status":"状态未知，已停止"}));
             context.emit("state", json!(event.to_string()));
         });

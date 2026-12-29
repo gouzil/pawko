@@ -57,4 +57,4 @@ adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
 installed=1
 [ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
 printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
-python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac"
+python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$4"
