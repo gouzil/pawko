@@ -1,5 +1,7 @@
 #![cfg(target_os = "android")]
 mod health;
+#[cfg(feature="cross")]
+mod cross;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
 use nsh::{AppView,Bundle,ComponentContext,Components,NativeComponent,SurfaceOptions,jni::{JNIEnv,objects::{GlobalRef,JString}}};
 use nsh_core::JsonValue;
@@ -18,7 +20,10 @@ const VERIFIED:&[u8]=include_bytes!("../verified-1.js");
 fn digest(b:&[u8])->String {format!("{:x}",Sha256::digest(b))}
 fn scope(action:&str)->Scope {Scope{user:"synthetic".into(),device:"device".into(),page:"page".into(),action:action.into(),task:"install".into(),resource:APP.into()}}
 fn issue(h:&mut ExclusiveHost,action:&str)->Ticket {h.execute(|s|{let p=scope(action);s.grant(p.clone())?;s.authorize(p)}).unwrap()}
-struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ticket, status:Ticket, lease:StartupLease, trust_dir:PathBuf, active:bool, healthy:bool, writes:u32, last_inputs:Option<Value> }
+struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ticket, status:Ticket, lease:StartupLease, trust_dir:PathBuf, active:bool, healthy:bool, writes:u32, last_inputs:Option<Value>,
+    #[cfg(feature="cross")] build:u64,
+    #[cfg(feature="cross")] barrier:cross::Barrier,
+}
 struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>}
 fn approved()->Option<Value> {Some(json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}))}
 fn storage_dir(context:&ComponentContext)->PathBuf {
@@ -41,6 +46,8 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     if !upgrading {
         std::fs::create_dir(&base).unwrap(); std::fs::write(base.join("authority.lock"),b"").unwrap();
         drop(Service::initialize(&base.join("state.sqlite"),"synthetic","device").unwrap());
+        #[cfg(feature="cross")]
+        cross::install_audit(&base);
     } else {assert_eq!(option_env!("PAWKO_UPGRADE_TEST"),Some("1"));assert_eq!(EXPECTED_BUILD,"2");}
     let trust_dir=base.join("trust");
     let input=TrustInput{directory:&trust_dir,root:&root,approved:&approved,runtime:"0.11.1"};
@@ -77,7 +84,10 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     let mut bundle=Bundle::from_package(&engine_package).unwrap();bundle.policy.granted=Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
     let read=issue(&mut h,"draft.read");let write=issue(&mut h,"draft.write");let calc=issue(&mut h,"split.calculate");let status=issue(&mut h,"version.status");
     assert_eq!(h.execute(|s|s.startup_state(&status,APP)).unwrap(),Some(StartupState::Unconfirmed));
-    (bundle,Arc::new(Mutex::new(State{h,read,write,calc,start,status,lease:prepared.lease,trust_dir,active:true,healthy:false,writes:0,last_inputs:None})))
+    (bundle,Arc::new(Mutex::new(State{h,read,write,calc,start,status,lease:prepared.lease,trust_dir,active:true,healthy:false,writes:0,last_inputs:None,
+        #[cfg(feature="cross")] build:1,
+        #[cfg(feature="cross")] barrier:cross::Barrier::new(),
+    })))
 }
 impl MiniApp {
  fn new(context:&ComponentContext)->Self {
@@ -93,15 +103,25 @@ impl MiniApp {
             let input:String=db.query_row("SELECT inputs FROM drafts WHERE user=?1 AND app=?2",["synthetic",APP],|row|row.get(0)).unwrap();
             serde_json::from_str::<Value>(&input).unwrap()["weights"].clone()
         } else {Value::Null};
+        #[cfg(feature="cross")]
+        cross::audit(&base,2,&[1,2],json!([4,10,10]));
         log::warn!("SYNTHETIC_RESTART_AUDIT count={count} weights={weights} run={RUN_ID}");
         log::warn!("SYNTHETIC_EXISTING_INSTALL_START_DENIED run={RUN_ID}");
         let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),SurfaceOptions::default())).unwrap();
         return Self{app,state:None,_health:None};
     }
-    let (bundle,state)=setup(context);let options=SurfaceOptions::default();
+    let (bundle,state)=setup(context);
+    Self::mount(context,bundle,state)
+ }
+ fn mount(context:&ComponentContext,bundle:Bundle,state:Arc<Mutex<State>>)->Self {
+    let options=SurfaceOptions::default();
     for name in ["pawko.split.open","pawko.split.update"] {let state=state.clone();options.host.handle(name,move |call| {
         let mut s=state.lock().unwrap();
-        if !s.active || call.is_post() {call.reject("inactive or post");return;}
+        if !s.active || call.is_post() {
+            #[cfg(feature="cross")]
+            log::error!("CROSS_UNEXPECTED_RETIRED_CALLBACK run={RUN_ID}");
+            call.reject("inactive or post");return;
+        }
         if call.name()=="pawko.split.update" && !s.healthy {
             let State{h,read,status,..}=&mut *s;
             assert_eq!(h.execute(|service|service.startup_state(status,APP)).unwrap(),Some(StartupState::Unconfirmed));
@@ -110,6 +130,11 @@ impl MiniApp {
             call.reject("unconfirmed");return;
         }
         let update=call.name()=="pawko.split.update";
+        #[cfg(feature="cross")]
+        let call=if update && s.build==1 {
+            let Some(real)=s.barrier.intercept(call) else{return};
+            real
+        } else {call};
         let data=serde_json::to_vec(call.data()).unwrap();let ids=["adult1".into(),"adult2".into(),"child".into()];
         if update && option_env!("PAWKO_REVOKE_AFTER_FIRST")==Some("1") && s.writes==1 {
             let prior=s.last_inputs.clone().unwrap();let db_path=s.trust_dir.parent().unwrap().join("state.sqlite");
@@ -134,6 +159,21 @@ impl MiniApp {
                     s.writes+=1;s.last_inputs=Some(saved);
                     log::warn!("SYNTHETIC_UPDATE_READBACK count={} weights={} amounts={} run={RUN_ID}",s.writes,value["inputs"]["weights"],value["amounts"]);
                 }
+                #[cfg(feature="cross")]
+                if s.build==2 {
+                    let base=s.trust_dir.parent().unwrap();
+                    if update {
+                        assert_eq!(s.writes,1);
+                        assert_eq!(value["inputs"]["weights"],json!([4,10,10]));
+                        assert_eq!(value["amounts"],json!([5000,12500,12500]));
+                        cross::audit(base,2,&[1,2],json!([4,10,10]));
+                        log::warn!("CROSS_8_V2_UPDATED_ONCE_READBACK run={RUN_ID}");
+                    } else {
+                        assert_eq!(value["inputs"]["weights"],json!([6,10,10]));
+                        cross::audit(base,2,&[1],json!([6,10,10]));
+                        log::warn!("CROSS_7_V2_OPEN_INHERITED run={RUN_ID}");
+                    }
+                }
                 call.resolve(value);
             }
             Err(err)=>call.reject(err),
@@ -149,6 +189,27 @@ impl MiniApp {
 impl Drop for MiniApp {fn drop(&mut self){if let Some(state)=&self.state {if let Ok(mut s)=state.lock(){s.active=false;}}}}
 impl NativeComponent for MiniApp {
  fn view(&self)->&GlobalRef {self.app.view()}
- fn set_prop(&mut self,_:&mut JNIEnv<'_>,_:&str,_:Option<&JsonValue>){}
+ fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
+    #[cfg(feature="cross")]
+    if _name=="phase" {
+        if let (Some(state),Some(next))=(&self.state,_value.and_then(JsonValue::as_u64)) {
+            cross::advance(&mut state.lock().unwrap(),next);
+        }
+    }
+ }
+ #[cfg(feature="cross")]
+ fn destroy(&mut self,_:&mut JNIEnv<'_>){
+    if let Some(state)=&self.state {
+        let mut s=state.lock().unwrap();
+        s.active=false;
+        if s.build==1 {cross::retire(&mut s);}
+    }
+    self._health.take();
+    self.app.host().remove_handler("pawko.split.open");
+    self.app.host().remove_handler("pawko.split.update");
+ }
 }
-nsh::components!(|components:&Components| {components.register("test.mini-app",Rc::new(|context:ComponentContext|->Box<dyn NativeComponent>{Box::new(MiniApp::new(&context))}));});
+nsh::components!(|components:&Components| {components.register("test.mini-app",Rc::new(|context:ComponentContext|->Box<dyn NativeComponent>{Box::new(MiniApp::new(&context))}));
+    #[cfg(feature="cross")]
+    components.register("test.next-app",Rc::new(|context:ComponentContext|->Box<dyn NativeComponent>{Box::new(cross::next(&context))}));
+});

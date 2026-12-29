@@ -5,7 +5,12 @@ set -eu
 [ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
 [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
 [ "$(git -C build/nsh-mac-source rev-parse HEAD)" = 9b9260cd8ce04e797729e424c6188f79715bce85 ]
-app=com.example.pawkosplitrustprobe3
+cross=${NSH_CROSS_TEST:-off}
+case "$cross" in
+  off) app=com.example.pawkosplitrustprobe3 ;;
+  upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
+  *) exit 1 ;;
+esac
 [ -z "$(adb -s "$NSH_SERIAL" shell pm list packages "$app" | tr -d '\r')" ]
 input=/tmp/pawko-android-split-handoff-e5a64a
 build=${NSH_BUILD:-1}
@@ -27,6 +32,10 @@ case "$PAWKO_HEALTH_MODE:$PAWKO_REVOKE_AFTER_FIRST:$PAWKO_UPGRADE_TEST:$build" i
   *) echo 'invalid health/revoke/upgrade test mode' >&2; exit 1;;
 esac
 export PAWKO_FIXTURE_PACKAGE PAWKO_FIXTURE_SOURCE PAWKO_FIXTURE_BUILD PAWKO_HEALTH_MODE PAWKO_REVOKE_AFTER_FIRST PAWKO_UPGRADE_TEST PAWKO_RUN_ID
+if [ "$cross" != off ]; then
+  [ "$PAWKO_HEALTH_MODE:$PAWKO_REVOKE_AFTER_FIRST:$PAWKO_UPGRADE_TEST:$build:$FOCUS_TEST" = observe:0:0:1:0 ]
+  export PAWKO_CROSS_MODE="$cross"
+fi
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
 [ "$(hash "$input/root.pub")" = bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306 ]
 [ "$(hash "$input/v$build.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
@@ -50,6 +59,13 @@ cp androidTest/nsh-rust-appview/outer/App.tsx androidTest/nsh-rust-appview/outer
 cp "$input/root.pub" "$out/root.pub"
 cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
 cp "$input/verified-$build.js" "$out/verified-1.js"
+if [ "$cross" != off ]; then
+  [ "$(hash "$input/v2.nshpkg")" = 0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2 ]
+  [ "$(hash "$input/verified-2.js")" = 4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc ]
+  cp "$input/v2.nshpkg" "$input/verified-2.js" "$out/"
+  cp androidTest/nsh-rust-appview/cross.rs "$out/src/"
+  cp androidTest/nsh-rust-appview/outer/Cross.tsx "$out/outer/App.tsx"
+fi
 cp build/nsh-mac-source/Cargo.lock "$out/Cargo.lock"
 cat > "$out/Cargo.toml" <<MANIFEST
 [package]
@@ -58,6 +74,8 @@ version = "0.1.0"
 edition = "2024"
 [lib]
 crate-type = ["cdylib"]
+[features]
+cross = []
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -80,8 +98,10 @@ export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android
 export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android30 --sysroot=$ndk/sysroot"
 sandbox='(version 1)(allow default)(deny network*)'
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" metadata --offline --format-version 1 --filter-platform aarch64-linux-android --manifest-path "$out/Cargo.toml" > "$out/metadata.json"
-/usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
-cp "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so" "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"
+features=
+if [ "$cross" != off ]; then features=cross; fi
+/usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
+"$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
 unzip -p build/nsh-official/extracted/nsh-embed-android/nsh.aar classes.jar > "$out/classes.jar"
 [ "$(hash "$out/classes.jar")" = 062a8f5f3a62d3e92074879a1c5a4ff888379e2786a9ba71d1ee61e87b80b1bf ]
 JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/d8" --min-api 24 --output "$out/dex" "$out/classes.jar"
@@ -130,7 +150,9 @@ for value in ("mViewVisibility=0x0", "mHasSurface=true", "mDrawState=HAS_DRAWN",
 print("SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN")
 PYWINDOW
 pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
-if [ "$PAWKO_HEALTH_MODE" = badpixel ]; then
+if [ "$cross" != off ]; then
+  python3 androidTest/nsh-rust-appview/drive_cross.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+elif [ "$PAWKO_HEALTH_MODE" = badpixel ]; then
   i=0
   while :; do
     i=$((i+1)); [ "$i" -le 20 ] || { echo PIXEL_FAILURE_TIMEOUT; exit 1; }
@@ -304,7 +326,9 @@ adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-restart.xml"
 if rg -q '旅行分账|Ready|成人A 100.00|成人A 120.00' "$out/ui-restart.xml"; then echo 'UNEXPECTED_RESTART_PAGE'; exit 1; fi
 adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_RESTART_AUDIT' | rg "run=$PAWKO_RUN_ID" > "$out/restart-audit"
 cat "$out/restart-audit"
-if [ "$PAWKO_UPGRADE_TEST" = 1 ]; then
+if [ "$cross" != off ]; then
+  rg -q 'count=1 weights=\[4,10,10\]' "$out/restart-audit"
+elif [ "$PAWKO_UPGRADE_TEST" = 1 ]; then
   rg -q 'count=1 weights=\[3,10,10\]' "$out/restart-audit"
 elif [ "$PAWKO_HEALTH_MODE" = observe ]; then
   if [ "$build" = 1 ]; then rg -q 'count=1 weights=\[6,10,10\]' "$out/restart-audit"; fi
@@ -312,4 +336,8 @@ else
   rg -q 'count=0 weights=null' "$out/restart-audit"
 fi
 if adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_UPDATE_READBACK' | rg -q "run=$PAWKO_RUN_ID"; then echo 'UNEXPECTED_RESTART_WRITE'; exit 1; fi
-printf 'SIGNED_APPVIEW_BUILD_%s_MODE_%s_RESTART_OK\n' "$build" "$PAWKO_HEALTH_MODE"
+if [ "$cross" != off ]; then
+  printf 'SIGNED_APPVIEW_CROSS_%s_RESTART_NO_REPLAY_OK\n' "$cross"
+else
+  printf 'SIGNED_APPVIEW_BUILD_%s_MODE_%s_RESTART_OK\n' "$build" "$PAWKO_HEALTH_MODE"
+fi

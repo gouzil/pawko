@@ -67,7 +67,10 @@ fn finish(state:&Arc<Mutex<State>>)->std::result::Result<(),String> {
     let duplicate=h.execute(|service|Ok(service.finish_start(start,lease,StartupOutcome::Healthy,&input)))?;
     if duplicate.is_ok(){return Err("duplicate health accepted".into())}
     if h.execute(|service|service.startup_state(status,APP))? != Some(StartupState::Eligible) {return Err("startup not enabled".into())}
-    *healthy=true;log::warn!("SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run={RUN_ID}");Ok(())
+    *healthy=true;
+    #[cfg(feature="cross")]
+    log::warn!("CROSS_HEALTHY build={} run={RUN_ID}",s.build);
+    log::warn!("SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run={RUN_ID}");Ok(())
 }
 
 impl HealthMonitor {
