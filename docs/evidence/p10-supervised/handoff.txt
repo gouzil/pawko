@@ -1,0 +1,9 @@
+Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 1 test
+test vault::tests::native_process_exit_after_album_write ...
+running 1 test
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 0.07s
