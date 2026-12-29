@@ -1235,3 +1235,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### Actual HostCall across a personal version upgrade
 
 [The isolated cross-upgrade replay](../personal/evidence/task-ba4045bb649e/RESULTS.md) holds a real NSH HostCall across the build-2 commit, with a separate upgrade-plus-revocation run. Both runs rejected the delayed call and old direct/queued handler requests with zero old writes; a newly started view read the preserved input and produced exactly one successful update and write. The old page's second edit was buffered and cancelled on rejection; the separate queued handler request was synthetic, and production lifecycle and listener cleanup remain open.
+
+### P07: synthetic personal host and scoped reauthorization
+
+[The P07 evidence](../personal/evidence/task-0d0add6e195d/RESULTS.md) runs the fixed shared `f2d4396` test-only authenticator and native vault test, plus a personal shared-Rust page and guarded synthetic output composition. Missing, timeout, denial and directory-revoked responses produced zero restricted output while unrelated page work continued; old grants and request IDs stayed invalid after re-grant, and a fresh request created one synthetic output. These are in-process test authorities, not a real authenticator, durable replay protection or system directory permission.
