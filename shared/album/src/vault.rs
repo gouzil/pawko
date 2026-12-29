@@ -158,7 +158,7 @@ impl crate::task::AlbumTaskHost for NativeAlbumHost<'_> {
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
         if operation!=self.operation || !self.recheck() {return Err(());}
         match self.vault.read_output(&self.task) {
-            Ok(data)=>{let data=Zeroizing::new(data);Ok(Some(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice()))))},
+            Ok(data)=>{let data=Zeroizing::new(data);if !self.recheck(){return Err(());}Ok(Some(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice()))))},
             Err(e) if e.kind()==io::ErrorKind::NotFound=>Ok(None),Err(_)=>Err(()),
         }
     }
@@ -203,14 +203,18 @@ mod tests {
         use crate::{session::{Authority,Evidence,Session},task::AlbumTaskHost};
         struct Fixture(Option<Evidence>);
         impl Authority for Fixture {fn current(&mut self,_:&Scope)->Option<Evidence>{self.0.clone()}}
-        struct Guarded<'a> {inner:NativeAlbumHost<'a>, session:Session, authority:&'a mut Fixture, scope:Scope, lose:bool}
+        struct Guarded<'a> {inner:NativeAlbumHost<'a>, session:Session, authority:&'a mut Fixture, scope:Scope, lose:bool, revoke_during_read:bool}
         impl AlbumTaskHost for Guarded<'_> {
             fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()>{if !self.recheck(){return Err(());} self.inner.checkpoint(t)}
             fn recheck(&mut self)->bool {self.session.recheck(self.authority,&self.scope).is_ok() && self.inner.recheck()}
             fn write_and_readback(&mut self,op:&str,p:crate::WritePermit<'_>)->Result<String,()> {
                 if !self.recheck(){return Err(());} let result=self.inner.write_and_readback(op,p)?;if self.lose {Err(())} else {Ok(result)}
             }
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{if !self.recheck(){return Err(());} self.inner.readback(op)}
+            fn readback(&mut self,op:&str)->Result<Option<String>,()>{
+                if !self.recheck(){return Err(());} let result=self.inner.readback(op)?;
+                if self.revoke_during_read {self.authority.0=None;}
+                if !self.recheck(){return Err(());} Ok(result)
+            }
         }
         let dir=std::env::temp_dir().join(format!("pawko-authority-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
         std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -225,16 +229,21 @@ mod tests {
         authority.0=Some(Evidence{checkpoint_version:1,trusted_version:2,..evidence.clone()});assert!(Session::bind(&mut authority,&write).is_err());
         let evidence=Evidence{grant_generation:2,..evidence};authority.0=Some(evidence.clone());assert!(session.recheck(&mut authority,&write).is_err());
         let session=Session::bind(&mut authority,&write).unwrap();let inner=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=inner.digest().to_owned();
-        let mut host=Guarded{inner,session,authority:&mut authority,scope:write.clone(),lose:true};
+        let mut host=Guarded{inner,session,authority:&mut authority,scope:write.clone(),lose:true,revoke_during_read:false};
         assert_eq!(task.execute(&policy,&write,1,3,&old,"op",&digest,&mut host),WriteOutcome::Unknown);
         assert_eq!(vault.read_output(ID).unwrap(),html);drop(host);drop(vault);
         let vault=NativeVault::open(File::open(&dir).unwrap(),key,"user".into(),"device".into()).unwrap();let mut restored=vault.restore(ID).unwrap();
         let token=rebind(&vault,&mut policy,&mut restored);let session=Session::bind(&mut authority,&write).unwrap();
-        let inner=NativeAlbumHost::recover(&vault,&policy,write.clone(),&restored,"op".into()).unwrap();let mut host=Guarded{inner,session,authority:&mut authority,scope:write.clone(),lose:false};
+        let inner=NativeAlbumHost::recover(&vault,&policy,write.clone(),&restored,"op".into()).unwrap();let mut host=Guarded{inner,session,authority:&mut authority,scope:write.clone(),lose:false,revoke_during_read:false};
         assert_eq!(restored.reconcile(&policy,&write,1,4,&old,&mut host),WriteOutcome::Denied);
         host.authority.0=None;assert_eq!(restored.reconcile(&policy,&write,1,4,&token,&mut host),WriteOutcome::Denied);
-        host.authority.0=Some(Evidence{grant_generation:3,..evidence});assert_eq!(restored.reconcile(&policy,&write,1,4,&token,&mut host),WriteOutcome::Denied);
-        host.session=Session::bind(host.authority,&write).unwrap();assert_eq!(restored.reconcile(&policy,&write,1,4,&token,&mut host),WriteOutcome::Written);
+        host.authority.0=Some(Evidence{grant_generation:3,..evidence.clone()});assert_eq!(restored.reconcile(&policy,&write,1,4,&token,&mut host),WriteOutcome::Denied);
+        host.session=Session::bind(host.authority,&write).unwrap();host.revoke_during_read=true;
+        assert_eq!(restored.reconcile(&policy,&write,1,4,&token,&mut host),WriteOutcome::Unknown);
+        assert!(matches!(restored.lease().write(),crate::handoff::Write::Submitted{..}));assert!(restored.snapshot().receipt.is_none());
+        host.authority.0=Some(Evidence{grant_generation:4,..evidence});
+        host.session=Session::bind(host.authority,&write).unwrap();host.revoke_during_read=false;
+        assert_eq!(restored.reconcile(&policy,&write,1,4,&token,&mut host),WriteOutcome::Written);
         assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
         drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
@@ -287,7 +296,9 @@ mod tests {
             fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()>{self.0.checkpoint(t)}
             fn recheck(&mut self)->bool{self.0.recheck()}
             fn write_and_readback(&mut self,op:&str,permit:crate::WritePermit<'_>)->Result<String,()>{let _=self.0.write_and_readback(op,permit)?;Err(())}
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{self.0.readback(op)}
+            fn readback(&mut self,op:&str)->Result<Option<String>,()>{
+                if !self.recheck(){return Err(());} let result=self.0.readback(op)?;if !self.recheck(){return Err(());} Ok(result)
+            }
         }
         let dir=std::env::temp_dir().join(format!("pawko-native-lost-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
         std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -440,7 +451,9 @@ mod tests {
                 let _=self.0.write_and_readback(op,permit)?;
                 std::process::exit(0)
             }
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{self.0.readback(op)}
+            fn readback(&mut self,op:&str)->Result<Option<String>,()>{
+                if !self.recheck(){return Err(());} let result=self.0.readback(op)?;if !self.recheck(){return Err(());} Ok(result)
+            }
         }
         const ENV:&str="PAWKO_NATIVE_CRASH_FIXTURE";const PARENT:&str="PAWKO_NATIVE_CRASH_PARENT";
         if let Some(root)=std::env::var_os(ENV) {
@@ -466,7 +479,8 @@ mod tests {
         let old=task.lease().token();let write=scope("export.write");let mut policy=Policy::default();policy.grant(write.clone());let _fresh=rebind(&vault,&mut policy,&mut task);
         let current=task.switch_scheduler(&policy,&write,1,4,"priority".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
         let mut fixture=authority(&write);let session=Session::bind(&mut fixture,&write).unwrap();assert!(session.recheck(&mut fixture,&write).is_ok());
-        let mut host=NativeAlbumHost::recover(&vault,&policy,write.clone(),&task,"op".into()).unwrap();
+        let inner=NativeAlbumHost::recover(&vault,&policy,write.clone(),&task,"op".into()).unwrap();
+        let mut host=ExitAfterWrite(inner,session,fixture,write.clone());
         assert_eq!(task.reconcile(&policy,&write,1,5,&old,&mut host),WriteOutcome::Denied);
         assert_eq!(task.reconcile(&policy,&write,1,5,&current,&mut host),WriteOutcome::Written);
         let data=vault.read_output(ID).unwrap();assert!(std::str::from_utf8(&data).unwrap().contains("<figcaption>旅行 · 1</figcaption>"));

@@ -155,10 +155,13 @@ impl AlbumTask {
             _=>return WriteOutcome::Denied,
         };
         let actual=match host.readback(&operation) {Ok(Some(digest)) if digest==expected=>digest,_=>return WriteOutcome::Unknown};
+        // The host serializes revocation with result delivery and checks again after the read.
+        if !host.recheck() || self.lease.check(token).is_err() {return WriteOutcome::Unknown;}
         let mut next=self.clone();
         if next.lease.verified(token,&operation,actual.clone()).is_err() {return WriteOutcome::Denied;}
         next.snapshot.status=Status::Done;next.snapshot.receipt=Some(Receipt{digest:actual});next.snapshot.revision+=1;
         if host.checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return WriteOutcome::Unknown;}
+        if !host.recheck() || self.lease.check(token).is_err() {self.blocked=true;self.lease.block();return WriteOutcome::Unknown;}
         *self=next;WriteOutcome::Written
     }
     /// Pending writes remain pending; switching cannot grant a new permit for them.
@@ -226,5 +229,25 @@ mod tests {
         let (mut album,policy,scope)=fixture();
         assert_eq!(album.switch_agent(&policy,&scope,1,3,"date-first".into(),1,|_|Err(())),Err(TaskError::CheckpointFailed));
         assert_eq!(album.switch_agent(&policy,&scope,1,3,"original-first".into(),1,|_|Ok(())),Err(TaskError::Blocked));
+    }
+    #[test]
+    fn recovery_never_delivers_receipt_after_revocation() {
+        struct Host {valid:bool,revoke_on_read:bool,revoke_on_checkpoint:bool,reads:usize}
+        impl AlbumTaskHost for Host {
+            fn checkpoint(&mut self,_:&AlbumTask)->Result<(),()>{if self.revoke_on_checkpoint {self.valid=false;}Ok(())}
+            fn recheck(&mut self)->bool{self.valid}
+            fn write_and_readback(&mut self,_:&str,_:WritePermit<'_>)->Result<String,()>{panic!("recovery must not write")}
+            fn readback(&mut self,_:&str)->Result<Option<String>,()>{self.reads+=1;if self.revoke_on_read {self.valid=false;}Ok(Some("a".repeat(43)))}
+        }
+        for phase in 0..3 {
+            let (mut album,mut policy,confirm)=fixture();let token=album.lease.token();
+            album.confirm(&policy,&confirm,1,3,&token,|_|Ok(())).unwrap();
+            let write=scope("export.write");policy.grant(write.clone());
+            album.lease.submit(&token,"op".into(),"a".repeat(43)).unwrap();
+            let mut host=Host{valid:phase!=0,revoke_on_read:phase==1,revoke_on_checkpoint:phase==2,reads:0};
+            assert_eq!(album.reconcile(&policy,&write,1,4,&token,&mut host),if phase==0 {WriteOutcome::Denied}else{WriteOutcome::Unknown});
+            assert_eq!(host.reads,if phase==0 {0}else{1});assert!(album.snapshot.receipt.is_none());
+            assert!(matches!(album.lease.write(),crate::handoff::Write::Submitted{..}));
+        }
     }
 }
