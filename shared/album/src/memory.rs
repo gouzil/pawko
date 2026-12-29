@@ -2,8 +2,9 @@
 use std::collections::{BTreeMap,BTreeSet,HashMap};
 use crate::{policy::{Policy,Scope},services::{Capability,Registry,Service}};
 
-#[derive(Clone)]
+#[derive(Clone,serde::Serialize,serde::Deserialize)]
 enum Rows { Ordered(Vec<(String,String)>), Indexed(BTreeMap<String,String>) }
+pub mod durable;
 impl Rows {
     fn map(&self)->BTreeMap<String,String> {match self {Self::Ordered(rows)=>rows.iter().cloned().collect(),Self::Indexed(rows)=>rows.clone()}}
     fn new(package:&str,rows:BTreeMap<String,String>)->Option<Self> {match package {"memory-ordered"=>Some(Self::Ordered(rows.into_iter().collect())),"memory-indexed"=>Some(Self::Indexed(rows)),_=>None}}
