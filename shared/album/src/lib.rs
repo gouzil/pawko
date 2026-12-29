@@ -7,6 +7,8 @@ mod legacy_contract_tests;
 pub mod services;
 pub mod discovery;
 pub mod lifecycle;
+#[cfg(any(test, feature = "experimental-memory"))]
+pub mod memory;
 pub mod supervisor;
 pub mod handoff;
 pub mod render;

@@ -10,6 +10,7 @@ crate-type = ["rlib", "staticlib", "cdylib"]
 [features]
 experimental-native-vault = ["dep:aes-gcm", "dep:getrandom", "dep:zeroize"]
 experimental-native-import = []
+experimental-memory = []
 
 [dependencies]
 aes-gcm = { version = "=0.11.1", features = ["zeroize"], optional = true }
