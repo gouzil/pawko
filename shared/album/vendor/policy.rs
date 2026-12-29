@@ -1,6 +1,6 @@
 //! In-process authorization primitive. Hosts must authenticate identities, serialize
 //! access and enforce view teardown; this module does not implement those controls.
-use std::collections::HashSet;
+use std::collections::{HashMap,HashSet};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Scope {
@@ -16,12 +16,20 @@ pub struct Scope {
 pub struct Permit {
     scope: Scope,
     generation: u64,
+    instance: u64,
 }
 
-#[derive(Default)]
 pub struct Policy {
     grants: HashSet<Scope>,
-    generation: u64,
+    generations: HashMap<Scope,u64>,
+    instance: u64,
+}
+impl Default for Policy {
+    fn default()->Self {
+        static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
+        let instance=NEXT.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|n|n.checked_add(1)).expect("policy instance exhausted");
+        Self{grants:HashSet::new(),generations:HashMap::new(),instance}
+    }
 }
 
 impl Policy {
@@ -32,19 +40,28 @@ impl Policy {
         self.grants.insert(scope)
     }
 
-    /// Revocation invalidates outstanding permits, including in-flight confirmations.
+    /// Revocation invalidates permits for this scope, including in-flight confirmations.
     pub fn revoke(&mut self, scope: &Scope) {
         self.grants.remove(scope);
-        self.generation = self.generation.checked_add(1).expect("policy generation exhausted");
+        let generation=self.generations.entry(scope.clone()).or_default();
+        *generation=generation.checked_add(1).expect("policy generation exhausted");
+    }
+
+    /// Explicit global stop invalidates every currently granted scope.
+    pub fn revoke_all(&mut self) {
+        for scope in std::mem::take(&mut self.grants) {
+            let generation=self.generations.entry(scope).or_default();
+            *generation=generation.checked_add(1).expect("policy generation exhausted");
+        }
     }
 
     pub fn authorize(&self, scope: &Scope) -> Option<Permit> {
-        self.grants.contains(scope).then(|| Permit { scope: scope.clone(), generation: self.generation })
+        self.grants.contains(scope).then(|| Permit { scope: scope.clone(), generation: *self.generations.get(scope).unwrap_or(&0),instance:self.instance })
     }
 
     /// Recheck immediately before a sensitive commit and before accepting its result.
     pub fn current(&self, permit: &Permit, scope: &Scope) -> bool {
-        permit.generation == self.generation && &permit.scope == scope && self.grants.contains(scope)
+        permit.instance==self.instance && permit.generation==*self.generations.get(scope).unwrap_or(&0) && &permit.scope == scope && self.grants.contains(scope)
     }
 }
 
@@ -72,5 +89,15 @@ mod tests {
         assert!(policy.authorize(&s).is_none());
         policy.grant(s.clone());
         assert!(!policy.current(&permit, &s));
+    }
+    #[test]
+    fn revoked_scope_does_not_invalidate_unrelated_permit_or_cross_policy() {
+        let mut policy=Policy::default();let a=scope();let mut b=a.clone();b.action="other".into();
+        policy.grant(a.clone());policy.grant(b.clone());let old=policy.authorize(&a).unwrap();let other=policy.authorize(&b).unwrap();
+        policy.revoke(&a);assert!(!policy.current(&old,&a));assert!(policy.current(&other,&b));
+        policy.grant(a.clone());assert!(!policy.current(&old,&a));
+        let mut replacement=Policy::default();replacement.grant(b.clone());assert!(!replacement.current(&other,&b));
+        let fresh=policy.authorize(&a).unwrap();policy.revoke_all();assert!(!policy.current(&fresh,&a));assert!(!policy.current(&other,&b));
+        policy.grant(a.clone());policy.grant(b.clone());assert!(!policy.current(&fresh,&a));assert!(!policy.current(&other,&b));
     }
 }

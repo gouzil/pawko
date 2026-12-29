@@ -17,6 +17,8 @@ pub mod task;
 pub mod session;
 pub mod scheduler;
 pub mod agent;
+#[cfg(test)]
+mod mock_auth;
 #[cfg(any(test, feature = "experimental-native-vault"))]
 pub mod vault;
 use serde::{Deserialize, Serialize};

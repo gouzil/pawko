@@ -237,6 +237,50 @@ mod tests {
         drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
+    fn mock_auth_and_directory_regrant_do_not_replay_restricted_write() {
+        use crate::{mock_auth::{MockAuth,Refusal,Response,Grant},task::{AlbumTaskHost,ReadPermit}};
+        struct Guarded<'a> {inner:NativeAlbumHost<'a>,grant:Grant,policy:&'a Policy,scope:Scope,request:String}
+        impl AlbumTaskHost for Guarded<'_> {
+            fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()>{if !self.recheck(){return Err(());}self.inner.checkpoint(t)}
+            fn recheck(&mut self)->bool {self.grant.current(self.policy,&self.scope,&self.request) && self.inner.recheck()}
+            fn write_and_readback(&mut self,op:&str,permit:crate::WritePermit<'_>)->Result<String,()> {
+                if !self.recheck() || op!=self.request {return Err(());}self.inner.write_and_readback(op,permit)
+            }
+            fn readback(&mut self,op:&str,permit:ReadPermit<'_>)->Result<Option<String>,()> {if !self.recheck(){return Err(());}self.inner.readback(op,permit)}
+        }
+        let dir=std::env::temp_dir().join(format!("pawko-mock-auth-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let vault=NativeVault::open(File::open(&dir).unwrap(),[29;32],"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let mut other=scope("album.read");other.task="other".into();other.resource="other-source".into();
+        let mut policy=Policy::default();for grant in [&confirm,&write,&other] {policy.grant(grant.clone());}
+        let mut peer=crate::services::AlbumRuntime::new().unwrap();let peer_ticket=peer.activate("紧凑",&policy,&other).unwrap();
+        let png=b"\x89PNG\r\n\x1a\nfixture";assert!(peer.render(&peer_ticket,&policy,&[png],1).is_ok());
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
+        let (mut task,html,ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let token=task.lease().token();
+        task.confirm(&policy,&confirm,1,2,&token,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let mut auth=MockAuth::default();
+        for (id,response,expected) in [("missing",Response::Missing,Refusal::Missing),("timeout",Response::Timeout,Refusal::Timeout),("deny",Response::Denied,Refusal::Denied)] {
+            assert_eq!(auth.challenge(&policy,&write,id,response).err(),Some(expected));
+            assert!(!dir.join(format!("out_{ID}")).exists());assert!(peer.render(&peer_ticket,&policy,&[png],1).is_ok());
+        }
+        let old=auth.challenge(&policy,&write,"old-op",Response::Approved).unwrap();assert!(old.current(&policy,&write,"old-op"));
+        policy.revoke(&write);assert!(!old.current(&policy,&write,"old-op"));
+        assert_eq!(auth.challenge(&policy,&write,"approved-revoked",Response::Approved).err(),Some(Refusal::Directory));
+        assert!(NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"old-op".into(),html.clone()).is_err());
+        assert!(!dir.join(format!("out_{ID}")).exists());assert!(peer.render(&peer_ticket,&policy,&[png],1).is_ok());
+        policy.grant(write.clone());assert!(!old.current(&policy,&write,"old-op"));
+        assert_eq!(auth.challenge(&policy,&write,"old-op",Response::Approved).err(),Some(Refusal::Replay));
+        for id in ["missing","timeout","deny","approved-revoked"] {assert_eq!(auth.challenge(&policy,&write,id,Response::Approved).err(),Some(Refusal::Replay));}
+        assert!(!dir.join(format!("out_{ID}")).exists());
+        let grant=auth.challenge(&policy,&write,"new-op",Response::Approved).unwrap();
+        let inner=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"new-op".into(),html.clone()).unwrap();let digest=inner.digest().to_owned();
+        let mut host=Guarded{inner,grant,policy:&policy,scope:write.clone(),request:"new-op".into()};
+        assert_eq!(task.execute(&policy,&write,1,3,&token,"new-op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
+        assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
+        assert_eq!(auth.challenge(&policy,&write,"new-op",Response::Approved).err(),Some(Refusal::Replay));
+        drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
     fn synthetic_authority_gates_encrypted_write_and_recovery() {
         use crate::{session::{Authority,Evidence,Session},task::AlbumTaskHost};
         struct Fixture(Option<Evidence>);
