@@ -1,5 +1,7 @@
 #![cfg(target_os = "android")]
 mod health;
+#[cfg(feature="offline")]
+mod offline;
 #[cfg(feature="cross")]
 mod cross;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
@@ -21,7 +23,8 @@ fn digest(b:&[u8])->String {format!("{:x}",Sha256::digest(b))}
 fn scope(action:&str)->Scope {Scope{user:"synthetic".into(),device:"device".into(),page:"page".into(),action:action.into(),task:"install".into(),resource:APP.into()}}
 fn issue(h:&mut ExclusiveHost,action:&str)->Ticket {h.execute(|s|{let p=scope(action);s.grant(p.clone())?;s.authorize(p)}).unwrap()}
 struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ticket, status:Ticket, lease:StartupLease, trust_dir:PathBuf, active:bool, healthy:bool, writes:u32, last_inputs:Option<Value>,
-    #[cfg(feature="cross")] build:u64,
+    #[cfg(any(feature="offline",feature="cross"))] build:u64,
+    #[cfg(feature="offline")] outer:ComponentContext,
     #[cfg(feature="cross")] barrier:cross::Barrier,
 }
 struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>}
@@ -34,6 +37,9 @@ fn storage_dir(context:&ComponentContext)->PathBuf {
     }).unwrap().join("split-isolated-fixture")
 }
 fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
+    #[cfg(feature="offline")]
+    assert_eq!(digest(ROOT.as_bytes()),env!("PAWKO_FIXTURE_ROOT"));
+    #[cfg(not(feature="offline"))]
     assert_eq!(digest(ROOT.as_bytes()),"bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306");
     assert_eq!(digest(VERIFIED),EXPECTED_SOURCE);
     assert_eq!(digest(PACKAGE),EXPECTED_PACKAGE);
@@ -68,6 +74,8 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
         let queue=issue(&mut h,"draft.enqueue");h.execute(|s|s.enqueue(&queue,APP,"upgrade").map(|_|())).unwrap();
         log::warn!("SYNTHETIC_UPGRADE_EXISTING_INPUT_VERIFIED run={RUN_ID}");"upgrade"
     } else {
+        #[cfg(feature="offline")]
+        offline::install_audit(&base);
         let queue=issue(&mut h,"conversation.queue");let version=issue(&mut h,"version.open");
         let request=pawko_personal_shared::conversation::Request{prompt:"Synthetic split test".into(),base:None};
         assert!(pawko_personal_shared::conversation::enqueue(&mut h,&queue,&version,APP,"install",&request,&input).unwrap());"install"
@@ -85,13 +93,16 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     let read=issue(&mut h,"draft.read");let write=issue(&mut h,"draft.write");let calc=issue(&mut h,"split.calculate");let status=issue(&mut h,"version.status");
     assert_eq!(h.execute(|s|s.startup_state(&status,APP)).unwrap(),Some(StartupState::Unconfirmed));
     (bundle,Arc::new(Mutex::new(State{h,read,write,calc,start,status,lease:prepared.lease,trust_dir,active:true,healthy:false,writes:0,last_inputs:None,
-        #[cfg(feature="cross")] build:1,
+        #[cfg(any(feature="offline",feature="cross"))] build:1,
+        #[cfg(feature="offline")] outer:context.clone(),
         #[cfg(feature="cross")] barrier:cross::Barrier::new(),
     })))
 }
 impl MiniApp {
  fn new(context:&ComponentContext)->Self {
     let base=storage_dir(context);
+    #[cfg(feature="offline")]
+    if base.exists() {return offline::reopen(context,base);}
     let can_upgrade=option_env!("PAWKO_UPGRADE_TEST")==Some("1") && EXPECTED_BUILD=="2" && base.exists() && {
         let db=rusqlite::Connection::open_with_flags(base.join("state.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok();
         db.and_then(|db|db.query_row("SELECT build FROM current_versions WHERE user=?1 AND app=?2",["synthetic",APP],|row|row.get::<_,i64>(0)).ok())==Some(1)
@@ -174,6 +185,8 @@ impl MiniApp {
                         log::warn!("CROSS_7_V2_OPEN_INHERITED run={RUN_ID}");
                     }
                 }
+                #[cfg(feature="offline")]
+                offline::caption(&mut s);
                 call.resolve(value);
             }
             Err(err)=>call.reject(err),
@@ -190,6 +203,12 @@ impl Drop for MiniApp {fn drop(&mut self){if let Some(state)=&self.state {if let
 impl NativeComponent for MiniApp {
  fn view(&self)->&GlobalRef {self.app.view()}
  fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
+    #[cfg(feature="offline")]
+    if _name=="action" {
+        if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
+            offline::control(&mut state.lock().unwrap(),action);
+        }
+    }
     #[cfg(feature="cross")]
     if _name=="phase" {
         if let (Some(state),Some(next))=(&self.state,_value.and_then(JsonValue::as_u64)) {
