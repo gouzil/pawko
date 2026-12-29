@@ -149,6 +149,7 @@ pub fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, s
     if actual!=digest { lease.block(); return WriteOutcome::Unknown; }
     let mut next=lease.clone();
     if next.verified(token,operation,actual).is_err() || host.checkpoint(&next).is_err() { lease.block(); return WriteOutcome::Unknown; }
+    if !host.recheck() { lease.block(); return WriteOutcome::Unknown; }
     *lease=next;
     WriteOutcome::Written
 }

@@ -199,6 +199,19 @@ mod tests {
         (task,preview)
     }
     #[test]
+    fn disabled_runtime_rejects_old_business_confirmation() {
+        let dir=std::env::temp_dir().join(format!("pawko-runtime-regression-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let vault=NativeVault::open(File::open(&dir).unwrap(),[31;32],"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let mut policy=Policy::default();policy.grant(confirm.clone());
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
+        let (mut task,_)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let token=task.lease().token();
+        let mut read=confirm.clone();read.action="album.read".into();read.resource="fixture-source".into();
+        let mut runtime=crate::services::AlbumRuntime::new().unwrap();let ticket=runtime.activate("画册",&policy,&read).unwrap();runtime.disable();
+        assert!(!runtime.current(&ticket,&policy));
+        assert!(task.confirm(&policy,&confirm,1,2,&token,|t|vault.checkpoint(t).map_err(|_|())).is_err());
+    }
+    #[test]
     fn synthetic_authority_gates_encrypted_write_and_recovery() {
         use crate::{session::{Authority,Evidence,Session},task::AlbumTaskHost};
         struct Fixture(Option<Evidence>);

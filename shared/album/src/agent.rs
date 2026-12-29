@@ -29,6 +29,9 @@ impl AlbumPlan {
     }
     pub fn order(&self)->&[usize] {&self.order}
     pub(crate) fn bound(&self)->bool {self.source.is_some()}
+    pub(crate) fn scope_matches(&self,scope:&Scope)->bool {
+        match &self.source {Some(s)=>s.user==scope.user && s.device==scope.device && s.task==scope.task && s.resource==scope.resource,None=>true}
+    }
     pub(crate) fn source_allowed(&self,policy:&Policy)->bool {
         match &self.source {Some(source)=>policy.authorize(&Scope{user:source.user.clone(),device:source.device.clone(),task:source.task.clone(),page:"album".into(),action:"album.read".into(),resource:source.resource.clone()}).is_some(),None=>true}
     }
@@ -51,7 +54,8 @@ pub trait Agent {
     /// Text-only suggestion; confirmation and writes remain explicit host actions.
     fn respond(&self,_task:&AlbumTask,_policy:&Policy,_scope:&Scope,_token:&Token,_message:&str)->Result<String,RenderError> {Err(RenderError::NotAuthorized)}
     /// A replacement must have current read authority and use the persisted source binding and plan.
-    fn resume(&self,task:&AlbumTask,photos:&[Photo<'_>],binding:&AlbumBinding,policy:&Policy,scope:&Scope,token:&Token)->Result<Vec<u8>,RenderError> {
+    fn resume(&self,task:&AlbumTask,photos:&[Photo<'_>],binding:&AlbumBinding,policy:&Policy,scope:&Scope,token:&Token,access:&crate::services::RuntimeAccess<'_>)->Result<Vec<u8>,RenderError> {
+        if !access.permits(policy,task,Some(binding)) {return Err(RenderError::NotAuthorized);}
         if !task.session_live() || task.lease().agent()!=self.id() || task.agent_version()!=Some(1) || task.lease().check(token).is_err() || task.snapshot().count as usize!=photos.len() {return Err(RenderError::NotAuthorized);}
         let plan=task.plan().ok_or(RenderError::NotAuthorized)?;
         if !plan.authorized(task.snapshot(),photos,policy,scope) {return Err(RenderError::NotAuthorized);}

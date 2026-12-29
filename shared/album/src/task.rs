@@ -18,6 +18,7 @@ pub struct AlbumTask {
     #[serde(default)] scheduler_version: Option<u32>,
     #[serde(skip)] blocked: bool,
     #[serde(skip)] session_live: bool,
+    #[serde(skip)] preview_authority: Option<(u64,u64)>,
 }
 /// Trusted native host for one bound task and one private output.
 pub trait AlbumTaskHost {
@@ -38,7 +39,7 @@ impl AlbumTask {
     }
     pub fn new_planned(policy:&Policy,scope:&Scope,snapshot:Snapshot,lease:Lease,progress:u32,draft:String,plan:crate::agent::AlbumPlan)->Result<Self,TaskError> {
         if crate::agent::built_in(lease.agent(),1).is_none() || crate::scheduler::built_in(lease.scheduler(),1).is_none() || lease.task()!=snapshot.task_id || !matches!(lease.write(),crate::handoff::Write::Ready) || progress!=snapshot.count || draft.len()>16384 || scope.resource.is_empty() || !plan.valid(snapshot.count as usize) || !plan.bound_to(&snapshot) {return Err(TaskError::Invalid);}
-        let task=Self{snapshot,lease,progress,draft,resource:scope.resource.clone(),plan:Some(plan),preview:None,agent_version:Some(1),scheduler_version:Some(1),blocked:false,session_live:true};
+        let task=Self{snapshot,lease,progress,draft,resource:scope.resource.clone(),plan:Some(plan),preview:None,agent_version:Some(1),scheduler_version:Some(1),blocked:false,session_live:true,preview_authority:None};
         task.authorize_review(policy,scope)?;Ok(task)
     }
     pub fn snapshot(&self)->&Snapshot {&self.snapshot}
@@ -99,20 +100,22 @@ impl AlbumTask {
         *self=next;Ok(self.lease.token())
     }
     /// Render and persist the exact preview binding before it can be confirmed.
-    pub fn preview<F>(&mut self,policy:&Policy,confirm_scope:&Scope,read_scope:&Scope,term:u64,revision:u64,token:&Token,photos:&[crate::agent::Photo<'_>],binding:&crate::services::AlbumBinding,checkpoint:F)->Result<Vec<u8>,TaskError>
+    pub fn preview<F>(&mut self,policy:&Policy,confirm_scope:&Scope,read_scope:&Scope,term:u64,revision:u64,token:&Token,photos:&[crate::agent::Photo<'_>],binding:&crate::services::AlbumBinding,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<Vec<u8>,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
         self.version(term,revision)?;self.authorize_review(policy,confirm_scope)?;
         let agent=crate::agent::built_in(self.lease.agent(),self.agent_version.ok_or(TaskError::Denied)?).ok_or(TaskError::Denied)?;
-        let bytes=agent.resume(self,photos,binding,policy,read_scope,token).map_err(|_|TaskError::Denied)?;
-        let mut next=self.clone();next.preview=Some(Preview{binding:binding.clone(),digest:URL_SAFE_NO_PAD.encode(Sha256::digest(&bytes))});next.snapshot.revision+=1;
+        let bytes=agent.resume(self,photos,binding,policy,read_scope,token,access).map_err(|_|TaskError::Denied)?;
+        let mut next=self.clone();next.preview=Some(Preview{binding:binding.clone(),digest:URL_SAFE_NO_PAD.encode(Sha256::digest(&bytes))});next.preview_authority=Some(access.stamp());next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
         *self=next;Ok(bytes)
     }
     /// Confirm the reviewed album only for the currently bound Agent and task version.
-    pub fn confirm<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,checkpoint:F)->Result<(),TaskError>
+    pub fn confirm<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<(),TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;self.authorize_review(policy,scope)?;
+        if !access.permits(policy,self,self.preview.as_ref().map(|p|&p.binding)) {return Err(TaskError::Denied);}
+        if self.preview.is_some() && self.preview_authority!=Some(access.stamp()) {return Err(TaskError::Denied);}
         self.lease.check(token).map_err(|_|TaskError::Stale)?;
         if self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|crate::services::album_exporter(&p.binding.package).as_ref()!=Some(&p.binding)) {return Err(TaskError::Denied);}
         let mut next=self.clone();next.snapshot.status=Status::Running;next.snapshot.confirmed=true;next.snapshot.revision+=1;
@@ -120,24 +123,27 @@ impl AlbumTask {
         *self=next;Ok(())
     }
     /// Persist the complete task around one synchronous, host-bound write.
-    pub fn execute<H:AlbumTaskHost>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,operation:&str,digest:&str,host:&mut H)->WriteOutcome {
+    pub fn execute<H:AlbumTaskHost>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,operation:&str,digest:&str,access:&crate::services::RuntimeAccess<'_>,host:&mut H)->WriteOutcome {
+        if !access.permits(policy,self,self.preview.as_ref().map(|p|&p.binding)) {return WriteOutcome::Denied;}
+        if self.preview.is_some() && self.preview_authority!=Some(access.stamp()) {return WriteOutcome::Denied;}
         if self.version(term,revision).is_err() || scope.resource!=self.resource || self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) ||
             self.plan.as_ref().is_some_and(|p|p.bound()) && self.preview.as_ref().map_or(true,|p|p.digest!=digest || crate::services::album_exporter(&p.binding.package).as_ref()!=Some(&p.binding)) {return WriteOutcome::Denied;}
-        struct Adapter<'a,H> { base:AlbumTask, host:&'a mut H, committed:Option<AlbumTask> }
-        impl<H:AlbumTaskHost> AlbumWriteHost for Adapter<'_,H> {
+        struct Adapter<'a,'b,H> { base:AlbumTask, host:&'a mut H, committed:Option<AlbumTask>, access:&'b crate::services::RuntimeAccess<'b>, policy:&'b Policy }
+        impl<H:AlbumTaskHost> AlbumWriteHost for Adapter<'_,'_,H> {
             fn checkpoint(&mut self,lease:&Lease)->Result<(),()> {
                 let mut next=self.base.clone();next.lease=lease.clone();
                 if let crate::handoff::Write::Verified {digest,..}=lease.write() {
                     if next.snapshot.revision>=9_007_199_254_740_991 {return Err(());}
                     next.snapshot.status=Status::Done;next.snapshot.receipt=Some(Receipt{digest:digest.clone()});next.snapshot.revision+=1;
                 }
+                if !self.access.permits(self.policy,&self.base,self.base.preview.as_ref().map(|p|&p.binding)) {return Err(());}
                 self.host.checkpoint(&next)?;self.committed=Some(next);Ok(())
             }
-            fn recheck(&mut self)->bool {self.host.recheck()}
+            fn recheck(&mut self)->bool {self.access.permits(self.policy,&self.base,self.base.preview.as_ref().map(|p|&p.binding)) && self.host.recheck()}
             fn write_and_readback(&mut self,operation:&str,permit:WritePermit<'_>)->Result<String,()> {self.host.write_and_readback(operation,permit)}
         }
         let mut lease=self.lease.clone();
-        let mut adapter=Adapter{base:self.clone(),host,committed:None};
+        let mut adapter=Adapter{base:self.clone(),host,committed:None,access,policy};
         let result=execute_fenced_write(policy,scope,&self.snapshot,&mut lease,token,operation,digest,&mut adapter);
         match result {
             WriteOutcome::Written=>match adapter.committed {Some(next)=>*self=next,None=>{self.blocked=true;self.lease.block();return WriteOutcome::Unknown;}},

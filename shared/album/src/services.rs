@@ -106,6 +106,15 @@ pub fn built_in_album_declarations()->Vec<Declaration> {
 /// The host owns serialization and supplies the current trusted policy on every call.
 pub struct AlbumRuntime { instance:u64, generation:u64, active:Option<AlbumBinding>, listeners:HashSet<u64> }
 pub struct AlbumTicket { instance:u64, generation:u64, binding:AlbumBinding, scope:crate::policy::Scope, permit:crate::policy::Permit }
+pub struct RuntimeAccess<'a> { pub runtime:&'a AlbumRuntime, pub ticket:&'a AlbumTicket }
+impl RuntimeAccess<'_> {
+    pub(crate) fn stamp(&self)->(u64,u64) {(self.ticket.instance,self.ticket.generation)}
+    pub(crate) fn permits(&self,policy:&crate::policy::Policy,task:&crate::task::AlbumTask,binding:Option<&AlbumBinding>)->bool {
+        let scope=&self.ticket.scope;let state=task.snapshot();
+        self.runtime.current(self.ticket,policy) && scope.user==state.owner_id && scope.device==state.executing_device && scope.task==state.task_id &&
+            task.plan().is_some_and(|plan|plan.scope_matches(scope)) && binding.map_or(true,|b|b==&self.ticket.binding)
+    }
+}
 impl AlbumRuntime {
     pub fn new()->Option<Self> {
         static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
