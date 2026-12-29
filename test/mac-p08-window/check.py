@@ -71,7 +71,41 @@ def unchanged():
     expect(stats() == before and not list((base / "mac").rglob("out_*")), "state changed before press")
 
 
-for case in ("reject", "approve", "approve-loss", "handoff"):
+def recover_after_close():
+    pending = call("phone", "recover")
+    expect(pending["status"] == "pending" and pending["submissions"] == pending["payload_bytes"] == 0,
+           "unexpected recovery transfer")
+    answer = call("mac", "query", frame=pending["frame"])
+    expect(answer == {"status": "unknown", "write_calls": 0}, "close became a decision")
+
+
+def verify_refusal():
+    done = {"status": "rejected", "submissions": 0, "payload_bytes": 0}
+    for _ in range(2):
+        pending = call("phone", "recover")
+        expect(pending["status"] == "pending" and pending["submissions"] == pending["payload_bytes"] == 0, "not pending")
+        answer = call("mac", "query", frame=pending["frame"])
+        expect(answer["status"] == "rejected" and answer["write_calls"] == 0, "no durable refusal")
+        decision = answer["frame"]
+        expect(decision["revision"] == before["revision"] and decision["decision"] == "rejected"
+               and not {"review", "token", "permit"}.intersection(decision), "invalid rejection scope")
+        if _ == 0:
+            receipt = decision
+        expect(decision == receipt, "unstable rejection")
+        unchanged()
+    call("phone", "accept", 2, frame={k:v for k,v in receipt.items() if k != "proof"})
+    expect(call("phone", "recover")["status"] == "pending", "unverified rejection accepted")
+    expect(call("phone", "accept", frame=receipt) == done, "phone refused valid decision")
+    expect(call("phone", "recover") == done and call("phone", "send") == done, "decision not durable")
+    unchanged()
+
+
+refusal = sys.argv[2:] == ["--refusal"]
+expect(refusal or not sys.argv[2:], "unknown check variant")
+scenarios = ["reject", "approve", "approve-loss", "handoff"]
+if refusal:
+    scenarios.append("handoff-reject")
+for case in scenarios:
     with tempfile.TemporaryDirectory() as scratch:
         base = Path(scratch).resolve()
         for role in ("phone", "mac"):
@@ -89,28 +123,35 @@ for case in ("reject", "approve", "approve-loss", "handoff"):
         expect(pending["status"] == "review" and pending["write_calls"] == before["exports"] == 0, "not pending")
         expect(call("mac", "receive", frame=frame) == pending, "duplicate receive changed review")
         unchanged()
-        if case == "handoff":
+        if case.startswith("handoff"):
             def switch():
                 unchanged()
                 request = call("phone", "request", change="agent")
                 global switched
                 switched = call("mac", "switch-agent", frame=request["frame"], review=ticket)
-            window("approve", ticket, 2, ["READY", "PRESS approve", "REFUSED"], switch)
+            retired = "reject" if case == "handoff-reject" else "approve"
+            window(retired, ticket, 2, ["READY", "PRESS " + retired, "REFUSED"], switch)
             before = stats()
             expect(switched["old_token"] == "stale" and switched["review"] != ticket, "stale review revived")
             window("approve", ticket, 2, ["REFUSED"])
             call("mac", "approve", 2, review=ticket)
+            if refusal:
+                window("reject", ticket, 2, ["REFUSED"])
+                call("mac", "reject", 2, review=ticket)
             unchanged()
             ticket = switched["review"]
-            mode = "approve-loss"
+            mode = "reject" if case == "handoff-reject" else "approve-loss"
         else:
             mode = case
         window("close", ticket, 2, ["READY", "REFUSED"], unchanged)
         unchanged()
+        if refusal:
+            recover_after_close()
+            unchanged()
         window("inspect", ticket, 0, ["READY", "RESULT write_calls=0"], unchanged)
         unchanged()
-        expect(before["checkpoints"] == (3 if case == "handoff" else 1)
-               and before["revision"] == (4 if case == "handoff" else 2)
+        expect(before["checkpoints"] == (3 if case.startswith("handoff") else 1)
+               and before["revision"] == (4 if case.startswith("handoff") else 2)
                and before["cover"] == 2 and not before["confirmed"], "unexpected checkpoint or selection")
         print("P08_WINDOW_PRECHECK", case, "checkpoints", before["checkpoints"], "exports", before["exports"],
               "revision", before["revision"], "cover", before["cover"], "duplicate_stats_equal=true", flush=True)
@@ -121,11 +162,13 @@ for case in ("reject", "approve", "approve-loss", "handoff"):
             answer = window(mode, ticket, 0, events + ["RESULT write_calls=" + str(int(mode == "approve"))], unchanged)
             expect(answer["status"] == ("written" if mode == "approve" else "denied"), "wrong result")
         after = stats()
-        if case == "reject":
+        if mode == "reject":
             expect(before == after, "rejection changed checkpoints or export counters")
         window("approve", ticket, 2, ["REFUSED"])
         expect(after == stats() and after["exports"] == int(mode != "reject"), "duplicate action wrote")
         if mode == "reject":
+            if refusal:
+                verify_refusal()
             expect(call("mac", "approve", review=ticket)["status"] == "denied", "refusal did not persist")
             unchanged()
         else:
@@ -135,4 +178,6 @@ for case in ("reject", "approve", "approve-loss", "handoff"):
                                 input=json.dumps(pending).encode()+b"\n", env=env, capture_output=True, timeout=15)
             expect(check.returncode == 0 and b"P08_MAC_QUERY_PASS" in check.stdout, "protected readback failed")
             expect(stats()["exports"] == 1, "query exported")
+        if refusal and mode == "reject":
+            print("P08_WINDOW_RECEIPT_PASS", case, "revision", before["revision"], "close_pending=true rejected_verified=true writes=0")
         print("P08_WINDOW_PASS", case, "close_without_press_zero=true", "exports", after["exports"], "replay_blocked=true", flush=True)

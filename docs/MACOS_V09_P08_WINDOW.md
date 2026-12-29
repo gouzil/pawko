@@ -1,4 +1,24 @@
 # P08 Mac 隔离确认窗口
+## 拒绝回执专用入口
+
+本地双窗口接续版显式使用 `--refusal`，Mac 和手机都固定共用 `fef753bf31a8c7f1991a2ff43215d4f4de7d36e2` 的 `shared/album`，仅在 debug example 启用 `experimental-p08-fixture`。Mac 的 NSH 审核页和 Swift 窗口沿用下方原入口。无参数版本选择时仍用原 fbd0e94 的本机拒绝规则。两轮使用全新且独立的私有根，不能交叉打开。沿用下方环境准备，在空白白名单环境的原构建命令中改为：
+
+```sh
+sh tools/build-mac-p08-window.sh --refusal "$BASE"
+APP="$BASE/PawkoReview.app/Contents/MacOS/PawkoReview"
+BIN="$BASE/PawkoReview.app/Contents/Helpers/p08-isolated"
+env -i PATH=/usr/bin:/bin /usr/bin/python3 test/mac-p08-window/check.py "$APP" --refusal
+```
+
+双端统筹只需构建。Mac 控制器按下方「控制器对接」保留同轮私有 TMPDIR 和安装号，原提交与本机批准材料仅在本机内存和私管传递。限制一行 JSON 加 LF，禁止把任何原始消息、凭据、签名材料或未经筛选的标准流写日志或放进命令行。程序在 READY 后自动触发真实 NSH 控件，以下动作互斥：
+
+1. `close` 返回 2、标准输出空，READY 后无按键。手机 recover 保持 pending，Mac query 返回 unknown，导出 0。无最终回执。
+2. `reject` 应 READY → PRESS reject → RESULT write_calls=0，退出 0，状态 denied。它是本机决定。手机仅用原安装 recover 产生的查询送 Mac query。仅在 rejected 时将回答中的完整帧经私管原样交给手机 accept，核验成功、重开仍 rejected、零重发后才可显示拒绝。unknown、流程出错或核验失败停在待核实。禁止向手机发送本地审批信息。
+3. 原代次 2，换 Agent 后 4。切换时原窗口仍绑定旧批准上下文，旧操作退出 2 且标准输出空。新窗须使用切换后的当前审批。明确拒绝后的重开、重复批准不新增导出。批准和写后丢回执保留原有一次导出及授权查询对照。
+
+本机两阶段验证：第一次在构建进行中修改脚本，执行到末段时报告未配对引号，未产出完整应用。对最终脚本执行 sh -n，随后复用该轮固定离线快照编译的 helper 和静态库，从生成 Info.plist 及 Swift 链接开始完成严格签名检查。隔离新入口连续五组 NSH 实窗退出符合预期。代次 2 和 4 均先关窗，手机重开仍待核对，明确拒绝才得到可验证拒绝。旧窗口已触发拒绝和批准均被拒，错误或缺少认证数据的决定未被采用。批准、批准后丢回执、换手后批准丢回执各自累计导出一份。此次为同机双进程角色、测试驱动和模拟批准，Android 另行统筹。
+
+## 714a4bd 原轮固定记录
 
 固定接收核心 fbd0e943defa216902f3ce5cce528ebc4b3806b8，Mac 内置 NSH 任务详情宿主 9d3d1fc3ea11a8f179df3e1828b4b545610c351d。只在新建测试安装的同一个本地控制器里传递受控样本。测试根、目录、应用标识与正式包分开。控制器负责串行调度和原始凭据。手机只收到去票据状态或经 query 得到的 verified.frame。
 

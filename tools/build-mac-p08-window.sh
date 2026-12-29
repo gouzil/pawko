@@ -11,6 +11,12 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 : "${CARGO_HOME:?private offline cargo cache required}"
 : "${RUST_TOOLCHAIN_BIN:?absolute native toolchain path required}"
 case "$RUST_TOOLCHAIN_BIN" in /*) ;; *) exit 2;; esac
+# Use separate installs. The legacy role has no transferable refusal.
+core=fbd0e943defa216902f3ce5cce528ebc4b3806b8
+if [ "${1:-}" = --refusal ]; then
+  core=fef753bf31a8c7f1991a2ff43215d4f4de7d36e2
+  shift
+fi
 [ "$#" -eq 1 ]
 [ -d "$1" ]
 [ ! -L "$1" ]
@@ -24,7 +30,7 @@ export PATH="$RUST_TOOLCHAIN_BIN:/usr/bin:/bin:/usr/sbin:/sbin"
 export CARGO_NET_OFFLINE=true CARGO_INCREMENTAL=0 RUSTC="$RUST_TOOLCHAIN_BIN/rustc"
 export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= PAWKO_FETCH_RUST_DEPS=
 export TMPDIR="$work/tmp" NSH_HOME="$work/nsh-home" XDG_CACHE_HOME="$work/cache" CARGO_TARGET_DIR="$work/target"
-git -C "$root" archive fbd0e943defa216902f3ce5cce528ebc4b3806b8 shared/album | tar -x -C "$work/source"
+git -C "$root" archive "$core" shared/album | tar -x -C "$work/source"
 git -C "$root" archive 9d3d1fc3ea11a8f179df3e1828b4b545610c351d mac/nsh-host mac/nsh-trust-check shared/album-ui shared/task-ui shared/conversation-ui tools/build-nsh-macos.sh | tar -x -C "$work/source"
 cargo build --locked --offline --manifest-path "$work/source/shared/album/Cargo.toml" \
   --features experimental-p08-fixture --example p08-isolated
@@ -53,4 +59,5 @@ for exe in "$app/Contents/Helpers/p08-isolated" "$app/Contents/MacOS/PawkoReview
   otool -L "$exe" > "$work/dependencies.txt"
   if grep -Ei 'libjava|libjli|libjvm|jni' "$work/dependencies.txt"; then exit 1; fi
 done
+printf 'P08_WINDOW_CORE %s\n' "$core"
 printf 'P08_WINDOW_BUILT\n'
