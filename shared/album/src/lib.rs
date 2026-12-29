@@ -4,10 +4,14 @@
 extern crate self as pawko_album;
 #[cfg(test)]
 mod legacy_contract_tests;
+#[cfg(test)]
+mod d_scenarios;
 pub mod services;
 pub mod discovery;
 pub mod lifecycle;
 pub mod interaction;
+pub mod checklist;
+pub mod commands;
 pub mod interview;
 #[cfg(any(test, feature = "experimental-memory"))]
 pub mod memory;
