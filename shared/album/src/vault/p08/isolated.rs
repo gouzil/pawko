@@ -1,5 +1,6 @@
 //! One private, synthetic operation per installation. No socket or caller-supplied file.
 use super::*;
+mod refusal;
 pub(in crate::vault) mod handoff;
 use serde_json::{json, Value};
 use std::io::{self, BufRead};
@@ -69,6 +70,9 @@ fn phone(v: &NativeVault, root: PathBuf, run: &str, action: Action) -> io::Resul
     }
     let source = root.join("source");
     if let Some(record) = load(v, "dispatch")? {
+        if let Some(done) = refusal::terminal(v, run, &record, &action)? {
+            return Ok(done);
+        }
         let mut lease: Lease = serde_json::from_slice(&record)?;
         if lease.task() != ID || lease.scheduler() != MAC || lease.agent() != EXPORTER {
             return Err(invalid());
@@ -85,6 +89,10 @@ fn phone(v: &NativeVault, root: PathBuf, run: &str, action: Action) -> io::Resul
             if !matches!(lease.write(), Write::Submitted { .. }) {
                 return Err(invalid());
             }
+            if matches!(change, handoff::Change::Agent) {
+                // Fence the previous review before returning the change command.
+                save(v, "requested-agent", b"date-first")?;
+            }
             return Ok(json!({"status":"request","payload_bytes":0,"submissions":0,
                 "frame":{"install":run,"wire":STANDARD.encode(change.bytes())}}));
         }
@@ -92,6 +100,12 @@ fn phone(v: &NativeVault, root: PathBuf, run: &str, action: Action) -> io::Resul
             return Ok(deny());
         }
         if let Action::Accept { frame } = action {
+            if frame.get("decision").is_some() {
+                if !matches!(lease.write(), Write::Submitted { .. }) {
+                    return Err(invalid());
+                }
+                return refusal::accept(v, run, frame);
+            }
             if frame != verified(run) {
                 return Err(invalid());
             }
@@ -170,7 +184,7 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
             Err(e) => return Err(e),
         };
         if matches!(task.lease().write(), Write::Ready) {
-            return Ok(unknown);
+            return Ok(refusal::query(v, run, &task)?.unwrap_or(unknown));
         }
         return match probe(v) {
             Some(digest) if digest == EXPECTED => {
@@ -249,11 +263,12 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
         return Err(invalid());
     }
     let bytes = staged.ok_or_else(invalid)?;
-    if current.ok_or_else(invalid)?.snapshot().status != Status::Review {
+    let task = current.ok_or_else(invalid)?;
+    if task.snapshot().status != Status::Review {
         return Ok(unknown);
     }
     if matches!(action, Action::Reject { .. }) {
-        save(v, "refused", review.as_bytes())?;
+        refusal::commit(v, run, &task)?;
         return Ok(denied);
     }
     let mode = if matches!(action, Action::ApproveLoss { .. }) {
@@ -268,6 +283,10 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
 
 fn invalid() -> io::Error {
     io::ErrorKind::InvalidData.into()
+}
+
+fn fixture_key(role: &str, run: &str) -> [u8; 32] {
+    Sha256::digest(format!("synthetic-only/{role}/{run}")).into()
 }
 
 pub fn serve() -> io::Result<()> {
@@ -314,7 +333,7 @@ pub fn serve() -> io::Result<()> {
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY)
         .open(&root)?;
-    let key = Sha256::digest(format!("synthetic-only/{role}/{run}")).into();
+    let key = fixture_key(role, run);
     let vault = NativeVault::open(dir, key, "fixture-user".into(), device.into())?;
     let result = if device == PHONE {
         phone(&vault, root, run, action)?
