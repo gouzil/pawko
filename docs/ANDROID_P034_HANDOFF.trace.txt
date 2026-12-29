@@ -1,0 +1,44 @@
+01 phone inspect exit=0 offer
+02 phone send exit=0 submitted wire_bytes=605 payload_bytes=138 submissions=1
+03 mac receive exit=0 review checkpoints=1 exports=0
+04 mac stats exit=0 stats checkpoints=1 exports=0 revision=2 agent=original-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1
+05 phone request exit=0 request agent payload_bytes=0 submissions=0
+06 mac switch-agent exit=0 review checkpoints=3 exports=0 revision=4 agent=date-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1 old_lease=stale changed_response=1 extra_permissions=0 interview=2
+07 mac approve exit=2 checkpoints=3 exports=0
+08 mac stats exit=0 stats checkpoints=3 exports=0 revision=4 agent=date-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1
+09 mac stats exit=0 stats checkpoints=3 exports=0 revision=4 agent=date-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1
+10 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+11 mac query exit=0 unknown checkpoints=3 exports=0 write_calls=0
+12 mac interview exit=0 active checkpoints=3 exports=0 segments=a1,b1,a2 duplicate=False
+13 mac interview exit=0 active checkpoints=3 exports=0 segments=a1,b1,a2 duplicate=True
+14 mac approve-loss exit=73 checkpoints=7 exports=1 stale_agent_write=denied write_calls=1 receipt=lost stdout=empty
+15 mac stats exit=0 stats checkpoints=7 exports=1 revision=7 agent=date-first scheduler=round-robin state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+16 phone request exit=0 request scheduler payload_bytes=0 submissions=0
+17 mac switch-scheduler exit=2 checkpoints=7 exports=1
+18 mac switch-scheduler exit=0 pending checkpoints=9 exports=1 revision=9 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1 old_dispatch=stale old_execute=denied dispatch=blocked
+19 mac stats exit=0 stats checkpoints=9 exports=1 revision=9 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+20 mac late exit=0 stale checkpoints=9 exports=1
+21 mac late exit=0 stale checkpoints=9 exports=1
+22 mac stats exit=0 stats checkpoints=9 exports=1 revision=9 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+23 HIDE synthetic_export_only=1
+24 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+25 mac query exit=0 unknown checkpoints=10 exports=1 reconcile_reads=1 delivery_reads=0 unresolved=1 write_calls=0
+26 mac approve exit=0 unknown checkpoints=10 exports=1
+27 mac stats exit=0 stats checkpoints=10 exports=1 revision=10 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+28 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+29 mac query exit=0 unknown checkpoints=11 exports=1 reconcile_reads=1 delivery_reads=0 unresolved=1 write_calls=0
+30 mac approve exit=0 unknown checkpoints=11 exports=1
+31 mac stats exit=0 stats checkpoints=11 exports=1 revision=11 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+32 RESTORE same_export=1
+33 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+34 mac query exit=0 verified checkpoints=13 exports=1 reconcile_reads=1 delivery_reads=1 cover=2 digest_ok=1 write_calls=0
+35 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+36 mac query exit=0 verified checkpoints=14 exports=1 reconcile_reads=0 delivery_reads=1 cover=2 digest_ok=1 write_calls=0
+37 mac late exit=0 stale checkpoints=14 exports=1
+38 mac late exit=0 stale checkpoints=14 exports=1
+39 phone accept exit=0 verified payload_bytes=0 submissions=0
+40 phone accept exit=0 verified payload_bytes=0 submissions=0
+41 phone recover exit=0 verified payload_bytes=0 submissions=0
+42 mac stats exit=0 stats checkpoints=14 exports=1 revision=14 agent=date-first scheduler=priority state=verified confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+43 mac interview exit=0 active checkpoints=14 exports=1 segments=a1,b1,a2 duplicate=True
+P034_ANDROID_MAC_OK {'checkpoints': 14, 'exports': 1} {'submissions': 1, 'payload': 138, 'query': 545} late=4 cover=2

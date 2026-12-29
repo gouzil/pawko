@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify) mode=${1:-all} ;;
-    *) echo 'expected all or mac-verify' >&2; exit 1;;
+    all|mac-verify|handoff) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify or handoff' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -13,7 +13,11 @@ esac
 out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
-git archive ef2b42a4f4fecb4daded63b4cf3ea54eedb59344 shared/album | tar -x -C "$out/source"
+shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
+if [ "$mode" = handoff ]; then
+    shared=fbd0e943defa216902f3ce5cce528ebc4b3806b8
+fi
+git archive "$shared" shared/album | tar -x -C "$out/source"
 ndk="${ANDROID_HOME:-$HOME/Library/Android/sdk}/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
 rust=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin
 export CARGO_HOME="$PWD/build/pawko-native-929-cargo" CARGO_TARGET_DIR="$out/target" TMPDIR="$out/tmp" RUSTC="$rust/rustc"
@@ -41,6 +45,12 @@ adb -s "$NSH_SERIAL" shell -T "test \$(stat -c %a $device_dir) = 700"
 adb -s "$NSH_SERIAL" push "$phone" "$device_dir/phone" >/dev/null
 [ "$(shasum -a 256 "$phone" | cut -d' ' -f1)" = "$(adb -s "$NSH_SERIAL" shell -T sha256sum "$device_dir/phone" | cut -d' ' -f1)" ]
 export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
+if [ "$mode" = handoff ]; then
+    relay="$out/source/shared/album/tests/p034_relay.py"
+    [ "$(git hash-object "$relay")" = 4409e83ac33e208bfa9ead1ed31400d0d41da045 ]
+    python3 -B androidTest/p08/handoff.py "$NSH_SERIAL" "$device_dir" "$mac" "$relay"
+    exit 0
+fi
 if [ "$mode" = mac-verify ]; then
     verifier=38ecf564506fef3252a210578f4d6452f351df2e:tools/verify-mac-p08.py
     git show "$verifier" > "$out/verify-mac-p08.py"
