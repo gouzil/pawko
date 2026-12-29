@@ -4,6 +4,8 @@ mod conversation;
 pub mod task_intent;
 #[cfg(feature = "desktop-view")]
 mod desktop_view;
+#[cfg(feature = "desktop-view")]
+mod desktop_chat;
 #[cfg(feature = "task-list")]
 mod tasks;
 #[cfg(feature = "personal-audit")]

@@ -99,15 +99,24 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         default: break
         }
     }
-    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + draft.stringValue) } }
+    func controlTextDidChange(_ notification: Notification) { if !updating && editable { emit("draft", contextId + "\t" + draft.stringValue) } }
     @objc private func sendText() { if editable && pawkoRoute(1, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + draft.stringValue) } }
     @objc private func muteVoice() { emit("mute", status.stringValue == "语音已静音" ? "resume" : "mute") }
     @objc private func endVoice() { emit("end", "") }
     @objc private func openMain() { emit("open", "") }
     #if PAWKO_NATIVE_STANDALONE
+    func presentChat(_ label: String, _ text: String, _ value: String, _ generation: String) {
+        if contextId != generation { window.endEditing(for: nil); window.undoManager?.removeAllActions() }
+        contextId = generation
+        update("context", label)
+        update("history", text)
+        update("editable", "1")
+        update("draft", value)
+    }
     func show() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
     func showTaskState(_ text: String) { result.stringValue = text }
     func lockPresentation() {
+        editable = false; window.endEditing(for: nil); window.undoManager?.removeAllActions()
         updating = true; draft.stringValue = ""; updating = false
         contextId = ""; editable = false; draft.isEnabled = false; send.isEnabled = false
         history.stringValue = ""; title.stringValue = "Pawko · 主对话"; draft.placeholderString = "主对话草稿"
@@ -115,6 +124,15 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         mute.isEnabled = false; end.isEnabled = false
     }
     #if PAWKO_NATIVE_TESTING
+    func editForTest(_ value: String) {
+        guard editable else { return }
+        draft.stringValue = value
+        controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: draft))
+    }
+    func closeForTest() { window.performClose(nil) }
+    func sendForTest() { send.performClick(nil) }
+    var testDraft: String { draft.stringValue }
+    var testHistory: String { history.stringValue }
     var isShowing: Bool { window.isVisible }
     func hasTaskState(_ text: String) -> Bool { result.stringValue == text && draft.stringValue.isEmpty && !draft.isEnabled && !send.isEnabled }
     var hasLockedPresentation: Bool {

@@ -45,7 +45,7 @@ fn desktop()->&'static Mutex<Desktop>{DESKTOP.get_or_init(||Mutex::new(Desktop::
     let Ok(bytes)=serde_json::to_vec(&value) else{return 0;};if bytes.len()>capacity{return 0;}
     unsafe{ptr::copy_nonoverlapping(bytes.as_ptr(),out,bytes.len());}bytes.len()
 }
-#[no_mangle] pub extern "C" fn pawko_desktop_task_invalidate(){if let Ok(mut d)=desktop().lock(){d.view=None;d.policy.revoke_all();d.host=Box::new(NativeHost);}}
+#[no_mangle] pub extern "C" fn pawko_desktop_task_invalidate(){crate::desktop_chat::invalidate();if let Ok(mut d)=desktop().lock(){d.view=None;d.policy.revoke_all();d.host=Box::new(NativeHost);}}
 
 #[cfg(feature="desktop-view-test")]
 #[path="desktop_fixture.rs"]

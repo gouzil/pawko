@@ -6,9 +6,11 @@ import UniformTypeIdentifiers
 @_silgen_name("pawko_select") func pawkoSelect(_ page: UInt, _ index: UInt)
 @_silgen_name("pawko_selected") func pawkoSelected(_ page: UInt, _ count: UInt) -> UInt
 #if PAWKO_NATIVE_STANDALONE
+@_silgen_name("pawko_desktop_chat") func desktopChat(_ op: UnsafePointer<CChar>, _ version: UInt64, _ value: UnsafePointer<CChar>, _ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
 @_silgen_name("pawko_desktop_task_read") func desktopTaskRead(_ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
 @_silgen_name("pawko_desktop_task_invalidate") func desktopTaskInvalidate()
 #if PAWKO_NATIVE_TESTING
+@_silgen_name("pawko_desktop_chat_test") func desktopChatTest(_ event: UInt32) -> Bool
 @_silgen_name("pawko_desktop_test_case") func desktopTestCase(_ which: UInt32) -> Bool
 @_silgen_name("pawko_desktop_test_reads") func desktopTestReads() -> UInt
 #endif
@@ -96,8 +98,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var chatFallback: NSStackView?
     func chatSelect(_ view: UInt64, _ text: String) {
         let parts = text.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
-        guard page == 1, view == chatId, parts.count == 2, String(parts[0]) == chatGeneration else { return }
+        guard page == 1, view == chatId, parts.count == 2, String(parts[0]) == chatGeneration, !chatGeneration.isEmpty else { return }
+        #if PAWKO_NATIVE_STANDALONE
+        let target = String(parts[1])
+        if target.hasPrefix("@") { syncChat("split", String(target.dropFirst())) }
+        else { syncChat("select", target) }
+        #else
         emit("chat-select", text)
+        #endif
     }
     private func updateChat() {
         if chatId != 0 {
@@ -118,7 +126,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     @objc private func fallbackChatSelect(_ sender: NSButton) {
         guard let data = chatPayload.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let sessions = state["sessions"] as? [[String: String]], sessions.indices.contains(sender.tag), let id = sessions[sender.tag]["id"] else { return }
-        emit("chat-select", chatGeneration + "|" + id)
+        chatSelect(chatId, chatGeneration + "|" + id)
     }
     #endif
     #if PAWKO_NSH_TASKS
@@ -522,6 +530,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:))); b.tag = i; list.addArrangedSubview(b)
             }
         }
+        #if PAWKO_NATIVE_STANDALONE
+        if page == 1 && chatPayload.isEmpty {
+            detail.addArrangedSubview(NSTextField(labelWithString: "对话已锁定或暂不可用"))
+            return
+        }
+        #endif
         if page == 1 {
             #if PAWKO_NSH_CHAT
             if !chatMounted {
@@ -606,20 +620,86 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         emit("select", "\(generation),\(index)")
     }
-    @objc private func navigate(_ sender: NSButton) { page = sender.tag; emit("nav", String(page)) }
+    @objc private func navigate(_ sender: NSButton) {
+        #if PAWKO_NATIVE_STANDALONE
+        if page == 1 { window.endEditing(for: nil) }
+        if sender.tag == 1 { syncChat() }
+        #endif
+        page = sender.tag; emit("nav", String(page))
+    }
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
     @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
     @objc private func openCompanion() {
         #if PAWKO_NATIVE_STANDALONE
-        if let companion = companion { companion.show(); return }
-        let side = Companion(); side.onEvent = { [weak self] kind, _ in if kind == "open" { self?.showNativeMain() } }
+        if let companion = companion { syncChat(); companion.show(); return }
+        let side = Companion(); side.onEvent = { [weak self] kind, value in self?.sideEvent(kind, value) }
         companion = side; side.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-        side.showTaskState(status.stringValue)
+        side.showTaskState(status.stringValue); syncChat()
         #else
         emit("companion", "")
         #endif
     }
     #if PAWKO_NATIVE_STANDALONE
+    // Only the host can bind a session. The view supplies a generation and a local intent.
+    @discardableResult
+    private func syncChat(_ operation: String = "view", _ value: String = "", ticket: String? = nil) -> Bool {
+        guard !value.utf8.contains(0) else { return false }
+        let version = UInt64(ticket ?? chatGeneration) ?? 0
+        var bytes = [UInt8](repeating: 0, count: 1_100_000)
+        let count = bytes.withUnsafeMutableBufferPointer { out in
+            operation.withCString { op in value.withCString { desktopChat(op, version, $0, out.baseAddress, out.count) } }
+        }
+        guard count > 0, count <= bytes.count,
+              var state = (try? JSONSerialization.jsonObject(with: Data(bytes.prefix(count)))) as? [String: Any],
+              let gen = state["generation"] as? String, let id = state["current"] as? String,
+              let label = state["title"] as? String, let text = state["history"] as? String,
+              let draft = state.removeValue(forKey: "draft") as? String,
+              let data = try? JSONSerialization.data(withJSONObject: state, options: .sortedKeys),
+              let payload = String(data: data, encoding: .utf8) else {
+            if operation != "view", syncChat() { return false }
+            clearChat()
+            if page == 1 { render() }
+            return false
+        }
+        let changed = gen != chatGeneration
+        if changed { window.endEditing(for: nil); window.undoManager?.removeAllActions() }
+        chatGeneration = gen
+        contextId = id; contextLabel = label; history = text
+        editable = true; input.isEnabled = true; send.isEnabled = true
+        input.placeholderString = label + "草稿"
+        if input.stringValue != draft { updating = true; input.stringValue = draft; updating = false }
+        companion?.presentChat(label, text, draft, gen)
+        if changed || chatPayload != payload {
+            chatPayload = payload
+            if page == 1 {
+                if changed && chatMounted { chatMounted = false; render() }
+                else { updateChat() }
+            }
+        }
+        return true
+    }
+
+    private func clearChat() {
+        editable = false
+        window.endEditing(for: nil)
+        window.undoManager?.removeAllActions()
+        contextId = ""; contextLabel = "主对话"; history = ""; sendPending = ""
+        updating = true; input.stringValue = ""; updating = false
+        input.isEnabled = false; send.isEnabled = false; input.placeholderString = "主对话"
+        chatGeneration = ""; chatPayload = ""; chatMounted = false
+        companion?.lockPresentation()
+        companion?.showTaskState(status.stringValue)
+    }
+
+    private func sideEvent(_ kind: String, _ data: String) {
+        if kind == "open" { showNativeMain(); return }
+        guard kind == "draft" || kind == "send" else { return }
+        let parts = data.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, String(parts[0]) == chatGeneration, !chatGeneration.isEmpty else { return }
+        let value = String(parts[1])
+        guard !value.utf8.contains(0) else { _ = syncChat(); return }
+        syncChat(kind, value, ticket: String(parts[0]))
+    }
     @objc private func showNativeMain() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
     @objc private func standaloneSessionResigned(_ notification: Notification) {
         guard Thread.isMainThread else {
@@ -634,13 +714,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #endif
         cards.removeAll(); pending.removeAll(); selectedTasks.removeAll(); generation = "1"; pendingGeneration = ""
         for index in pages.indices { pawkoSelect(UInt(index), 0) }
-        contextId = ""; contextLabel = "主对话"; history = ""; sendPending = ""; editable = false
-        updating = true; input.stringValue = ""; updating = false; input.isEnabled = false; send.isEnabled = false
+        clearChat()
         cover.image = nil; cover.isHidden = true
-        #if PAWKO_NSH_CHAT
-        chatGeneration = ""; chatPayload = ""; chatMounted = false
-        #endif
-        companion?.lockPresentation()
+
         var buffer = [UInt8](repeating: 0, count: 4096)
         let length = buffer.withUnsafeMutableBufferPointer { desktopTaskRead($0.baseAddress, $0.count) }
         let value: [String: Any]
@@ -673,10 +749,24 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     @objc private func sendText() {
         guard editable, sendPending.isEmpty, !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 else { return }
+        #if PAWKO_NATIVE_STANDALONE
+        guard page == 1, !input.stringValue.utf8.contains(0) else { return }
+        syncChat("send", input.stringValue)
+        #else
         sendSequence &+= 1; sendPending = String(sendSequence); send.isEnabled = false
         emit("send", contextId + "\t" + sendPending + "\t" + input.stringValue)
+        #endif
     }
-    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + input.stringValue) } }
+    func controlTextDidChange(_ notification: Notification) {
+        guard !updating else { return }
+        #if PAWKO_NATIVE_STANDALONE
+        guard page == 1, editable, notification.object as? NSTextField === input else { return }
+        if input.stringValue.utf8.contains(0) { syncChat(); return }
+        syncChat("draft", input.stringValue)
+        #else
+        emit("draft", contextId + "\t" + input.stringValue)
+        #endif
+    }
     func windowDidResize(_ notification: Notification) {
         let narrow = window.frame.width < 800
         if narrow != compact {
@@ -792,6 +882,105 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         guard window.isVisible else { nativeTestFailure("menu reopen") }
         menu.performActionForItem(at: 1)
         guard companion?.isShowing == true, companion?.hasLockedPresentation == true else { nativeTestFailure("companion") }
+        testDesktopChat()
+    }
+    private func testDesktopChat() {
+        guard let side = companion, desktopChatTest(0) else { nativeTestFailure("chat fixture") }
+        navigationButtons[1].performClick(nil)
+        guard chatId != 0, editable, input.isEnabled, send.isEnabled else { nativeTestFailure("chat mount") }
+        func edit(_ value: String) {
+            input.stringValue = value
+            controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: input))
+        }
+        func button(_ view: NSView, _ label: String) -> NSView? {
+            if view.accessibilityLabel() == label { return view }
+            for child in view.subviews { if let result = button(child, label) { return result } }
+            return nil
+        }
+        let limit = Date().addingTimeInterval(20)
+        func step(_ index: Int) {
+            guard Date() < limit else { nativeTestFailure("chat step timeout \(index) context \(contextId) gen \(chatGeneration) payload \(chatPayload.count)") }
+            let controls = ["会话 主对话", "从最后一句拆出任务", "会话 主对话", "从最后一句拆出任务", "会话 子任务 1", "会话 主对话", "会话 子任务 2"]
+            guard let root = chatContainer, button(root, controls[index]) != nil else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { step(index) }
+                return
+            }
+            func press() {
+                // The action can replace its own AppView. Resolve the current control after the new frame.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                    guard let live = self.chatContainer, let control = button(live, controls[index]),
+                          control.accessibilityPerformPress() else { self.nativeTestFailure("NSH chat press \(index)") }
+                }
+            }
+            switch index {
+            case 0:
+                edit("拆出合成相册")
+                guard side.testDraft == "拆出合成相册" else { nativeTestFailure("B to C") }
+                send.performClick(nil)
+                guard history == "拆出合成相册", input.stringValue.isEmpty else { nativeTestFailure("main transcript") }
+            case 1:
+                edit("主草稿一")
+                window.performClose(nil)
+                side.editForTest("主草稿末次编辑")
+                statusItem?.menu?.performActionForItem(at: 0)
+                guard window.isVisible else { nativeTestFailure("B restore") }
+                guard input.stringValue == "主草稿末次编辑", desktopChatTest(1) else { nativeTestFailure("C to B") }
+                press()
+            case 2:
+                guard contextId == "sub-1", history == "主对话原话：拆出合成相册", input.stringValue.isEmpty else { nativeTestFailure("origin") }
+                edit("第一份子草稿")
+                side.closeForTest(); openCompanion(); showNativeMain()
+                guard side.testDraft == "第一份子草稿", desktopChatTest(2), !desktopChatTest(2), syncChat(),
+                      !history.contains("合成迟到转写"), side.testDraft == "第一份子草稿" else { nativeTestFailure("late transcript routing") }
+                press()
+            case 3:
+                guard contextId == "main", history == "拆出合成相册\n合成迟到转写", input.stringValue == "主草稿末次编辑" else { nativeTestFailure("main recovery") }
+                press()
+            case 4:
+                guard contextId == "sub-2", history == "主对话原话：合成迟到转写", side.testDraft.isEmpty else { nativeTestFailure("second origin") }
+                side.editForTest("子对话追加"); side.sendForTest()
+                guard history == "主对话原话：合成迟到转写\n子对话追加", input.stringValue.isEmpty else { nativeTestFailure("sub send") }
+                side.editForTest("第二份子草稿")
+                press()
+            case 5:
+                guard contextId == "sub-1", input.stringValue == "第一份子草稿", side.testDraft == input.stringValue,
+                      !history.contains("子对话追加") else { nativeTestFailure("sub isolation") }
+                press()
+            default:
+                guard contextId == "main", input.stringValue == "主草稿末次编辑" else { nativeTestFailure("main draft") }
+                press()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
+                    guard self.contextId == "sub-2", self.input.stringValue == "第二份子草稿", side.testDraft == self.input.stringValue else { self.nativeTestFailure("second draft") }
+                    let previous = self.chatId, old = self.chatGeneration
+                    self.navigationButtons[2].performClick(nil)
+                    self.chatSelect(previous, old + "|main")
+                    self.navigationButtons[1].performClick(nil)
+                    guard self.contextId == "sub-2", self.input.stringValue == "第二份子草稿" else { self.nativeTestFailure("task browse") }
+                    for event: UInt32 in [4, 3, 5] {
+                        let view = self.chatId, ticket = self.chatGeneration
+                        guard desktopChatTest(1) else { self.nativeTestFailure("pending callback") }
+                        if event == 5 { self.standaloneSessionResigned(Notification(name: NSWorkspace.sessionDidResignActiveNotification)) }
+                        else { guard desktopChatTest(event) else { self.nativeTestFailure("change session") } }
+                        guard !desktopChatTest(2), !self.syncChat("draft", "旧草稿", ticket: ticket) else { self.nativeTestFailure("old callback accepted") }
+                        self.chatSelect(view, ticket + "|sub-1")
+                        self.sideEvent("send", ticket + "\t旧消息")
+                        guard self.history.isEmpty, self.input.stringValue.isEmpty, side.testHistory.isEmpty, side.testDraft.isEmpty,
+                              self.chatPayload.isEmpty || self.contextId == "main" else { self.nativeTestFailure("old display") }
+                        if event == 3 { guard desktopChatTest(0), self.syncChat() else { self.nativeTestFailure("new session") } }
+                    }
+                    guard self.chatId == 0, !self.editable, side.hasLockedPresentation else { self.nativeTestFailure("chat remained after lock") }
+                    print("NATIVE_M03_PASS: NSH split and switch, B/C drafts, transcript origin, stale events refused")
+                    self.navigationButtons[0].performClick(nil)
+                    self.testNativeTaskStates()
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { step(index + 1) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { step(0) }
+    }
+    private func testNativeTaskStates() {
+        guard !syncChat(), !editable else { nativeTestFailure("locked chat") }
         let cases: [(UInt32, String, Bool)] = [
             (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (0, NativeAvailability.locked, false),
             (4, "待确认 · 进度 2/2 · 封面第 2 张", true), (1, "无权查看任务", false),
@@ -811,6 +1000,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let oldView = tasksId
             #endif
             refreshDesktopTask()
+            guard !syncChat(), !editable, chatPayload.isEmpty else { nativeTestFailure("task scope exposed chat") }
             if which == 0 || which == 1 { guard desktopTestReads() == 0 else { nativeTestFailure("unauthorized index read") } }
             guard status.stringValue == expected, taskMenuItem?.title == expected, companion?.hasTaskState(expected) == true,
                   (cards.first?.id == "01234567-89ab-cdef-0123-456789abcdef") == present, present || cards.isEmpty else { nativeTestFailure("three-entry task projection") }

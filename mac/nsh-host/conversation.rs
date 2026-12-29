@@ -22,6 +22,10 @@ fn selection(input:&Value,state:&Value)->Option<String> {
     let generation=state.get("generation")?.as_str()?;
     if input.get("generation")?.as_str()?!=generation{return None;}
     let id=input.get("id")?.as_str()?;
+    if let Some(source)=id.strip_prefix('@') {
+        if source.is_empty() || !token(source) || state.get("split")?.as_str()? != source {return None;}
+        return Some(format!("{generation}|{id}"));
+    }
     if !token(id)||!state.get("sessions")?.as_array()?.iter().any(|s|s.get("id").and_then(Value::as_str)==Some(id)){return None;}
     Some(format!("{generation}|{id}"))
 }

@@ -11,7 +11,7 @@ fi
 cat "$run/build.log"
 formal=$(find "$run" -path '*/Pawko.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$formal" ] && [ "$(printf '%s\n' "$formal" | wc -l | tr -d ' ')" = 1 ]
-if strings "$formal" | grep -Eq 'NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
+if strings "$formal" | grep -Eq 'NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe'; then
   echo 'Test fixture found in formal app' >&2; exit 1
 fi
 app=$(find "$run" -path '*/PawkoTest.app/Contents/MacOS/Pawko' -type f -print)
@@ -46,9 +46,9 @@ with open(os.path.join(run, "test.log"), "w+") as log:
             try: process.wait(timeout=3)
             except subprocess.TimeoutExpired: process.kill(); process.wait()
     log.seek(0); output = log.read(); print(output, end="")
-    if forbidden or process.returncode != 0 or "NATIVE_WINDOW_PASS" not in output or "NATIVE_TASK_VIEW_PASS" not in output or "NATIVE_TASK_VIEW_NSH_PASS" not in output or "NATIVE_LOCKED_SESSION_PASS" not in output or "NATIVE_NSH_RENDER_PASS" not in output or "NATIVE_PANEL_CANCEL_PASS" not in output or "NATIVE_PANEL_STALE_PASS" not in output:
+    if forbidden or process.returncode != 0 or "NATIVE_M03_PASS" not in output or "NATIVE_WINDOW_PASS" not in output or "NATIVE_TASK_VIEW_PASS" not in output or "NATIVE_TASK_VIEW_NSH_PASS" not in output or "NATIVE_LOCKED_SESSION_PASS" not in output or "NATIVE_NSH_RENDER_PASS" not in output or "NATIVE_PANEL_CANCEL_PASS" not in output or "NATIVE_PANEL_STALE_PASS" not in output:
         raise SystemExit("Native test failed")
-    for prefix in ("pawko-task-", "pawko-album-"):
+    for prefix in ("pawko-task-", "pawko-album-", "pawko-chat-"):
         paths = [os.path.join(run, name) for name in os.listdir(run) if name.startswith(prefix)]
         if not paths or any(os.path.islink(path) or os.stat(path).st_mode & 0o777 != 0o700 for path in paths):
             raise SystemExit("View data directory was not private")
