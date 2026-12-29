@@ -1,4 +1,4 @@
-//! Built-in album agents plan authorized source order; the host owns permissions and confirmation.
+//! Built-in album agents handle bounded task dialogue and source planning.
 use serde::{Deserialize,Serialize};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};
 use sha2::{Digest,Sha256};
@@ -48,6 +48,8 @@ impl AlbumPlan {
 pub trait Agent {
     fn id(&self)->&'static str;
     fn prepare(&self,photos:&[Photo<'_>],sort:Sort,policy:&Policy,scope:&Scope)->Option<AlbumPlan>;
+    /// Text-only suggestion; confirmation and writes remain explicit host actions.
+    fn respond(&self,_task:&AlbumTask,_policy:&Policy,_scope:&Scope,_token:&Token,_message:&str)->Result<String,RenderError> {Err(RenderError::NotAuthorized)}
     /// A replacement must have current read authority and use the persisted source binding and plan.
     fn resume(&self,task:&AlbumTask,photos:&[Photo<'_>],binding:&AlbumBinding,policy:&Policy,scope:&Scope,token:&Token)->Result<Vec<u8>,RenderError> {
         if !task.session_live() || task.lease().agent()!=self.id() || task.agent_version()!=Some(1) || task.lease().check(token).is_err() || task.snapshot().count as usize!=photos.len() {return Err(RenderError::NotAuthorized);}
@@ -55,6 +57,21 @@ pub trait Agent {
         if !plan.authorized(task.snapshot(),photos,policy,scope) {return Err(RenderError::NotAuthorized);}
         plan.render(photos,task.snapshot().cover as usize,binding)
     }
+}
+fn dialogue(task:&AlbumTask,policy:&Policy,scope:&Scope,token:&Token,id:&str,message:&str,recap:bool)->Result<String,RenderError> {
+    let state=task.snapshot();
+    if message.trim().is_empty() || message.len()>4096 || !task.session_live() || task.lease().agent()!=id || task.agent_version()!=Some(1) ||
+        task.lease().check(token).is_err() || state.status!=crate::Status::Review || state.confirmed ||
+        scope.user!=state.owner_id || scope.device!=state.executing_device || scope.task!=state.task_id ||
+        scope.page!="album" || scope.action!="export.confirm" || scope.resource!=task.resource() ||
+        policy.authorize(scope).is_none() || task.plan().map_or(true,|plan|!plan.bound() || !plan.source_allowed(policy)) {return Err(RenderError::NotAuthorized);}
+    let answer=if message.contains("封面") {format!("当前封面是第 {} 张。",state.cover)}
+        else if message.contains("草稿") {format!("草稿：{}",task.draft())}
+        else if message.contains("进度") {format!("已准备 {} / {} 张。",task.progress(),state.count)}
+        else if message.contains("确认") || message.contains("导出") {"相册仍待你确认；这条回复不会导出。".into()}
+        else {"可以问我封面、草稿、进度或确认步骤。".into()};
+    if recap {Ok(format!("交接核对：第 {} 张封面，{} / {} 张，草稿：{}；待确认。{}",state.cover,task.progress(),state.count,task.draft(),answer))}
+    else {Ok(format!("{} 请确认后再导出。",answer))}
 }
 fn prepare(photos:&[Photo<'_>],sort:Sort,date_default:bool,policy:&Policy,scope:&Scope)->Option<AlbumPlan> {
     if scope.user.is_empty() || scope.device.is_empty() || scope.task.is_empty() || scope.resource.is_empty() || scope.user.len()>256 || scope.device.len()>256 || scope.task.len()>256 || scope.resource.len()>512 || scope.page!="album" || scope.action!="album.read" || policy.authorize(scope).is_none() {return None;}
@@ -69,11 +86,13 @@ struct OriginalFirst;
 impl Agent for OriginalFirst {
     fn id(&self)->&'static str {"original-first"}
     fn prepare(&self,photos:&[Photo<'_>],sort:Sort,policy:&Policy,scope:&Scope)->Option<AlbumPlan> {prepare(photos,sort,false,policy,scope)}
+    fn respond(&self,task:&AlbumTask,policy:&Policy,scope:&Scope,token:&Token,message:&str)->Result<String,RenderError> {dialogue(task,policy,scope,token,self.id(),message,false)}
 }
 struct DateFirst;
 impl Agent for DateFirst {
     fn id(&self)->&'static str {"date-first"}
     fn prepare(&self,photos:&[Photo<'_>],sort:Sort,policy:&Policy,scope:&Scope)->Option<AlbumPlan> {prepare(photos,sort,true,policy,scope)}
+    fn respond(&self,task:&AlbumTask,policy:&Policy,scope:&Scope,token:&Token,message:&str)->Result<String,RenderError> {dialogue(task,policy,scope,token,self.id(),message,true)}
 }
 pub fn built_in(package:&str,version:u32)->Option<Box<dyn Agent>> {
     let capability=Capability{name:"album.agent".into(),version:1};let mut registry=Registry::default();

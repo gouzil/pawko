@@ -436,6 +436,39 @@ mod tests {
     }
 
     #[test]
+    fn dialogue_agents_handoff_while_interview_text_continues() {
+        let dir=std::env::temp_dir().join(format!("pawko-dialogue-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();std::fs::set_permissions(&dir,std::fs::Permissions::from_mode(0o700)).unwrap();
+        let vault=NativeVault::open(File::open(&dir).unwrap(),[12u8;32],"user".into(),"device".into()).unwrap();
+        let confirm=scope("export.confirm");let write=scope("export.write");let mut policy=Policy::default();policy.grant(confirm.clone());policy.grant(write.clone());
+        let state=Snapshot{task_id:ID.into(),owner_id:"user".into(),executing_device:"device".into(),term:1,revision:1,view_id:"view".into(),status:Status::Review,cover:2,count:2,confirmed:false,receipt:None};
+        let (mut task,html)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","旅途草稿");let old=task.lease().token();
+        let first=crate::agent::built_in("original-first",1).unwrap();let second=crate::agent::built_in("date-first",1).unwrap();
+        let first_answer=first.respond(&task,&policy,&confirm,&old,"草稿和确认步骤？").unwrap();assert!(first_answer.contains("旅途草稿"));
+        assert!(first.respond(&task,&policy,&confirm,&old,"封面是哪张？").unwrap().contains("第 2 张"));
+        let (segments,rx)=std::sync::mpsc::channel::<&'static str>();let (ack,done)=std::sync::mpsc::channel();
+        let interview=std::thread::spawn(move || {let mut transcript=Vec::new();while let Ok(segment)=rx.recv(){transcript.push(segment);ack.send(transcript.len()).unwrap();}transcript});
+        segments.send("访谈第一段").unwrap();assert_eq!(done.recv().unwrap(),1);
+        let current=task.switch_agent(&policy,&confirm,1,2,"date-first".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        segments.send("访谈第二段").unwrap();assert_eq!(done.recv().unwrap(),2);
+        assert!(first.respond(&task,&policy,&confirm,&old,"确认导出").is_err());
+        assert_eq!(task.confirm(&policy,&confirm,1,3,&old,|_|Ok(())),Err(crate::task::TaskError::Stale));
+        assert!(!dir.join(format!("out_{ID}")).exists());
+        let answer=second.respond(&task,&policy,&confirm,&current,"草稿和确认步骤？").unwrap();
+        assert_ne!(first_answer,answer);assert!(answer.contains("第 2 张") && answer.contains("旅途草稿") && answer.contains("待确认"));
+        let mut read=confirm.clone();read.action="album.read".into();read.resource="fixture-source".into();policy.revoke(&read);
+        assert!(second.respond(&task,&policy,&confirm,&current,"草稿").is_err());policy.grant(read);
+        assert_eq!(task.progress(),2);assert_eq!(task.resource(),"private-album");assert_eq!(task.snapshot().cover,2);assert!(!task.snapshot().confirmed);
+        task.confirm(&policy,&confirm,1,3,&current,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        segments.send("访谈第三段").unwrap();assert_eq!(done.recv().unwrap(),3);
+        let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
+        assert_eq!(task.execute(&policy,&write,1,4,&current,"op",&digest,&mut host),WriteOutcome::Written);
+        drop(segments);assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(interview.join().unwrap(),["访谈第一段","访谈第二段","访谈第三段"]);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
+        assert!(attempt_test_write(&vault,ID,b"late").is_err());drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn native_process_exit_after_album_write() {
         use crate::task::AlbumTaskHost;
         use crate::session::{Authority,Evidence,Session};
