@@ -795,6 +795,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #if PAWKO_NSH
         cancelPhotoPanel()
         #endif
+        #if PAWKO_NATIVE_TESTING
+        if let item = approvalItem { item.menu?.removeItem(item); approvalItem = nil }
+        oldApproval = nil
+        albumSelected = false
+        #endif
         cards.removeAll(); pending.removeAll(); selectedTasks.removeAll(); taskRevisions.removeAll()
         albumReviewID = ""; generation = "1"; pendingGeneration = ""
         for index in pages.indices { pawkoSelect(UInt(index), 0) }
@@ -803,16 +808,16 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 
         let value = readDesktopSummary()
         standaloneTaskState = value["state"] as? String ?? "unavailable"
+        if let snapshot = value["generation"] as? String { generation = snapshot }
         let message: String
         switch standaloneTaskState {
         case "locked": message = NativeAvailability.locked
         case "denied": message = "无权查看任务"
         case "empty":
             message = "暂无任务"
-            if let snapshot = value["generation"] as? String { generation = snapshot }
         case "present":
             if let tasks = value["tasks"] as? [[String: Any]], !tasks.isEmpty,
-               let snapshot = value["generation"] as? String {
+               value["generation"] is String {
                 var parsed: [Card] = []
                 for task in tasks {
                     guard let card = desktopCard(task), let revision = task["revision"] as? UInt64 else {
@@ -822,7 +827,6 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                     parsed.append(card)
                 }
                 if standaloneTaskState == "present" {
-                    generation = snapshot
                     cards = parsed
                     message = cards[0].body
                 } else { message = "任务暂不可用" }
@@ -1198,21 +1202,49 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                       nshControl(listView, "任务 待确认") != nil else { return }
                 oldGeneration = generation
                 oldView = tasksId
+                _ = albumCall("remove-other")
+                projectAlbums(0)
+                guard cards.count == 1, cards[0].id == review.id, selectedTasks[page] == review.id,
+                      generation != oldGeneration, approvalItem == nil else { nativeTestFailure("removed selected") }
+                let currentView = tasksId
+                tasksSelect(oldView, "select,\(oldGeneration),0")
+                guard tasksId == currentView, selectedTasks[page] == review.id else { nativeTestFailure("stale after selected removal") }
+                _ = albumCall("restore-other")
+                projectAlbums(0, selectID: other.id)
+                guard cards.count == 2, cards.contains(where: { $0.id == other.id }),
+                      selectedTasks[page] == other.id, generation != oldGeneration else { nativeTestFailure("restored selected") }
+                stage = 6
+            case 6:
+                guard tasksSeen(tasksId), let listView = tasksContainer,
+                      nshControl(listView, "任务 待确认") != nil else { return }
+                _ = albumCall("prepare-review")
+                projectAlbums(0, selectID: review.id)
+                albumSelected = true
+                updateAlbumMenu()
+                guard let staleItem = approvalItem, staleItem.isEnabled, menu.index(of: staleItem) >= 0
+                else { nativeTestFailure("approval item before revoke") }
+                oldGeneration = generation
+                oldView = tasksId
+                let before = albumCall("version") as NSDictionary
                 _ = albumCall("revoke-read")
                 refreshDesktopTask()
                 guard standaloneTaskState == "denied", cards.isEmpty, selectedTasks.isEmpty,
+                      approvalItem == nil, !menu.items.contains(staleItem),
                       status.stringValue == "无权查看任务", taskMenuItem?.title == "无权查看任务",
-                      companion?.hasTaskState("无权查看任务") == true else { nativeTestFailure("revoked snapshot") }
+                      companion?.hasTaskState("无权查看任务") == true else { nativeTestFailure("revoked with approval item") }
                 let currentView = tasksId
                 tasksSelect(oldView, "select,\(oldGeneration),0")
                 guard tasksId == currentView, selectedTasks.isEmpty else { nativeTestFailure("stale after revoke") }
+                guard let action = staleItem.action, NSApp.sendAction(action, to: staleItem.target, from: staleItem),
+                      approvalResults.last == false, before.isEqual(to: albumCall("version"))
+                else { nativeTestFailure("stale approval after revoke") }
                 _ = albumCall("renew-read")
                 projectAlbums(0)
-                guard cards.count == 2,
+                guard cards.count == 2, generation != oldGeneration,
                       cards.contains(where: { $0.id == review.id }), cards.contains(where: { $0.id == other.id })
                 else { nativeTestFailure("regrant snapshot") }
-                stage = 6
-            case 6:
+                stage = 7
+            case 7:
                 guard tasksSeen(tasksId), let listView = tasksContainer,
                       nshControl(listView, "任务 待确认") != nil else { return }
                 oldGeneration = generation
@@ -1227,8 +1259,23 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard tasksId == currentView, selectedTasks.isEmpty else { nativeTestFailure("stale after atomic") }
                 projectAlbums(0)
                 guard cards.count == 2, generation != oldGeneration else { nativeTestFailure("atomic recovery") }
-                stage = 7
-            case 7:
+                stage = 8
+            case 8:
+                guard tasksSeen(tasksId), let listView = tasksContainer,
+                      nshControl(listView, "任务 待确认") != nil else { return }
+                oldGeneration = generation
+                oldView = tasksId
+                _ = albumCall("arm-second")
+                refreshDesktopTask()
+                guard standaloneTaskState == "unavailable", cards.isEmpty, selectedTasks.isEmpty,
+                      status.stringValue == "任务暂不可用" else { nativeTestFailure("second-read evidence change") }
+                let currentView = tasksId
+                tasksSelect(oldView, "select,\(oldGeneration),0")
+                guard tasksId == currentView, selectedTasks.isEmpty else { nativeTestFailure("stale after second-read change") }
+                projectAlbums(0)
+                guard cards.count == 2, generation != oldGeneration else { nativeTestFailure("second-read recovery") }
+                stage = 9
+            case 9:
                 guard tasksSeen(tasksId), let listView = tasksContainer,
                       nshControl(listView, "任务 待确认") != nil else { return }
                 oldGeneration = generation
@@ -1244,10 +1291,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 projectAlbums(0)
                 guard cards.count == 2 else { nativeTestFailure("mid-read recovery") }
                 let stats = albumCall("version")
-                guard stats["writes"] as? Int == 0, stats["head"] as? Int == 1,
-                      stats["other"] as? Int == 2, stats["discovery"] as? Int == 4
+                guard stats["writes"] as? Int == 0, stats["head"] as? Int == 3,
+                      stats["other"] as? Int == 2, stats["discovery"] as? Int == 6
                 else { nativeTestFailure("discovery counts") }
-                print("NATIVE_M02_DISCOVERY_PASS: discovered=2 add=3 remove=2 revoke=denied atomic=unavailable stale=rejected")
+                print("NATIVE_M02_DISCOVERY_PASS: discovered=2 add=3 remove=2 selected=1 revoke=denied atomic=unavailable second=unavailable stale=rejected")
                 fflush(stdout); NSApp.terminate(nil)
             default: nativeTestFailure("discovery driver")
             }

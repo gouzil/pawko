@@ -14,9 +14,13 @@ use serde_json::{json, Value};
 
 /// A trusted native discovery source. Production remains locked; isolated hosts
 /// supply synthetic grants and read-only metadata bindings.
+pub struct DiscoveredTask {
+    pub scope: Scope,
+    pub authorized: bool,
+}
 pub struct Discovery {
     pub generation: u64,
-    pub tasks: Vec<Scope>,
+    pub tasks: Vec<DiscoveredTask>,
 }
 pub trait Source: Send {
     fn discover(&mut self) -> Result<Discovery, Access>;
@@ -60,6 +64,7 @@ struct Desktop {
     source: Box<dyn Source + Send>,
     tasks: Vec<TaskEntry>,
     known: HashSet<Scope>,
+    publish: u64,
 }
 
 fn access_state(access: Access) -> &'static str {
@@ -78,29 +83,6 @@ fn result_state(result: &ResultView) -> &'static str {
         ResultView::Present(_) => "present",
     }
 }
-fn snapshot_generation(discovery: u64, tasks: &[Value]) -> String {
-    // Decimal, bounded generation; changes whenever the discovery epoch or any
-    // projected task summary changes. Never exposes task content or a path.
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    let mut feed = |bytes: &[u8]| {
-        for &byte in bytes {
-            hash ^= u64::from(byte);
-            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    };
-    feed(&discovery.to_be_bytes());
-    for task in tasks {
-        if let Ok(bytes) = serde_json::to_vec(task) {
-            feed(&bytes);
-        }
-    }
-    if hash == 0 {
-        "1".into()
-    } else {
-        hash.to_string()
-    }
-}
-
 impl Desktop {
     fn new() -> Self {
         Self {
@@ -108,6 +90,7 @@ impl Desktop {
             source: Box::new(NativeSource),
             tasks: Vec::new(),
             known: HashSet::new(),
+            publish: 0,
         }
     }
     fn bind_source(&mut self, source: Box<dyn Source + Send>) {
@@ -121,9 +104,13 @@ impl Desktop {
         self.policy = Policy::default();
         self.tasks.clear();
         self.known.clear();
-        json!({"state": state})
+        json!({"state": state, "generation": self.publish.to_string()})
     }
     fn read(&mut self) -> Value {
+        // Publication generations are monotonic and never reused, including
+        // across revocation/re-grant or repeated reads of identical summaries.
+        self.publish = self.publish.saturating_add(1);
+        let generation = self.publish;
         // The caller serializes discovery, lock, revocation, storage and
         // presentation on the native UI thread.
         let discovery = match self.source.discover() {
@@ -134,19 +121,28 @@ impl Desktop {
             return self.fail("unavailable");
         }
         let mut unique = HashSet::new();
-        if !discovery.tasks.iter().all(|scope| unique.insert(scope.clone())) {
+        let mut task_ids = HashSet::new();
+        if !discovery
+            .tasks
+            .iter()
+            .all(|task| unique.insert(task.scope.clone()) && task_ids.insert(task.scope.task.clone()))
+        {
             return self.fail("unavailable");
         }
-        let current: HashSet<Scope> = discovery.tasks.iter().cloned().collect();
+        let current: HashSet<Scope> = discovery.tasks.iter().map(|task| task.scope.clone()).collect();
         for removed in self.known.iter().filter(|scope| !current.contains(*scope)) {
             self.policy.revoke(removed);
         }
         let mut existing: HashMap<Scope, TaskEntry> =
             self.tasks.drain(..).map(|entry| (entry.scope.clone(), entry)).collect();
         let mut tasks = Vec::with_capacity(discovery.tasks.len());
-        for scope in &discovery.tasks {
-            if !self.known.contains(scope) {
-                self.policy.grant(scope.clone());
+        for discovered in &discovery.tasks {
+            let scope = &discovered.scope;
+            if !discovered.authorized {
+                return self.fail("denied");
+            }
+            if !self.known.contains(scope) && !self.policy.grant(scope.clone()) {
+                return self.fail("denied");
             }
             let entry = match existing.remove(scope) {
                 Some(entry) => entry,
@@ -161,7 +157,7 @@ impl Desktop {
         if tasks.is_empty() {
             self.policy = Policy::default();
             self.known.clear();
-            return json!({"state": "empty", "generation": snapshot_generation(discovery.generation, &[])});
+            return json!({"state": "empty", "generation": generation.to_string()});
         }
         // Capture every task's authenticated epoch before reading any task.
         let mut versions = Vec::with_capacity(tasks.len());
@@ -235,11 +231,10 @@ impl Desktop {
         if present.is_empty() {
             self.policy = Policy::default();
             self.known.clear();
-            return json!({"state": "empty", "generation": snapshot_generation(discovery.generation, &[])});
+            return json!({"state": "empty", "generation": generation.to_string()});
         }
-        let generation = snapshot_generation(discovery.generation, &present);
         self.tasks = tasks;
-        json!({"state": "present", "generation": generation, "tasks": present})
+        json!({"state": "present", "generation": generation.to_string(), "tasks": present})
     }
 }
 

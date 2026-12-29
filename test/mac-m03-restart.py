@@ -293,7 +293,7 @@ def test_entries():
     require(details.st_uid == os.getuid() and not details.st_mode & 0o077 and stat.S_ISREG(details.st_mode),
             "non-private discovery manifest")
     data = json.loads(manifest.read_text())
-    require(data["version"] == 4 and len(data["tasks"]) == 2
+    require(data["version"] == 6 and len(data["tasks"]) == 2
             and all({"id", "resource", "metadata"} <= set(task) for task in data["tasks"]),
             "unexpected discovery state")
     print("NATIVE_M02_RESTART_PASS: revoked=0 exported=1 metadata_reopen=unchanged discovery=atomic")

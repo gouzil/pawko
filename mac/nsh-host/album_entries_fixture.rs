@@ -14,7 +14,7 @@ use pawko_album::{
 };
 use std::{
     cell::RefCell,
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     ffi::{c_char, CStr},
     fs::{self, DirBuilder, File, OpenOptions},
     io::{Read, Write},
@@ -259,11 +259,13 @@ fn version(id: &str) -> Result<u64, ()> {
 enum Hook {
     BumpDiscovery,
     RevokeRead,
+    ChangeFirstDuringSecond,
 }
 struct AuthState {
     locked: bool,
-    revoked: HashSet<String>,
+    granted: HashSet<String>,
     grant_generation: u64,
+    generations: HashMap<String, u64>,
     session_id: String,
     user: String,
     device: String,
@@ -273,8 +275,9 @@ impl Default for AuthState {
     fn default() -> Self {
         Self {
             locked: false,
-            revoked: HashSet::new(),
+            granted: HashSet::new(),
             grant_generation: 1,
+            generations: HashMap::new(),
             session_id: "fixture-session".into(),
             user: "fixture-user".into(),
             device: "fixture-device".into(),
@@ -283,6 +286,14 @@ impl Default for AuthState {
     }
 }
 type Auth = Arc<Mutex<AuthState>>;
+
+fn task_generation(state: &AuthState, id: &str) -> u64 {
+    state
+        .generations
+        .get(id)
+        .copied()
+        .unwrap_or(state.grant_generation)
+}
 
 fn apply_hook(ordinal: usize, scope: &Scope, auth: &Auth) {
     let hook = {
@@ -305,8 +316,18 @@ fn apply_hook(ordinal: usize, scope: &Scope, auth: &Auth) {
         }
         Hook::RevokeRead => {
             if let Ok(mut state) = auth.lock() {
-                state.revoked.insert(scope.task.clone());
+                state.granted.remove(&scope.task);
                 state.grant_generation += 1;
+            }
+        }
+        Hook::ChangeFirstDuringSecond => {
+            if let Ok((_, tasks)) = read_manifest() {
+                if let Some(first) = tasks.first() {
+                    if let Ok(mut state) = auth.lock() {
+                        let base = task_generation(&state, &first.id);
+                        state.generations.insert(first.id.clone(), base + 1);
+                    }
+                }
             }
         }
     }
@@ -325,7 +346,7 @@ impl DiscoveryHost {
         if state.locked {
             return Err(Access::Locked);
         }
-        if state.revoked.contains(&self.scope.task)
+        if !state.granted.contains(&self.scope.task)
             || state.user != self.scope.user
             || state.device != self.scope.device
         {
@@ -352,15 +373,16 @@ impl Host for DiscoveryHost {
         if state.locked {
             return Err(Access::Locked);
         }
-        if state.revoked.contains(&self.scope.task) {
+        if !state.granted.contains(&self.scope.task) {
             return Err(Access::Denied);
         }
+        let generation = task_generation(&state, &self.scope.task);
         Ok(Evidence {
             scope: self.scope.clone(),
             session_id: state.session_id.clone(),
-            grant_id: format!("fixture-grant-{}", state.grant_generation),
+            grant_id: format!("fixture-grant-{generation}"),
             grant_source: "fixture-discovery".into(),
-            grant_generation: state.grant_generation,
+            grant_generation: generation,
             expires_at: 20,
             now: 10,
             checkpoint_version: version,
@@ -392,36 +414,26 @@ impl DiscoverySource {
 }
 impl Source for DiscoverySource {
     fn discover(&mut self) -> Result<Discovery, Access> {
-        let (user, device) = {
-            let state = self.auth.lock().map_err(|_| Access::Denied)?;
-            if state.locked {
-                return Err(Access::Locked);
-            }
-            (state.user.clone(), state.device.clone())
-        };
         let (version, tasks) = read_manifest().map_err(|_| Access::Unavailable)?;
-        let revoked = {
-            let state = self.auth.lock().map_err(|_| Access::Denied)?;
-            if state.locked {
-                return Err(Access::Locked);
-            }
-            state.revoked.clone()
-        };
-        if tasks.iter().any(|task| revoked.contains(&task.id)) {
-            return Err(Access::Denied);
+        let state = self.auth.lock().map_err(|_| Access::Denied)?;
+        if state.locked {
+            return Err(Access::Locked);
         }
-        let scopes = tasks
+        let discovered = tasks
             .into_iter()
-            .map(|task| Scope {
-                user: user.clone(),
-                device: device.clone(),
-                page: "task".into(),
-                action: "task.read".into(),
-                task: task.id,
-                resource: task.resource,
+            .map(|task| DiscoveredTask {
+                authorized: state.granted.contains(&task.id),
+                scope: Scope {
+                    user: state.user.clone(),
+                    device: state.device.clone(),
+                    page: "task".into(),
+                    action: "task.read".into(),
+                    task: task.id,
+                    resource: task.resource,
+                },
             })
             .collect();
-        Ok(Discovery { generation: version, tasks: scopes })
+        Ok(Discovery { generation: version, tasks: discovered })
     }
     fn open(&mut self, scope: &Scope) -> Result<Box<dyn Host + Send>, Access> {
         let (_, tasks) = read_manifest().map_err(|_| Access::Unavailable)?;
@@ -430,6 +442,15 @@ impl Source for DiscoverySource {
             .enumerate()
             .find(|(_, task)| task.id == scope.task && task.resource == scope.resource)
             .ok_or(Access::Denied)?;
+        {
+            let state = self.auth.lock().map_err(|_| Access::Denied)?;
+            if state.locked {
+                return Err(Access::Locked);
+            }
+            if !state.granted.contains(&task.id) {
+                return Err(Access::Denied);
+            }
+        }
         let metadata = std::env::temp_dir().join(&task.metadata);
         Ok(Box::new(DiscoveryHost {
             scope: scope.clone(),
@@ -797,9 +818,22 @@ impl Trial {
                 Album::open(OTHER, true)?;
                 self.album = Some(Album::open(ID, true)?);
                 write_manifest(1, &[manifest_task(OTHER), manifest_task(ID)])?;
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                *state = AuthState::default();
+                state.granted.insert(OTHER.into());
+                state.granted.insert(ID.into());
             }
             "resume" => self.album = Some(Album::open(ID, false)?),
             "snapshot-bind" => {
+                let (_, tasks) = read_manifest().map_err(|_| ())?;
+                {
+                    let mut state = self.auth.lock().map_err(|_| ())?;
+                    if state.granted.is_empty() {
+                        for task in tasks {
+                            state.granted.insert(task.id);
+                        }
+                    }
+                }
                 let source = DiscoverySource::new(self.auth.clone());
                 desktop()
                     .lock()
@@ -815,12 +849,14 @@ impl Trial {
             }
             "revoke-read" => {
                 let mut state = self.auth.lock().map_err(|_| ())?;
-                state.revoked.insert(ID.into());
+                state.granted.remove(ID);
                 state.grant_generation += 1;
             }
             "renew-read" => {
+                let (_, tasks) = read_manifest()?;
                 let mut state = self.auth.lock().map_err(|_| ())?;
-                state.revoked.clear();
+                state.granted = tasks.into_iter().map(|task| task.id).collect();
+                state.generations.clear();
                 state.grant_generation += 1;
             }
             "arm-atomic" => {
@@ -831,12 +867,21 @@ impl Trial {
                 let mut state = self.auth.lock().map_err(|_| ())?;
                 state.hook = Some((0, Hook::RevokeRead));
             }
+            "arm-second" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.hook = Some((1, Hook::ChangeFirstDuringSecond));
+            }
             "add-extra" => {
                 let (version, mut tasks) = read_manifest()?;
                 if !tasks.iter().any(|task| task.id == EXTRA) {
                     Album::open(EXTRA, true)?;
                     tasks.push(manifest_task(EXTRA));
                     write_manifest(version + 1, &tasks)?;
+                    self.auth
+                        .lock()
+                        .map_err(|_| ())?
+                        .granted
+                        .insert(EXTRA.into());
                     return Ok(json!({"id": EXTRA, "discovery": version + 1}));
                 }
                 return Ok(json!({"id": EXTRA, "discovery": version}));
@@ -845,6 +890,25 @@ impl Trial {
                 let (version, tasks) = read_manifest()?;
                 let tasks: Vec<_> = tasks.into_iter().filter(|task| task.id != EXTRA).collect();
                 write_manifest(version + 1, &tasks)?;
+                return Ok(json!({"discovery": version + 1}));
+            }
+            "remove-other" => {
+                let (version, tasks) = read_manifest()?;
+                let tasks: Vec<_> = tasks.into_iter().filter(|task| task.id != OTHER).collect();
+                write_manifest(version + 1, &tasks)?;
+                return Ok(json!({"discovery": version + 1}));
+            }
+            "restore-other" => {
+                let (version, mut tasks) = read_manifest()?;
+                if !tasks.iter().any(|task| task.id == OTHER) {
+                    tasks.insert(0, manifest_task(OTHER));
+                }
+                write_manifest(version + 1, &tasks)?;
+                self.auth
+                    .lock()
+                    .map_err(|_| ())?
+                    .granted
+                    .insert(OTHER.into());
                 return Ok(json!({"discovery": version + 1}));
             }
             "result-denied" => {
@@ -870,6 +934,17 @@ impl Trial {
             _ => {
                 let album = self.album.as_mut().ok_or(())?;
                 match op {
+                    "prepare-review" => {
+                        let s = album.task.snapshot();
+                        if s.cover != 2 || s.status != Status::Review {
+                            let intent = format!(
+                                "select|{}|{}|{}|{}|2",
+                                s.task_id, s.term, s.revision, s.view_id
+                            );
+                            album.select(&intent)?;
+                        }
+                        return Ok(json!({"snapshot":album.task.snapshot()}));
+                    }
                     "bind" => {
                         if album.task.snapshot().cover != 2
                             || album.task.snapshot().status != Status::Review

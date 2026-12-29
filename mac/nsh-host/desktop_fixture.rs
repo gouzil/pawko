@@ -88,8 +88,13 @@ impl Source for CaseSource {
     fn discover(&mut self) -> Result<Discovery, Access> {
         match self.case {
             0 => Err(Access::Locked),
-            1 => Err(Access::Denied),
-            _ => Ok(Discovery { generation: 1, tasks: vec![self.scope.clone()] }),
+            _ => Ok(Discovery {
+                generation: 1,
+                tasks: vec![DiscoveredTask {
+                    scope: self.scope.clone(),
+                    authorized: self.case != 1,
+                }],
+            }),
         }
     }
     fn open(&mut self, scope: &Scope) -> Result<Box<dyn Host + Send>, Access> {
