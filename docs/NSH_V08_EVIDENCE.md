@@ -1301,3 +1301,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P09: real Headless call-handler teardown (not event subscriptions)
 
 [Task 906 evidence](../personal/evidence/task-906cc6bff436/RESULTS.md) observes real NSH HostChannel handler removal in synthetic trusted exit and version replacement, followed by sender closure and denied old callbacks. The production host has no observable per-view event-subscription lifecycle here; actual event unsubscription, failed-view teardown, re-enable subscription deduplication and pending-event isolation remain open. P09 is not complete.
+
+### P09: actual candidate startup limit and failure receipt
+
+[Task 457 evidence](../personal/evidence/task-457b0be6c011/RESULTS.md) observes a signed build-2 page stop at a real NSH node limit with an actual open HostCall held, explicit failed receipt and revocation, test-host handler removal and sender closure, and stale queued/direct writes denied. The antirollback floor prevents build 1 and failed build 2 remains disabled. Another concurrent page and an approved higher-build recovery with exactly-once new operation were not combined with this failure, and actual personal event subscription lifecycle remains absent; P09 remains open.

@@ -49,7 +49,8 @@ fn answer(shared: Arc<Mutex<ViewHost>>, call: HostCall) {
             call.resolve(result)
         }
         Err(e) => {
-            s.calls.push((call.name().into(), json!({"rejected":true,"error":e})));
+            s.calls
+                .push((call.name().into(), json!({"rejected":true,"error":e})));
             call.reject(e)
         }
     }
@@ -463,7 +464,10 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
     let sender = call.sender();
     assert_eq!(old_channel.calls_in_flight(), 1);
     let before_handlers = format!("{old_channel:?}");
-    assert!(before_handlers.contains("pawko.split.open") && before_handlers.contains("pawko.split.update"));
+    assert!(
+        before_handlers.contains("pawko.split.open")
+            && before_handlers.contains("pawko.split.update")
+    );
     old_channel.remove_handler("pawko.split.open");
     old_channel.remove_handler("pawko.split.update");
     let after_handlers = format!("{old_channel:?}");
@@ -505,6 +509,135 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
     assert!(!sender.send("probe", json!(null)).unwrap());
     println!("UPGRADE_SENDER closed=true");
     drop(state);
+    if std::env::var("PAWKO_START_FAILURE").as_deref() == Ok("1") {
+        let mut h = host(d);
+        let st = issue(&mut h, "candidate", "version.start");
+        let op = issue(&mut h, "candidate", "version.open");
+        let prepared = h
+            .execute(|s| {
+                s.begin_start(
+                    &st,
+                    &op,
+                    APP,
+                    &digest(&packages[1]),
+                    "candidate-failure",
+                    &t,
+                )
+            })
+            .unwrap();
+        let read = issue(&mut h, "candidate", "draft.read");
+        let write = issue(&mut h, "candidate", "draft.write");
+        let calc = issue(&mut h, "candidate", "split.calculate");
+        let ids: Vec<String> = input(d)["ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().into())
+            .collect();
+        let state = Arc::new(Mutex::new(ViewHost {
+            h,
+            read,
+            write,
+            calc,
+            ids,
+            calls: vec![],
+        }));
+        let held: Arc<Mutex<Vec<HostCall>>> = Arc::new(Mutex::new(Vec::new()));
+        let chan = HostChannel::new();
+        for name in ["pawko.split.open", "pawko.split.update"] {
+            let pending = held.clone();
+            chan.handle(name, move |call| pending.lock().unwrap().push(call));
+        }
+        let mut cfg = EngineConfig::new(verified_bundle(2));
+        cfg.ui_sets = vec![nsh_base::registry()];
+        cfg.limits.max_nodes = 1;
+        cfg.host = chan.clone();
+        let mut candidate = Headless::start(cfg).unwrap();
+        let failure = candidate.first_render().unwrap_err();
+        println!(
+            "START_FAILURE real_node_limit={failure} held={}",
+            held.lock().unwrap().len()
+        );
+        let call = held
+            .lock()
+            .unwrap()
+            .pop()
+            .expect("real pending candidate HostCall");
+        let sender = call.sender();
+        {
+            let mut s = state.lock().unwrap();
+            s.h.execute(|h| h.finish_start(&st, &prepared.lease, StartupOutcome::Failed, &t))
+                .unwrap();
+            s.h.execute(|h| h.revoke(&scope("candidate", "draft.write")))
+                .unwrap();
+        }
+        let before = format!("{chan:?}");
+        chan.remove_handler("pawko.split.open");
+        chan.remove_handler("pawko.split.update");
+        let after = format!("{chan:?}");
+        assert!(before.contains("pawko.split.open") && before.contains("pawko.split.update"));
+        assert!(after.contains("handlers: []"));
+        drop(candidate);
+        assert!(sender.is_closed());
+        assert!(!sender.send("late", json!(null)).unwrap());
+        answer(state.clone(), call);
+        assert_eq!(
+            state.lock().unwrap().calls.last().unwrap().1["rejected"],
+            true
+        );
+        assert_eq!(count(), 0);
+        let mut s = state.lock().unwrap();
+        s.h.recover().unwrap();
+        let ViewHost {
+            h,
+            read,
+            write,
+            calc,
+            ids,
+            ..
+        } = &mut *s;
+        assert!(
+            h.execute(|h| Ok(page::handle(
+                h, read, write, calc, APP, "late", "late", ids, &queued, true
+            )))
+            .unwrap()
+            .is_err()
+        );
+        assert!(
+            h.execute(|h| Ok(h.save_draft(write, APP, "late", "late", &input(d).to_string())))
+                .unwrap()
+                .is_err()
+        );
+        assert!(
+            h.execute(|h| Ok(h.authorize(scope("candidate", "draft.write"))))
+                .unwrap()
+                .is_err()
+        );
+        assert_eq!(count(), 0);
+        let saved: String = Connection::open(d.join("state.sqlite"))
+            .unwrap()
+            .query_row(
+                "SELECT inputs FROM drafts WHERE user='alice' AND app=?1",
+                [APP],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&saved).unwrap(), input(d));
+        let new_open = issue(&mut s.h, "inspection", "version.open");
+        let blocked =
+            s.h.execute(|h| Ok(h.reopen_version(&new_open, APP, &digest(&packages[1]), &t)))
+                .unwrap();
+        assert!(blocked.unwrap_err().contains("startup failed"));
+        let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+        tr.add_root(public.clone());
+        assert_eq!(tr.accepted_build(APP), Some(2));
+        assert!(tr.verify(&packages[0], "").is_err());
+        assert_eq!(input(d)["weights"], json!([5, 6, 7]));
+        println!(
+            "START_FAILURE handlers={before} -> {after}; sender closed; old build denied; floor=2; input retained; writes=0"
+        );
+        return;
+    }
     let mut h = host(d);
     let st = issue(&mut h, "view", "version.start");
     let op = issue(&mut h, "view", "version.open");

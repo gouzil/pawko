@@ -57,3 +57,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### P09 lifecycle update
 
 [真实 Headless 调用处理器注销证据](../task-906cc6bff436/RESULTS.md)补充可信主动退出、升级及升级加模拟撤权的 SDK 处理器 map 和发送端观测；旧在途请求零写、新页一次更新。调用处理器不是事件订阅；失败回退真实页面清理、旧页面事件投递、重新启用订阅去重及平台生命周期仍未验，P09 继续未完成。
+
+### P09 startup-failure update
+
+[真实候选启动失败证据](../task-457b0be6c011/RESULTS.md)补充已验签 build 2 的真实节点限额停止、在途打开调用、测试宿主记录失败及撤权后的处理器注销、关闭发送端和旧写拒绝；信任下限为 2，无法安全回退时保持禁用。SDK 有事件订阅和退订接口，但现有个人页无对应订阅链；失败期间另一页面、批准更高版恢复后一次操作及个人事件订阅去重仍未在同一场景验证。
