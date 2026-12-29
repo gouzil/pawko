@@ -15,7 +15,18 @@ case "$build" in
   *) echo 'NSH_BUILD must be 1 or 2' >&2; exit 1;;
 esac
 PAWKO_FIXTURE_BUILD=$build
-export PAWKO_FIXTURE_PACKAGE PAWKO_FIXTURE_SOURCE PAWKO_FIXTURE_BUILD
+PAWKO_HEALTH_MODE=${NSH_HEALTH:-deny}
+PAWKO_REVOKE_AFTER_FIRST=${NSH_REVOKE_TEST:-0}
+PAWKO_UPGRADE_TEST=${NSH_UPGRADE_TEST:-0}
+FOCUS_TEST=${NSH_FOCUS_TEST:-0}
+[ "$FOCUS_TEST" = 0 ] || [ "$PAWKO_HEALTH_MODE:$PAWKO_REVOKE_AFTER_FIRST:$PAWKO_UPGRADE_TEST:$build:$FOCUS_TEST" = observe:0:0:1:1 ]
+PAWKO_RUN_ID=$(/usr/bin/uuidgen | tr -d '-')
+[ "${#PAWKO_RUN_ID}" = 32 ]
+case "$PAWKO_HEALTH_MODE:$PAWKO_REVOKE_AFTER_FIRST:$PAWKO_UPGRADE_TEST:$build" in
+  deny:0:0:*|observe:0:0:*|observe:1:0:*|revoke:0:0:*|badpixel:0:0:*|observe:0:1:1) ;;
+  *) echo 'invalid health/revoke/upgrade test mode' >&2; exit 1;;
+esac
+export PAWKO_FIXTURE_PACKAGE PAWKO_FIXTURE_SOURCE PAWKO_FIXTURE_BUILD PAWKO_HEALTH_MODE PAWKO_REVOKE_AFTER_FIRST PAWKO_UPGRADE_TEST PAWKO_RUN_ID
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
 [ "$(hash "$input/root.pub")" = bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306 ]
 [ "$(hash "$input/v$build.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
@@ -34,6 +45,7 @@ trap cleanup EXIT HUP INT TERM
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 git archive 2cc404c27de77d43d5e37f5f142570b38fe910d0 personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
 cp androidTest/nsh-rust-appview/split.rs "$out/src/lib.rs"
+cp androidTest/nsh-rust-appview/health.rs "$out/src/health.rs"
 cp androidTest/nsh-rust-appview/outer/App.tsx androidTest/nsh-rust-appview/outer/nsh.json "$out/outer/"
 cp "$input/root.pub" "$out/root.pub"
 cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
@@ -98,10 +110,14 @@ while :; do
   i=$((i+1)); [ "$i" -le 15 ] || { echo 'PAGE_TIMEOUT'; exit 1; }
   adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
   adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui.xml"
-  if rg -q "$amount_a" "$out/ui.xml" && rg -q "$amount_b" "$out/ui.xml" && rg -q "$amount_c" "$out/ui.xml"; then break; fi
+  if [ "$PAWKO_HEALTH_MODE" = revoke ]; then
+    if rg -q '旅行分账' "$out/ui.xml"; then break; fi
+  elif rg -q "$amount_a" "$out/ui.xml" && rg -q "$amount_b" "$out/ui.xml" && rg -q "$amount_c" "$out/ui.xml"; then break; fi
   sleep 1
 done
-rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
+if [ "$PAWKO_HEALTH_MODE" != revoke ]; then
+  rg -q 'content-desc="成人A weight"[^>]*bounds="\[735,676\]\[761,697\]"' "$out/ui.xml"
+fi
 adb -s "$NSH_SERIAL" shell dumpsys activity activities | rg -q "topResumedActivity=.*$app"
 adb -s "$NSH_SERIAL" shell dumpsys window windows > "$out/window.txt"
 python3 - "$out/window.txt" "$app" <<'PYWINDOW'
@@ -114,22 +130,186 @@ for value in ("mViewVisibility=0x0", "mHasSurface=true", "mDrawState=HAS_DRAWN",
 print("SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN")
 PYWINDOW
 pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
-adb -s "$NSH_SERIAL" shell input swipe 748 686 430 686 500
-adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
-adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-after.xml"
-rg -q 'Update denied' "$out/ui-after.xml"
-for value in "$amount_a" "$amount_b" "$amount_c"; do rg -q "$value" "$out/ui-after.xml"; done
-adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_UNCONFIRMED_UPDATE_REJECTED_NO_DRAFT'
+if [ "$PAWKO_HEALTH_MODE" = badpixel ]; then
+  i=0
+  while :; do
+    i=$((i+1)); [ "$i" -le 20 ] || { echo PIXEL_FAILURE_TIMEOUT; exit 1; }
+    if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_PIXEL_FAILURE_UNCONFIRMED_NO_DRAFT' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
+    sleep 1
+  done
+  adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_PIXEL_(REQUEST_DENIED|FAILURE_UNCONFIRMED_NO_DRAFT)' | rg "run=$PAWKO_RUN_ID"
+  if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY|SYNTHETIC_UPDATE_READBACK' | rg -q "run=$PAWKO_RUN_ID"; then exit 1; fi
+elif [ "$PAWKO_HEALTH_MODE" = revoke ]; then
+  i=0
+  while :; do
+    i=$((i+1)); [ "$i" -le 20 ] || { echo REVOKED_HEALTH_TIMEOUT; exit 1; }
+    if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_REVOKED_START_ZERO_DRAFT' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
+    sleep 1
+  done
+  adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_(START_REVOKED_BEFORE_PIXEL|HEALTH_DENIED|REVOKED_START_ZERO_DRAFT)'
+  if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg -q 'SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY|SYNTHETIC_UPDATE_READBACK'; then exit 1; fi
+elif [ "$PAWKO_HEALTH_MODE" = observe ]; then
+  i=0
+  while :; do
+    i=$((i+1)); [ "$i" -le 20 ] || { echo VIEW_HEALTH_TIMEOUT; exit 1; }
+    if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
+    sleep 1
+  done
+  adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY'
+  adb -s "$NSH_SERIAL" shell input tap 430 686
+  i=0
+  while :; do
+    i=$((i+1)); [ "$i" -le 15 ] || { echo UPDATE_TIMEOUT; exit 1; }
+    adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_UPDATE_READBACK' | rg "run=$PAWKO_RUN_ID" > "$out/updates" || true
+    if [ -s "$out/updates" ]; then break; fi
+    sleep 1
+  done
+  cat "$out/updates"
+  [ "$(wc -l < "$out/updates" | tr -d ' ')" = 1 ]
+  rg -q 'count=1' "$out/updates"
+  adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+  adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-after.xml"
+  if rg -q 'Update denied' "$out/ui-after.xml"; then echo UPDATE_DENIED; exit 1; fi
+  if [ "$build" = 1 ]; then
+    rg -q 'weights=\[6,10,10\] amounts=\[6923,11539,11538\]' "$out/updates"
+    for value in '成人A 69.23' '成人B 115.39' '儿童 115.38'; do rg -q "$value" "$out/ui-after.xml"; done
+    python3 - "$out/ui.xml" "$out/ui-after.xml" <<'PYGRAPH'
+import re, sys, xml.etree.ElementTree as ET
+def width(path):
+    nodes = [n for n in ET.parse(path).iter('node') if n.get('content-desc') == '成人A graph']
+    assert len(nodes) == 1
+    nums = [int(n) for n in re.findall(r'\d+', nodes[0].get('bounds', ''))]
+    assert len(nums) == 4
+    return nums[2] - nums[0]
+before, after = map(width, sys.argv[1:])
+assert before > 0 and after > 0 and before != after
+print(f'SYNTHETIC_GRAPH_WIDTH {before}->{after}')
+PYGRAPH
+  fi
+  if [ "$FOCUS_TEST" = 1 ]; then
+    adb -s "$NSH_SERIAL" shell input keyevent KEYCODE_HOME
+    i=0
+    while :; do
+      i=$((i+1)); [ "$i" -le 15 ] || { echo FOCUS_LOSS_TIMEOUT; exit 1; }
+      if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_FOCUS_LOSS_DISABLED' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
+      sleep 1
+    done
+    adb -s "$NSH_SERIAL" shell am start --activity-reorder-to-front -n "$app/com.longbridge.nsh.AppActivity"
+    [ "$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')" = "$pid" ]
+    i=0
+    while :; do
+      i=$((i+1)); [ "$i" -le 15 ] || { echo FOCUS_RETURN_TIMEOUT; exit 1; }
+      adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+      adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-focus.xml"
+      if rg -q '成人A 69.23' "$out/ui-focus.xml"; then break; fi
+      sleep 1
+    done
+    adb -s "$NSH_SERIAL" shell input tap 200 686
+    adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+    adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-focus-denied.xml"
+    rg -q 'Update denied' "$out/ui-focus-denied.xml"
+    for value in '成人A 69.23' '成人B 115.39' '儿童 115.38'; do rg -q "$value" "$out/ui-focus-denied.xml"; done
+    [ "$(adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_UPDATE_READBACK' | rg -c "run=$PAWKO_RUN_ID")" = 1 ]
+    printf '%s\n' 'SYNTHETIC_FOCUS_LOSS_OLD_VIEW_DENIED_NO_EXTRA_WRITE'
+  fi
+  if [ "$PAWKO_REVOKE_AFTER_FIRST" = 1 ]; then
+    adb -s "$NSH_SERIAL" shell input tap 200 686
+    i=0
+    while :; do
+      i=$((i+1)); [ "$i" -le 15 ] || { echo REVOKE_TIMEOUT; exit 1; }
+      if adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_INFLIGHT_REVOKE_DENIED_SAVED_UNCHANGED' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
+      sleep 1
+    done
+    adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+    adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-revoked.xml"
+    rg -q 'Update denied' "$out/ui-revoked.xml"
+    adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_INFLIGHT_REVOKE_DENIED_SAVED_UNCHANGED'
+    [ "$(adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg -c 'SYNTHETIC_UPDATE_READBACK')" = 1 ]
+  fi
+else
+  adb -s "$NSH_SERIAL" shell input swipe 748 686 430 686 500
+  adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+  adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-after.xml"
+  rg -q 'Update denied' "$out/ui-after.xml"
+  for value in "$amount_a" "$amount_b" "$amount_c"; do rg -q "$value" "$out/ui-after.xml"; done
+  adb -s "$NSH_SERIAL" logcat -d --pid "$pid" | rg 'SYNTHETIC_UNCONFIRMED_UPDATE_REJECTED_NO_DRAFT'
+fi
+if [ "$PAWKO_UPGRADE_TEST" = 1 ]; then
+  adb -s "$NSH_SERIAL" shell am force-stop "$app"
+  [ -z "$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')" ]
+  PAWKO_FIXTURE_BUILD=2
+  PAWKO_FIXTURE_PACKAGE=0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2
+  PAWKO_FIXTURE_SOURCE=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc
+  export PAWKO_FIXTURE_BUILD PAWKO_FIXTURE_PACKAGE PAWKO_FIXTURE_SOURCE
+  [ "$(hash "$input/v2.nshpkg")" = "$PAWKO_FIXTURE_PACKAGE" ]
+  [ "$(hash "$input/verified-2.js")" = "$PAWKO_FIXTURE_SOURCE" ]
+  rm "$out/v1.nshpkg" "$out/verified-1.js"
+  cp "$input/v2.nshpkg" "$out/v1.nshpkg"
+  cp "$input/verified-2.js" "$out/verified-1.js"
+  /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
+  cp "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so" "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"
+  env NSH_RUNTIME="$out/runtime" ANDROID_HOME="$sdk" JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin:/usr/sbin:/sbin" NSH_KEYSTORE_PASSWORD=android /usr/bin/sandbox-exec -p "$sandbox" \
+    build/nsh-official/nsh/bin/nsh package "$out/outer" --offline --target android --abi arm64-v8a --id "$app" --name PawkoSplitUpgrade \
+    --keystore "$out/test.keystore" --key-alias androiddebugkey --out "$out/pkg"
+  sed -e "s/com.example.pawkosplitrustprobe2/$app/" -e 's/android:versionCode="1"/android:versionCode="2"/' androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest2.xml"
+  "$sdk/build-tools/35.0.0/aapt2" link -I "$sdk/platforms/android-35/android.jar" --manifest "$out/manifest2.xml" -o "$out/unsigned2.apk"
+  python3 - "$out/pkg/PawkoSplitUpgrade.apk" "$out/unsigned2.apk" <<'PYUPGRADE'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'a', compression=zipfile.ZIP_DEFLATED) as target:
+    for name in ('classes.dex', 'lib/arm64-v8a/libnsh.so', 'assets/nsh/bundle.nshc', 'assets/nsh/app.json'):
+        target.writestr(name, source.read(name))
+PYUPGRADE
+  JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/apksigner" sign --ks "$out/test.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --out "$out/test2.apk" "$out/unsigned2.apk"
+  JAVA_HOME="$jdk" "$sdk/build-tools/35.0.0/apksigner" verify --verbose "$out/test2.apk"
+  "$sdk/build-tools/35.0.0/aapt2" dump permissions "$out/test2.apk" > "$out/permissions2"
+  if rg -q '^uses-permission:' "$out/permissions2"; then exit 1; fi
+  adb -s "$NSH_SERIAL" install -r "$out/test2.apk"
+  adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
+  i=0
+  while :; do
+    i=$((i+1)); [ "$i" -le 20 ] || { echo UPGRADE_PAGE_TIMEOUT; exit 1; }
+    newpid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
+    if [ -n "$newpid" ] && [ "$newpid" != "$pid" ] && adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
+    sleep 1
+  done
+  adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_UPGRADE_EXISTING_INPUT_VERIFIED|SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY'
+  adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
+  adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-upgrade.xml"
+  for value in '成人A 69.23' '成人B 115.39' '儿童 115.38'; do rg -q "$value" "$out/ui-upgrade.xml"; done
+  adb -s "$NSH_SERIAL" shell input tap 200 686
+  i=0
+  while :; do
+    i=$((i+1)); [ "$i" -le 15 ] || { echo UPGRADE_UPDATE_TIMEOUT; exit 1; }
+    adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_UPDATE_READBACK' | rg "run=$PAWKO_RUN_ID" > "$out/updates2" || true
+    if [ -s "$out/updates2" ]; then break; fi
+    sleep 1
+  done
+  cat "$out/updates2"
+  [ "$(wc -l < "$out/updates2" | tr -d ' ')" = 1 ]
+  rg -q 'count=1' "$out/updates2"
+  pid=$newpid
+  printf '%s\n' 'SYNTHETIC_SAME_INSTALL_UPGRADE_RETAINED_AND_WROTE_ONCE'
+fi
 adb -s "$NSH_SERIAL" shell am force-stop "$app"
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
 i=0
 while :; do
   i=$((i+1)); [ "$i" -le 15 ] || { echo 'RESTART_TIMEOUT'; exit 1; }
   newpid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
-  if [ -n "$newpid" ] && [ "$newpid" != "$pid" ] && adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg -q 'SYNTHETIC_EXISTING_INSTALL_START_DENIED'; then break; fi
+  if [ -n "$newpid" ] && [ "$newpid" != "$pid" ] && adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_EXISTING_INSTALL_START_DENIED' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
   sleep 1
 done
 adb -s "$NSH_SERIAL" shell uiautomator dump "$remote/ui.xml" >/dev/null
 adb -s "$NSH_SERIAL" shell cat "$remote/ui.xml" > "$out/ui-restart.xml"
 if rg -q '旅行分账|Ready|成人A 100.00|成人A 120.00' "$out/ui-restart.xml"; then echo 'UNEXPECTED_RESTART_PAGE'; exit 1; fi
-printf 'SIGNED_APPVIEW_BUILD_%s_OPEN_TOUCH_DENIAL_AND_RESTART_OK\n' "$build"
+adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_RESTART_AUDIT' | rg "run=$PAWKO_RUN_ID" > "$out/restart-audit"
+cat "$out/restart-audit"
+if [ "$PAWKO_UPGRADE_TEST" = 1 ]; then
+  rg -q 'count=1 weights=\[3,10,10\]' "$out/restart-audit"
+elif [ "$PAWKO_HEALTH_MODE" = observe ]; then
+  if [ "$build" = 1 ]; then rg -q 'count=1 weights=\[6,10,10\]' "$out/restart-audit"; fi
+else
+  rg -q 'count=0 weights=null' "$out/restart-audit"
+fi
+if adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_UPDATE_READBACK' | rg -q "run=$PAWKO_RUN_ID"; then echo 'UNEXPECTED_RESTART_WRITE'; exit 1; fi
+printf 'SIGNED_APPVIEW_BUILD_%s_MODE_%s_RESTART_OK\n' "$build" "$PAWKO_HEALTH_MODE"

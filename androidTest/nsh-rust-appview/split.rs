@@ -1,4 +1,5 @@
 #![cfg(target_os = "android")]
+mod health;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
 use nsh::{AppView,Bundle,ComponentContext,Components,NativeComponent,SurfaceOptions,jni::{JNIEnv,objects::{GlobalRef,JString}}};
 use nsh_core::JsonValue;
@@ -7,6 +8,7 @@ use pawko_personal_trust::{StoreAccess,accept,open_store};
 use serde_json::{json,Value};
 use sha2::{Digest,Sha256};
 const APP:&str="com.example.chat-split";
+const RUN_ID:&str=env!("PAWKO_RUN_ID");
 const EXPECTED_PACKAGE:&str=env!("PAWKO_FIXTURE_PACKAGE");
 const EXPECTED_SOURCE:&str=env!("PAWKO_FIXTURE_SOURCE");
 const EXPECTED_BUILD:&str=env!("PAWKO_FIXTURE_BUILD");
@@ -16,8 +18,9 @@ const VERIFIED:&[u8]=include_bytes!("../verified-1.js");
 fn digest(b:&[u8])->String {format!("{:x}",Sha256::digest(b))}
 fn scope(action:&str)->Scope {Scope{user:"synthetic".into(),device:"device".into(),page:"page".into(),action:action.into(),task:"install".into(),resource:APP.into()}}
 fn issue(h:&mut ExclusiveHost,action:&str)->Ticket {h.execute(|s|{let p=scope(action);s.grant(p.clone())?;s.authorize(p)}).unwrap()}
-struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, status:Ticket, _lease:StartupLease, active:bool }
-struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>}
+struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ticket, status:Ticket, lease:StartupLease, trust_dir:PathBuf, active:bool, healthy:bool, writes:u32, last_inputs:Option<Value> }
+struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>}
+fn approved()->Option<Value> {Some(json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}))}
 fn storage_dir(context:&ComponentContext)->PathBuf {
     context.with_env(|env| {
         let file=env.call_method(context.android_context().as_obj(),"getFilesDir","()Ljava/io/File;",&[])?.l()?;
@@ -29,66 +32,118 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     assert_eq!(digest(ROOT.as_bytes()),"bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306");
     assert_eq!(digest(VERIFIED),EXPECTED_SOURCE);
     assert_eq!(digest(PACKAGE),EXPECTED_PACKAGE);
-    let approved=Some(json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}));
+    let approved=approved();
     let root=nsh_package::PublicKey::from_base64(ROOT.trim()).unwrap();
     let mut trust=nsh_package::TrustStore::new();trust.add_root(root.clone());
     let verified=pawko_personal_trust::verify(&trust,PACKAGE,"",APP,&nsh_package::HostProfile::new("0.11.1"),&approved).unwrap();
     assert_eq!(verified.app.build,EXPECTED_BUILD.parse::<u64>().unwrap());assert_eq!(verified.source.as_bytes(),VERIFIED);
-    let base=storage_dir(context);
-    std::fs::create_dir(&base).unwrap(); std::fs::write(base.join("authority.lock"),b"").unwrap();
-    drop(Service::initialize(&base.join("state.sqlite"),"synthetic","device").unwrap());
+    let base=storage_dir(context);let upgrading=base.exists();
+    if !upgrading {
+        std::fs::create_dir(&base).unwrap(); std::fs::write(base.join("authority.lock"),b"").unwrap();
+        drop(Service::initialize(&base.join("state.sqlite"),"synthetic","device").unwrap());
+    } else {assert_eq!(option_env!("PAWKO_UPGRADE_TEST"),Some("1"));assert_eq!(EXPECTED_BUILD,"2");}
     let trust_dir=base.join("trust");
     let input=TrustInput{directory:&trust_dir,root:&root,approved:&approved,runtime:"0.11.1"};
-    let seed_root=nsh_package::SecretKey::generate().unwrap();let seed_key=nsh_package::SecretKey::generate().unwrap();
-    let now=SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
-    let cert=nsh_package::certify(&seed_root,&seed_key.public(),&["com.example.bootstrap".into()],now-60,now+3600);
-    let seed=nsh_package::build(&nsh_package::Contents::new(nsh_package::App{id:"com.example.bootstrap".into(),name:"Synthetic".into(),version:"1".into(),build:1},""),&seed_key,&cert).unwrap();
-    let mut store=open_store(&trust_dir,StoreAccess::AuthorizedFirstInitialization).unwrap();store.add_root(seed_root.public());
-    accept(&mut store,&seed,"","com.example.bootstrap",&nsh_package::HostProfile::new("0.11.1"),&None).unwrap();drop(store);
+    if !upgrading {
+        let seed_root=nsh_package::SecretKey::generate().unwrap();let seed_key=nsh_package::SecretKey::generate().unwrap();
+        let now=SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+        let cert=nsh_package::certify(&seed_root,&seed_key.public(),&["com.example.bootstrap".into()],now-60,now+3600);
+        let seed=nsh_package::build(&nsh_package::Contents::new(nsh_package::App{id:"com.example.bootstrap".into(),name:"Synthetic".into(),version:"1".into(),build:1},""),&seed_key,&cert).unwrap();
+        let mut store=open_store(&trust_dir,StoreAccess::AuthorizedFirstInitialization).unwrap();store.add_root(seed_root.public());
+        accept(&mut store,&seed,"","com.example.bootstrap",&nsh_package::HostProfile::new("0.11.1"),&None).unwrap();
+    }
     let mut h=ExclusiveHost::acquire(&base,"synthetic","device").unwrap();h.recover().unwrap();
-    let queue=issue(&mut h,"conversation.queue");let version=issue(&mut h,"version.open");
-    let request=pawko_personal_shared::conversation::Request{prompt:"Synthetic split test".into(),base:None};
-    assert!(pawko_personal_shared::conversation::enqueue(&mut h,&queue,&version,APP,"install",&request,&input).unwrap());
-    let preview=issue(&mut h,"version.preview");h.execute(|s|s.preview_candidate(&preview,APP,"install",PACKAGE,&digest(PACKAGE),&input)).unwrap();
-    let enable=issue(&mut h,"version.enable");h.execute(|s|s.prepare_recovery(&enable,APP,"install",&digest(PACKAGE),&input)).unwrap();
-    assert!(h.execute(|s|s.resume_recovery(&enable,APP,"install",&digest(PACKAGE),&input)).unwrap());
+    let request_id=if upgrading {
+        let status=issue(&mut h,"version.status");
+        assert_eq!(h.execute(|s|s.startup_state(&status,APP)).unwrap(),Some(StartupState::Eligible));
+        let read=issue(&mut h,"draft.read");let saved=h.execute(|s|s.open_draft(&read,APP)).unwrap().unwrap();
+        let saved:Value=serde_json::from_str(&saved.2).unwrap();assert_eq!(saved["weights"],json!([6,10,10]));
+        let queue=issue(&mut h,"draft.enqueue");h.execute(|s|s.enqueue(&queue,APP,"upgrade").map(|_|())).unwrap();
+        log::warn!("SYNTHETIC_UPGRADE_EXISTING_INPUT_VERIFIED run={RUN_ID}");"upgrade"
+    } else {
+        let queue=issue(&mut h,"conversation.queue");let version=issue(&mut h,"version.open");
+        let request=pawko_personal_shared::conversation::Request{prompt:"Synthetic split test".into(),base:None};
+        assert!(pawko_personal_shared::conversation::enqueue(&mut h,&queue,&version,APP,"install",&request,&input).unwrap());"install"
+    };
+    let preview=issue(&mut h,"version.preview");h.execute(|s|s.preview_candidate(&preview,APP,request_id,PACKAGE,&digest(PACKAGE),&input)).unwrap();
+    let enable=issue(&mut h,"version.enable");h.execute(|s|s.prepare_recovery(&enable,APP,request_id,&digest(PACKAGE),&input)).unwrap();
+    assert!(h.execute(|s|s.resume_recovery(&enable,APP,request_id,&digest(PACKAGE),&input)).unwrap());
     let start=issue(&mut h,"version.start");let open=issue(&mut h,"version.open");
-    let prepared=h.execute(|s|s.begin_start(&start,&open,APP,&digest(PACKAGE),"window-attempt",&input)).unwrap();
+    let attempt=if upgrading {"upgrade-attempt"} else {"window-attempt"};
+    let prepared=h.execute(|s|s.begin_start(&start,&open,APP,&digest(PACKAGE),attempt,&input)).unwrap();
     assert_eq!(prepared.package,PACKAGE);
     let mut engine_trust=nsh_engine::package::TrustStore::new();engine_trust.add_root(nsh_engine::package::PublicKey::from_base64(ROOT.trim()).unwrap());
     let engine_package=engine_trust.verify(&prepared.package,"").unwrap();assert_eq!(engine_package.source.as_bytes(),VERIFIED);
     let mut bundle=Bundle::from_package(&engine_package).unwrap();bundle.policy.granted=Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
     let read=issue(&mut h,"draft.read");let write=issue(&mut h,"draft.write");let calc=issue(&mut h,"split.calculate");let status=issue(&mut h,"version.status");
     assert_eq!(h.execute(|s|s.startup_state(&status,APP)).unwrap(),Some(StartupState::Unconfirmed));
-    (bundle,Arc::new(Mutex::new(State{h,read,write,calc,status,_lease:prepared.lease,active:true})))
+    (bundle,Arc::new(Mutex::new(State{h,read,write,calc,start,status,lease:prepared.lease,trust_dir,active:true,healthy:false,writes:0,last_inputs:None})))
 }
 impl MiniApp {
  fn new(context:&ComponentContext)->Self {
-    if storage_dir(context).exists() {
-        log::warn!("SYNTHETIC_EXISTING_INSTALL_START_DENIED");
+    let base=storage_dir(context);
+    let can_upgrade=option_env!("PAWKO_UPGRADE_TEST")==Some("1") && EXPECTED_BUILD=="2" && base.exists() && {
+        let db=rusqlite::Connection::open_with_flags(base.join("state.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok();
+        db.and_then(|db|db.query_row("SELECT build FROM current_versions WHERE user=?1 AND app=?2",["synthetic",APP],|row|row.get::<_,i64>(0)).ok())==Some(1)
+    };
+    if base.exists() && !can_upgrade {
+        let db=rusqlite::Connection::open_with_flags(base.join("state.sqlite"),rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let count:i64=db.query_row("SELECT COUNT(*) FROM drafts",[],|row|row.get(0)).unwrap();
+        let weights=if count==1 {
+            let input:String=db.query_row("SELECT inputs FROM drafts WHERE user=?1 AND app=?2",["synthetic",APP],|row|row.get(0)).unwrap();
+            serde_json::from_str::<Value>(&input).unwrap()["weights"].clone()
+        } else {Value::Null};
+        log::warn!("SYNTHETIC_RESTART_AUDIT count={count} weights={weights} run={RUN_ID}");
+        log::warn!("SYNTHETIC_EXISTING_INSTALL_START_DENIED run={RUN_ID}");
         let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),SurfaceOptions::default())).unwrap();
-        return Self{app,state:None};
+        return Self{app,state:None,_health:None};
     }
     let (bundle,state)=setup(context);let options=SurfaceOptions::default();
     for name in ["pawko.split.open","pawko.split.update"] {let state=state.clone();options.host.handle(name,move |call| {
         let mut s=state.lock().unwrap();
         if !s.active || call.is_post() {call.reject("inactive or post");return;}
-        if call.name()=="pawko.split.update" {
+        if call.name()=="pawko.split.update" && !s.healthy {
             let State{h,read,status,..}=&mut *s;
             assert_eq!(h.execute(|service|service.startup_state(status,APP)).unwrap(),Some(StartupState::Unconfirmed));
             assert!(h.execute(|service|service.open_draft(read,APP)).unwrap().is_none());
-            log::warn!("SYNTHETIC_UNCONFIRMED_UPDATE_REJECTED_NO_DRAFT");
+            log::warn!("SYNTHETIC_UNCONFIRMED_UPDATE_REJECTED_NO_DRAFT run={RUN_ID}");
             call.reject("unconfirmed");return;
         }
-        let State{h,read,write,calc,..}=&mut *s;
+        let update=call.name()=="pawko.split.update";
         let data=serde_json::to_vec(call.data()).unwrap();let ids=["adult1".into(),"adult2".into(),"child".into()];
-        match page::dispatch_json(h,call.name(),call.is_post(),read,write,calc,APP,"Synthetic","test-only",&ids,&data){
-            Ok(bytes)=>{let value:Value=serde_json::from_slice(&bytes).unwrap();call.resolve(value);}
+        if update && option_env!("PAWKO_REVOKE_AFTER_FIRST")==Some("1") && s.writes==1 {
+            let prior=s.last_inputs.clone().unwrap();let db_path=s.trust_dir.parent().unwrap().join("state.sqlite");
+            s.h.execute(|service|service.revoke(&scope("draft.write"))).unwrap();
+            let State{h,read,write,calc,..}=&mut *s;
+            assert!(page::dispatch_json(h,call.name(),call.is_post(),read,write,calc,APP,"Synthetic","test-only",&ids,&data).is_err());
+            let db=rusqlite::Connection::open_with_flags(db_path,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+            let stored:String=db.query_row("SELECT inputs FROM drafts WHERE user=?1 AND app=?2",["synthetic",APP],|row|row.get(0)).unwrap();
+            assert_eq!(serde_json::from_str::<Value>(&stored).unwrap(),prior);
+            s.active=false;log::warn!("SYNTHETIC_INFLIGHT_REVOKE_DENIED_SAVED_UNCHANGED run={RUN_ID}");
+            call.reject("revoked");return;
+        }
+        let result={let State{h,read,write,calc,..}=&mut *s;
+            page::dispatch_json(h,call.name(),call.is_post(),read,write,calc,APP,"Synthetic","test-only",&ids,&data)};
+        match result {
+            Ok(bytes)=>{
+                let value:Value=serde_json::from_slice(&bytes).unwrap();
+                if update {
+                    let State{h,read,..}=&mut *s;
+                    let saved=h.execute(|service|service.open_draft(read,APP)).unwrap().unwrap();
+                    let saved:Value=serde_json::from_str(&saved.2).unwrap();assert_eq!(saved,value["inputs"]);
+                    s.writes+=1;s.last_inputs=Some(saved);
+                    log::warn!("SYNTHETIC_UPDATE_READBACK count={} weights={} amounts={} run={RUN_ID}",s.writes,value["inputs"]["weights"],value["amounts"]);
+                }
+                call.resolve(value);
+            }
             Err(err)=>call.reject(err),
         }
     });}
     let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),options)).unwrap();
-    app.load(bundle);Self{app,state:Some(state)}
+    let monitor=if matches!(option_env!("PAWKO_HEALTH_MODE"),Some("observe" | "revoke" | "badpixel")) {
+        match health::HealthMonitor::new(context,&app,state.clone()) {Ok(monitor)=>Some(monitor),Err(err)=>{log::warn!("SYNTHETIC_HEALTH_SETUP_DENIED: {err}");None}}
+    } else {None};
+    app.load(bundle);Self{app,state:Some(state),_health:monitor}
  }
 }
 impl Drop for MiniApp {fn drop(&mut self){if let Some(state)=&self.state {if let Ok(mut s)=state.lock(){s.active=false;}}}}
