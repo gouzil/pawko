@@ -3,7 +3,12 @@ use crate::{
     mock_auth::{Grant, MockAuth, Refusal, Response},
     policy::{Policy, Scope},
 };
-use pawko_personal_shared::{Service, Ticket, exclusive::ExclusiveHost, policy};
+use pawko_personal_shared::{
+    Service, Ticket, auth_replay::AnchorState, exclusive::ExclusiveHost, policy,
+};
+#[path = "../../shared/tests/support/auth_anchor.rs"]
+mod auth_anchor;
+use auth_anchor::FileAnchor;
 use std::{
     env, fs,
     io::Write,
@@ -53,19 +58,21 @@ fn host(path: &Path) -> (ExclusiveHost, Ticket) {
         .unwrap();
     (h, t)
 }
-fn claim(h: &mut ExclusiveHost, t: &Ticket, id: &str) -> bool {
-    h.execute(|s| s.claim_auth_request(t, APP, id)).unwrap()
+fn claim(h: &mut ExclusiveHost, t: &Ticket, id: &str, anchor: &mut FileAnchor) -> bool {
+    h.execute(|s| s.claim_auth_request(t, APP, id, anchor))
+        .unwrap()
 }
 fn challenge(
     h: &mut ExclusiveHost,
     t: &Ticket,
+    anchor: &mut FileAnchor,
     auth: &mut MockAuth,
     policy: &Policy,
     scope: &Scope,
     id: &str,
     response: Response,
 ) -> Result<Grant, Refusal> {
-    if !claim(h, t, id) {
+    if !claim(h, t, id, anchor) {
         return Err(Refusal::Replay);
     }
     auth.challenge(policy, scope, id, response)
@@ -94,13 +101,14 @@ fn files(path: &Path) -> usize {
 }
 fn child(path: &Path, mode: &str) {
     let (mut h, t) = host(path);
+    let mut anchor = FileAnchor::new(&path.join("protected/anchor.json"));
     let scope = scope();
     let mut policy = Policy::default();
     policy.grant(scope.clone());
     let mut auth = MockAuth::default();
     match mode {
         "crash" => {
-            assert!(claim(&mut h, &t, "uncertain"));
+            assert!(claim(&mut h, &t, "uncertain", &mut anchor));
             std::process::exit(73)
         }
         "replay" => {
@@ -109,6 +117,7 @@ fn child(path: &Path, mode: &str) {
                     challenge(
                         &mut h,
                         &t,
+                        &mut anchor,
                         &mut auth,
                         &policy,
                         &scope,
@@ -125,6 +134,7 @@ fn child(path: &Path, mode: &str) {
             let g = challenge(
                 &mut h,
                 &t,
+                &mut anchor,
                 &mut auth,
                 &policy,
                 &scope,
@@ -138,6 +148,7 @@ fn child(path: &Path, mode: &str) {
                 challenge(
                     &mut h,
                     &t,
+                    &mut anchor,
                     &mut auth,
                     &policy,
                     &scope,
@@ -154,6 +165,7 @@ fn child(path: &Path, mode: &str) {
                     challenge(
                         &mut h,
                         &t,
+                        &mut anchor,
                         &mut auth,
                         &policy,
                         &scope,
@@ -183,6 +195,9 @@ fn p07_durable_across_processes() {
     fs::create_dir(&path).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
     fs::create_dir(path.join("restricted")).unwrap();
+    fs::create_dir(path.join("protected")).unwrap();
+    let mut anchor = FileAnchor::new(&path.join("protected/anchor.json"));
+    anchor.seed(&AnchorState::Legacy(vec![]));
     drop(Service::initialize(&path.join("state.sqlite"), "user", "device").unwrap());
     drop(
         fs::OpenOptions::new()
@@ -193,6 +208,16 @@ fn p07_durable_across_processes() {
             .unwrap(),
     );
     let (mut h, t) = host(&path);
+    let migration = h
+        .execute(|s| {
+            let mut v = personal_scope();
+            v.action = "auth.migrate".into();
+            s.grant(v.clone())?;
+            s.authorize(v)
+        })
+        .unwrap();
+    h.execute(|s| s.migrate_auth_replay(&migration, APP, &mut anchor))
+        .unwrap();
     let scope = scope();
     let mut policy = Policy::default();
     policy.grant(scope.clone());
@@ -203,7 +228,17 @@ fn p07_durable_across_processes() {
         ("denied", Response::Denied, Refusal::Denied),
     ] {
         assert_eq!(
-            challenge(&mut h, &t, &mut auth, &policy, &scope, id, response).err(),
+            challenge(
+                &mut h,
+                &t,
+                &mut anchor,
+                &mut auth,
+                &policy,
+                &scope,
+                id,
+                response
+            )
+            .err(),
             Some(expected)
         );
         assert_eq!(files(&path), 0);
@@ -211,6 +246,7 @@ fn p07_durable_across_processes() {
     let old = challenge(
         &mut h,
         &t,
+        &mut anchor,
         &mut auth,
         &policy,
         &scope,
@@ -235,6 +271,7 @@ fn p07_durable_across_processes() {
         challenge(
             &mut h,
             &t,
+            &mut anchor,
             &mut auth,
             &policy,
             &scope,
@@ -255,6 +292,7 @@ fn p07_durable_across_processes() {
             challenge(
                 &mut h,
                 &t,
+                &mut anchor,
                 &mut auth,
                 &policy,
                 &scope,

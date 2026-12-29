@@ -1243,3 +1243,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P07: persistent request IDs across processes
 
 [The durable replay test](../personal/evidence/task-e5a64a8617dd/RESULTS.md) reserves an authenticated request ID before the simulated challenge, and shows denied and uncertain IDs remain refused after process exits while a fresh request writes once. This is an experimental cooperating-host API, not a real authentication integration or rollback-resistant platform store; missing tables fail closed and existing installations need separately protected migration.
+
+### P07: protected migration and rollback detection
+
+[The anchored migration tests](../personal/evidence/task-bbd8f586b029/RESULTS.md) preserve authenticated prior request IDs, reject missing or uncertain migration state, and detect an older whole-SQLite snapshot against a separately retained synthetic anchor. The `ReplayAnchor` interface requires platform-protected, rollback-resistant storage and a complete authenticated migration history; the test file is not such a platform implementation, and this is not a protected version-floor test.
