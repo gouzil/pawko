@@ -6,6 +6,7 @@ extern crate self as pawko_album;
 mod legacy_contract_tests;
 pub mod services;
 pub mod discovery;
+pub mod lifecycle;
 pub mod supervisor;
 pub mod handoff;
 pub mod render;

@@ -147,6 +147,9 @@ impl AlbumRuntime {
     pub fn current(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->bool {
         self.instance==ticket.instance && self.generation==ticket.generation && self.active.as_ref()==Some(&ticket.binding) && policy.current(&ticket.permit,&ticket.scope)
     }
+    pub(crate) fn current_scope(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->bool {
+        &ticket.scope==scope && self.current(ticket,policy)
+    }
     pub fn effective<'a>(&'a self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->Option<&'a AlbumBinding> {
         self.current(ticket,policy).then_some(self.active.as_ref()).flatten()
     }

@@ -43,5 +43,9 @@ mod tests {
         assert_eq!(entries[0].actual,None);assert!(!entries[0].selected);assert!(entries[2].selected);
         assert_eq!(entries[2].actual,Some(true));assert!(!entries[2].installed_locally);assert_eq!(entries[2].declaration.location,Location::Remote("mac".into()));
         assert_eq!(entries[2].declaration.package_version,"1.0.0");assert!(entries[2].declaration.service.required.is_empty());
+        let local_only=vec![built_in_album_declarations().remove(1)];
+        let remote_only=discover(&local_only,&HashMap::new(),&reports,Some(&selection)).unwrap();
+        assert!(!remote_only.iter().any(|e|e.installed_locally && e.declaration.service.package=="画册"));
+        assert!(remote_only.iter().any(|e|!e.installed_locally && e.declaration.service.package=="画册" && e.actual==Some(true)));
     }
 }
