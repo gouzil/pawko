@@ -102,6 +102,41 @@ pub fn built_in_album_declarations()->Vec<Declaration> {
     }).collect()
 }
 
+/// A process-local guard for calls and listener delivery by an activated built-in.
+/// The host owns serialization and supplies the current trusted policy on every call.
+pub struct AlbumRuntime { instance:u64, generation:u64, active:Option<AlbumBinding> }
+pub struct AlbumTicket { instance:u64, generation:u64, binding:AlbumBinding, scope:crate::policy::Scope, permit:crate::policy::Permit }
+impl AlbumRuntime {
+    pub fn new()->Option<Self> {
+        static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
+        let instance=NEXT.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|n|n.checked_add(1)).ok()?;
+        Some(Self{instance,generation:0,active:None})
+    }
+    /// Only compiled-in providers may be activated; no activation grants rights.
+    pub fn activate(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
+        if scope.page!="album" || scope.action!="album.read" || [&scope.user,&scope.device,&scope.task,&scope.resource].iter().any(|s|s.is_empty()) {return None;}
+        let binding=album_exporter(package)?;let permit=policy.authorize(scope)?;
+        let generation=self.generation.checked_add(1)?;self.generation=generation;self.active=Some(binding.clone());
+        Some(AlbumTicket{instance:self.instance,generation,binding,scope:scope.clone(),permit})
+    }
+    pub fn disable(&mut self) {self.active=None;}
+    /// The same guard applies to an event/listener callback before its effects.
+    pub fn current(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->bool {
+        self.instance==ticket.instance && self.generation==ticket.generation && self.active.as_ref()==Some(&ticket.binding) && policy.current(&ticket.permit,&ticket.scope)
+    }
+    pub fn effective<'a>(&'a self,ticket:&AlbumTicket,policy:&crate::policy::Policy)->Option<&'a AlbumBinding> {
+        self.current(ticket,policy).then_some(self.active.as_ref()).flatten()
+    }
+    pub fn render(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,photos:&[&[u8]],cover:usize)->Result<Vec<u8>,crate::render::RenderError> {
+        if !self.current(ticket,policy) {return Err(crate::render::RenderError::NotAuthorized);}
+        crate::render::render_album(photos,cover,&ticket.binding)
+    }
+}
+/// Trusted manifest comparison only. Denial never changes the active provider.
+pub fn upgrade_permissions_allowed(current:&[String],requested:&[String],approved:&[String])->bool {
+    requested.iter().all(|p|!p.is_empty() && (current.contains(p) || approved.contains(p)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,5 +181,49 @@ mod tests {
         assert!(status[0].selected && !status[0].effective);assert_eq!(status[1].availability,Availability::Disabled);
         assert_eq!(status[2].availability,Availability::Remote);assert_eq!(status[3].availability,Availability::Incompatible);
         let effective=HashMap::from([(cap,"remote-only".into())]);assert!(!inspect(&items,&selected,&effective)[2].effective);
+    }
+    #[test]
+    fn guarded_provider_and_listener_cannot_survive_disable_or_restart() {
+        use crate::policy::{Policy,Scope};
+        let scope=Scope{user:"u".into(),device:"d".into(),page:"album".into(),action:"album.read".into(),task:"t".into(),resource:"synthetic".into()};
+        let mut policy=Policy::default();policy.grant(scope.clone());let mut runtime=AlbumRuntime::new().unwrap();
+        let old=runtime.activate("画册",&policy,&scope).unwrap();let photo=b"\x89PNG\r\n\x1a\nfixture";
+        assert!(String::from_utf8(runtime.render(&old,&policy,&[photo],1).unwrap()).unwrap().contains("<figcaption>"));
+        assert!(runtime.activate("missing",&policy,&scope).is_none());assert!(runtime.effective(&old,&policy).is_some());
+        assert!(!upgrade_permissions_allowed(&["album.read".into()],&["album.read".into(),"network".into()],&[]));
+        assert!(runtime.current(&old,&policy));runtime.disable();assert!(!runtime.current(&old,&policy));
+        assert!(runtime.render(&old,&policy,&[photo],1).is_err());
+        let next=runtime.activate("紧凑",&policy,&scope).unwrap();assert!(!runtime.current(&old,&policy));
+        assert!(String::from_utf8(runtime.render(&next,&policy,&[photo],1).unwrap()).unwrap().contains("<small>"));
+        policy.revoke(&scope);assert!(!runtime.current(&next,&policy));policy.grant(scope.clone());assert!(!runtime.current(&next,&policy));
+        let mut restarted=AlbumRuntime::new().unwrap();assert!(!restarted.current(&next,&policy));
+        assert!(restarted.activate("missing",&policy,&scope).is_none());assert!(restarted.active.is_none());
+    }
+    #[test]
+    fn dependency_recovery_is_idempotent_and_cycle_is_local() {
+        let mut registry=Registry::default();
+        let mut bindings=HashMap::new();
+        for (package,name,required) in [("a","agent",vec![cap("export")]),("x","cycle-x",vec![cap("cycle-y")]),("y","cycle-y",vec![cap("cycle-x")]),("ok","independent",vec![])] {
+            registry.register(service(package,name,required)).unwrap();bindings.insert(cap(name),package.into());
+        }
+        bindings.insert(cap("export"),"album".into());
+        assert_eq!(registry.resolve(&cap("agent"),&bindings).unwrap_err(),ResolveError::Missing(cap("export")));
+        registry.register(service("album","export",vec![])).unwrap();
+        assert_eq!(registry.register(service("album","export",vec![])),Err(ResolveError::Duplicate));
+        assert_eq!(registry.resolve(&cap("agent"),&bindings).unwrap().len(),2);
+        assert_eq!(registry.resolve(&cap("cycle-x"),&bindings).unwrap_err(),ResolveError::Cycle(cap("cycle-x")));
+        assert_eq!(registry.resolve(&cap("independent"),&bindings).unwrap().len(),1);
+        assert_eq!(registry.resolve(&cap("agent"),&bindings).unwrap().len(),2);
+    }
+    #[test]
+    fn restart_does_not_redispatch_unknown_or_change_saved_choice() {
+        use crate::handoff::{Lease,Error};
+        let saved_choice="画册".to_string();let mut task=Lease::new("task".into(),"original-first".into(),"round-robin".into()).unwrap();
+        let token=task.token();task.submit(&token,"op".into(),"a".repeat(43)).unwrap();
+        let saved=serde_json::to_vec(&(saved_choice,&task)).unwrap();let _failed=AlbumRuntime::new().unwrap();
+        let (saved_choice,mut restored):(String,Lease)=serde_json::from_slice(&saved).unwrap();
+        assert_eq!(restored.submit(&restored.token(),"op".into(),"a".repeat(43)),Err(Error::Pending));
+        assert_eq!(saved_choice,"画册");assert!(matches!(restored.write(),crate::handoff::Write::Submitted{..}));
+        assert!(AlbumRuntime::new().unwrap().active.is_none());
     }
 }
