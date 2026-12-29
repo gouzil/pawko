@@ -1,0 +1,96 @@
+   Compiling pawko-personal-shared v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared)
+   Compiling nsh-personal-offline-model v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-80615a95d31b/native)
+warning: field `caps` is never read
+   --> tests/activation_transaction.rs:298:5
+    |
+296 | struct Artifacts {
+    |        --------- field in this struct
+297 |     root: PublicKey,
+298 |     caps: Value,
+    |     ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `operation` is never read
+   --> tests/activation_transaction.rs:494:5
+    |
+489 | struct HeadSnapshot {
+    |        ------------ field in this struct
+...
+494 |     operation: String,
+    |     ^^^^^^^^^
+    |
+    = note: `HeadSnapshot` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: function `child_exit` is never used
+   --> tests/activation_transaction.rs:612:4
+    |
+612 | fn child_exit(mode: &str, envs: &[(String, String)], code: i32) -> String {
+    |    ^^^^^^^^^^
+
+warning: field `slot` is never read
+   --> tests/activation_transaction.rs:624:5
+    |
+621 | struct Scenario {
+    |        -------- field in this struct
+...
+624 |     slot: String,
+    |     ^^^^
+    |
+    = note: `Scenario` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `default_controls` is never used
+    --> tests/activation_transaction.rs:1500:4
+     |
+1500 | fn default_controls(job: &Path, arts: &Artifacts) {
+     |    ^^^^^^^^^^^^^^^^
+
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `nsh-personal-offline-model` (test "activation_transaction") generated 6 warnings
+    Finished `test` profile [unoptimized] target(s) in 5.56s
+     Running tests/activation_transaction.rs (/private/tmp/pawko-act-target/debug/deps/activation_transaction-0d7bb9015541d338)
+
+running 1 test
+BUILDER_OK pid=24612 signed=false signer_only_denied=true
+SIGNER_OK pid=24613 packages_signed=3 keys_persisted=false v1=184835baf417e0528c4cdeb921d88d5b5380fdbd9ccbc4d6a420bc3daa5de510 v2=29ababb1d08fdf1e1ecd310f902bd7b0f91ea6fef994a3cb4a9a880ea28fb2c7
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=24613 builder_pid=24612 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+APPROVED pid=24614 version=1 digest=1a8d5502934b56014169ca25f28b3ed8bbbd81a78e7d62b3dae855c32f0d0ec8 operation=8c004db4b18e37783833dd5e30ce119f794039829ce53e4011e82ffa68039d55
+
+thread 'activation_transaction' (48829346) panicked at tests/activation_transaction.rs:608:5:
+child activate failed: 
+running 1 test
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+
+thread 'activation_transaction' (48829356) panicked at tests/activation_transaction.rs:1987:30:
+called `Result::unwrap()` on an `Err` value: "pending record unavailable"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `--test activation_transaction`
+mbx[cache]: 0 hits, 2 misses; 0 B downloaded, 0 B uploaded, 224.9 MiB stored locally
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:46 UTC): 15.1 GiB free on the disk holding /Users/gouzi/Library/Caches/mbx, under the 50.0 GiB minimum; collecting private state and managed targets past their budgets, then shared cache objects if the cache disk is short
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:46 UTC): evicted 0 objects and 0 action results (121.1 KiB logical); 1.4 GiB logical remain
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:46 UTC): removed 0 learned incremental units and 0 checkout directories (0 B logical); 1 units (125.7 MiB logical) remain
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:46 UTC): kept 1 learned incremental units used by active builds (1 active checkouts)
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:46 UTC): evicted 1145 shared cache objects and 165 action results below gc.max_size because the disk was under gc.min_free_size (1.4 GiB logical freed)
+mbx[savings]: swept up 237.8 GiB logical so far. the broom is content-addressed.

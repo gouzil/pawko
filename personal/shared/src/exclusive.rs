@@ -118,6 +118,91 @@ impl ExclusiveHost {
             service.begin_start_experimental(start, open, app, digest, attempt, trust, head)
         })
     }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn preview_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        package: &[u8],
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<(), String> {
+        self.execute(|service| {
+            service.preview_experimental(ticket, app, request, package, attested_sha256, trust, head)
+        })
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn prepare_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<(), String> {
+        self.execute(|service| {
+            service.prepare_experimental(ticket, app, request, attested_sha256, trust, head)
+        })
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn activate_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+    ) -> Result<bool, String> {
+        self.execute(|service| {
+            service.activate_experimental(ticket, app, request, attested_sha256, trust, head)
+        })
+    }
+    #[cfg(all(
+        feature = "experimental-build-activation",
+        feature = "recovery-test-hooks"
+    ))]
+    pub fn activate_experimental_hook(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+        after_accept: impl FnOnce(),
+        after_commit: impl FnOnce(),
+    ) -> Result<bool, String> {
+        self.execute(|service| {
+            service.activate_experimental_hook(
+                ticket,
+                app,
+                request,
+                attested_sha256,
+                trust,
+                head,
+                after_accept,
+                after_commit,
+            )
+        })
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn confirm_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+    ) -> Result<bool, String> {
+        self.execute(|service| {
+            service.confirm_experimental(ticket, app, request, attested_sha256, trust, head)
+        })
+    }
     /// One serialized host request; any error makes this host fail closed.
     /// Caller must stop side effects and explicitly recover after reconciliation.
     pub fn execute<T>(

@@ -89,6 +89,20 @@ fn require_nonconversation_request(
     if conversation || unresolved {
         return Err("conversation build authority unavailable".into());
     }
+    // Default recovery never consults the independent Head, so any committed
+    // experimental activation evidence must be treated as unconfirmed here.
+    if crate::table_exists(db, "experimental_activations")? {
+        let protected: bool = db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2)",
+                params![user, app],
+                |r| r.get(0),
+            )
+            .map_err(|_| "activation evidence unavailable")?;
+        if protected {
+            return Err("protected activation requires recovery".into());
+        }
+    }
     Ok(())
 }
 #[cfg(feature = "experimental-build-activation")]
@@ -298,7 +312,13 @@ impl Service {
             // retried while its receipt is missing or its failure is recorded.
             let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,id,build],|r|r.get(0)).map_err(|e|e.to_string())?;
             if head.is_none() && crate::table_exists(&tx, "experimental_activations")? {
-                let protected: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2 AND identity=?3 AND build=?4)", params![self.user, app, id, build], |r| r.get(0)).map_err(|_| "activation evidence unavailable")?;
+                let protected: bool = tx
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2)",
+                        params![self.user, app],
+                        |r| r.get(0),
+                    )
+                    .map_err(|_| "activation evidence unavailable")?;
                 if protected {
                     return Err("protected reopen required".into());
                 }
@@ -367,29 +387,9 @@ impl Service {
             }
             #[cfg(feature = "experimental-build-activation")]
             if let Some(head) = head {
-                let (_, _, raw) = crate::experimental_activation::verify(
-                    &tx,
-                    ticket,
-                    app,
-                    &request,
-                    &bytes,
-                    &v,
-                    t,
-                    head,
-                    "confirmed",
+                crate::experimental_activation::verify_confirmed(
+                    &tx, ticket, app, &request, &bytes, &v, t, head,
                 )?;
-                let marker: Option<(String,String,String,String,i64)> = tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3", params![self.user,app,request], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_| "activation evidence unavailable")?;
-                if marker
-                    != Some((
-                        crate::experimental_activation::record_field(&raw, "operation")?,
-                        crate::experimental_activation::record_field(&raw, "pending_digest")?,
-                        attested_sha256.into(),
-                        id,
-                        build,
-                    ))
-                {
-                    return Err("activation evidence unavailable".into());
-                }
             }
             Some(bytes)
         } else {
@@ -479,29 +479,9 @@ impl Service {
             {
                 return Err("current trust mismatch".into());
             }
-            let (_, _, raw) = crate::experimental_activation::verify(
-                &tx,
-                open,
-                app,
-                &request,
-                &stored,
-                &v,
-                t,
-                head,
-                "confirmed",
+            crate::experimental_activation::verify_confirmed(
+                &tx, open, app, &request, &stored, &v, t, head,
             )?;
-            let marker: Option<(String,String,String,String,i64)> = tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3", params![self.user,app,request], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_| "activation evidence unavailable")?;
-            if marker
-                != Some((
-                    crate::experimental_activation::record_field(&raw, "operation")?,
-                    crate::experimental_activation::record_field(&raw, "pending_digest")?,
-                    digest.into(),
-                    identity.clone(),
-                    build,
-                ))
-            {
-                return Err("activation evidence unavailable".into());
-            }
         }
         let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,identity,build],|r|r.get(0)).map_err(|e|e.to_string())?;
         if !tracked {
@@ -754,6 +734,735 @@ impl Service {
         .map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
         Ok(changed)
+    }
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn verified_candidate(
+    db: &rusqlite::Connection,
+    t: &TrustInput<'_>,
+    user: &str,
+    app: &str,
+    request: &str,
+    attested_sha256: &str,
+) -> Result<(Vec<u8>, String, i64, nsh_package::VerifiedPackage), String> {
+    let (bytes, id, build): (Vec<u8>, String, i64) = db
+        .query_row(
+            "SELECT package,identity,build FROM candidates WHERE user=?1 AND app=?2 AND request=?3",
+            params![user, app, request],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(|_| "candidate missing")?;
+    if hash(&bytes) != attested_sha256 {
+        return Err("candidate attestation mismatch".into());
+    }
+    let tr = trust(t)?;
+    let v = verify(
+        &tr,
+        &bytes,
+        "",
+        app,
+        &HostProfile::new(t.runtime),
+        t.approved,
+    )?;
+    if v.sha256 != id || i64::try_from(v.app.build).ok() != Some(build) {
+        return Err("candidate mismatch".into());
+    }
+    Ok((bytes, id, build, v))
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn publish_confirmation(
+    head: &dyn crate::experimental_activation::ActivationHeadStore,
+    user: &str,
+    device: &str,
+    install: &str,
+    pending: &crate::experimental_activation::Record,
+) -> Result<(), String> {
+    let raw = crate::experimental_activation::confirmed_record(pending.raw())?;
+    let version = pending
+        .version()
+        .checked_add(1)
+        .ok_or("protected version overflow")?;
+    let digest: [u8; 32] = Sha256::digest(&raw).into();
+    head.publish(
+        user,
+        device,
+        install,
+        (pending.version(), pending.digest()),
+        &raw,
+    )
+    .map_err(|e| e.message().to_string())?;
+    let observed = crate::experimental_activation::read_head(head, user, device, install)?;
+    if observed.version() != version || observed.digest() != digest || observed.raw() != raw {
+        return Err("confirmation head mismatch".into());
+    }
+    Ok(())
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn attempt_row(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+) -> Result<Option<(String, String)>, String> {
+    if !crate::table_exists(db, "experimental_attempts")? {
+        return Ok(None);
+    }
+    db.query_row(
+        "SELECT operation,state FROM experimental_attempts WHERE user=?1 AND app=?2 AND request=?3",
+        params![user, app, request],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn reject_existing_attempt(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+) -> Result<(), String> {
+    if let Some((_, state)) = attempt_row(db, user, app, request)? {
+        return Err(if state == "confirmed" {
+            "experimental activation exists".into()
+        } else {
+            "activation outcome uncertain".into()
+        });
+    }
+    Ok(())
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn fence_attempt(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+    operation: &str,
+) -> Result<(), String> {
+    db.execute_batch("CREATE TABLE IF NOT EXISTS experimental_attempts (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, operation TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(user,app,request))").map_err(|e| e.to_string())?;
+    reject_existing_attempt(db, user, app, request)?;
+    db.execute(
+        "INSERT INTO experimental_attempts VALUES (?1,?2,?3,?4,'started')",
+        params![user, app, request, operation],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn attempt_matches(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+    operation: &str,
+    allow_started: bool,
+    allow_confirmed: bool,
+) -> Result<String, String> {
+    crate::experimental_activation::check_attempt(
+        db,
+        user,
+        app,
+        request,
+        operation,
+        allow_started,
+        allow_confirmed,
+    )
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn mark_attempt_confirmed(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+    operation: &str,
+) -> Result<(), String> {
+    let state = attempt_matches(db, user, app, request, operation, true, true)?;
+    if state == "started" {
+        let updated = db
+            .execute(
+                "UPDATE experimental_attempts SET state='confirmed' WHERE user=?1 AND app=?2 AND request=?3 AND operation=?4 AND state='started'",
+                params![user, app, request, operation],
+            )
+            .map_err(|e| e.to_string())?;
+        if updated != 1 {
+            return Err("activation attempt update failed".into());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "experimental-build-activation")]
+fn intent_matches(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+    request: &str,
+    id: &str,
+    build: i64,
+    attested_sha256: &str,
+) -> Result<bool, String> {
+    let cur = current(db, user, app)?;
+    let expected = Some((
+        request.to_owned(),
+        id.to_owned(),
+        build,
+        attested_sha256.to_owned(),
+        cur.as_ref().map(|p| p.0.clone()),
+        cur.as_ref().map(|p| p.1),
+    ));
+    let intent: Option<(String, String, i64, String, Option<String>, Option<i64>)> = db
+        .query_row(
+            "SELECT request,identity,build,digest,previous_identity,previous_build FROM recovery_intents WHERE user=?1 AND app=?2",
+            params![user, app],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    Ok(intent == expected)
+}
+
+#[cfg(feature = "experimental-build-activation")]
+impl Service {
+    /// Persist a verified candidate for a claimed conversation request only
+    /// after an externally approved Head record binds the exact request and package.
+    pub(crate) fn preview_experimental(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        package: &[u8],
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<(), String> {
+        self.check(ticket, "version.preview", app)?;
+        if hash(package) != attested_sha256 {
+            return Err("build attestation mismatch".into());
+        }
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
+        reject_existing_attempt(&tx, &self.user, app, request)?;
+        let tr = trust(t)?;
+        let v = verify(
+            &tr,
+            package,
+            "",
+            app,
+            &HostProfile::new(t.runtime),
+            t.approved,
+        )?;
+        let build = i64::try_from(v.app.build).map_err(|_| "build overflow")?;
+        let prior: Option<(String, i64, Vec<u8>)> = tx
+            .query_row(
+                "SELECT identity,build,package FROM candidates WHERE user=?1 AND app=?2 AND request=?3",
+                params![self.user, app, request],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if prior
+            .as_ref()
+            .is_some_and(|(id, b, p)| id != &v.sha256 || *b != build || p != package)
+        {
+            return Err("candidate conflict".into());
+        }
+        tx.execute(
+            "INSERT OR IGNORE INTO candidates VALUES (?1,?2,?3,?4,?5,?6)",
+            params![self.user, app, request, package, v.sha256, build],
+        )
+        .map_err(|e| e.to_string())?;
+        crate::experimental_activation::verify_approved(
+            &tx, ticket, app, request, package, &v, t, head,
+        )?;
+        tx.commit().map_err(|e| e.to_string())
+    }
+
+    /// Durably record the exact candidate and previous base for a protected
+    /// conversation activation after the approved Head record is rechecked.
+    pub(crate) fn prepare_experimental(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<(), String> {
+        self.check(ticket, "version.enable", app)?;
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
+        reject_existing_attempt(&tx, &self.user, app, request)?;
+        let (bytes, id, build, v) =
+            verified_candidate(&tx, t, &self.user, app, request, attested_sha256)?;
+        crate::experimental_activation::verify_approved(
+            &tx, ticket, app, request, &bytes, &v, t, head,
+        )?;
+        let prev = current(&tx, &self.user, app)?;
+        let desired = (
+            request.to_owned(),
+            id.clone(),
+            build,
+            attested_sha256.to_owned(),
+            prev.as_ref().map(|p| p.0.clone()),
+            prev.as_ref().map(|p| p.1),
+        );
+        let existing: Option<(String, String, i64, String, Option<String>, Option<i64>)> = tx
+            .query_row(
+                "SELECT request,identity,build,digest,previous_identity,previous_build FROM recovery_intents WHERE user=?1 AND app=?2",
+                params![self.user, app],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if let Some(old) = existing {
+            if old != desired {
+                return Err("different pending intent".into());
+            }
+        } else {
+            tx.execute(
+                "INSERT INTO recovery_intents VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+                params![
+                    self.user,
+                    app,
+                    request,
+                    id,
+                    build,
+                    attested_sha256,
+                    desired.4,
+                    desired.5
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        tx.commit().map_err(|e| e.to_string())
+    }
+
+    /// Actual experimental activation transaction. The pending Head record is
+    /// CAS-published before any trust/SQLite mutation, the SQLite rows commit
+    /// inside the installation lock, post-commit evidence is re-read and only
+    /// then is the adjacent confirmed record published. An existing committed
+    /// pending state is reconciled without re-activating; an unknown state
+    /// returns an error and is never retried or re-signed.
+    pub(crate) fn activate_experimental(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+    ) -> Result<bool, String> {
+        self.activate_experimental_inner(
+            ticket,
+            app,
+            request,
+            attested_sha256,
+            t,
+            head,
+            || {},
+            || {},
+        )
+    }
+
+    #[cfg(feature = "recovery-test-hooks")]
+    pub(crate) fn activate_experimental_hook(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+        after_accept: impl FnOnce(),
+        after_commit: impl FnOnce(),
+    ) -> Result<bool, String> {
+        self.activate_experimental_inner(
+            ticket,
+            app,
+            request,
+            attested_sha256,
+            t,
+            head,
+            after_accept,
+            after_commit,
+        )
+    }
+
+    fn activate_experimental_inner(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+        after_accept: impl FnOnce(),
+        after_commit: impl FnOnce(),
+    ) -> Result<bool, String> {
+        use crate::experimental_activation::{
+            self as ea, PHASE_APPROVED, PHASE_CONFIRMED, PHASE_PENDING,
+        };
+        self.check(ticket, "version.enable", app)?;
+        if ticket.scope.task != request || ticket.scope.resource != app {
+            return Err("protected request scope mismatch".into());
+        }
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
+        let (bytes, id, build, v) =
+            verified_candidate(&tx, t, &self.user, app, request, attested_sha256)?;
+        let install = ea::installation(&tx, t)?;
+        let record = ea::read_head(head, &self.user, &self.device, &install)?;
+        match record.phase() {
+            PHASE_CONFIRMED => {
+                let record =
+                    ea::verify_confirmed(&tx, ticket, app, request, &bytes, &v, t, head)?;
+                attempt_matches(
+                    &tx,
+                    &self.user,
+                    app,
+                    request,
+                    record.operation(),
+                    true,
+                    true,
+                )?;
+                tx.commit().map_err(|e| e.to_string())?;
+                check_authority(&self.db, ticket)?;
+                mark_attempt_confirmed(
+                    &self.db,
+                    &self.user,
+                    app,
+                    request,
+                    record.operation(),
+                )?;
+                Ok(false)
+            }
+            PHASE_PENDING => {
+                match ea::verify_committed_pending(
+                    &tx, ticket, app, request, &bytes, &v, t, head,
+                ) {
+                    Ok(pending) => {
+                        attempt_matches(
+                            &tx,
+                            &self.user,
+                            app,
+                            request,
+                            pending.operation(),
+                            true,
+                            false,
+                        )?;
+                        tx.commit().map_err(|e| e.to_string())?;
+                        check_authority(&self.db, ticket)?;
+                        publish_confirmation(
+                            head,
+                            &self.user,
+                            &self.device,
+                            &install,
+                            &pending,
+                        )?;
+                        let snapshot =
+                            self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+                        ea::verify_confirmed(
+                            &snapshot, ticket, app, request, &bytes, &v, t, head,
+                        )?;
+                        snapshot.commit().map_err(|e| e.to_string())?;
+                        check_authority(&self.db, ticket)?;
+                        mark_attempt_confirmed(
+                            &self.db,
+                            &self.user,
+                            app,
+                            request,
+                            pending.operation(),
+                        )?;
+                        Ok(false)
+                    }
+                    Err(error) => {
+                        // Pending Head without a committed enabled request is an
+                        // unknown outcome: never publish again or enable.
+                        let status: Option<String> = tx
+                            .query_row(
+                                "SELECT status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+                                params![self.user, app, request],
+                                |r| r.get(0),
+                            )
+                            .optional()
+                            .map_err(|e| e.to_string())?;
+                        if status.as_deref() != Some("enabled") {
+                            Err("activation outcome unconfirmed".into())
+                        } else {
+                            Err(error)
+                        }
+                    }
+                }
+            }
+            PHASE_APPROVED => {
+                let approved =
+                    ea::verify_approved(&tx, ticket, app, request, &bytes, &v, t, head)?;
+                if !intent_matches(
+                    &tx,
+                    &self.user,
+                    app,
+                    request,
+                    &id,
+                    build,
+                    attested_sha256,
+                )? {
+                    return Err("intent mismatch".into());
+                }
+                reject_existing_attempt(&tx, &self.user, app, request)?;
+                fence_attempt(&tx, &self.user, app, request, approved.operation())?;
+                tx.commit().map_err(|e| e.to_string())?;
+                // The durable started fence now makes any later unknown outcome
+                // block instead of allowing a second publication or enable.
+                let tx = self
+                    .db
+                    .transaction_with_behavior(TransactionBehavior::Immediate)
+                    .map_err(|e| e.to_string())?;
+                check_authority(&tx, ticket)?;
+                let (bytes, id, build, v) =
+                    verified_candidate(&tx, t, &self.user, app, request, attested_sha256)?;
+                let approved =
+                    ea::verify_approved(&tx, ticket, app, request, &bytes, &v, t, head)?;
+                if !intent_matches(
+                    &tx,
+                    &self.user,
+                    app,
+                    request,
+                    &id,
+                    build,
+                    attested_sha256,
+                )? {
+                    return Err("intent mismatch".into());
+                }
+                if attempt_row(&tx, &self.user, app, request)?
+                    != Some((approved.operation().to_owned(), "started".to_owned()))
+                {
+                    return Err("activation outcome uncertain".into());
+                }
+                let pending_raw = ea::pending_record(&approved)?;
+                let expected_version = approved
+                    .version()
+                    .checked_add(1)
+                    .ok_or("protected version overflow")?;
+                let expected_digest: [u8; 32] = Sha256::digest(&pending_raw).into();
+                head.publish(
+                    &self.user,
+                    &self.device,
+                    &install,
+                    (approved.version(), approved.digest()),
+                    &pending_raw,
+                )
+                .map_err(|e| e.message().to_string())?;
+                let observed = ea::read_head(head, &self.user, &self.device, &install)?;
+                if observed.version() != expected_version
+                    || observed.digest() != expected_digest
+                    || observed.raw() != pending_raw
+                {
+                    return Err("pending head mismatch".into());
+                }
+                let pending =
+                    ea::verify_pending_precommit(&tx, ticket, app, request, &bytes, &v, t, head)?;
+                let pending_digest = hash(pending.raw());
+                let mut tr = trust(t)?;
+                accept(
+                    &mut tr,
+                    &bytes,
+                    "",
+                    app,
+                    &HostProfile::new(t.runtime),
+                    t.approved,
+                )?;
+                after_accept();
+                tx.execute_batch("CREATE TABLE IF NOT EXISTS experimental_activations (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, operation TEXT NOT NULL, pending_digest TEXT NOT NULL, package_digest TEXT NOT NULL, identity TEXT NOT NULL, build INTEGER NOT NULL, PRIMARY KEY(user,app,request), UNIQUE(user,app,operation))").map_err(|e| e.to_string())?;
+                if tx
+                    .execute(
+                        "INSERT INTO activations VALUES (?1,?2,?3,?4,?5)",
+                        params![self.user, app, request, id, build],
+                    )
+                    .map_err(|e| e.to_string())?
+                    != 1
+                {
+                    return Err("activation already exists".into());
+                }
+                tx.execute(
+                    "INSERT INTO current_versions VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(user,app) DO UPDATE SET request=excluded.request,package=excluded.package,identity=excluded.identity,build=excluded.build",
+                    params![self.user, app, request, bytes, id, build],
+                )
+                .map_err(|e| e.to_string())?;
+                if tx
+                    .execute(
+                        "UPDATE requests SET status='enabled' WHERE user=?1 AND app=?2 AND request=?3 AND status='chat_claimed'",
+                        params![self.user, app, request],
+                    )
+                    .map_err(|e| e.to_string())?
+                    != 1
+                {
+                    return Err("version not eligible to activate".into());
+                }
+                if tx
+                    .execute(
+                        "DELETE FROM recovery_intents WHERE user=?1 AND app=?2",
+                        params![self.user, app],
+                    )
+                    .map_err(|e| e.to_string())?
+                    != 1
+                {
+                    return Err("intent mismatch".into());
+                }
+                tx.execute(
+                    "INSERT INTO experimental_activations VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+                    params![
+                        self.user,
+                        app,
+                        request,
+                        approved.operation(),
+                        pending_digest,
+                        approved.package_digest(),
+                        id,
+                        build
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+                tx.commit().map_err(|e| e.to_string())?;
+                after_commit();
+                let snapshot =
+                    self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+                check_authority(&snapshot, ticket)?;
+                let pending = ea::verify_committed_pending(
+                    &snapshot, ticket, app, request, &bytes, &v, t, head,
+                )?;
+                attempt_matches(
+                    &snapshot,
+                    &self.user,
+                    app,
+                    request,
+                    pending.operation(),
+                    true,
+                    false,
+                )?;
+                snapshot.commit().map_err(|e| e.to_string())?;
+                check_authority(&self.db, ticket)?;
+                publish_confirmation(head, &self.user, &self.device, &install, &pending)?;
+                let snapshot =
+                    self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+                ea::verify_confirmed(
+                    &snapshot, ticket, app, request, &bytes, &v, t, head,
+                )?;
+                snapshot.commit().map_err(|e| e.to_string())?;
+                check_authority(&self.db, ticket)?;
+                mark_attempt_confirmed(
+                    &self.db,
+                    &self.user,
+                    app,
+                    request,
+                    pending.operation(),
+                )?;
+                Ok(true)
+            }
+            _ => Err("activation outcome unconfirmed".into()),
+        }
+    }
+
+    /// Explicitly publish the confirmation record for a provably committed
+    /// pending activation, or report an already confirmed one. This re-verifies
+    /// the trust floor and authority but never writes the floor, SQLite rows,
+    /// or signs anything.
+    pub(crate) fn confirm_experimental(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+    ) -> Result<bool, String> {
+        use crate::experimental_activation::{self as ea, PHASE_CONFIRMED, PHASE_PENDING};
+        self.check(ticket, "version.enable", app)?;
+        if ticket.scope.task != request || ticket.scope.resource != app {
+            return Err("protected request scope mismatch".into());
+        }
+        let tx = self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        let (bytes, _id, _build, v) =
+            verified_candidate(&tx, t, &self.user, app, request, attested_sha256)?;
+        let install = ea::installation(&tx, t)?;
+        let record = ea::read_head(head, &self.user, &self.device, &install)?;
+        match record.phase() {
+            PHASE_CONFIRMED => {
+                let record =
+                    ea::verify_confirmed(&tx, ticket, app, request, &bytes, &v, t, head)?;
+                attempt_matches(
+                    &tx,
+                    &self.user,
+                    app,
+                    request,
+                    record.operation(),
+                    true,
+                    true,
+                )?;
+                tx.commit().map_err(|e| e.to_string())?;
+                check_authority(&self.db, ticket)?;
+                mark_attempt_confirmed(
+                    &self.db,
+                    &self.user,
+                    app,
+                    request,
+                    record.operation(),
+                )?;
+                Ok(false)
+            }
+            PHASE_PENDING => {
+                let pending = ea::verify_committed_pending(
+                    &tx, ticket, app, request, &bytes, &v, t, head,
+                )?;
+                attempt_matches(
+                    &tx,
+                    &self.user,
+                    app,
+                    request,
+                    pending.operation(),
+                    true,
+                    false,
+                )?;
+                tx.commit().map_err(|e| e.to_string())?;
+                check_authority(&self.db, ticket)?;
+                publish_confirmation(head, &self.user, &self.device, &install, &pending)?;
+                let snapshot =
+                    self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+                ea::verify_confirmed(
+                    &snapshot, ticket, app, request, &bytes, &v, t, head,
+                )?;
+                snapshot.commit().map_err(|e| e.to_string())?;
+                check_authority(&self.db, ticket)?;
+                mark_attempt_confirmed(
+                    &self.db,
+                    &self.user,
+                    app,
+                    request,
+                    pending.operation(),
+                )?;
+                Ok(true)
+            }
+            _ => Err("activation outcome unconfirmed".into()),
+        }
     }
 }
 

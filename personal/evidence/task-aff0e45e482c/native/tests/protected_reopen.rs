@@ -69,6 +69,32 @@ impl pawko_personal_shared::experimental_activation::ActivationHead for FileHead
         }
         Ok((version, digest, raw))
     }
+    fn read_record(
+        &self,
+        user: &str,
+        device: &str,
+        install: &str,
+        digest: &str,
+    ) -> Result<Vec<u8>, String> {
+        if digest.len() != 64 {
+            return Err("bad digest".into());
+        }
+        let mut digest_bytes = [0u8; 32];
+        for (i, byte) in digest_bytes.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&digest[i * 2..i * 2 + 2], 16).map_err(|_| "bad digest")?;
+        }
+        let raw = fs::read(self.0.join(format!("record-{}", hash(&digest_bytes))))
+            .map_err(|_| "record unavailable")?;
+        let v: Value = serde_json::from_slice(&raw).map_err(|_| "bad record")?;
+        if hash(&raw) != digest
+            || v["user"] != user
+            || v["device"] != device
+            || v["installation"] != install
+        {
+            return Err("scope mismatch".into());
+        }
+        Ok(raw)
+    }
 }
 fn stage_head(dir: &Path, raw: &[u8]) {
     let v: Value = serde_json::from_slice(raw).unwrap();
