@@ -6,6 +6,8 @@ use crate::task::AlbumTask;
 use crate::Status;
 
 pub mod task_index;
+#[cfg(test)]
+pub(crate) mod p08;
 
 const MAX:usize=24*1024*1024;
 const MAGIC:&[u8;4]=b"PV01";
