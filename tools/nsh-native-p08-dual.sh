@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|handoff|native-index|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, handoff, native-index, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
+    all|mac-verify|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -14,7 +14,10 @@ out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
-if [ "$mode" != all ] && [ "$mode" != mac-verify ]; then
+if [ "$mode" = window-receipts ] || [ "$mode" = window-receipts-pair ]; then
+    shared=fef753bf31a8c7f1991a2ff43215d4f4de7d36e2
+    printf 'P08_DECISION_CORE %s\n' "$shared"
+elif [ "$mode" != all ] && [ "$mode" != mac-verify ]; then
     shared=fbd0e943defa216902f3ce5cce528ebc4b3806b8
 fi
 git archive "$shared" shared/album | tar -x -C "$out/source"
@@ -89,7 +92,7 @@ if [ "$mode" = native-index ]; then
 fi
 fixture --target aarch64-linux-android
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
-if [ "$mode" = window-pair ] || [ "$mode" = window-refusal ]; then
+if [ "$mode" = window-pair ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ]; then
     sh tools/nsh-p08-review-build.sh "$out" "$shared"
     mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
     export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"

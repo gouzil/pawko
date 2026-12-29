@@ -99,9 +99,16 @@ impl Run {
             .env("TMPDIR", &self.dir)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
+            .stderr(Stdio::null())
             .spawn()?;
         writeln!(child.stdin.take().unwrap(), "{request}")?;
         let reply = child.wait_with_output()?;
+        if request["action"] == "accept"
+            && reply.status.code() == Some(2)
+            && reply.stdout.is_empty()
+        {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
         if !reply.status.success() || reply.stdout.len() > 4096 {
             return Err(io::Error::other("fixture refused"));
         }
@@ -129,9 +136,35 @@ impl Run {
         Err(io::ErrorKind::TimedOut.into())
     }
 
-    fn verify_result(&self, result: &Value) -> io::Result<()> {
+    fn verify_result(&self, result: &Value) -> io::Result<&'static str> {
         let invalid = || io::Error::from(io::ErrorKind::InvalidData);
         let reply = self.transfer("pending", result)?;
+        if reply["status"] == "rejected" && reply["write_calls"] == 0 {
+            let frame = &reply["frame"];
+            if frame.as_object().is_none_or(|o| o.len() != 8)
+                || ![
+                    "install",
+                    "task",
+                    "operation",
+                    "executor",
+                    "preview_digest",
+                    "decision",
+                    "revision",
+                    "proof",
+                ]
+                .iter()
+                .all(|key| frame.get(*key).is_some())
+            {
+                return Err(invalid());
+            }
+            // Only the shared phone role can bind a receiver decision to its sealed dispatch.
+            let request = json!({"action":"accept","frame":reply["frame"]});
+            let rejected = json!({"status":"rejected","submissions":0,"payload_bytes":0});
+            if self.phone(request.clone())? != rejected || self.phone(request)? != rejected {
+                return Err(invalid());
+            }
+            return Ok("已核实 Mac 拒绝导出，已发送两张");
+        }
         if reply["status"] != "verified" || reply["cover"] != 2 || reply["write_calls"] != 0 {
             return Err(invalid());
         }
@@ -143,7 +176,7 @@ impl Run {
         {
             return Err(invalid());
         }
-        Ok(())
+        Ok("已核实唯一结果，封面为第 2 张")
     }
 
     fn act(&mut self, action: &str) -> io::Result<Value> {
@@ -256,6 +289,10 @@ impl Run {
                 if result["submissions"] == 0 && result["payload_bytes"] == 0 =>
             {
                 let update = self.transfer(action, &result)?;
+                if action == "agent" && update == json!({"status":"denied","write_calls":0}) {
+                    self.phase = "resume";
+                    return Ok(json!({"stage":"resume","status":"变更未核实，仅可再次查询"}));
+                }
                 if ![
                     "task",
                     "draft",
@@ -320,11 +357,22 @@ impl Run {
             {
                 // A local reject event or an unbound reply is not a receiver receipt.
                 // The sealed phone dispatch stays pending until the pinned CLI accepts it.
-                if self.verify_result(&result).is_ok() {
-                    ("done", "已核实唯一结果，封面为第 2 张")
-                } else {
-                    ("resume", "未取得可验证回执，仅可再次查询")
+                match self.verify_result(&result) {
+                    Ok(label) => ("done", label),
+                    Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                        ("resume", "核验未通过（2），仅可再次查询")
+                    }
+                    Err(_) => ("resume", "未取得可验证回执，仅可再次查询"),
                 }
+            }
+            ("recover", Some("rejected"))
+                if result == json!({"status":"rejected","submissions":0,"payload_bytes":0}) =>
+            {
+                // Test-only negative control after a fresh process recovered the terminal decision.
+                if self.phone(json!({"action":"send"}))? != result {
+                    return Err(invalid());
+                }
+                ("done", "重开已核实拒绝，未再传送素材")
             }
             _ => return Err(invalid()),
         };

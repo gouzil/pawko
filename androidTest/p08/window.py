@@ -20,6 +20,8 @@ if mode not in (
     "window",
     "window-handoff",
     "window-pair",
+    "window-receipts",
+    "window-receipts-pair",
     "window-reject",
     "window-withheld",
     "window-close",
@@ -65,7 +67,9 @@ def screen(*required, absent=()):
         if all(t in labels for t in required) and not set(labels).intersection(absent):
             return labels
         time.sleep(0.2)
-    raise RuntimeError(f"missing {required}, observed isolated controls {list(labels)}")
+    raise RuntimeError(
+        f"isolated UI mismatch: required={len(required)} observed={len(labels)}"
+    )
 
 
 def locate(label, *expected, absent=()):
@@ -108,7 +112,7 @@ def reply(step, result):
     private("mv", tmp, folder + "/" + step + ".reply")
 
 
-def run(case, root):
+def run(case, root, other=None):
     global pid, folder
     device("shell", "am", "force-stop", app)
     private("mkdir", "-p", "files")
@@ -304,34 +308,205 @@ def run(case, root):
         }
         return frame
 
-    negative = case in ("mac-reject", "mac-withheld", "mac-close")
-    paired = mode == "window-pair" or negative
-    handoff = case == "handoff" or negative
+    negative = case in (
+        "mac-reject",
+        "mac-withheld",
+        "mac-close",
+    ) and not mode.startswith("window-receipts")
+    decisions = mode in ("window-receipts", "window-receipts-pair")
+    paired = mode in ("window-pair", "window-receipts-pair") or negative
+    handoff = (
+        case == "handoff" or negative or (decisions and case in ("switch", "stale"))
+    )
+
+    def window(action, ticket, snapshot, code, events, on_ready=None):
+        if not paired:
+            if action == "close":
+                print("mac process no_decision=1 control_only=1")
+                return None
+            return mac(action, expect=code, review=ticket)[0]
+
+        def ready():
+            assert stats("ready", 0) == snapshot
+            if on_ready:
+                on_ready()
+
+        return show(
+            os.environ["P08_REVIEW_WINDOW"],
+            install,
+            env,
+            action,
+            submitted["frame"],
+            ticket,
+            code,
+            events,
+            ready=ready,
+        )
+
+    def decision_round(snapshot, ticket, label):
+        pending_label = "Mac 导出结果待核实"
+        retry = "未取得可验证回执，仅可再次查询"
+        refused = "已核实 Mac 拒绝导出，已发送两张"
+        restored = "重开已核实拒绝，未再传送素材"
+        hidden = (*choices, "已拒绝，未发送素材", "已核实唯一结果，封面为第 2 张")
+        rev = snapshot["revision"]
+        assert rev == (4 if case == "switch" else 2)
+        private("mv", home + "/source", home + "/source.offline")
+        sealed = private("sha256sum", home + "/dispatch")
+        print(f"P08_RECEIVER revision={rev} sources_offline=1")
+        if case == "mac-close":
+            window("close", ticket, snapshot, 2, ["READY", "REFUSED"])
+            local, _ = mac("receive", frame=submitted["frame"])
+            assert local["status"] == "review" and local["review"] == ticket
+            print("P08_CLOSED press=0 decision=absent active=1")
+        else:
+            decision = window(
+                "reject",
+                ticket,
+                snapshot,
+                0,
+                ["READY", "PRESS reject", "RESULT write_calls=0"],
+            )
+            assert decision == {"status": "denied", "write_calls": 0}
+            assert mac("approve", review=ticket)[0] == decision
+            print("P08_DENIED local_only=1 subsequent_approval=blocked exports=0")
+        assert stats("ready", 0) == snapshot
+
+        def ask(label, status):
+            tap(verify, label, pending_label, absent=(*hidden, refused))
+            response, log = query_mac()
+            assert response["status"] == status and response["write_calls"] == 0
+            assert "P034 exports " not in log and stats("ready", 0) == snapshot
+            print(
+                "P08_PROBE",
+                status,
+                "bytes=109 payload_bytes=0 submissions=0 write_calls=0",
+            )
+            if status == "rejected":
+                assert set(response) == {"status", "frame", "write_calls"}
+                receipt = response["frame"]
+                assert set(receipt) == {
+                    "install",
+                    "task",
+                    "operation",
+                    "executor",
+                    "preview_digest",
+                    "revision",
+                    "proof",
+                    "decision",
+                }
+                assert receipt["revision"] == rev and receipt["install"] == install
+                assert all(
+                    receipt[k] == offer[k] for k in ("task", "operation", "executor")
+                )
+                assert (
+                    receipt["decision"] == "rejected"
+                    and receipt["preview_digest"] == golden
+                )
+            else:
+                assert response == {"status": "unknown", "write_calls": 0}
+            return response
+
+        def pending(answer, name, code=False):
+            reply("pending", answer)
+            hint = "核验未通过（2），仅可再次查询" if code else retry
+            screen(
+                hint,
+                pending_label,
+                verify,
+                absent=(*hidden, refused, agent_button, scheduler_button),
+            )
+            assert private("sha256sum", home + "/dispatch") == sealed
+            assert stats("ready", 0) == snapshot
+            print(
+                "P08_PENDING",
+                name,
+                "unchanged=1 extra_material=0 exports=0",
+                "phone_exit=2" if code else "no_confirmation=1",
+                flush=True,
+            )
+            return hint
+
+        if case == "mac-close":
+            pending(ask(label, "unknown"), "close")
+            pending(ask(restart(), "unknown"), "close_after_restart")
+            return
+        if case == "stale":
+            change_request = change("agent", agent_button, waiting)
+            denied, _ = mac("switch-agent", review=ticket, frame=change_request)
+            assert denied == decision
+            reply("agent", denied)
+            pending(
+                ask("变更未核实，仅可再次查询", "rejected"), "obsolete_revision", True
+            )
+            pending(ask(restart(), "rejected"), "obsolete_after_restart", True)
+            return
+        if case == "switch":
+            # The changed page offers scheduling. Recovery belongs to the original dispatch.
+            label = restart()
+        if case == "mac-withheld-v2":
+            tap(verify, label, pending_label, absent=choices)
+            lost, _ = query_mac()
+            assert lost["status"] == "rejected" and lost["write_calls"] == 0
+            assert set(lost) == {"status", "frame", "write_calls"}
+            assert stats("ready", 0) == snapshot
+            # Simulate loss inside our private relay. No response reaches the original PID.
+            device("shell", "am", "force-stop", app)
+            private("rm", folder + "/pending")
+            label = restart()
+            print(
+                "P08_LOST after_decision=1 restart=1 query_bytes=109 extra_material=0 submissions=0"
+            )
+            tap(verify, label, pending_label, absent=choices)
+            pending_frame()
+            label = pending(decision, "bare_denied")
+            assert other["install"] != install
+            label = pending(
+                ask(label, "rejected") | {"frame": other}, "wrong_install", True
+            )
+            answer = ask(label, "rejected")
+            broken = dict(answer["frame"])
+            broken["proof"] = broken["proof"][:-4]
+            label = pending(dict(answer, frame=broken), "incomplete", True)
+        answer = ask(label, "rejected")
+        reply("pending", answer)
+        screen(
+            refused,
+            absent=(*hidden, pending_label, verify, agent_button, scheduler_button),
+        )
+        assert private("sha256sum", home + "/dispatch") != sealed
+        assert stats("ready", 0) == snapshot
+        print(
+            "NSH",
+            refused,
+            "duplicate_checked=1 submissions=0 payload_bytes=0 exports=0",
+        )
+        tap(verify, restart(), pending_label, absent=hidden)
+        screen(
+            restored,
+            absent=(*hidden, pending_label, verify, agent_button, scheduler_button),
+        )
+        assert not {"submitted", "pending", "agent", "scheduler"}.intersection(
+            private("ls", folder).splitlines()
+        )
+        assert stats("ready", 0) == snapshot
+        print(
+            "NSH",
+            restored,
+            "recover=rejected send=rejected submissions=0 payload_bytes=0",
+        )
+        return answer["frame"]
+
+    if decisions and case in ("direct", "mac-withheld-v2", "mac-close", "stale"):
+        return decision_round(prior, review["review"], waiting)
+
     if handoff:
 
         def mac_review(ticket, snapshot):
             local, _ = mac("receive", frame=submitted["frame"])
             assert local["status"] == "review" and local["review"] == ticket
             assert local["write_calls"] == 0 and stats("ready", 0) == snapshot
-            print("mac local_receive same_review=1 unchanged=1 write_calls=0")
-
-        def window(action, ticket, snapshot, code, events, on_ready=None):
-            def ready():
-                assert stats("ready", 0) == snapshot
-                if on_ready:
-                    on_ready()
-
-            return show(
-                os.environ["P08_REVIEW_WINDOW"],
-                install,
-                env,
-                action,
-                submitted["frame"],
-                ticket,
-                code,
-                events,
-                ready=ready,
-            )
+            print("mac local_receive same_ticket=1 unchanged=1 write_calls=0")
 
         assert prior["checkpoints"] == 1 and prior["revision"] == 2
         mac_review(review["review"], prior)
@@ -490,7 +665,11 @@ def run(case, root):
             assert stats("ready", 0) == after
         mac("approve", expect=2, review=old)
         assert stats("ready", 0) == after
-        print("mac stale_review exit=2 stdout=empty state_unchanged=1 exports=0")
+        print("mac expired_approval exit=2 stdout=empty state_unchanged=1 exports=0")
+        if case == "switch":
+            window("reject", old, after, 2, ["REFUSED"])
+            assert stats("ready", 0) == after
+            return decision_round(after, review["review"], waiting)
         record, _ = mac("interview")
         assert record["segments"] == ["a1", "b1", "a2"] and not record["duplicate"]
         assert mac("interview")[0]["duplicate"]
@@ -506,7 +685,7 @@ def run(case, root):
         window(
             "approve-loss",
             review["review"],
-            after,
+            after if handoff else prior,
             73,
             ["READY", "PRESS approve", "RESULT write_calls=1 receipt=lost"],
         )
@@ -519,8 +698,11 @@ def run(case, root):
         )
     written = stats("submitted", 1)
     if paired:
-        assert written["exports"] == 1 and written["checkpoints"] > after["checkpoints"]
-        assert written["confirmed"] and written["revision"] > after["revision"]
+        baseline = after if handoff else prior
+        assert (
+            written["exports"] == 1 and written["checkpoints"] > baseline["checkpoints"]
+        )
+        assert written["confirmed"] and written["revision"] > baseline["revision"]
         print("P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1")
     (only,) = vault.glob("out_*")
 
@@ -631,7 +813,18 @@ with tempfile.TemporaryDirectory(
 ) as temp:
     directory = Path(temp)
     assert directory.stat().st_mode & 0o777 == 0o700
+    receipt_cases = (
+        "deny",
+        "direct",
+        "mac-withheld-v2",
+        "mac-close",
+        "stale",
+        "switch",
+        "approve-loss",
+    )
     cases = {
+        "window-receipts": receipt_cases,
+        "window-receipts-pair": receipt_cases,
         "window": ("deny", "revoked", "approve-loss"),
         "window-handoff": ("handoff",),
         "window-local-deny": ("deny",),
@@ -641,6 +834,16 @@ with tempfile.TemporaryDirectory(
         "window-positive": ("approve-loss",),
         "window-pair": ("handoff",),
     }[mode]
+    other = None
     for scenario in cases:
-        run(scenario, directory)
+        if other and "pending-install" in private("ls", "files").splitlines():
+            device("shell", "am", "force-stop", app)
+            assert folder == "files/" + private("cat", "files/pending-install")
+            # Only retire this test-created locator between independent synthetic tasks.
+            # All restart assertions for the previous task have already completed.
+            private("mv", "files/pending-install", folder + "/finished-install")
+        accepted = run(scenario, directory, other)
+        if scenario == "direct":
+            assert accepted and accepted["revision"] == 2
+            other = accepted
     print("P08_NSH_WINDOW_ANDROID_MAC_OK", mode)
