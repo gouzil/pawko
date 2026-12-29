@@ -1,0 +1,35 @@
+4c6034b + synthetic exit hooks only, pre-fix regression failures
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+agent-rebind 37335 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+Traceback (most recent call last):
+  File "<scratch>/shared/album/tests/p034_restart.py", line 127, in <module>
+    mac("approve", review=old, code=2)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/shared/album/tests/p034_restart.py", line 80, in mac
+    return call("mac", action, **fields)
+  File "<scratch>/shared/album/tests/p034_restart.py", line 33, in call
+    assert child.pid not in roles and child.returncode == code, (role, action, child.returncode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('mac', 'approve', 0)
+
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+agent-checkpoint 37442 exit=75 stdout=empty {'checkpoints': 3, 'exports': 0}
+after_agent_restart date-first round-robin ready 4 {'checkpoints': 3, 'exports': 0}
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+Traceback (most recent call last):
+  File "<scratch>/shared/album/tests/p034_restart.py", line 150, in <module>
+    transcript = mac("interview")
+  File "<scratch>/shared/album/tests/p034_restart.py", line 80, in mac
+    return call("mac", action, **fields)
+  File "<scratch>/shared/album/tests/p034_restart.py", line 33, in call
+    assert child.pid not in roles and child.returncode == code, (role, action, child.returncode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('mac', 'interview', 2)
+
+4c6034b + same injection, explicit output count after stale approval
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+agent-rebind 50707 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+before_fix_stale_approval original-first round-robin verified 7 {'checkpoints': 7, 'exports': 1}
+before_fix stale_approval_accepted=1 outputs=1
