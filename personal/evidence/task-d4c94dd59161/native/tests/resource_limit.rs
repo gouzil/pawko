@@ -122,13 +122,21 @@ fn channel(
     state: Arc<Mutex<Shared>>,
     good: bool,
     sender: Arc<Mutex<Option<HostSender>>>,
+    held: Option<Arc<Mutex<Vec<HostCall>>>>,
 ) -> HostChannel {
     let channel = HostChannel::new();
     for method in ["pawko.split.open", "pawko.split.update"] {
         let state = state.clone();
         let sender = sender.clone();
+        let held = held.clone();
         channel.handle(method, move |call: HostCall| {
             *sender.lock().unwrap() = Some(call.sender());
+            if call.name() == "pawko.split.update" {
+                if let Some(held) = &held {
+                    held.lock().unwrap().push(call);
+                    return;
+                }
+            }
             let bytes = serde_json::to_vec(call.data()).unwrap();
             let mut guard = state.lock().unwrap();
             let Shared {
@@ -180,6 +188,11 @@ fn call_budget_isolates_personal_page() {
 #[ignore = "requires a previously built synthetic page"]
 fn forged_budget_error_is_not_a_trusted_signal() {
     exercise_limit("spoof");
+}
+#[test]
+#[ignore = "requires a previously built synthetic page"]
+fn trusted_exit_fences_timed_out_page() {
+    exercise_limit("exit");
 }
 fn exercise_limit(mode: &str) {
     let job = env::var("PAWKO_N07_DIR").unwrap();
@@ -265,7 +278,10 @@ fn exercise_limit(mode: &str) {
         .unwrap();
     h.execute(|s| s.enqueue(&queue, GOOD, "task-one").map(|_| ()))
         .unwrap();
-    let first_task = issue_task(&mut h, "checklist-first");
+    if mode == "exit" {
+        rusqlite::Connection::open(install.join("state.sqlite")).unwrap().execute_batch("CREATE TABLE n07_audit (id INTEGER PRIMARY KEY); CREATE TRIGGER n07_count AFTER UPDATE ON drafts BEGIN INSERT INTO n07_audit VALUES (NULL); END;").unwrap();
+    }
+    let mut first_task = issue_task(&mut h, "checklist-first");
     enqueue_task(&mut h, &first_task, "checklist-first", &trust);
     let state = Arc::new(Mutex::new(Shared {
         h,
@@ -278,7 +294,7 @@ fn exercise_limit(mode: &str) {
     let registry = nsh_base::registry();
     let mut cfg = EngineConfig::new(bundle(&source, &caps));
     cfg.ui_sets = vec![registry.clone()];
-    cfg.host = channel(state.clone(), true, good_sender.clone());
+    cfg.host = channel(state.clone(), true, good_sender.clone(), None);
     let mut healthy = Headless::start(cfg).unwrap();
     healthy.wait_for("Ready").unwrap();
     let target = "function updateWeight(i, value) {";
@@ -292,6 +308,14 @@ fn exercise_limit(mode: &str) {
             assert_eq!(source.matches(target).count(), 1);
             source.replacen(target, &format!("{target} if (i === 0) {{ throw \"the script was interrupted: a call into JS exceeded its budget of 50 ms\\nError: interrupted\"; }}"), 1)
         }
+        "exit" => {
+            assert_eq!(source.matches(target).count(), 1);
+            source.replacen(
+                target,
+                &format!("{target} if (i === 1) {{ for (;;) {{}} }}"),
+                1,
+            )
+        }
         "call" => {
             assert_eq!(source.matches(target).count(), 1);
             source.replacen(
@@ -304,7 +328,17 @@ fn exercise_limit(mode: &str) {
     };
     let mut cfg = EngineConfig::new(bundle(&instrumented, &caps));
     cfg.ui_sets = vec![registry];
-    cfg.host = channel(state.clone(), false, bad_sender.clone());
+    let held: Arc<Mutex<Vec<HostCall>>> = Arc::new(Mutex::new(Vec::new()));
+    cfg.host = channel(
+        state.clone(),
+        false,
+        bad_sender.clone(),
+        if mode == "exit" {
+            Some(held.clone())
+        } else {
+            None
+        },
+    );
     match mode {
         "nodes" => cfg.limits.max_nodes = 5,
         "memory" => {
@@ -312,6 +346,7 @@ fn exercise_limit(mode: &str) {
             cfg.limits.call_budget = std::time::Duration::from_secs(5);
         }
         "spoof" => cfg.limits.call_budget = std::time::Duration::from_secs(5),
+        "exit" => cfg.limits.call_budget = std::time::Duration::from_millis(50),
         "call" => cfg.limits.call_budget = std::time::Duration::from_millis(50),
         _ => unreachable!(),
     }
@@ -320,13 +355,35 @@ fn exercise_limit(mode: &str) {
         limited.first_render().unwrap_err()
     } else {
         limited.wait_for("Ready").unwrap();
-        limited
-            .drag(
-                "label:成人A weight",
-                Point::new(Points(30.), Points(0.)),
-                DragOptions::default(),
-            )
-            .unwrap_err()
+        if mode == "exit" {
+            limited
+                .drag(
+                    "label:成人A weight",
+                    Point::new(Points(30.), Points(0.)),
+                    DragOptions::default(),
+                )
+                .unwrap();
+            assert_eq!(
+                held.lock().unwrap().len(),
+                1,
+                "actual HostCall held before timeout"
+            );
+        }
+        let started = std::time::Instant::now();
+        let result = limited.drag(
+            if mode == "exit" {
+                "label:成人B weight"
+            } else {
+                "label:成人A weight"
+            },
+            Point::new(Points(30.), Points(0.)),
+            DragOptions::default(),
+        );
+        if mode == "exit" {
+            assert!(started.elapsed() >= std::time::Duration::from_millis(40));
+            assert!(started.elapsed() < std::time::Duration::from_secs(5));
+        }
+        result.unwrap_err()
     };
     match mode {
         "nodes" => assert!(
@@ -337,6 +394,7 @@ fn exercise_limit(mode: &str) {
             error.contains("out of memory") && error.contains("16 MB") && error.contains("stopped"),
             "unexpected failure: {error}"
         ),
+        "exit" => {}
         "call" | "spoof" => {
             assert!(
                 error.contains("a call into JS") && error.contains("budget of 50 ms"),
@@ -356,6 +414,19 @@ fn exercise_limit(mode: &str) {
         _ => unreachable!(),
     }
     println!("REAL_LIMIT mode={mode} {error}");
+    let mut queued = None;
+    if mode == "exit" {
+        let mut request = held.lock().unwrap()[0].data().clone();
+        request["weights"][1] = json!(7);
+        queued = Some(request);
+        let mut g = state.lock().unwrap();
+        g.h.execute(|s| s.revoke(&scope(BAD, "bad", "draft.write")))
+            .unwrap();
+        let Shared { h, good, .. } = &mut *g;
+        *good = issue_view(h, GOOD, "good");
+        first_task = issue_task(h, "checklist-first");
+        println!("TRUSTED_EXIT fenced before dropping view");
+    }
     drop(limited);
     let sender = bad_sender
         .lock()
@@ -365,6 +436,31 @@ fn exercise_limit(mode: &str) {
     assert!(sender.is_closed());
     assert!(!sender.send("probe", json!(null)).unwrap());
     println!("LIMITED_SENDER captured and closed");
+    if mode == "exit" {
+        let call = held.lock().unwrap().pop().unwrap();
+        let request = queued.as_ref().unwrap();
+        let mut g = state.lock().unwrap();
+        let Shared { h, bad, .. } = &mut *g;
+        let ids = vec!["adult1".into(), "adult2".into(), "child".into()];
+        for candidate in [call.data(), request] {
+            let result = h
+                .execute(|s| {
+                    Ok(page::handle(
+                        s, &bad.read, &bad.write, &bad.calc, BAD, "bad", "source", &ids, candidate,
+                        true,
+                    ))
+                })
+                .unwrap();
+            assert!(result.is_err(), "held and queued callbacks must fail");
+        }
+        call.reject("view stopped");
+        let count: i64 = rusqlite::Connection::open(install.join("state.sqlite"))
+            .unwrap()
+            .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 0, "no writes before or after stop");
+        println!("TRUSTED_EXIT actual held and synthetic queued calls denied, writes=0");
+    }
     // A distinct real NSH engine remains interactive after the first was stopped.
     healthy
         .drag(
@@ -390,8 +486,10 @@ fn exercise_limit(mode: &str) {
                 .unwrap(),
             vec![8333, 10000, 11667]
         );
-        h.execute(|s| s.revoke(&scope(BAD, "bad", "draft.write")))
-            .unwrap();
+        if mode != "exit" {
+            h.execute(|s| s.revoke(&scope(BAD, "bad", "draft.write")))
+                .unwrap();
+        }
         let denied = h
             .execute(|s| {
                 Ok(s.save_draft(
@@ -452,6 +550,64 @@ fn exercise_limit(mode: &str) {
     let mut g = state.lock().unwrap();
     let Shared { h, good, .. } = &mut *g;
     assert_eq!(h.execute(|s| s.pending(&good.read, GOOD)).unwrap().len(), 2);
+    if mode == "exit" {
+        let fresh = issue_view(h, BAD, "bad");
+        let old = std::mem::replace(&mut g.bad, fresh);
+        let Shared { h, bad, .. } = &mut *g;
+        let ids = vec!["adult1".into(), "adult2".into(), "child".into()];
+        let writes_before: i64 = rusqlite::Connection::open(install.join("state.sqlite"))
+            .unwrap()
+            .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+            .unwrap();
+        let old_result = h
+            .execute(|s| {
+                Ok(page::handle(
+                    s,
+                    &old.read,
+                    &old.write,
+                    &old.calc,
+                    BAD,
+                    "bad",
+                    "source",
+                    &ids,
+                    queued.as_ref().unwrap(),
+                    true,
+                ))
+            })
+            .unwrap();
+        assert!(
+            old_result.is_err(),
+            "old queued request must stay denied after reauthorization"
+        );
+        let saved = h
+            .execute(|s| s.open_draft(&bad.read, BAD))
+            .unwrap()
+            .unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&saved.2).unwrap(), input);
+        let before: i64 = rusqlite::Connection::open(install.join("state.sqlite"))
+            .unwrap()
+            .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+            .unwrap();
+        drop(g);
+        let mut cfg = EngineConfig::new(bundle(&source, &caps));
+        cfg.ui_sets = vec![nsh_base::registry()];
+        cfg.host = channel(state.clone(), false, Arc::new(Mutex::new(None)), None);
+        let mut reopened = Headless::start(cfg).unwrap();
+        reopened.wait_for("Ready").unwrap();
+        reopened
+            .wait(std::time::Duration::from_millis(250))
+            .unwrap();
+        let after: i64 = rusqlite::Connection::open(install.join("state.sqlite"))
+            .unwrap()
+            .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(
+            writes_before, before,
+            "old replay must not write after reauthorization"
+        );
+        assert_eq!(before, after, "reopen must not replay writes");
+        println!("TRUSTED_EXIT reopened page, old request denied, no replay");
+    }
     println!(
         "N07_LIMIT mode={mode} other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop"
     );

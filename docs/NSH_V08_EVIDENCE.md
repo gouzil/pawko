@@ -1263,3 +1263,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N07: automatic stop signal remains open
 
 [The call-budget signal comparison](../personal/evidence/task-93b8238f55c8/RESULTS.md) reproduces the real 50 ms interruption and a page-thrown error containing the same budget text. NSH exposes a generic uncaught-error kind rather than a typed budget reason, and the Headless helper returns formatted text; only manual destruction was tested, so automatic fencing, callback draining and restart safety remain open.
+
+### N07: explicit trusted exit after timeout
+
+[The explicit exit evidence](../personal/evidence/task-efd3bc11475c/RESULTS.md) holds a real HostCall across a real 50 ms call-budget interruption, then revokes the synthetic write scope before the trusted test host drops the view. The old held and synthetic queued requests are rejected with zero audited writes, and a separately reauthorized Headless reopen does not replay; another real page and simulated checklist continue. This is a controlled host action, not automatic limit handling, production lifecycle, process-restart or platform resource acceptance.
