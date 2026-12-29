@@ -1,0 +1,87 @@
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+CASE mac-reject
+tap 查看执行位置 x 540 y 560
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 985
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac ready original-first round-robin checkpoints 1 exports 0
+mac local_receive same_review=1 unchanged=1 write_calls=0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_RESULT write_calls=0
+mac window mode=inspect exit=0 output=checked
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+mac window mode=reject exit=0 output=checked
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_REFUSED
+mac window mode=approve exit=2 output=empty
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+Performing Streamed Install
+Success
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+CASE handoff
+tap 查看执行位置 x 540 y 560
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 985
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac ready original-first round-robin checkpoints 1 exports 0
+mac local_receive same_review=1 unchanged=1 write_calls=0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_RESULT write_calls=0
+mac window mode=inspect exit=0 output=checked
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+tap 切换到日期优先 x 540 y 1127
+P08_WINDOW_PRESS approve
+P08_WINDOW_REFUSED
+mac window mode=approve exit=2 output=empty
+mac ready date-first round-robin checkpoints 3 exports 0
+mac ready date-first round-robin checkpoints 3 exports 0
+mac local_receive same_review=1 unchanged=1 write_calls=0
+NSH date-first draft_same=1 progress=2 cover=2 scope_same=1 preview_same=1 extra_permissions=0
+P08_WINDOW_REFUSED
+mac window mode=approve exit=2 output=empty
+P08_WINDOW_READY
+mac ready date-first round-robin checkpoints 3 exports 0
+P08_WINDOW_RESULT write_calls=0
+mac window mode=inspect exit=0 output=checked
+mac ready date-first round-robin checkpoints 3 exports 0
+mac ready date-first round-robin checkpoints 3 exports 0
+mac stale_review exit=2 stdout=empty state_unchanged=1 exports=0
+mac interview segments=a1,b1,a2 duplicate_ignored=1
+P08_WINDOW_READY
+mac ready date-first round-robin checkpoints 3 exports 0
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+mac window mode=approve-loss exit=73 output=empty
+mac submitted date-first round-robin checkpoints 7 exports 1
+P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1
+tap 回执未到，切换为优先级调度 x 540 y 1268
+mac submitted date-first round-robin checkpoints 7 exports 1
+mac submitted date-first priority checkpoints 9 exports 1
+NSH priority submitted=1 old_dispatch=stale old_execute=denied dispatch=blocked extra_material=0
+mac submitted date-first priority checkpoints 9 exports 1
+mac late=2 stale=2 writes=0 unchanged=1
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1410
+mac verified date-first priority checkpoints 11 exports 1
+mac verified date-first priority checkpoints 11 exports 1
+mac late=2 stale=2 writes=0 unchanged=1
+P034_WINDOW_OK cover=2 draft_scope_preview_same=1 change_frames=2 submissions=1 recovery_probes=1 exports=1
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-pair

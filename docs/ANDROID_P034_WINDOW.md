@@ -50,3 +50,5 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-native-p08-dual.sh window
 预留确认接点在 androidTest/p08/window.py 的本机复核和 approve-loss 处。固定的 Mac 窗口交接后可通过本机私管向同一 TMPDIR、同一安装号的窗口交首次 frame 及当前 review，单独统计窗口动作和 write_calls。此轮 Mac 窗口未接入，不能把进程批准计成 Mac 点击。画册核验来自 Rust 读回和手机状态文字，手机未展示导出正文。测试中继为 ADB 加本机标准流，未验真机、真实设备网络传输、真实系统撤权、云端、真实录音或正式安装。原独立进程的隐藏产物与重复查询对照保留在 [原记录](ANDROID_P034_HANDOFF.md)，没有计入本次实窗。
 
 后续交接约定为 Mac 窗口程序接收原安装号和 approve-loss，TMPDIR 与本轮 Mac 进程完全相同。控制器以本机专用 stdin 写一行 UTF-8 JSON 加 LF，键为 action（receive）、frame（本机首次保存的帧）、review（本机当前票据）。窗口退出 2 或 73 时要求 stdout 为空。按 stderr 的 P08_WINDOW_READY、P08_WINDOW_PRESS、P08_WINDOW_RESULT write_calls 单独记录窗口动作与写次数，再用同目录 stats 核对检查点和导出。本轮没有窗口事件，尚待固定提交后联测。
+
+后续固定入口的 [Android 与 Mac 双实窗](ANDROID_P08_PAIRED.md) 使用另一轮新安装。两次结果按各自计数和操作取证。

@@ -12,10 +12,11 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from review_window import show
 from transport import exchange
 
 serial, app, remote, binary, mode = sys.argv[1:]
-if mode not in ("window", "window-handoff"):
+if mode not in ("window", "window-handoff", "window-pair", "window-reject"):
     raise RuntimeError("isolated window mode required")
 if (
     sys.flags.optimize
@@ -58,17 +59,26 @@ def screen(*required, absent=()):
     raise RuntimeError(f"missing {required}, observed isolated controls {list(labels)}")
 
 
-def tap(label, *expected, absent=()):
+def locate(label, *expected, absent=()):
     root = screen(label, *expected, absent=absent)
     x, y, right, bottom = map(int, re.findall(r"\d+", root[label]))
     assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
+    return (x + right) // 2, (y + bottom) // 2
+
+
+def press(label, point):
+    x, y = point
     assert any(
         "topResumedActivity=" in line and app + "/" in line
         for line in device("shell", "dumpsys", "activity", "activities").splitlines()
     )
     assert device("shell", "pidof", app) == pid
-    device("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
-    print("tap", label, "x", (x + right) // 2, "y", (y + bottom) // 2, flush=True)
+    device("shell", "input", "tap", str(x), str(y))
+    print("tap", label, "x", x, "y", y, flush=True)
+
+
+def tap(label, *expected, absent=()):
+    press(label, locate(label, *expected, absent=absent))
 
 
 def read(step):
@@ -216,8 +226,11 @@ def run(case, root):
     )
     assert stats("ready", 0) == prior
 
-    def change(kind, button, *visible):
-        tap(button, *visible, absent=choices)
+    def change(kind, button, *visible, point=None):
+        if point is None:
+            tap(button, *visible, absent=choices)
+        else:
+            press(button, point)
         message = read(kind)
         assert (
             message["status"] == "request"
@@ -232,7 +245,8 @@ def run(case, root):
         }
         return frame
 
-    handoff = case == "handoff"
+    paired = mode in ("window-pair", "window-reject")
+    handoff = case in ("handoff", "mac-reject")
     if handoff:
 
         def mac_review(ticket, snapshot):
@@ -241,6 +255,24 @@ def run(case, root):
             assert local["write_calls"] == 0 and stats("ready", 0) == snapshot
             print("mac local_receive same_review=1 unchanged=1 write_calls=0")
 
+        def window(action, ticket, snapshot, code, events, on_ready=None):
+            def ready():
+                assert stats("ready", 0) == snapshot
+                if on_ready:
+                    on_ready()
+
+            show(
+                os.environ["P08_REVIEW_WINDOW"],
+                install,
+                env,
+                action,
+                submitted["frame"],
+                ticket,
+                code,
+                events,
+                ready=ready,
+            )
+
         assert prior["checkpoints"] == 1 and prior["revision"] == 2
         mac_review(review["review"], prior)
         assert (
@@ -248,8 +280,49 @@ def run(case, root):
         )
         assert prior["draft"] and prior["progress"] == 2 and prior["received_scope"]
         old = review["review"]
-        agent = change("agent", agent_button, waiting, details, initial_summary)
-        review, _ = mac("switch-agent", review=old, frame=agent)
+        if paired:
+            window("inspect", old, prior, 0, ["READY", "RESULT write_calls=0"])
+            assert stats("ready", 0) == prior
+            if case == "mac-reject":
+                window(
+                    "reject",
+                    old,
+                    prior,
+                    0,
+                    ["READY", "PRESS reject", "RESULT write_calls=0"],
+                )
+                assert stats("ready", 0) == prior
+                window("approve", old, prior, 2, ["REFUSED"])
+                assert mac("approve", review=old)[0] == {
+                    "status": "denied",
+                    "write_calls": 0,
+                }
+                assert stats("ready", 0) == prior
+                screen(waiting, initial_summary, agent_button, absent=choices)
+                print("P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0")
+                return
+        agent_ui = (agent_button, waiting, details, initial_summary)
+        if paired:
+            # At READY the Mac control is bound to the old review. Premeasure only,
+            # so the actual Android press can reach Rust before the fixed Mac auto-press.
+            point = locate(*agent_ui, absent=choices)
+
+            def replace_agent():
+                nonlocal agent, review
+                agent = change("agent", *agent_ui, point=point)
+                review, _ = mac("switch-agent", review=old, frame=agent)
+
+            window(
+                "approve",
+                old,
+                prior,
+                2,
+                ["READY", "PRESS approve", "REFUSED"],
+                replace_agent,
+            )
+        else:
+            agent = change("agent", *agent_ui)
+            review, _ = mac("switch-agent", review=old, frame=agent)
         assert review["status"] == "review" and review["review"] != old
         assert review["old_token"] == "stale" and review["extra_permissions"] is False
         assert review["agent"] == "date-first" and review["interview"] == 2
@@ -284,6 +357,12 @@ def run(case, root):
         print(
             "NSH date-first draft_same=1 progress=2 cover=2 scope_same=1 preview_same=1 extra_permissions=0"
         )
+        if paired:
+            window("approve", old, after, 2, ["REFUSED"])
+            window(
+                "inspect", review["review"], after, 0, ["READY", "RESULT write_calls=0"]
+            )
+            assert stats("ready", 0) == after
         mac("approve", expect=2, review=old)
         assert stats("ready", 0) == after
         print("mac stale_review exit=2 stdout=empty state_unchanged=1 exports=0")
@@ -298,13 +377,26 @@ def run(case, root):
             original_details,
             absent=(*choices, verify, agent_button),
         )
-    _, log = mac("approve-loss", expect=73, review=review["review"])
-    assert log.count("write_calls=1 receipt=lost") == 1
-    assert log.count("P034 exports ") == 1 and log.count("P08 mac_pid=") == 1
-    print(
-        "mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process"
-    )
+    if paired:
+        window(
+            "approve-loss",
+            review["review"],
+            after,
+            73,
+            ["READY", "PRESS approve", "RESULT write_calls=1 receipt=lost"],
+        )
+    else:
+        _, log = mac("approve-loss", expect=73, review=review["review"])
+        assert log.count("write_calls=1 receipt=lost") == 1
+        assert log.count("P034 exports ") == 1 and log.count("P08 mac_pid=") == 1
+        print(
+            "mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process"
+        )
     written = stats("submitted", 1)
+    if paired:
+        assert written["exports"] == 1 and written["checkpoints"] > after["checkpoints"]
+        assert written["confirmed"] and written["revision"] > after["revision"]
+        print("P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1")
     (only,) = vault.glob("out_*")
 
     def original():
@@ -318,8 +410,9 @@ def run(case, root):
     assert before[0] > 0 and only.stat().st_nlink == 1
     private("mv", home + "/source", home + "/source.offline")
     if handoff:
-        assert "stale_agent_write=denied" in log
-        print("mac stale_agent_write=denied")
+        if not paired:
+            assert "stale_agent_write=denied" in log
+            print("mac stale_agent_write=denied")
         assert (
             written["agent"] == "date-first"
             and written["scheduler"] == prior["scheduler"]
@@ -386,7 +479,13 @@ def run(case, root):
         print("NSH restart new_pid=1 same_private_vault=1 sources_offline=1")
         tap(verify, waiting, details, absent=(*choices, agent_button, scheduler_button))
     else:
-        tap(verify, waiting, agent_button, initial_summary, absent=(*choices, scheduler_button))
+        tap(
+            verify,
+            waiting,
+            agent_button,
+            initial_summary,
+            absent=(*choices, scheduler_button),
+        )
     pending = read("pending")
     assert pending["frame"]["install"] == install
     assert (
@@ -440,11 +539,12 @@ with tempfile.TemporaryDirectory(
 ) as temp:
     directory = Path(temp)
     assert directory.stat().st_mode & 0o777 == 0o700
-    cases = (
-        ("handoff",)
-        if mode == "window-handoff"
-        else ("deny", "revoked", "approve-loss")
-    )
+    cases = {
+        "window": ("deny", "revoked", "approve-loss"),
+        "window-handoff": ("handoff",),
+        "window-reject": ("mac-reject",),
+        "window-pair": ("handoff",),
+    }[mode]
     for scenario in cases:
         run(scenario, directory)
-    print("P08_NSH_WINDOW_ANDROID_MAC_OK")
+    print("P08_NSH_WINDOW_ANDROID_MAC_OK", mode)

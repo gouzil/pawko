@@ -53,8 +53,17 @@ cleanup() {
     adb -s "$NSH_SERIAL" shell rm -r "$remote" || echo 'UI scratch cleanup failed' >&2
 }
 trap cleanup EXIT
-adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
-installed=1
-[ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
-printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
-python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$4"
+case "$4" in
+    window-pair) set -- window-reject window-pair ;;
+    *) set -- "$4" ;;
+esac
+for scenario in "$@"; do
+    [ -z "$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app" | tr -d '\r')" ]
+    adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
+    installed=1
+    [ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
+    printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
+    python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$scenario"
+    adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null
+    installed=0
+done

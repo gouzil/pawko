@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|handoff|window|window-handoff) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, handoff, window or window-handoff' >&2; exit 1;;
+    all|mac-verify|handoff|window|window-handoff|window-pair) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, handoff, window, window-handoff or window-pair' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -29,9 +29,16 @@ fixture() {
     /usr/bin/sandbox-exec -p "$profile" "$rust/cargo" build --offline --locked --manifest-path "$out/source/shared/album/Cargo.toml" --features experimental-p08-fixture --example p08-isolated "$@"
 }
 fixture --target aarch64-linux-android
-fixture --target aarch64-apple-darwin
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
-mac="$out/target/aarch64-apple-darwin/debug/examples/p08-isolated"
+if [ "$mode" = window-pair ]; then
+    sh tools/nsh-p08-review-build.sh "$out" "$shared"
+    mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
+    export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"
+    [ -x "$P08_REVIEW_WINDOW" ]
+else
+    fixture --target aarch64-apple-darwin
+    mac="$out/target/aarch64-apple-darwin/debug/examples/p08-isolated"
+fi
 file "$phone" | rg -q 'ELF 64-bit.*ARM aarch64'
 file "$mac" | rg -q 'Mach-O 64-bit executable arm64'
 export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
