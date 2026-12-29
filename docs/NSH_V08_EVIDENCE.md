@@ -1267,3 +1267,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N07: explicit trusted exit after timeout
 
 [The explicit exit evidence](../personal/evidence/task-efd3bc11475c/RESULTS.md) holds a real HostCall across a real 50 ms call-budget interruption, then revokes the synthetic write scope before the trusted test host drops the view. The old held and synthetic queued requests are rejected with zero audited writes, and a separately reauthorized Headless reopen does not replay; another real page and simulated checklist continue. This is a controlled host action, not automatic limit handling, production lifecycle, process-restart or platform resource acceptance.
+
+### N07: explicit exit and cross-process authority recovery
+
+[The process takeover evidence](../personal/evidence/task-e90e46a5eeee/RESULTS.md) follows a real Headless call interruption with successful revocation or an injected authority-gate persistence failure. Cooperating takeover begins unready and requires explicit recovery; the failed case retains an old grant until recovery and blocks the other page and task host, whereas the successful case allows the other page after fresh tickets. Original synthetic input and claimed-task status persist without automatic replay, but deliberate rebinding of saved payloads to fresh authority and platform-protected recovery remain open.

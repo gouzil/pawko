@@ -194,7 +194,21 @@ fn forged_budget_error_is_not_a_trusted_signal() {
 fn trusted_exit_fences_timed_out_page() {
     exercise_limit("exit");
 }
+#[test]
+#[ignore = "requires a previously built synthetic page"]
+fn restart_owner_after_timeout() {
+    exercise_limit(&format!(
+        "restart-{}",
+        env::var("PAWKO_REVOKE_CASE").unwrap()
+    ));
+}
+#[test]
+#[ignore = "requires restart owner installation"]
+fn restart_recovery_after_timeout() {
+    restart_recover();
+}
 fn exercise_limit(mode: &str) {
+    let restart = mode.starts_with("restart-");
     let job = env::var("PAWKO_N07_DIR").unwrap();
     let job = Path::new(&job);
     let source = fs::read(job.join("bundle.js")).unwrap();
@@ -278,7 +292,7 @@ fn exercise_limit(mode: &str) {
         .unwrap();
     h.execute(|s| s.enqueue(&queue, GOOD, "task-one").map(|_| ()))
         .unwrap();
-    if mode == "exit" {
+    if mode == "exit" || restart {
         rusqlite::Connection::open(install.join("state.sqlite")).unwrap().execute_batch("CREATE TABLE n07_audit (id INTEGER PRIMARY KEY); CREATE TRIGGER n07_count AFTER UPDATE ON drafts BEGIN INSERT INTO n07_audit VALUES (NULL); END;").unwrap();
     }
     let mut first_task = issue_task(&mut h, "checklist-first");
@@ -308,7 +322,7 @@ fn exercise_limit(mode: &str) {
             assert_eq!(source.matches(target).count(), 1);
             source.replacen(target, &format!("{target} if (i === 0) {{ throw \"the script was interrupted: a call into JS exceeded its budget of 50 ms\\nError: interrupted\"; }}"), 1)
         }
-        "exit" => {
+        "exit" | "restart-success" | "restart-failure" => {
             assert_eq!(source.matches(target).count(), 1);
             source.replacen(
                 target,
@@ -333,7 +347,7 @@ fn exercise_limit(mode: &str) {
         state.clone(),
         false,
         bad_sender.clone(),
-        if mode == "exit" {
+        if mode == "exit" || restart {
             Some(held.clone())
         } else {
             None
@@ -346,7 +360,9 @@ fn exercise_limit(mode: &str) {
             cfg.limits.call_budget = std::time::Duration::from_secs(5);
         }
         "spoof" => cfg.limits.call_budget = std::time::Duration::from_secs(5),
-        "exit" => cfg.limits.call_budget = std::time::Duration::from_millis(50),
+        "exit" | "restart-success" | "restart-failure" => {
+            cfg.limits.call_budget = std::time::Duration::from_millis(50)
+        }
         "call" => cfg.limits.call_budget = std::time::Duration::from_millis(50),
         _ => unreachable!(),
     }
@@ -355,7 +371,7 @@ fn exercise_limit(mode: &str) {
         limited.first_render().unwrap_err()
     } else {
         limited.wait_for("Ready").unwrap();
-        if mode == "exit" {
+        if mode == "exit" || restart {
             limited
                 .drag(
                     "label:成人A weight",
@@ -371,7 +387,7 @@ fn exercise_limit(mode: &str) {
         }
         let started = std::time::Instant::now();
         let result = limited.drag(
-            if mode == "exit" {
+            if mode == "exit" || restart {
                 "label:成人B weight"
             } else {
                 "label:成人A weight"
@@ -379,7 +395,7 @@ fn exercise_limit(mode: &str) {
             Point::new(Points(30.), Points(0.)),
             DragOptions::default(),
         );
-        if mode == "exit" {
+        if mode == "exit" || restart {
             assert!(started.elapsed() >= std::time::Duration::from_millis(40));
             assert!(started.elapsed() < std::time::Duration::from_secs(5));
         }
@@ -394,7 +410,7 @@ fn exercise_limit(mode: &str) {
             error.contains("out of memory") && error.contains("16 MB") && error.contains("stopped"),
             "unexpected failure: {error}"
         ),
-        "exit" => {}
+        "exit" | "restart-success" | "restart-failure" => {}
         "call" | "spoof" => {
             assert!(
                 error.contains("a call into JS") && error.contains("budget of 50 ms"),
@@ -414,6 +430,12 @@ fn exercise_limit(mode: &str) {
         _ => unreachable!(),
     }
     println!("REAL_LIMIT mode={mode} {error}");
+    if restart {
+        restart_finish(
+            mode, job, &install, limited, healthy, state, held, bad_sender, first_task, &trust,
+        );
+        return;
+    }
     let mut queued = None;
     if mode == "exit" {
         let mut request = held.lock().unwrap()[0].data().clone();
@@ -610,5 +632,214 @@ fn exercise_limit(mode: &str) {
     }
     println!(
         "N07_LIMIT mode={mode} other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop"
+    );
+}
+
+fn restart_finish(
+    mode: &str,
+    job: &Path,
+    install: &Path,
+    limited: Headless,
+    mut healthy: Headless,
+    state: Arc<Mutex<Shared>>,
+    held: Arc<Mutex<Vec<HostCall>>>,
+    sender: Arc<Mutex<Option<HostSender>>>,
+    mut first_task: TaskTickets,
+    trust: &TrustInput<'_>,
+) {
+    let failed = mode == "restart-failure";
+    fs::write(job.join("owner.pid"), std::process::id().to_string()).unwrap();
+    let mut queued = held.lock().unwrap()[0].data().clone();
+    queued["weights"][1] = json!(7);
+    fs::write(
+        job.join("old-request.json"),
+        serde_json::to_vec(&queued).unwrap(),
+    )
+    .unwrap();
+    {
+        let mut g = state.lock().unwrap();
+        run_task(&mut g.h, &first_task, "checklist-first", trust);
+        if failed {
+            rusqlite::Connection::open(install.join("state.sqlite")).unwrap()
+                .execute_batch("CREATE TRIGGER n07_fail_gate BEFORE UPDATE ON authority_gate BEGIN SELECT RAISE(ABORT, 'synthetic gate failure'); END;").unwrap();
+        }
+        let result = g.h.execute(|s| s.revoke(&scope(BAD, "bad", "draft.write")));
+        assert_eq!(result.is_err(), failed);
+        if failed {
+            assert!(g.h.execute(|_| Ok(())).is_err());
+        } else {
+            let Shared { h, good, .. } = &mut *g;
+            *good = issue_view(h, GOOD, "good");
+            first_task = issue_task(h, "checklist-first");
+        }
+    }
+    drop(limited);
+    assert!(sender.lock().unwrap().as_ref().unwrap().is_closed());
+    let call = held.lock().unwrap().pop().unwrap();
+    {
+        let mut g = state.lock().unwrap();
+        let Shared { h, bad, .. } = &mut *g;
+        let ids = vec!["adult1".into(), "adult2".into(), "child".into()];
+        for request in [call.data(), &queued] {
+            let result = h.execute(|s| {
+                Ok(page::handle(
+                    s, &bad.read, &bad.write, &bad.calc, BAD, "bad", "source", &ids, request, true,
+                ))
+            });
+            assert!(result.is_err() || result.unwrap().is_err());
+        }
+    }
+    call.reject("host stopped");
+    let result = healthy.drag(
+        "label:成人A weight",
+        Point::new(Points(30.), Points(0.)),
+        DragOptions::default(),
+    );
+    if failed {
+        result.unwrap();
+        healthy.wait_for("Update denied").unwrap();
+        assert!(state.lock().unwrap().h.execute(|_| Ok(())).is_err());
+        println!("OWNER failure: other page denied, checklist blocked");
+    } else {
+        result.unwrap();
+        healthy.wait_for("Ready").unwrap();
+        let mut g = state.lock().unwrap();
+        run_task_again(&mut g.h, &first_task, trust);
+        println!("OWNER success: other page updated, claimed task not repeated");
+    }
+    drop(healthy);
+    let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+    let writes: i64 = db
+        .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+        .unwrap();
+    let bad: String = db
+        .query_row("SELECT inputs FROM drafts WHERE app=?1", [BAD], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&bad).unwrap(),
+        json!({"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]})
+    );
+    // In the success case the healthy page wrote once; the affected page did not.
+    assert_eq!(writes, if failed { 0 } else { 1 });
+    println!(
+        "OWNER pid={} case={} audit={} queued_saved=true",
+        std::process::id(),
+        mode,
+        writes
+    );
+}
+
+fn run_task_again(h: &mut ExclusiveHost, t: &TaskTickets, trust: &TrustInput<'_>) {
+    let mut replayed = 0;
+    assert!(
+        !conversation::claim(
+            h,
+            &t.generate,
+            &t.version,
+            TASK_APP,
+            "checklist-first",
+            trust,
+            |_| {
+                replayed += 1;
+                Ok(())
+            }
+        )
+        .unwrap()
+    );
+    assert_eq!(replayed, 0);
+}
+
+fn restart_recover() {
+    let job = env::var("PAWKO_N07_DIR").unwrap();
+    let job = Path::new(&job);
+    let install = job.join("install");
+    let owner_pid: u32 = fs::read_to_string(job.join("owner.pid"))
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert_ne!(owner_pid, std::process::id());
+    let failed = env::var("PAWKO_REVOKE_CASE").unwrap() == "failure";
+    let queued: Value =
+        serde_json::from_slice(&fs::read(job.join("old-request.json")).unwrap()).unwrap();
+    let mut h = ExclusiveHost::acquire(&install, "alice", "isolated").unwrap();
+    assert!(
+        h.execute(|_| Ok(())).is_err(),
+        "takeover must start blocked"
+    );
+    let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+    let before: i64 = db
+        .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+        .unwrap();
+    let persisted_grant: i64 = db
+        .query_row(
+            "SELECT count(*) FROM authority_grants WHERE resource=?1 AND action='draft.write'",
+            [BAD],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(persisted_grant, if failed { 1 } else { 0 });
+    if failed {
+        db.execute_batch("DROP TRIGGER n07_fail_gate").unwrap();
+    }
+    drop(db);
+    h.recover().unwrap();
+    let grants: i64 = rusqlite::Connection::open(install.join("state.sqlite"))
+        .unwrap()
+        .query_row("SELECT count(*) FROM authority_grants", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(grants, 0, "recovery must clear old grants");
+    assert!(
+        h.execute(|s| Ok(s.authorize(scope(BAD, "bad", "draft.write"))))
+            .unwrap()
+            .is_err()
+    );
+    let bad = issue_view(&mut h, BAD, "bad");
+    let good = issue_view(&mut h, GOOD, "good");
+    let queue = issue(&mut h, GOOD, "good", "draft.enqueue");
+    let first_task = issue_task(&mut h, "checklist-first");
+    let root = SecretKey::generate().unwrap().public();
+    let trust_dir = install.join("trust");
+    let trust = TrustInput {
+        directory: &trust_dir,
+        root: &root,
+        approved: &None,
+        runtime: "0.11.1",
+    };
+    run_task_again(&mut h, &first_task, &trust);
+    let saved = h
+        .execute(|s| s.open_draft(&bad.read, BAD))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&saved.2).unwrap(),
+        json!({"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]})
+    );
+    assert!(queued.is_object());
+    let state = Arc::new(Mutex::new(Shared {
+        h,
+        good,
+        bad,
+        queue,
+    }));
+    let source = fs::read_to_string(job.join("bundle.js")).unwrap();
+    let caps = fs::read_to_string(job.join("capabilities.json")).unwrap();
+    let mut cfg = EngineConfig::new(bundle(&source, &caps));
+    cfg.ui_sets = vec![nsh_base::registry()];
+    cfg.host = channel(state, false, Arc::new(Mutex::new(None)), None);
+    let mut page = Headless::start(cfg).unwrap();
+    page.wait_for("Ready").unwrap();
+    page.wait(std::time::Duration::from_millis(250)).unwrap();
+    let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+    let after: i64 = db
+        .query_row("SELECT count(*) FROM n07_audit", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(before, after, "restart did not replay old requests");
+    println!(
+        "RECOVERY pid={} failure={} blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes={}",
+        std::process::id(),
+        failed,
+        after
     );
 }
