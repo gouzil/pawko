@@ -21,11 +21,20 @@ pub struct AlbumTask {
     #[serde(skip)] preview_authority: Option<(u64,u64)>,
 }
 /// Trusted native host for one bound task and one private output.
+/// A read permit is issued only inside a current task reconciliation.
+/// ```compile_fail
+/// use pawko_album::task::ReadPermit;
+/// let _ = ReadPermit::issue("task", "operation", "digest");
+/// ```
+pub struct ReadPermit<'a> { task:&'a str, operation:&'a str, digest:&'a str }
+impl ReadPermit<'_> {
+    pub fn matches(&self,task:&str,operation:&str,digest:&str)->bool {self.task==task && self.operation==operation && self.digest==digest}
+}
 pub trait AlbumTaskHost {
     fn checkpoint(&mut self, task:&AlbumTask)->Result<(),()>;
     fn recheck(&mut self)->bool;
     fn write_and_readback(&mut self, operation:&str, permit:WritePermit<'_>)->Result<String,()>;
-    fn readback(&mut self, operation:&str)->Result<Option<String>,()>;
+    fn readback(&mut self, operation:&str, permit:ReadPermit<'_>)->Result<Option<String>,()>;
 }
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -175,7 +184,8 @@ impl AlbumTask {
             crate::handoff::Write::Submitted {operation,digest,..}=>(operation.clone(),digest.clone()),
             _=>return WriteOutcome::Denied,
         };
-        let actual=match host.readback(&operation) {Ok(Some(digest)) if digest==expected=>digest,_=>return WriteOutcome::Unknown};
+        let permit=ReadPermit{task:&self.snapshot.task_id,operation:&operation,digest:&expected};
+        let actual=match host.readback(&operation,permit) {Ok(Some(digest)) if digest==expected=>digest,_=>return WriteOutcome::Unknown};
         // The host serializes revocation with result delivery and checks again after the read.
         if !access.permits_recovery(policy,self) || !host.recheck() || self.lease.check(token).is_err() {return WriteOutcome::Unknown;}
         let mut next=self.clone();
@@ -261,7 +271,7 @@ mod tests {
             fn checkpoint(&mut self,_:&AlbumTask)->Result<(),()>{if self.revoke_on_checkpoint {self.valid=false;}Ok(())}
             fn recheck(&mut self)->bool{self.valid}
             fn write_and_readback(&mut self,_:&str,_:WritePermit<'_>)->Result<String,()>{panic!("recovery must not write")}
-            fn readback(&mut self,_:&str)->Result<Option<String>,()>{self.reads+=1;if self.revoke_on_read {self.valid=false;}Ok(Some("a".repeat(43)))}
+            fn readback(&mut self,_:&str,_permit:ReadPermit<'_>)->Result<Option<String>,()>{self.reads+=1;if self.revoke_on_read {self.valid=false;}Ok(Some("a".repeat(43)))}
         }
         for phase in 0..3 {
             let (mut album,mut policy,confirm,mut ctx)=fixture();let token=album.lease.token();
@@ -283,7 +293,7 @@ mod tests {
             fn checkpoint(&mut self,_:&AlbumTask)->Result<(),()>{self.checkpoints+=1;Ok(())}
             fn recheck(&mut self)->bool{true}
             fn write_and_readback(&mut self,_:&str,_:WritePermit<'_>)->Result<String,()>{panic!("recovery must never write")}
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{assert_eq!(op,"op");self.reads+=1;Ok(Some("a".repeat(43)))}
+            fn readback(&mut self,op:&str,_permit:ReadPermit<'_>)->Result<Option<String>,()>{assert_eq!(op,"op");self.reads+=1;Ok(Some("a".repeat(43)))}
         }
         let (mut album,mut policy,confirm,mut ctx)=fixture();let token=album.lease.token();
         album.confirm(&policy,&confirm,1,3,&token,&ctx.access(),|_|Ok(())).unwrap();

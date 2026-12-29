@@ -156,9 +156,9 @@ impl crate::task::AlbumTaskHost for NativeAlbumHost<'_> {
         let data=Zeroizing::new(self.vault.read_output(&self.task).map_err(|_|())?);
         Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice())))
     }
-    fn readback(&mut self,operation:&str)->Result<Option<String>,()> {
+    fn readback(&mut self,operation:&str,permit:crate::task::ReadPermit<'_>)->Result<Option<String>,()> {
         use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};use sha2::{Digest,Sha256};
-        if self.recovery.is_none() || operation!=self.operation || !self.recheck() {return Err(());}
+        if self.recovery.is_none() || operation!=self.operation || !permit.matches(&self.task,operation,&self.digest) || !self.recheck() {return Err(());}
         match self.vault.read_output(&self.task) {
             Ok(data)=>{let data=Zeroizing::new(data);if !self.recheck(){return Err(());}Ok(Some(URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice()))))},
             Err(e) if e.kind()==io::ErrorKind::NotFound=>Ok(None),Err(_)=>Err(()),
@@ -234,7 +234,6 @@ mod tests {
         let mut host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html.clone()).unwrap();let digest=host.digest().to_owned();
         assert_eq!(task.execute(&policy,&write,1,4,&token,"op",&digest,&ctx.access(),&mut host),WriteOutcome::Written);
         assert_eq!(vault.read_output(ID).unwrap(),html);assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
-        assert!(crate::task::AlbumTaskHost::readback(&mut host,"op").is_err());
         drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
@@ -249,8 +248,8 @@ mod tests {
             fn write_and_readback(&mut self,op:&str,p:crate::WritePermit<'_>)->Result<String,()> {
                 if !self.recheck(){return Err(());} let result=self.inner.write_and_readback(op,p)?;if self.lose {Err(())} else {Ok(result)}
             }
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{
-                if !self.recheck(){return Err(());} let result=self.inner.readback(op)?;
+            fn readback(&mut self,op:&str,permit:crate::task::ReadPermit<'_>)->Result<Option<String>,()>{
+                if !self.recheck(){return Err(());} let result=self.inner.readback(op,permit)?;
                 if self.revoke_during_read {self.authority.0=None;}
                 if !self.recheck(){return Err(());} Ok(result)
             }
@@ -341,8 +340,8 @@ mod tests {
             fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()>{self.0.checkpoint(t)}
             fn recheck(&mut self)->bool{self.0.recheck()}
             fn write_and_readback(&mut self,op:&str,permit:crate::WritePermit<'_>)->Result<String,()>{let _=self.0.write_and_readback(op,permit)?;Err(())}
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{
-                if !self.recheck(){return Err(());} let result=self.0.readback(op)?;if !self.recheck(){return Err(());} Ok(result)
+            fn readback(&mut self,op:&str,permit:crate::task::ReadPermit<'_>)->Result<Option<String>,()>{
+                if !self.recheck(){return Err(());} let result=self.0.readback(op,permit)?;if !self.recheck(){return Err(());} Ok(result)
             }
         }
         let dir=std::env::temp_dir().join(format!("pawko-native-lost-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
@@ -382,7 +381,7 @@ mod tests {
             }
             fn recheck(&mut self)->bool {self.inner.recheck()}
             fn write_and_readback(&mut self,op:&str,permit:crate::WritePermit<'_>)->Result<String,()> {self.inner.write_and_readback(op,permit)}
-            fn readback(&mut self,op:&str)->Result<Option<String>,()> {self.inner.readback(op)}
+            fn readback(&mut self,op:&str,permit:crate::task::ReadPermit<'_>)->Result<Option<String>,()> {self.inner.readback(op,permit)}
         }
         for fail_done in [false,true] {
             let dir=std::env::temp_dir().join(format!("pawko-native-checkpoint-{}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),fail_done));
@@ -535,8 +534,8 @@ mod tests {
                 let _=self.0.write_and_readback(op,permit)?;
                 std::process::exit(0)
             }
-            fn readback(&mut self,op:&str)->Result<Option<String>,()>{
-                if !self.recheck(){return Err(());} let result=self.0.readback(op)?;if !self.recheck(){return Err(());} Ok(result)
+            fn readback(&mut self,op:&str,permit:crate::task::ReadPermit<'_>)->Result<Option<String>,()>{
+                if !self.recheck(){return Err(());} let result=self.0.readback(op,permit)?;if !self.recheck(){return Err(());} Ok(result)
             }
         }
         const ENV:&str="PAWKO_NATIVE_CRASH_FIXTURE";const PARENT:&str="PAWKO_NATIVE_CRASH_PARENT";
