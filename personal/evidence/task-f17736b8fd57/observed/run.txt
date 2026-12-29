@@ -1,0 +1,73 @@
+BUILDER_REACHABLE
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-ulQ2ALeS' (errno=Operation not permitted)
+BUILDER_UNAVAILABLE errno=61
+
+running 1 test
+N08 seed verified and approved build 1; model_mode=true
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.05s
+
+
+running 1 test
+N08 offline local title persisted through real page callback; cached package unchanged
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.18s
+
+
+running 1 test
+N08 offline cached page reopened and revision pending, no build or claim
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+
+running 1 test
+N08 builder unavailable: cached page, renamed title, draft and pending request intact; no activation
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-pkPrr9sg' (errno=Operation not permitted)
+BUILDER_UNAVAILABLE errno=61
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-y2Rs9W8j' (errno=Operation not permitted)
+BUILDER_REACHABLE
+BUILDER_PROCESS stopped=51779 restarted=51817
+
+running 1 test
+MODEL_REVISION claimed once after simulated builder recovery
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-R2AeLIOb' (errno=Operation not permitted)
+BUILDER_RESPONSE built once
+
+running 1 test
+MODEL_REVISION signed and independently verified generated candidate sha256=58fba405fff58dd20eb2dd93c2b45c1548702b0771f5cf1acb04026b8f01dc5c
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
+
+
+running 1 test
+N08 simulated reconnect claimed once, separately approved verified candidate enabled once
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s
+
+
+running 1 test
+N08 final cached old package unchanged, title/input preserved, added interaction works, activation once
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.19s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-hsIo0jHc' (errno=Operation not permitted)
+BUILDER_READY pid=51817
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-mM3UswuD' (errno=Operation not permitted)
+✓ No type errors in tmp/app
+✓ Built tmp/app/App.tsx into output/build (7.4 KB js, 18.6 KB bytecode, 22ms)
+BUILDER_COMPLETED id=offline-revision count=1
+N08 actual builder outage and restart completed

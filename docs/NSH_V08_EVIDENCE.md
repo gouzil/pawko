@@ -1283,3 +1283,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N08: actual local-model revision after offline rename
 
 [The N08 model evidence](../personal/evidence/task-7acb4500b313/RESULTS.md) reuses the accepted synthetic base structure, locally renames and queues a revision in one installation, then runs an actual isolated CPU model for a constrained equal-weight-slider plan. Human code maps the returned marker to NSH, whose offline-built, freshly signed candidate is separately verified and approved; real Headless interaction, preserved input/title and one activation are observed. Builder recovery is simulated, and the result does not establish native title display, real device reconnection, independent phone generation or model-authored TSX.
+
+### N08: actual disposable builder-process restart
+
+[The builder outage evidence and public package handoff](../personal/evidence/task-f17736b8fd57/RESULTS.md) reuse the prior successful model result without inference. A real isolated local builder child is terminated, is unreachable while the cached page, local title and pending request remain available, then restarts to build once; the same request is claimed and explicitly test-approved once, and a real Headless reopen preserves input. This is process recovery on a Unix socket, not physical device disconnection, production builder recovery or independent phone generation.

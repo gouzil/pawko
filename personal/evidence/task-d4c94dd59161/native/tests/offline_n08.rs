@@ -358,6 +358,37 @@ fn n08_offline_phase() {
         println!("N08 offline cached page reopened and revision pending, no build or claim");
         return;
     }
+    if phase == "inspect" {
+        let (_page, shared) = start(job, h, 1);
+        let mut state = shared.lock().unwrap();
+        let Shared { h, good, .. } = &mut *state;
+        let saved = h
+            .execute(|s| s.open_draft(&good.read, GOOD))
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.0, TITLE);
+        assert_eq!(
+            saved.2,
+            fs::read_to_string(job.join("expected-input.json")).unwrap()
+        );
+        let r = task(h, "conversation.read");
+        let record = conversation::open(h, &r, GOOD, REV).unwrap().unwrap();
+        assert_eq!(record.status, "chat_pending");
+        assert_eq!(record.request.prompt, revision_prompt());
+        let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();
+        let n: i64 = db
+            .query_row(
+                "SELECT count(*) FROM activations WHERE app=?1 AND request=?2",
+                [GOOD, REV],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 0);
+        println!(
+            "N08 builder unavailable: cached page, renamed title, draft and pending request intact; no activation"
+        );
+        return;
+    }
     if phase == "claim" {
         assert!(model_mode());
         let q = task(&mut h, "conversation.queue");
