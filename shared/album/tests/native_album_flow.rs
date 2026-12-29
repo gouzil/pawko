@@ -1,6 +1,6 @@
 //! Synthetic-only native host exercises actual album bytes, not a platform acceptance test.
 use base64::{engine::general_purpose::{STANDARD,URL_SAFE_NO_PAD},Engine as _};
-use pawko_album::{execute_fenced_write, AlbumWriteHost, Snapshot, Status, WriteOutcome};
+use pawko_album::{AlbumWriteHost, Snapshot, Status, WriteOutcome};
 use pawko_album::handoff::Lease;
 use pawko_album::policy::{Policy,Scope};
 use pawko_album::render::render_album;
@@ -49,6 +49,7 @@ struct Context { runtime:pawko_album::services::AlbumRuntime, ticket:pawko_album
 impl Context {
     fn new(policy:&mut Policy,scope:&Scope,package:&str)->Self {let mut read=scope.clone();read.action="album.read".into();policy.grant(read.clone());let mut runtime=pawko_album::services::AlbumRuntime::new().unwrap();let ticket=runtime.activate(package,policy,&read).unwrap();Self{runtime,ticket}}
     fn access(&self)->pawko_album::services::RuntimeAccess<'_> {pawko_album::services::RuntimeAccess{runtime:&self.runtime,ticket:&self.ticket}}
+    fn recover(&mut self,policy:&mut Policy,scope:&Scope) {let mut grant=scope.clone();grant.action="export.reconcile".into();policy.grant(grant.clone());self.ticket=self.runtime.activate_recovery("画册",policy,&grant).unwrap();}
 }
 fn fixture(name:&str)->(Host,Policy,Scope,Snapshot,Lease) {
     static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
@@ -66,47 +67,6 @@ fn fixture(name:&str)->(Host,Policy,Scope,Snapshot,Lease) {
     let lease=Lease::new("task".into(),"original-first".into(),"round-robin".into()).unwrap();
     (host,policy,scope,snapshot,lease)
 }
-#[test]
-fn actual_album_output_is_unique_for_both_layouts() {
-    for name in ["画册","紧凑"] {
-        let (mut host,policy,scope,state,mut lease)=fixture(name);let token=lease.token();let expected=digest(&host.bytes);
-        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut lease,&token,"operation-1",&expected,&mut host),WriteOutcome::Written);
-        let data=std::fs::read(host.dir.join("album.html")).unwrap();assert_eq!(digest(&data),expected);
-        let html=String::from_utf8(data).unwrap();assert!(html.contains("封面 · 第 2 张"));
-        assert!(html.contains(if name=="画册" {"<figcaption>旅行 · 2</figcaption>"} else {"<small>#2</small>"}));
-        let mut reopened:Lease=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let token=reopened.token();
-        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut reopened,&token,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
-        assert_eq!(host.writes,1);
-        assert_eq!(std::fs::read(host.dir.join("source-red.png")).unwrap(),STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC").unwrap());
-        assert_eq!(std::fs::read(host.dir.join("source-blue.png")).unwrap(),STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC").unwrap());
-        assert_eq!(std::fs::read_dir(&host.dir).unwrap().filter_map(Result::ok).filter(|entry|entry.file_name()=="album.html").count(),1);
-        std::fs::remove_dir_all(host.dir).unwrap();
-    }
-}
-#[test]
-fn saved_but_failed_checkpoint_and_write_without_receipt_do_not_redispatch() {
-    for mode in 0..3 {
-        let (mut host,policy,scope,state,mut lease)=fixture("紧凑");let token=lease.token();let expected=digest(&host.bytes);
-        host.fail_before_save=mode==0;host.fail_checkpoint_after_save=mode==1;host.fail_after_write=mode==2;
-        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut lease,&token,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
-        if mode==0 {
-            assert!(!host.dir.join("state.json").exists());assert!(!host.dir.join("album.html").exists());assert_eq!(host.writes,0);
-        } else {
-            let mut reopened:Lease=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();let current=reopened.token();
-            assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut reopened,&current,"operation-1",&expected,&mut host),WriteOutcome::Unknown);
-            if mode==2 {
-                assert_eq!(digest(&std::fs::read(host.dir.join("album.html")).unwrap()),expected);
-                reopened.verified(&current,"operation-1",expected).unwrap();
-                AlbumWriteHost::checkpoint(&mut host,&reopened).unwrap();
-                let recovered:Lease=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
-                assert!(matches!(recovered.write(),pawko_album::handoff::Write::Verified {..}));
-                assert_eq!(host.writes,1);
-            } else {assert!(!host.dir.join("album.html").exists());assert_eq!(host.writes,0);}
-        }
-        std::fs::remove_dir_all(host.dir).unwrap();
-    }
-}
-
 #[test]
 fn reviewed_task_handoff_and_album_file_share_one_durable_state() {
     let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("紧凑");
@@ -134,7 +94,7 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
         snapshot.status=Status::Review;snapshot.confirmed=false;
         let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
-        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let ctx=Context::new(&mut policy,&write_scope,"画册");
+        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let mut ctx=Context::new(&mut policy,&write_scope,"画册");
         let old=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&old,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         let expected=digest(&host.bytes);host.fail_after_write=file_written;host.fail_checkpoint_after_save=!file_written;
         assert_eq!(task.execute(&policy,&write_scope,1,2,&old,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Unknown);
@@ -144,8 +104,9 @@ fn task_reconciles_uncertain_file_after_scheduler_change_without_new_write() {
         let current=recovered.switch_scheduler(&policy,&write_scope,1,3,"priority".into(),1,|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         use pawko_album::scheduler::{built_in,Candidate};
         assert_eq!(built_in("priority",1).unwrap().choose(&[Candidate{task:&recovered,priority:1}]),None);
-        assert_eq!(recovered.reconcile(&policy,&write_scope,1,4,&old,&mut host),WriteOutcome::Denied);
-        let result=recovered.reconcile(&policy,&write_scope,1,4,&current,&mut host);
+        ctx.recover(&mut policy,&write_scope);
+        assert_eq!(recovered.reconcile(&policy,&write_scope,1,4,&old,&ctx.access(),&mut host),WriteOutcome::Denied);
+        let result=recovered.reconcile(&policy,&write_scope,1,4,&current,&ctx.access(),&mut host);
         if file_written {
             assert_eq!(result,WriteOutcome::Written);assert_eq!(recovered.snapshot().status,Status::Done);assert_eq!(host.writes,1);
             assert_eq!(recovered.snapshot().receipt.as_ref().unwrap().digest,expected);
@@ -173,19 +134,20 @@ fn recovery_rejects_missing_mismatched_or_revoked_output() {
         let (mut host,mut policy,write_scope,mut snapshot,lease)=fixture("画册");
         snapshot.status=Status::Review;snapshot.confirmed=false;
         let mut confirm_scope=write_scope.clone();confirm_scope.action="export.confirm".into();policy.grant(confirm_scope.clone());
-        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let ctx=Context::new(&mut policy,&write_scope,"画册");
+        let mut task=AlbumTask::new(&policy,&confirm_scope,snapshot,lease,2,"draft".into()).unwrap();let mut ctx=Context::new(&mut policy,&write_scope,"画册");
         let token=task.lease().token();task.confirm(&policy,&confirm_scope,1,1,&token,&ctx.access(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
         let expected=digest(&host.bytes);host.fail_after_write=true;
         assert_eq!(task.execute(&policy,&write_scope,1,2,&token,"operation-1",&expected,&ctx.access(),&mut host),WriteOutcome::Unknown);
         let mut restored:AlbumTask=serde_json::from_slice(&std::fs::read(host.dir.join("state.json")).unwrap()).unwrap();
         let mut session=write_scope.clone();session.action="session.rebind".into();policy.grant(session.clone());
         let current=restored.rebind_view(&policy,&session,1,2,"view-reopened".into(),|next|AlbumTaskHost::checkpoint(&mut host,next)).unwrap();
+        ctx.recover(&mut policy,&write_scope);
         match mode {
             0=>std::fs::remove_file(host.dir.join("album.html")).unwrap(),
             1=>std::fs::write(host.dir.join("album.html"),b"different output").unwrap(),
             _=>policy.revoke(&write_scope),
         }
-        let result=restored.reconcile(&policy,&write_scope,1,3,&current,&mut host);
+        let result=restored.reconcile(&policy,&write_scope,1,3,&current,&ctx.access(),&mut host);
         assert_eq!(result,if mode==2 {WriteOutcome::Denied} else {WriteOutcome::Unknown});
         assert_eq!(host.writes,1);assert_eq!(restored.snapshot().status,Status::Running);
         assert!(restored.snapshot().receipt.is_none());

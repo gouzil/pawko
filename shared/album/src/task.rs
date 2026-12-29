@@ -168,21 +168,21 @@ impl AlbumTask {
         result
     }
     /// Reconcile an uncertain submitted operation without dispatching a write.
-    pub fn reconcile<H:AlbumTaskHost>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,host:&mut H)->WriteOutcome {
+    pub fn reconcile<H:AlbumTaskHost>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,access:&crate::services::RuntimeAccess<'_>,host:&mut H)->WriteOutcome {
         if self.version(term,revision).is_err() || scope.resource!=self.resource || self.lease.check(token).is_err() ||
-            authorize_write(policy,scope,&self.snapshot).is_err() || !host.recheck() {return WriteOutcome::Denied;}
+            authorize_write(policy,scope,&self.snapshot).is_err() || !access.permits_recovery(policy,self) || !host.recheck() {return WriteOutcome::Denied;}
         let (operation,expected)=match self.lease.write() {
             crate::handoff::Write::Submitted {operation,digest,..}=>(operation.clone(),digest.clone()),
             _=>return WriteOutcome::Denied,
         };
         let actual=match host.readback(&operation) {Ok(Some(digest)) if digest==expected=>digest,_=>return WriteOutcome::Unknown};
         // The host serializes revocation with result delivery and checks again after the read.
-        if !host.recheck() || self.lease.check(token).is_err() {return WriteOutcome::Unknown;}
+        if !access.permits_recovery(policy,self) || !host.recheck() || self.lease.check(token).is_err() {return WriteOutcome::Unknown;}
         let mut next=self.clone();
         if next.lease.verified(token,&operation,actual.clone()).is_err() {return WriteOutcome::Denied;}
         next.snapshot.status=Status::Done;next.snapshot.receipt=Some(Receipt{digest:actual});next.snapshot.revision+=1;
         if host.checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return WriteOutcome::Unknown;}
-        if !host.recheck() || self.lease.check(token).is_err() {self.blocked=true;self.lease.block();return WriteOutcome::Unknown;}
+        if !access.permits_recovery(policy,self) || !host.recheck() || self.lease.check(token).is_err() {self.blocked=true;self.lease.block();return WriteOutcome::Unknown;}
         *self=next;WriteOutcome::Written
     }
     /// Pending writes remain pending; switching cannot grant a new permit for them.
@@ -264,15 +264,40 @@ mod tests {
             fn readback(&mut self,_:&str)->Result<Option<String>,()>{self.reads+=1;if self.revoke_on_read {self.valid=false;}Ok(Some("a".repeat(43)))}
         }
         for phase in 0..3 {
-            let (mut album,mut policy,confirm,ctx)=fixture();let token=album.lease.token();
+            let (mut album,mut policy,confirm,mut ctx)=fixture();let token=album.lease.token();
             album.confirm(&policy,&confirm,1,3,&token,&ctx.access(),|_|Ok(())).unwrap();
             let write=scope("export.write");policy.grant(write.clone());
             album.lease.submit(&token,"op".into(),"a".repeat(43)).unwrap();
             assert_eq!(album.reopen_review(&policy,&confirm,1,4,&token,&ctx.access(),|_|Ok(())),Err(TaskError::Denied));
+            let recovery=scope("export.reconcile");policy.grant(recovery.clone());ctx.ticket=ctx.runtime.activate_recovery("画册",&policy,&recovery).unwrap();
             let mut host=Host{valid:phase!=0,revoke_on_read:phase==1,revoke_on_checkpoint:phase==2,reads:0};
-            assert_eq!(album.reconcile(&policy,&write,1,4,&token,&mut host),if phase==0 {WriteOutcome::Denied}else{WriteOutcome::Unknown});
+            assert_eq!(album.reconcile(&policy,&write,1,4,&token,&ctx.access(),&mut host),if phase==0 {WriteOutcome::Denied}else{WriteOutcome::Unknown});
             assert_eq!(host.reads,if phase==0 {0}else{1});assert!(album.snapshot.receipt.is_none());
             assert!(matches!(album.lease.write(),crate::handoff::Write::Submitted{..}));
         }
+    }
+    #[test]
+    fn recovery_uses_current_result_grant_without_reissuing_write() {
+        struct Host {reads:usize,checkpoints:usize}
+        impl AlbumTaskHost for Host {
+            fn checkpoint(&mut self,_:&AlbumTask)->Result<(),()>{self.checkpoints+=1;Ok(())}
+            fn recheck(&mut self)->bool{true}
+            fn write_and_readback(&mut self,_:&str,_:WritePermit<'_>)->Result<String,()>{panic!("recovery must never write")}
+            fn readback(&mut self,op:&str)->Result<Option<String>,()>{assert_eq!(op,"op");self.reads+=1;Ok(Some("a".repeat(43)))}
+        }
+        let (mut album,mut policy,confirm,mut ctx)=fixture();let token=album.lease.token();
+        album.confirm(&policy,&confirm,1,3,&token,&ctx.access(),|_|Ok(())).unwrap();
+        let write=scope("export.write");policy.grant(write.clone());album.lease.submit(&token,"op".into(),"a".repeat(43)).unwrap();
+        policy.revoke(&scope("album.read"));let recovery=scope("export.reconcile");policy.grant(recovery.clone());
+        ctx.ticket=ctx.runtime.activate_recovery("画册",&policy,&recovery).unwrap();
+        let mut host=Host{reads:0,checkpoints:0};ctx.runtime.disable();
+        assert_eq!(album.reconcile(&policy,&write,1,4,&token,&ctx.access(),&mut host),WriteOutcome::Denied);assert_eq!(host.reads,0);
+        let next=ctx.runtime.activate_recovery("紧凑",&policy,&recovery).unwrap();
+        assert_eq!(album.reconcile(&policy,&write,1,4,&token,&ctx.access(),&mut host),WriteOutcome::Denied);assert_eq!(host.reads,0);
+        ctx.ticket=next;assert!(ctx.runtime.render(&ctx.ticket,&policy,&[b"\x89PNG\r\n\x1a\nfixture"],1).is_err());
+        assert_eq!(album.execute(&policy,&write,1,4,&token,"op",&"a".repeat(43),&ctx.access(),&mut host),WriteOutcome::Denied);
+        assert_eq!(album.reconcile(&policy,&write,1,4,&token,&ctx.access(),&mut host),WriteOutcome::Written);
+        assert_eq!(album.reconcile(&policy,&write,1,5,&token,&ctx.access(),&mut host),WriteOutcome::Denied);
+        assert_eq!(host.reads,1);assert_eq!(host.checkpoints,1);
     }
 }

@@ -1,5 +1,9 @@
 //! Album state and authorization boundary shared by native hosts.
 //! The host owns storage, serialization and the actual export operation.
+#[cfg(test)]
+extern crate self as pawko_album;
+#[cfg(test)]
+mod legacy_contract_tests;
 pub mod services;
 pub mod handoff;
 pub mod render;
@@ -83,7 +87,7 @@ impl WriteAuthorized {
     }
 }
 /// One in-memory write permit; the host holds its task lock through checkpoint and dispatch.
-pub struct FencedWrite { write: WriteAuthorized, token: handoff::Token, task: String, operation: String }
+pub(crate) struct FencedWrite { write: WriteAuthorized, token: handoff::Token, task: String, operation: String }
 impl FencedWrite {
     /// Consumes the permit even on failure; an uncertain operation must be reconciled.
     pub fn recheck(self, policy: &Policy, current: &Snapshot, lease: &handoff::Lease) -> Result<(), Error> {
@@ -94,7 +98,7 @@ impl FencedWrite {
 }
 /// Checkpoint the submission before issuing its only in-memory write permit.
 /// A checkpoint failure requires the host to stop the task and reload trusted storage.
-pub fn authorize_fenced_write<F>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, checkpoint: F) -> Result<FencedWrite, Error>
+pub(crate) fn authorize_fenced_write<F>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, checkpoint: F) -> Result<FencedWrite, Error>
 where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
     if lease.task() != state.task_id || scope.action != "export.write" { return Err(Error::ScopeMismatch); }
     let write = authorize_write(policy, scope, state)?;
@@ -133,10 +137,14 @@ pub trait AlbumWriteHost {
     fn recheck(&mut self) -> bool;
     fn write_and_readback(&mut self, operation: &str, permit:WritePermit<'_>) -> Result<String, ()>;
 }
+/// Direct low-level submission is not a public entry point.
+/// ```compile_fail
+/// use pawko_album::{execute_fenced_write, authorize_fenced_write};
+/// ```
 #[derive(Debug, PartialEq, Eq)]
 pub enum WriteOutcome { Written, Denied, Unknown }
 /// The host must bind the operation, task and digest to its own immutable pending write.
-pub fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, host: &mut H) -> WriteOutcome {
+pub(crate) fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, host: &mut H) -> WriteOutcome {
     if digest.is_empty() || operation.is_empty() { return WriteOutcome::Denied; }
     let permit=match authorize_fenced_write(policy,scope,state,lease,token,operation,digest,|next|host.checkpoint(next)) {
         Ok(permit)=>permit,

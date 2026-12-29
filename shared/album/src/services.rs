@@ -111,8 +111,13 @@ impl RuntimeAccess<'_> {
     pub(crate) fn stamp(&self)->(u64,u64) {(self.ticket.instance,self.ticket.generation)}
     pub(crate) fn permits(&self,policy:&crate::policy::Policy,task:&crate::task::AlbumTask,binding:Option<&AlbumBinding>)->bool {
         let scope=&self.ticket.scope;let state=task.snapshot();
-        self.runtime.current(self.ticket,policy) && scope.user==state.owner_id && scope.device==state.executing_device && scope.task==state.task_id &&
+        self.runtime.current(self.ticket,policy) && scope.action=="album.read" && scope.user==state.owner_id && scope.device==state.executing_device && scope.task==state.task_id &&
             task.plan().is_some_and(|plan|plan.scope_matches(scope)) && binding.map_or(true,|b|b==&self.ticket.binding)
+    }
+    pub(crate) fn permits_recovery(&self,policy:&crate::policy::Policy,task:&crate::task::AlbumTask)->bool {
+        let scope=&self.ticket.scope;let state=task.snapshot();
+        self.runtime.current(self.ticket,policy) && scope.page=="album" && scope.action=="export.reconcile" &&
+            scope.user==state.owner_id && scope.device==state.executing_device && scope.task==state.task_id && scope.resource==task.resource()
     }
 }
 impl AlbumRuntime {
@@ -123,7 +128,16 @@ impl AlbumRuntime {
     }
     /// Only compiled-in providers may be activated; no activation grants rights.
     pub fn activate(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
-        if scope.page!="album" || scope.action!="album.read" || [&scope.user,&scope.device,&scope.task,&scope.resource].iter().any(|s|s.is_empty()) {return None;}
+        if scope.action!="album.read" {return None;}
+        self.activate_scoped(package,policy,scope)
+    }
+    /// Recovery checks an independently granted private-result scope, never source files.
+    pub fn activate_recovery(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
+        if scope.action!="export.reconcile" || scope.resource!="private-album" {return None;}
+        self.activate_scoped(package,policy,scope)
+    }
+    fn activate_scoped(&mut self,package:&str,policy:&crate::policy::Policy,scope:&crate::policy::Scope)->Option<AlbumTicket> {
+        if scope.page!="album" || [&scope.user,&scope.device,&scope.task,&scope.resource].iter().any(|s|s.is_empty()) {return None;}
         let binding=album_exporter(package)?;let permit=policy.authorize(scope)?;
         let generation=self.generation.checked_add(1)?;self.generation=generation;self.active=Some(binding.clone());self.listeners.clear();
         Some(AlbumTicket{instance:self.instance,generation,binding,scope:scope.clone(),permit})
@@ -137,13 +151,13 @@ impl AlbumRuntime {
         self.current(ticket,policy).then_some(self.active.as_ref()).flatten()
     }
     pub fn listen(&mut self,ticket:&AlbumTicket,policy:&crate::policy::Policy,id:u64)->bool {
-        self.current(ticket,policy) && self.listeners.insert(id)
+        ticket.scope.action=="album.read" && self.current(ticket,policy) && self.listeners.insert(id)
     }
     pub fn dispatch(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,id:u64,callback:impl FnOnce())->bool {
-        if !self.current(ticket,policy) || !self.listeners.contains(&id) {return false;} callback();true
+        if ticket.scope.action!="album.read" || !self.current(ticket,policy) || !self.listeners.contains(&id) {return false;} callback();true
     }
     pub fn render(&self,ticket:&AlbumTicket,policy:&crate::policy::Policy,photos:&[&[u8]],cover:usize)->Result<Vec<u8>,crate::render::RenderError> {
-        if !self.current(ticket,policy) {return Err(crate::render::RenderError::NotAuthorized);}
+        if ticket.scope.action!="album.read" || !self.current(ticket,policy) {return Err(crate::render::RenderError::NotAuthorized);}
         crate::render::render_album(photos,cover,&ticket.binding)
     }
 }
