@@ -522,10 +522,10 @@ mod tests {
     fn native_process_exit_after_album_write() {
         use crate::task::AlbumTaskHost;
         use crate::session::{Authority,Evidence,Session};
-        struct Fixture(Evidence);
-        impl Authority for Fixture {fn current(&mut self,_:&Scope)->Option<Evidence>{Some(self.0.clone())}}
-        fn authority(scope:&Scope)->Fixture {Fixture(Evidence{scope:scope.clone(),session_id:"fixture-session".into(),grant_id:"fixture-grant".into(),grant_source:"fixture-only".into(),grant_generation:1,expires_at:20,now:10,checkpoint_version:1,trusted_version:1})}
-        struct ExitAfterWrite<'a>(NativeAlbumHost<'a>,Session,Fixture,Scope);
+        struct Fixture(Option<Evidence>);
+        impl Authority for Fixture {fn current(&mut self,_:&Scope)->Option<Evidence>{self.0.clone()}}
+        fn authority(scope:&Scope)->Fixture {Fixture(Some(Evidence{scope:scope.clone(),session_id:"fixture-session".into(),grant_id:"fixture-grant".into(),grant_source:"fixture-only".into(),grant_generation:1,expires_at:20,now:10,checkpoint_version:1,trusted_version:1}))}
+        struct ExitAfterWrite<'a>(NativeAlbumHost<'a>,Session,Fixture,Scope,bool);
         impl AlbumTaskHost for ExitAfterWrite<'_> {
             fn checkpoint(&mut self,t:&AlbumTask)->Result<(),()>{if !self.recheck(){return Err(());}self.0.checkpoint(t)}
             fn recheck(&mut self)->bool{self.1.recheck(&mut self.2,&self.3).is_ok() && self.0.recheck()}
@@ -535,8 +535,17 @@ mod tests {
                 std::process::exit(0)
             }
             fn readback(&mut self,op:&str,permit:crate::task::ReadPermit<'_>)->Result<Option<String>,()>{
-                if !self.recheck(){return Err(());} let result=self.0.readback(op,permit)?;if !self.recheck(){return Err(());} Ok(result)
+                if !self.recheck(){return Err(());} let result=self.0.readback(op,permit)?;
+                if self.4 {self.2.0=None;}
+                if !self.recheck(){return Err(());} Ok(result)
             }
+        }
+        struct DeniedHost {reads:usize,writes:usize}
+        impl AlbumTaskHost for DeniedHost {
+            fn checkpoint(&mut self,_:&AlbumTask)->Result<(),()>{panic!("unauthorized checkpoint")}
+            fn recheck(&mut self)->bool {true}
+            fn write_and_readback(&mut self,_:&str,_:crate::WritePermit<'_>)->Result<String,()>{self.writes+=1;Err(())}
+            fn readback(&mut self,_:&str,_:crate::task::ReadPermit<'_>)->Result<Option<String>,()>{self.reads+=1;Err(())}
         }
         const ENV:&str="PAWKO_NATIVE_CRASH_FIXTURE";const PARENT:&str="PAWKO_NATIVE_CRASH_PARENT";
         if let Some(root)=std::env::var_os(ENV) {
@@ -550,7 +559,7 @@ mod tests {
             let (mut task,html,ctx)=prepared(&vault,&mut policy,&confirm,state,"round-robin","画册","draft");let token=task.lease().token();
             task.confirm(&policy,&confirm,1,2,&token,&ctx.access(),|t|vault.checkpoint(t).map_err(|_|())).unwrap();
             let host=NativeAlbumHost::new(&vault,&policy,write.clone(),&task,"op".into(),html).unwrap();let digest=host.digest().to_owned();
-            let mut fixture=authority(&write);let session=Session::bind(&mut fixture,&write).unwrap();let mut exit=ExitAfterWrite(host,session,fixture,write.clone());
+            let mut fixture=authority(&write);let session=Session::bind(&mut fixture,&write).unwrap();let mut exit=ExitAfterWrite(host,session,fixture,write.clone(),false);
             let _=task.execute(&policy,&write,1,3,&token,"op",&digest,&ctx.access(),&mut exit);
             panic!("write callback did not exit");
         }
@@ -559,15 +568,34 @@ mod tests {
         let status=std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact","vault::tests::native_process_exit_after_album_write"]).env(ENV,&dir).env(PARENT,std::process::id().to_string()).status().unwrap();assert!(status.success());
         let vault=NativeVault::open(File::open(&dir).unwrap(),[3u8;32],"user".into(),"device".into()).unwrap();
         let mut task=vault.restore(ID).unwrap();assert!(matches!(task.lease().write(),crate::handoff::Write::Submitted{..}));
-        let old=task.lease().token();let write=scope("export.write");let mut policy=Policy::default();policy.grant(write.clone());let _fresh=rebind(&vault,&mut policy,&mut task);
+        let old=task.lease().token();let write=scope("export.write");let mut policy=Policy::default();policy.grant(write.clone());let fresh=rebind(&vault,&mut policy,&mut task);
+        let mut source=scope("album.read");source.resource="fixture-source".into();assert!(policy.authorize(&source).is_none());
         let current=task.switch_scheduler(&policy,&write,1,4,"priority".into(),1,|t|vault.checkpoint(t).map_err(|_|())).unwrap();
+        let digest=match task.lease().write(){crate::handoff::Write::Submitted{operation,digest,..} if operation=="op"=>digest.clone(),_=>panic!("missing submission")};
+        let mut delayed=task.lease().clone();
+        for token in [&old,&old,&fresh] {assert_eq!(delayed.verified(token,"op",digest.clone()),Err(crate::handoff::Error::Stale));}
+        assert!(matches!(task.lease().write(),crate::handoff::Write::Submitted{..}));
+        assert_eq!(task.lease().check_dispatch(&current,"op"),Err(crate::handoff::Error::Stale));
+        assert_eq!(crate::scheduler::built_in("priority",1).unwrap().choose(&[crate::scheduler::Candidate{task:&task,priority:1}]),None);
         let mut recovery_scope=write.clone();recovery_scope.action="export.reconcile".into();policy.grant(recovery_scope.clone());let mut runtime=crate::services::AlbumRuntime::new().unwrap();let ticket=runtime.activate_recovery("画册",&policy,&recovery_scope).unwrap();let ctx=Context{runtime,ticket};
+        let mut denied=DeniedHost{reads:0,writes:0};policy.revoke(&recovery_scope);
+        assert_eq!(task.reconcile(&policy,&write,1,5,&current,&ctx.access(),&mut denied),WriteOutcome::Denied);
+        assert_eq!(task.execute(&policy,&write,1,5,&old,"op",&digest,&ctx.access(),&mut denied),WriteOutcome::Denied);
+        assert_eq!((denied.reads,denied.writes),(0,0));assert!(task.snapshot().receipt.is_none());
+        policy.grant(recovery_scope.clone());
+        assert_eq!(task.reconcile(&policy,&write,1,5,&current,&ctx.access(),&mut denied),WriteOutcome::Denied);
+        let mut ctx=ctx;ctx.ticket=ctx.runtime.activate_recovery("画册",&policy,&recovery_scope).unwrap();
         let mut fixture=authority(&write);let session=Session::bind(&mut fixture,&write).unwrap();assert!(session.recheck(&mut fixture,&write).is_ok());
         let recovery_access=ctx.access();let inner=NativeAlbumHost::recover(&vault,&policy,write.clone(),&task,"op".into(),&recovery_access).unwrap();
-        let mut host=ExitAfterWrite(inner,session,fixture,write.clone());
+        let mut host=ExitAfterWrite(inner,session,fixture,write.clone(),true);
         assert_eq!(task.reconcile(&policy,&write,1,5,&old,&ctx.access(),&mut host),WriteOutcome::Denied);
+        assert_eq!(task.reconcile(&policy,&write,1,5,&current,&ctx.access(),&mut host),WriteOutcome::Unknown);
+        assert!(task.snapshot().receipt.is_none());assert!(matches!(task.lease().write(),crate::handoff::Write::Submitted{..}));
+        let mut evidence=authority(&write).0.unwrap();evidence.grant_generation=2;host.2.0=Some(evidence);
+        assert!(host.1.recheck(&mut host.2,&write).is_err());host.1=Session::bind(&mut host.2,&write).unwrap();host.4=false;
         assert_eq!(task.reconcile(&policy,&write,1,5,&current,&ctx.access(),&mut host),WriteOutcome::Written);
         assert_eq!(task.reconcile(&policy,&write,1,6,&current,&ctx.access(),&mut host),WriteOutcome::Denied);
+        assert!(policy.authorize(&source).is_none());
         let data=vault.read_output(ID).unwrap();assert!(std::str::from_utf8(&data).unwrap().contains("<figcaption>旅行 · 1</figcaption>"));
         assert_eq!(std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).filter(|e|e.file_name().to_string_lossy().starts_with("out_")).count(),1);
         assert!(attempt_test_write(&vault,ID,b"again").is_err());drop(host);drop(vault);std::fs::remove_dir_all(dir).unwrap();

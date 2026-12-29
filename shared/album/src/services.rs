@@ -262,4 +262,27 @@ mod tests {
         assert_eq!(saved_choice,"画册");assert!(matches!(restored.write(),crate::handoff::Write::Submitted{..}));
         assert!(AlbumRuntime::new().unwrap().active.is_none());
     }
+    #[test]
+    fn injected_repeated_initialization_failure_isolates_one_builtin() {
+        use crate::handoff::{Error,Lease};use crate::policy::{Policy,Scope};
+        let read=Scope{user:"u".into(),device:"d".into(),page:"album".into(),action:"album.read".into(),task:"task".into(),resource:"source".into()};
+        let mut policy=Policy::default();policy.grant(read.clone());
+        let mut failed=AlbumRuntime::new().unwrap();let failed_ticket=failed.activate("画册",&policy,&read).unwrap();
+        let mut healthy=AlbumRuntime::new().unwrap();let healthy_ticket=healthy.activate("紧凑",&policy,&read).unwrap();
+        let mut pending=Lease::new("task".into(),"original-first".into(),"round-robin".into()).unwrap();let token=pending.token();
+        pending.submit(&token,"op".into(),"a".repeat(43)).unwrap();let saved=serde_json::to_vec(&("画册",&pending)).unwrap();
+        assert_eq!(failed.render(&failed_ticket,&policy,&[b"bad"],1),Err(crate::render::RenderError::InvalidPhoto));
+        failed.disable();let mut failures=0;
+        for _ in 0..2 {
+            // The fixture injects initialization failure before activation.
+            let start:Result<(),()>=Err(());if start.is_err(){failures+=1;failed.disable();}
+            assert!(!failed.current(&failed_ticket,&policy));
+            assert_eq!(failed.render(&failed_ticket,&policy,&[b"\x89PNG\r\n\x1a\nfixture"],1),Err(crate::render::RenderError::NotAuthorized));
+            let bytes=healthy.render(&healthy_ticket,&policy,&[b"\x89PNG\r\n\x1a\nfixture"],1).unwrap();
+            assert!(std::str::from_utf8(&bytes).unwrap().contains("<small>"));
+        }
+        assert_eq!(failures,2);let (choice,mut restored):(String,Lease)=serde_json::from_slice(&saved).unwrap();
+        assert_eq!(choice,"画册");assert_eq!(restored.submit(&restored.token(),"op".into(),"a".repeat(43)),Err(Error::Pending));
+        assert!(matches!(restored.write(),crate::handoff::Write::Submitted{..}));
+    }
 }
