@@ -1,0 +1,12 @@
+/private/tmp/pawko-aeb-target/debug/deps/offline_model-d736c168dc0d5ec6: Mach-O 64-bit executable arm64
+82c1e71d1bce02309292f79e7c7220333a1a55d84db51374a147778f75569a68  /private/tmp/pawko-aeb-target/debug/deps/offline_model-d736c168dc0d5ec6
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+/private/tmp/pawko-aeb-target/debug/deps/offline_model-d736c168dc0d5ec6:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

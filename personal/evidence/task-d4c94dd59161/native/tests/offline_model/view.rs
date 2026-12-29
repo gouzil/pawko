@@ -741,6 +741,30 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
         let after = format!("{chan:?}");
         assert!(before.contains("pawko.split.open") && before.contains("pawko.split.update"));
         assert!(after.contains("handlers: []"));
+        if std::env::var("PAWKO_CROSS_PHASE").as_deref() == Ok("failed") {
+            let mut s = state.lock().unwrap();
+            let ViewHost {
+                h,
+                read,
+                write,
+                calc,
+                ids,
+                ..
+            } = &mut *s;
+            assert!(
+                h.execute(|h| Ok(page::handle(
+                    h, read, write, calc, APP, "late", "late", ids, &queued, true
+                )))
+                .unwrap()
+                .is_err()
+            );
+            assert!(
+                h.execute(|h| Ok(h.save_draft(write, APP, "late", "late", &queued.to_string())))
+                    .unwrap()
+                    .is_err()
+            );
+            fs::write(d.join("queued.json"), serde_json::to_vec(&queued).unwrap()).unwrap();
+        }
         drop(candidate);
         assert!(sender.is_closed());
         assert!(!sender.send("late", json!(null)).unwrap());
@@ -750,6 +774,13 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
             true
         );
         assert_eq!(count(), 0);
+        if std::env::var("PAWKO_CROSS_PHASE").as_deref() == Ok("failed") {
+            println!(
+                "CROSS_PHASE failed pid={} candidate failed and revoked, old queued/direct denied, real pending open rejected; other page continued",
+                std::process::id()
+            );
+            return;
+        }
         let mut s = state.lock().unwrap();
         s.h.recover().unwrap();
         if recovery_probe {
@@ -1175,4 +1206,403 @@ pub(super) fn across_upgrade(d: &Path, packages: &[Vec<u8>], revoke: bool) {
     println!(
         "CROSS_UPGRADE revoke={revoke} real old HostCall rejected, queued edit cancelled, replay/direct denied, zero old writes, new real callback wrote once"
     );
+}
+
+pub(super) fn cross_process_phase(d: &Path, phase: &str) {
+    println!("CROSS_PHASE {phase} pid={}", std::process::id());
+    let public = root(d);
+    let approved = caps();
+    let trust_dir = d.join("trust");
+    let t = TrustInput {
+        directory: &trust_dir,
+        root: &public,
+        approved: &approved,
+        runtime: "0.11.1",
+    };
+    let packages: Vec<Vec<u8>> = [
+        "v1.nshpkg",
+        "v2.nshpkg",
+        "phase-com.example.chat-split-3.nshpkg",
+    ]
+    .iter()
+    .map(|n| fs::read(d.join(n)).unwrap())
+    .collect();
+    let db = Connection::open(d.join("state.sqlite")).unwrap();
+    let count = || -> i64 {
+        Connection::open(d.join("state.sqlite"))
+            .unwrap()
+            .query_row("SELECT count(*) FROM write_audit", [], |r| r.get(0))
+            .unwrap()
+    };
+    let (title, saved): (String, String) = db
+        .query_row(
+            "SELECT title,inputs FROM drafts WHERE user='alice' AND app=?1",
+            [APP],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(title, "合成的本地标题");
+    let before_grants: i64 = db
+        .query_row(
+            "SELECT count(*) FROM authority_grants WHERE resource='com.example.other-page'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let mut tr = open_store(&trust_dir, StoreAccess::Existing).unwrap();
+    tr.add_root(public.clone());
+    let expected_floor = if phase == "recover" { 2 } else { 3 };
+    assert_eq!(tr.accepted_build(APP), Some(expected_floor));
+    assert!(tr.verify(&packages[0], "").is_err());
+    if phase == "reopen" {
+        assert!(tr.verify(&packages[1], "").is_err());
+    }
+    let current_status: String = db.query_row("SELECT r.status FROM requests r JOIN current_versions c ON c.user=r.user AND c.app=r.app AND c.request=r.request WHERE r.user='alice' AND r.app=?1", [APP], |r| r.get(0)).unwrap();
+    assert_eq!(
+        current_status,
+        if phase == "recover" {
+            "startup_failed"
+        } else {
+            "enabled"
+        }
+    );
+    if phase == "recover" {
+        assert!(before_grants > 0);
+        assert_eq!(serde_json::from_str::<Value>(&saved).unwrap(), input(d));
+        assert_eq!(count(), 0);
+    }
+    drop(db);
+    let mut h = ExclusiveHost::acquire(d, "alice", "test-device").unwrap();
+    assert!(h.execute(|_| Ok(())).is_err());
+    h.recover().unwrap();
+    let other_grants: i64 = Connection::open(d.join("state.sqlite"))
+        .unwrap()
+        .query_row(
+            "SELECT count(*) FROM authority_grants WHERE resource='com.example.other-page'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(other_grants, 0);
+    println!(
+        "CROSS_TAKEOVER phase={phase} floor={expected_floor} status={current_status} other_grants_before={before_grants} after_recover={other_grants}"
+    );
+    let queued = jsonfile(&d.join("queued.json"));
+    assert!(queued.is_object());
+    assert!(
+        h.execute(|s| Ok(s.authorize(scope("candidate", "draft.write"))))
+            .unwrap()
+            .is_err()
+    );
+    let source = if phase == "recover" {
+        let op = issue(&mut h, "inspection", "version.open");
+        let err = h
+            .execute(|s| Ok(s.reopen_version(&op, APP, &digest(&packages[1]), &t)))
+            .unwrap()
+            .unwrap_err();
+        assert!(err.contains("startup failed"));
+        let third = pawko_personal_trust::verify(
+            &tr,
+            &packages[2],
+            "",
+            APP,
+            &HostProfile::new("0.11.1"),
+            &approved,
+        )
+        .unwrap();
+        let second = pawko_personal_trust::verify(
+            &tr,
+            &packages[1],
+            "",
+            APP,
+            &HostProfile::new("0.11.1"),
+            &approved,
+        )
+        .unwrap();
+        assert_eq!(third.capabilities, second.capabilities);
+        let mut wrong = approved.clone().unwrap();
+        wrong["network"]["hosts"] = json!(["unapproved.invalid"]);
+        assert!(
+            pawko_personal_trust::verify(
+                &tr,
+                &packages[2],
+                "",
+                APP,
+                &HostProfile::new("0.11.1"),
+                &Some(wrong)
+            )
+            .is_err()
+        );
+        let q = issue(&mut h, "recovery", "draft.enqueue");
+        h.execute(|s| s.enqueue(&q, APP, "cross-process-build-3").map(|_| ()))
+            .unwrap();
+        let preview = issue(&mut h, "recovery", "version.preview");
+        h.execute(|s| {
+            s.preview_candidate(
+                &preview,
+                APP,
+                "cross-process-build-3",
+                &packages[2],
+                &digest(&packages[2]),
+                &t,
+            )
+        })
+        .unwrap();
+        let enable = issue(&mut h, "recovery", "version.enable");
+        h.execute(|s| {
+            s.prepare_recovery(
+                &enable,
+                APP,
+                "cross-process-build-3",
+                &digest(&packages[2]),
+                &t,
+            )
+        })
+        .unwrap();
+        assert!(
+            h.execute(|s| s.resume_recovery(
+                &enable,
+                APP,
+                "cross-process-build-3",
+                &digest(&packages[2]),
+                &t
+            ))
+            .unwrap()
+        );
+        assert!(
+            !h.execute(|s| s.resume_recovery(
+                &enable,
+                APP,
+                "cross-process-build-3",
+                &digest(&packages[2]),
+                &t
+            ))
+            .unwrap()
+        );
+        third.source
+    } else {
+        assert_eq!(phase, "reopen");
+        assert_eq!(count(), 1);
+        assert_eq!(
+            saved,
+            fs::read_to_string(d.join("updated-input.json")).unwrap()
+        );
+        pawko_personal_trust::verify(
+            &tr,
+            &packages[2],
+            "",
+            APP,
+            &HostProfile::new("0.11.1"),
+            &approved,
+        )
+        .unwrap()
+        .source
+    };
+    let other_pkg = fs::read(d.join("phase-com.example.other-page-1.nshpkg")).unwrap();
+    let other_source = pawko_personal_trust::verify(
+        &tr,
+        &other_pkg,
+        "",
+        "com.example.other-page",
+        &HostProfile::new("0.11.1"),
+        &approved,
+    )
+    .unwrap()
+    .source;
+    let other_issue = |h: &mut ExclusiveHost, action: &str| {
+        let mut sc = scope("other-view", action);
+        sc.resource = "com.example.other-page".into();
+        h.execute(|s| {
+            s.grant(sc.clone())?;
+            s.authorize(sc)
+        })
+        .unwrap()
+    };
+    let other_start = other_issue(&mut h, "version.start");
+    let other_open = other_issue(&mut h, "version.open");
+    let other_prepared = h
+        .execute(|s| {
+            s.begin_start(
+                &other_start,
+                &other_open,
+                "com.example.other-page",
+                &digest(&other_pkg),
+                &format!("other-{phase}"),
+                &t,
+            )
+        })
+        .unwrap();
+    let other_tickets = [
+        other_issue(&mut h, "draft.read"),
+        other_issue(&mut h, "draft.write"),
+        other_issue(&mut h, "split.calculate"),
+    ];
+    println!("OTHER_REAUTHORIZE phase={phase} explicit simulated approval of other app scopes");
+    let st = issue(&mut h, "cross-page", "version.start");
+    let op = issue(&mut h, "cross-page", "version.open");
+    let prepared = h
+        .execute(|s| {
+            s.begin_start(
+                &st,
+                &op,
+                APP,
+                &digest(&packages[2]),
+                &format!("cross-{phase}"),
+                &t,
+            )
+        })
+        .unwrap();
+    let read = issue(&mut h, "cross-page", "draft.read");
+    let write = issue(&mut h, "cross-page", "draft.write");
+    let calc = issue(&mut h, "cross-page", "split.calculate");
+    let ids = input(d)["ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().into())
+        .collect();
+    let shared = Arc::new(Mutex::new(ViewHost {
+        h,
+        read,
+        write,
+        calc,
+        ids,
+        calls: vec![],
+    }));
+    let mut cfg = EngineConfig::new(
+        Bundle::source(source)
+            .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
+            .unwrap(),
+    );
+    cfg.ui_sets = vec![nsh_base::registry()];
+    cfg.host = channel(shared.clone(), Arc::new(AtomicBool::new(false)));
+    let mut page = Headless::start(cfg).unwrap();
+    page.wait_for("Ready").unwrap();
+    {
+        let mut s = shared.lock().unwrap();
+        assert_eq!(
+            s.calls[0].1["inputs"],
+            serde_json::from_str::<Value>(&saved).unwrap()
+        );
+        s.h.execute(|h| h.finish_start(&st, &prepared.lease, StartupOutcome::Healthy, &t))
+            .unwrap();
+    }
+    let other_channel = HostChannel::new();
+    let other_tickets = Arc::new(Mutex::new(other_tickets));
+    for name in ["pawko.split.open", "pawko.split.update"] {
+        let shared = shared.clone();
+        let tickets = other_tickets.clone();
+        other_channel.handle(name, move |call: HostCall| {
+            let mut s = shared.lock().unwrap();
+            let ts = tickets.lock().unwrap();
+            let bytes = serde_json::to_vec(call.data()).unwrap();
+            match page::dispatch_json(
+                &mut s.h,
+                call.name(),
+                call.is_post(),
+                &ts[0],
+                &ts[1],
+                &ts[2],
+                "com.example.other-page",
+                "other",
+                "synthetic",
+                &["adult1".into(), "adult2".into(), "child".into()],
+                &bytes,
+            ) {
+                Ok(data) => call.resolve(serde_json::from_slice(&data).unwrap()),
+                Err(e) => call.reject(e),
+            }
+        });
+    }
+    let mut other_cfg = EngineConfig::new(
+        Bundle::source(other_source)
+            .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
+            .unwrap(),
+    );
+    other_cfg.ui_sets = vec![nsh_base::registry()];
+    other_cfg.host = other_channel;
+    let mut other_page = Headless::start(other_cfg).unwrap();
+    other_page.wait_for("Ready").unwrap();
+    shared
+        .lock()
+        .unwrap()
+        .h
+        .execute(|s| {
+            s.finish_start(
+                &other_start,
+                &other_prepared.lease,
+                StartupOutcome::Healthy,
+                &t,
+            )
+        })
+        .unwrap();
+    let before_other: String = Connection::open(d.join("state.sqlite"))
+        .unwrap()
+        .query_row(
+            "SELECT inputs FROM drafts WHERE user='alice' AND app='com.example.other-page'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    other_page
+        .drag(
+            "label:成人A weight",
+            Point::new(Points(30.), Points(0.)),
+            DragOptions::default(),
+        )
+        .unwrap();
+    other_page.wait_for("Ready").unwrap();
+    let after_other: String = Connection::open(d.join("state.sqlite"))
+        .unwrap()
+        .query_row(
+            "SELECT inputs FROM drafts WHERE user='alice' AND app='com.example.other-page'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_ne!(before_other, after_other);
+    println!("OTHER_PAGE phase={phase} reauthorized, real page accepted new drag");
+    if phase == "recover" {
+        page.drag(
+            "label:成人A weight",
+            Point::new(Points(30.), Points(0.)),
+            DragOptions::default(),
+        )
+        .unwrap();
+        page.wait_for("Ready").unwrap();
+        page.wait(std::time::Duration::from_millis(250)).unwrap();
+        assert_eq!(count(), 1);
+        assert_eq!(
+            shared
+                .lock()
+                .unwrap()
+                .calls
+                .iter()
+                .filter(|(n, result)| n == "pawko.split.update" && result.get("rejected").is_none())
+                .count(),
+            1
+        );
+        let updated: String = Connection::open(d.join("state.sqlite"))
+            .unwrap()
+            .query_row(
+                "SELECT inputs FROM drafts WHERE user='alice' AND app=?1",
+                [APP],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_ne!(updated, saved);
+        fs::write(d.join("updated-input.json"), &updated).unwrap();
+        println!(
+            "CROSS_RECOVER build3 approved once, valid certificate, same capabilities, one real update; other reauthorized"
+        );
+    } else {
+        page.wait(std::time::Duration::from_millis(250)).unwrap();
+        assert_eq!(count(), 1);
+        assert_eq!(shared.lock().unwrap().calls.len(), 1);
+        let activation_count: i64 = Connection::open(d.join("state.sqlite")).unwrap().query_row("SELECT count(*) FROM activations WHERE user='alice' AND app=?1 AND request='cross-process-build-3'", [APP], |r| r.get(0)).unwrap();
+        assert_eq!(activation_count, 1);
+        println!(
+            "CROSS_REOPEN actual page opened once; no replay; floor=3; old grants denied; title/input retained"
+        );
+    }
 }

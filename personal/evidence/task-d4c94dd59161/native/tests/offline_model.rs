@@ -748,6 +748,12 @@ fn offline_generation_recovery() {
 #[ignore = "requires the two previously built synthetic bundles"]
 fn signed_pages_without_model() {
     let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
+    if let Ok(phase) = env::var("PAWKO_CROSS_PHASE") {
+        if phase != "failed" {
+            view::cross_process_phase(&d, &phase);
+            return;
+        }
+    }
     let key = SecretKey::generate().unwrap();
     let root = SecretKey::generate().unwrap();
     let now = SystemTime::now()
@@ -851,7 +857,15 @@ fn signed_pages_without_model() {
                 source,
             )
             .capabilities(approved.clone().unwrap());
-            packages.push(build(&contents, &key, &cert).unwrap());
+            let package = build(&contents, &key, &cert).unwrap();
+            if env::var("PAWKO_CROSS_PHASE").as_deref() == Ok("failed") {
+                fs::write(
+                    d.join(format!("phase-{app}-{build_number}.nshpkg")),
+                    &package,
+                )
+                .unwrap();
+            }
+            packages.push(package);
         }
     }
     let members = jsonfile(&d.join("model-create.json"))["plan"]["members"]

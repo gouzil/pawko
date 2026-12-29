@@ -1309,3 +1309,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### P09: same-installation forward recovery after startup failure
 
 [Task 625 evidence](../personal/evidence/task-62573da8a674/RESULTS.md) combines real candidate startup failure with another real signed page continuing before host-wide recovery, then explicit simulated approval and current-time verification of higher build 3, one real write and a same-process host/page reopen without replay. Host recovery clears all grants, so the other page requires renewed authorization afterward; the result is forward recovery, not an old-version rollback, platform subscriber proof or cross-process validation.
+
+### P09: independent-process startup-failure takeover
+
+[Task aeb evidence](../personal/evidence/task-aeb165eb6b57/RESULTS.md) follows the same installation through three actual processes: failed build 2, explicit trusted recovery and approved build 3, and another takeover with a real reopened page and no observed replay. Another real page continues before host-wide recovery and works again after explicit simulated reauthorization in each new process. The identical old in-memory ticket cannot be transported across processes through the current API; event-subscription cleanup and platform-protected anchors remain open.

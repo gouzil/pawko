@@ -65,3 +65,7 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### P09 same-installation forward recovery update
 
 [组合验证](../task-62573da8a674/RESULTS.md)中真实候选启动失败和撤权后另一真实页面在同一安装继续；独立验签、权限一致性核对及显式模拟批准更高 build 3 后，原标题与输入保留，一次真实操作一次写入，同进程宿主和页面重开不重放，旧版及旧票据拒绝。全局宿主恢复会清除所有授权，另一页之后须重新授权；事件订阅生命周期、跨进程组合、平台可信存储及真实设备仍未验。
+
+### P09 independent-process recovery update
+
+[跨进程组合证据](../task-aeb165eb6b57/RESULTS.md)在同一隔离安装中经三个独立进程核对失败候选、显式恢复并批准更高版、再次重开；另一真实页面先继续，接管清权后每次显式模拟重授权并再次交互。旧票据仅可在原进程直接测试，新进程没有旧票据导入接口；个人事件订阅与平台可信锚点仍未验。
