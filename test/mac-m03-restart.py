@@ -169,6 +169,9 @@ def run(phase, marker, album_dir=None):
         for root in album_dir.glob("m02-*"):
             profile += f'(deny file-write* (subpath {json.dumps(str(root))}))'
             profile += f'(deny file-read* (subpath {json.dumps(str(root / "body"))}))'
+        discovery = album_dir / "pawko-album-discovery"
+        if discovery.exists():
+            profile += f'(deny file-write* (subpath {json.dumps(str(discovery))}))'
     broker, channel = socket.socketpair()
     with broker, channel, (Path(RUN) / (phase + ".log")).open("w+") as log:
         process = subprocess.Popen(["/usr/bin/sandbox-exec", "-p", profile, APP], stdin=channel,
@@ -264,6 +267,11 @@ def test_entries():
                 and sum(path.name.startswith("task_") for path in before) == 2, "missing encrypted projections")
         if name == "refusal":
             continue
+        manifest = folder / "pawko-album-discovery" / "manifest"
+        manifest_details = manifest.lstat()
+        require(manifest_details.st_uid == os.getuid() and not manifest_details.st_mode & 0o077,
+                "non-private discovery manifest")
+        manifest_before = (manifest_details.st_ino, manifest_details.st_mtime_ns, manifest.read_bytes())
         run("resume", "NATIVE_M02_PASS export-one-result-cover-2 checkpoints=8 other=2 writes=1", folder)
         committed = album_files(folder)
         additions = set(committed) - set(before)
@@ -274,7 +282,21 @@ def test_entries():
         require(all(committed[k] == before[k] for k in before if k.parts[0] != owner), "other task changed")
         run("verify", "NATIVE_M02_PASS metadata-only-reopen checkpoints=8 other=2 writes=0", folder)
         require(album_files(folder) == committed, "summary reader changed the installation")
-    print("NATIVE_M02_RESTART_PASS: revoked=0 exported=1 metadata_reopen=unchanged")
+        require((manifest.lstat().st_ino, manifest.lstat().st_mtime_ns, manifest.read_bytes()) == manifest_before,
+                "summary reader changed discovery")
+    multi = Path(RUN) / "m02-multi"
+    multi.mkdir(mode=0o700)
+    run("multi", "NATIVE_M02_DISCOVERY_PASS", multi)
+    require(not list(multi.glob("m02-*/body/out_*")), "discovery test exported")
+    manifest = multi / "pawko-album-discovery" / "manifest"
+    details = manifest.lstat()
+    require(details.st_uid == os.getuid() and not details.st_mode & 0o077 and stat.S_ISREG(details.st_mode),
+            "non-private discovery manifest")
+    data = json.loads(manifest.read_text())
+    require(data["version"] == 4 and len(data["tasks"]) == 2
+            and all({"id", "resource", "metadata"} <= set(task) for task in data["tasks"]),
+            "unexpected discovery state")
+    print("NATIVE_M02_RESTART_PASS: revoked=0 exported=1 metadata_reopen=unchanged discovery=atomic")
 
 
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":

@@ -1,4 +1,5 @@
-//! Test build only. Main-thread writer, two separately bound read-only summary slots.
+//! Test build only. Main-thread writer, trusted read-only discovery index and
+//! one independently bound metadata slot per discovered task.
 //! The keys, approvals and single-writer anchor below are synthetic.
 use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -13,12 +14,20 @@ use pawko_album::{
 };
 use std::{
     cell::RefCell,
+    collections::HashSet,
     ffi::{c_char, CStr},
-    fs::DirBuilder,
+    fs::{self, DirBuilder, File, OpenOptions},
+    io::{Read, Write},
+    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
+    path::PathBuf,
+    sync::{Arc, Mutex},
 };
 
 const OTHER: &str = "01234567-89ab-cdef-0123-456789abcdee";
+const EXTRA: &str = "01234567-89ab-cdef-0123-456789abcdec";
 const OP: &str = "fixture-menu-export";
+const DISCOVERY_DIR: &str = "pawko-album-discovery";
+const MANIFEST: &str = "manifest";
 const PHOTOS: [&str; 2] = [
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC",
@@ -43,6 +52,147 @@ fn scope(id: &str, action: &str) -> Scope {
         }
         .into(),
     }
+}
+fn valid_task_id(id: &str) -> bool {
+    id.len() == 36
+        && id.bytes().enumerate().all(|(i, c)| {
+            if [8, 13, 18, 23].contains(&i) {
+                c == b'-'
+            } else {
+                c.is_ascii_digit() || (b'a'..=b'f').contains(&c)
+            }
+        })
+}
+fn derive_key(id: &str, label: &[u8]) -> [u8; 32] {
+    // Synthetic test-only derivation; production keys come from platform custody.
+    let mut key = [0u8; 32];
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in label.iter().chain(b"\0").chain(id.as_bytes()) {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    for (i, chunk) in key.chunks_mut(8).enumerate() {
+        let mut x = hash ^ 0x9e37_79b9_7f4a_7c15u64.wrapping_mul(i as u64 + 1);
+        x ^= x >> 30;
+        x = x.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        x ^= x >> 27;
+        x = x.wrapping_mul(0x94d0_49bb_1331_11eb);
+        x ^= x >> 31;
+        chunk.copy_from_slice(&x.to_be_bytes());
+    }
+    key[0] |= 0x80;
+    key
+}
+fn body_key(id: &str) -> [u8; 32] {
+    derive_key(id, b"pawko-fixture-body")
+}
+fn metadata_key(id: &str) -> [u8; 32] {
+    derive_key(id, b"pawko-fixture-metadata")
+}
+
+// A trusted read-only discovery manifest. It names task IDs and metadata
+// slots only; each slot remains independently encrypted and checkpointed.
+#[derive(Clone)]
+struct ManifestTask {
+    id: String,
+    resource: String,
+    metadata: String,
+}
+fn manifest_task(id: &str) -> ManifestTask {
+    ManifestTask {
+        id: id.into(),
+        resource: "private-album".into(),
+        metadata: format!("m02-{id}/index/view_{id}"),
+    }
+}
+fn discovery_dir() -> PathBuf {
+    std::env::temp_dir().join(DISCOVERY_DIR)
+}
+fn manifest_path() -> PathBuf {
+    discovery_dir().join(MANIFEST)
+}
+fn read_manifest() -> Result<(u64, Vec<ManifestTask>), ()> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(manifest_path())
+        .map_err(|_| ())?;
+    let meta = file.metadata().map_err(|_| ())?;
+    if !meta.is_file()
+        || meta.uid() != unsafe { libc::geteuid() }
+        || meta.mode() & 0o077 != 0
+        || meta.nlink() != 1
+        || meta.len() > 65536
+    {
+        return Err(());
+    }
+    let mut raw = Vec::new();
+    file.take(65537).read_to_end(&mut raw).map_err(|_| ())?;
+    if raw.len() > 65536 {
+        return Err(());
+    }
+    let value: Value = serde_json::from_slice(&raw).map_err(|_| ())?;
+    let version = value.get("version").and_then(Value::as_u64).ok_or(())?;
+    if version == 0 {
+        return Err(());
+    }
+    let tasks = value.get("tasks").and_then(Value::as_array).ok_or(())?;
+    if tasks.len() > 64 {
+        return Err(());
+    }
+    let mut result = Vec::with_capacity(tasks.len());
+    for task in tasks {
+        let id = task.get("id").and_then(Value::as_str).ok_or(())?.to_owned();
+        if !valid_task_id(&id) {
+            return Err(());
+        }
+        let resource = task.get("resource").and_then(Value::as_str).ok_or(())?.to_owned();
+        if resource.is_empty() || resource.len() > 256 || resource.contains('\0') {
+            return Err(());
+        }
+        let metadata = task.get("metadata").and_then(Value::as_str).ok_or(())?.to_owned();
+        if metadata != format!("m02-{id}/index/view_{id}") {
+            return Err(());
+        }
+        result.push(ManifestTask { id, resource, metadata });
+    }
+    Ok((version, result))
+}
+fn write_manifest(version: u64, tasks: &[ManifestTask]) -> Result<(), ()> {
+    if version == 0 || tasks.len() > 64 {
+        return Err(());
+    }
+    let dir = discovery_dir();
+    if !dir.exists() {
+        DirBuilder::new().mode(0o700).create(&dir).map_err(|_| ())?;
+    }
+    let value = json!({
+        "version": version,
+        "tasks": tasks.iter().map(|task| json!({
+            "id": task.id,
+            "resource": task.resource,
+            "metadata": task.metadata,
+        })).collect::<Vec<_>>(),
+    });
+    let bytes = serde_json::to_vec(&value).map_err(|_| ())?;
+    if bytes.len() > 65536 {
+        return Err(());
+    }
+    let temporary = dir.join(format!(
+        "manifest.next.{}",
+        crate::NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o400)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&temporary)
+        .map_err(|_| ())?;
+    file.write_all(&bytes).map_err(|_| ())?;
+    file.sync_all().map_err(|_| ())?;
+    fs::rename(&temporary, manifest_path()).map_err(|_| ())?;
+    File::open(&dir).and_then(|dir| dir.sync_all()).map_err(|_| ())
 }
 
 // The driver runs one process at a time. A missing, pending or malformed
@@ -105,24 +255,201 @@ fn version(id: &str) -> Result<u64, ()> {
     }
 }
 
-// Hand off only a read-only metadata file, a separate key and a read-only
-// head capability. Never return a receipt, photo, source path or export grant.
-fn bind_summary(id: &str) -> Result<(), ()> {
-    let scope = scope(id, "task.read");
-    let evidence = fixture_evidence(&scope, version(id)?);
-    let index = directory(id).join("index").join(format!("view_{id}"));
-    let mut d = desktop().lock().map_err(|_| ())?;
-    d.policy = Policy::default();
-    d.policy.grant(scope.clone());
-    d.view = None;
-    d.host = Box::new(TestHost {
-        scope,
-        evidence,
-        head: Box::new(anchor(id)),
-        index,
-        case: 4,
-    });
-    Ok(())
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Hook {
+    BumpDiscovery,
+    RevokeRead,
+}
+struct AuthState {
+    locked: bool,
+    revoked: HashSet<String>,
+    grant_generation: u64,
+    session_id: String,
+    user: String,
+    device: String,
+    hook: Option<(usize, Hook)>,
+}
+impl Default for AuthState {
+    fn default() -> Self {
+        Self {
+            locked: false,
+            revoked: HashSet::new(),
+            grant_generation: 1,
+            session_id: "fixture-session".into(),
+            user: "fixture-user".into(),
+            device: "fixture-device".into(),
+            hook: None,
+        }
+    }
+}
+type Auth = Arc<Mutex<AuthState>>;
+
+fn apply_hook(ordinal: usize, scope: &Scope, auth: &Auth) {
+    let hook = {
+        let Ok(mut state) = auth.lock() else {
+            return;
+        };
+        match state.hook {
+            Some((at, hook)) if at == ordinal => {
+                state.hook = None;
+                hook
+            }
+            _ => return,
+        }
+    };
+    match hook {
+        Hook::BumpDiscovery => {
+            if let Ok((version, tasks)) = read_manifest() {
+                let _ = write_manifest(version + 1, &tasks);
+            }
+        }
+        Hook::RevokeRead => {
+            if let Ok(mut state) = auth.lock() {
+                state.revoked.insert(scope.task.clone());
+                state.grant_generation += 1;
+            }
+        }
+    }
+}
+
+struct DiscoveryHost {
+    scope: Scope,
+    auth: Auth,
+    metadata: PathBuf,
+    head: Anchor,
+    ordinal: usize,
+}
+impl DiscoveryHost {
+    fn check(&self) -> Result<(), Access> {
+        let state = self.auth.lock().map_err(|_| Access::Denied)?;
+        if state.locked {
+            return Err(Access::Locked);
+        }
+        if state.revoked.contains(&self.scope.task)
+            || state.user != self.scope.user
+            || state.device != self.scope.device
+        {
+            return Err(Access::Denied);
+        }
+        Ok(())
+    }
+}
+impl Host for DiscoveryHost {
+    fn current_scope(&mut self) -> Result<Scope, Access> {
+        self.check()?;
+        Ok(self.scope.clone())
+    }
+    fn evidence(&mut self, scope: &Scope) -> Result<Evidence, Access> {
+        if scope != &self.scope {
+            return Err(Access::Denied);
+        }
+        self.check()?;
+        let head = self.head.load(&self.scope).map_err(|_| Access::Unavailable)?;
+        let Head::Current { version, .. } = head.ok_or(Access::Unavailable)? else {
+            return Err(Access::Unavailable);
+        };
+        let state = self.auth.lock().map_err(|_| Access::Denied)?;
+        if state.locked {
+            return Err(Access::Locked);
+        }
+        if state.revoked.contains(&self.scope.task) {
+            return Err(Access::Denied);
+        }
+        Ok(Evidence {
+            scope: self.scope.clone(),
+            session_id: state.session_id.clone(),
+            grant_id: format!("fixture-grant-{}", state.grant_generation),
+            grant_source: "fixture-discovery".into(),
+            grant_generation: state.grant_generation,
+            expires_at: 20,
+            now: 10,
+            checkpoint_version: version,
+            trusted_version: version,
+        })
+    }
+    fn read(&mut self, permit: ReadPermit<'_>) -> Result<StoredTask, ()> {
+        READS.fetch_add(1, Ordering::Relaxed);
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&self.metadata)
+            .map_err(|_| ())?;
+        let stored = Reader::open(file, metadata_key(&self.scope.task))
+            .map_err(|_| ())?
+            .read(permit, &self.scope, &self.head)?;
+        apply_hook(self.ordinal, &self.scope, &self.auth);
+        Ok(stored)
+    }
+}
+
+struct DiscoverySource {
+    auth: Auth,
+}
+impl DiscoverySource {
+    fn new(auth: Auth) -> Self {
+        Self { auth }
+    }
+}
+impl Source for DiscoverySource {
+    fn discover(&mut self) -> Result<Discovery, Access> {
+        let (user, device) = {
+            let state = self.auth.lock().map_err(|_| Access::Denied)?;
+            if state.locked {
+                return Err(Access::Locked);
+            }
+            (state.user.clone(), state.device.clone())
+        };
+        let (version, tasks) = read_manifest().map_err(|_| Access::Unavailable)?;
+        let revoked = {
+            let state = self.auth.lock().map_err(|_| Access::Denied)?;
+            if state.locked {
+                return Err(Access::Locked);
+            }
+            state.revoked.clone()
+        };
+        if tasks.iter().any(|task| revoked.contains(&task.id)) {
+            return Err(Access::Denied);
+        }
+        let scopes = tasks
+            .into_iter()
+            .map(|task| Scope {
+                user: user.clone(),
+                device: device.clone(),
+                page: "task".into(),
+                action: "task.read".into(),
+                task: task.id,
+                resource: task.resource,
+            })
+            .collect();
+        Ok(Discovery { generation: version, tasks: scopes })
+    }
+    fn open(&mut self, scope: &Scope) -> Result<Box<dyn Host + Send>, Access> {
+        let (_, tasks) = read_manifest().map_err(|_| Access::Unavailable)?;
+        let (ordinal, task) = tasks
+            .iter()
+            .enumerate()
+            .find(|(_, task)| task.id == scope.task && task.resource == scope.resource)
+            .ok_or(Access::Denied)?;
+        let metadata = std::env::temp_dir().join(&task.metadata);
+        Ok(Box::new(DiscoveryHost {
+            scope: scope.clone(),
+            auth: self.auth.clone(),
+            metadata,
+            head: anchor(&task.id),
+            ordinal,
+        }))
+    }
+    fn generation(&mut self) -> Result<u64, Access> {
+        let locked = {
+            let state = self.auth.lock().map_err(|_| Access::Denied)?;
+            state.locked
+        };
+        if locked {
+            return Err(Access::Locked);
+        }
+        let (version, _) = read_manifest().map_err(|_| Access::Unavailable)?;
+        Ok(version)
+    }
 }
 
 struct Probe<'a> {
@@ -188,14 +515,14 @@ impl Album {
         let read = scope(id, "task.read");
         let vault = NativeVault::open(
             File::open(&body).map_err(|_| ())?,
-            [42; 32],
+            body_key(id),
             read.user.clone(),
             read.device.clone(),
         )
         .map_err(|_| ())?
         .with_task_index(
             File::open(&index).map_err(|_| ())?,
-            METADATA_KEY,
+            metadata_key(id),
             read,
             Box::new(anchor(id)),
         )
@@ -275,7 +602,7 @@ impl Album {
             writes: 0,
         };
         a.preview()?;
-        if id == OTHER {
+        if id == OTHER || id == EXTRA {
             a.confirm()?;
         }
         Ok(a)
@@ -460,6 +787,7 @@ struct Review {
 struct Trial {
     album: Option<Album>,
     reviews: std::collections::HashMap<u64, Review>,
+    auth: Auth,
 }
 thread_local! {static TRIAL:RefCell<Trial>=RefCell::new(Trial::default());}
 impl Trial {
@@ -468,14 +796,57 @@ impl Trial {
             "setup" => {
                 Album::open(OTHER, true)?;
                 self.album = Some(Album::open(ID, true)?);
+                write_manifest(1, &[manifest_task(OTHER), manifest_task(ID)])?;
             }
             "resume" => self.album = Some(Album::open(ID, false)?),
+            "snapshot-bind" => {
+                let source = DiscoverySource::new(self.auth.clone());
+                desktop()
+                    .lock()
+                    .map_err(|_| ())?
+                    .bind_source(Box::new(source));
+            }
             "invalidate" => {
                 self.album = None;
                 self.reviews.clear();
+                if let Ok(mut state) = self.auth.lock() {
+                    state.locked = true;
+                }
             }
-            "first" => bind_summary(ID)?,
-            "second" => bind_summary(OTHER)?,
+            "revoke-read" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.revoked.insert(ID.into());
+                state.grant_generation += 1;
+            }
+            "renew-read" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.revoked.clear();
+                state.grant_generation += 1;
+            }
+            "arm-atomic" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.hook = Some((0, Hook::BumpDiscovery));
+            }
+            "arm-revoke" => {
+                let mut state = self.auth.lock().map_err(|_| ())?;
+                state.hook = Some((0, Hook::RevokeRead));
+            }
+            "add-extra" => {
+                let (version, mut tasks) = read_manifest()?;
+                if !tasks.iter().any(|task| task.id == EXTRA) {
+                    Album::open(EXTRA, true)?;
+                    tasks.push(manifest_task(EXTRA));
+                    write_manifest(version + 1, &tasks)?;
+                    return Ok(json!({"id": EXTRA, "discovery": version + 1}));
+                }
+                return Ok(json!({"id": EXTRA, "discovery": version}));
+            }
+            "remove-extra" => {
+                let (version, tasks) = read_manifest()?;
+                let tasks: Vec<_> = tasks.into_iter().filter(|task| task.id != EXTRA).collect();
+                write_manifest(version + 1, &tasks)?;
+                return Ok(json!({"discovery": version + 1}));
+            }
             "result-denied" => {
                 if self
                     .album
@@ -487,11 +858,14 @@ impl Trial {
                 return Ok(json!({"denied":true}));
             }
             "version" => {
+                let discovery = read_manifest().map(|(version, _)| version).unwrap_or(0);
                 return Ok(json!({
                     "head": version(ID)?,
                     "other": version(OTHER)?,
-                    "writes": self.album.as_ref().map_or(0, |a| a.writes)
-                }))
+                    "writes": self.album.as_ref().map_or(0, |a| a.writes),
+                    "discovery": discovery,
+                    "reads": READS.load(Ordering::Relaxed),
+                }));
             }
             _ => {
                 let album = self.album.as_mut().ok_or(())?;
