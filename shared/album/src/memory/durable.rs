@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};
 use serde::{Deserialize,Serialize};
 use sha2::{Digest,Sha256};
-use super::{Checkpoint,Commit,Memory,Outcome,Rows};
+use super::{Checkpoint,Commit,Memory,MemoryStatus,Outcome,Rows};
 use crate::policy::{Policy,Scope};
 
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
@@ -30,7 +30,7 @@ pub trait AnchorStore {
     fn advance(&mut self,expected:Option<&Anchor>,next:&Anchor)->Commit;
 }
 #[derive(Debug,PartialEq,Eq)]
-pub enum Error {Denied,Unavailable,Stale,Replay,Unknown}
+pub enum Error {Denied,Incompatible,Unavailable,Stale,Replay,Unknown}
 pub enum Change<'a> {Put {id:&'a str,value:&'a str},Delete {id:&'a str},Revoke {id:&'a str},Switch {package:&'a str}}
 pub struct DurableMemory {memory:Memory,anchor:Anchor,blocked:bool}
 
@@ -72,8 +72,9 @@ impl DurableMemory {
         let image:Image=serde_json::from_slice(&bytes).map_err(|_|Error::Stale)?;
         if anchor_store.load().map_err(|_|Error::Unavailable)?.as_ref()!=Some(&anchor) {return Err(Error::Stale);}
         let rows=image.rows.map();let duplicate=matches!(&image.rows,Rows::Ordered(items) if items.len()!=rows.len());
-        if image.owner!=anchor.owner || image.device!=anchor.device || image.task!=anchor.task || image.revision!=anchor.revision || duplicate || rows.len()>4096 ||
-            !Memory::resolved(&image.package) || rows.iter().any(|(id,value)|!valid_id(id) || value.len()>16384 || anchor.deleted.contains(id)) {return Err(Error::Stale);}
+        if image.owner!=anchor.owner || image.device!=anchor.device || image.task!=anchor.task || image.revision!=anchor.revision || duplicate ||
+            !valid_id(&image.package) || rows.len()>4096 || rows.iter().any(|(id,value)|!valid_id(id) || value.len()>16384 || anchor.deleted.contains(id)) {return Err(Error::Stale);}
+        if !Memory::resolved(&image.package) {return Err(Error::Incompatible);}
         let memory=Memory{checkpoint:Checkpoint{owner:image.owner,device:image.device,task:image.task,package:image.package,rows:image.rows,revision:image.revision},deleted:anchor.deleted.clone(),blocked:false};
         Ok(Self{memory,anchor,blocked:false})
     }
@@ -82,7 +83,11 @@ impl DurableMemory {
         if anchor_store.load().map_err(|_|{self.blocked=true;Error::Unavailable})?.as_ref()!=Some(&self.anchor) {self.blocked=true;return Err(Error::Stale);}
         Ok(())
     }
-    pub fn provider(&self)->&str {self.memory.provider()}
+    pub fn provider(&self)->Option<&str> {(!self.blocked).then(||self.memory.provider()).flatten()}
+    /// `selected` must come from trusted host configuration, not page input.
+    pub fn status<'a>(&'a self,selected:&'a str)->MemoryStatus<'a> {
+        MemoryStatus{selected,effective:self.provider(),blocked:self.blocked||self.memory.blocked}
+    }
     pub fn revision(&self)->u64 {self.anchor.revision}
     /// The host must hold the same lock through anchor recheck and result delivery.
     pub fn read(&mut self,policy:&Policy,scope:&Scope,id:&str,anchor_store:&mut impl AnchorStore)->Result<Option<String>,Error> {
@@ -103,7 +108,13 @@ impl DurableMemory {
                 if !valid_id(id) || !next.allowed(policy,scope,"memory.revoke",id) {return Err(Error::Denied);}
                 anchor.revoked.insert(id.into());next.checkpoint.revision=next.checkpoint.revision.checked_add(1).ok_or(Error::Denied)?;
             },
-            Change::Switch{package}=>{if next.switch(policy,scope,package,|_|Commit::Committed)!=Outcome::Applied {return Err(Error::Denied);}},
+            Change::Switch{package}=>match next.switch(policy,scope,package,|_|Commit::Committed) {
+                Outcome::Applied=>{},
+                Outcome::Denied=>return Err(Error::Denied),
+                Outcome::Incompatible=>return Err(Error::Incompatible),
+                Outcome::NotCommitted=>return Err(Error::Unavailable),
+                Outcome::Unknown=>return Err(Error::Unknown),
+            },
         }
         anchor.revision=next.revision();anchor.operations.insert(operation.into());if !valid_anchor(&anchor) || next.checkpoint.rows.map().len()>4096 {return Err(Error::Denied);}let bytes=image(&next)?;
         if bytes.len()>4*1024*1024 {return Err(Error::Denied);}anchor.digest=digest(&bytes);
@@ -255,15 +266,28 @@ mod tests {
         memory.commit(&policy,&revoke,"revoke",Change::Revoke{id:"hidden"},&mut candidates,&mut anchors).unwrap();
         assert_eq!(stale.read(&policy,&hidden_read,"hidden",&mut anchors),Err(Error::Stale));
         assert_eq!(memory.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);assert_eq!(memory.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
+        let anchor_before=std::fs::read(&anchors.state).unwrap();let objects_before=std::fs::read_dir(&candidates.0).unwrap().count();
+        assert_eq!(memory.commit(&policy,&migrate,"incompatible",Change::Switch{package:"memory-future"},&mut candidates,&mut anchors),Err(Error::Incompatible));
+        assert_eq!(memory.provider(),Some("memory-ordered"));
+        assert_eq!(memory.status("memory-future"),MemoryStatus{selected:"memory-future",effective:Some("memory-ordered"),blocked:false});
+        assert_eq!(memory.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+        assert_eq!(memory.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);assert_eq!(memory.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
+        assert_eq!(memory.read(&policy,&private_read,"private",&mut anchors).unwrap(),None);
+        assert_eq!(std::fs::read(&anchors.state).unwrap(),anchor_before);assert_eq!(std::fs::read_dir(&candidates.0).unwrap().count(),objects_before);
         anchors.failure=Failure::Before;let before=memory.revision();
         assert_eq!(memory.commit(&policy,&migrate,"failed",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Unavailable));
-        assert_eq!(memory.revision(),before);assert_eq!(memory.provider(),"memory-ordered");assert_eq!(memory.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+        assert_eq!(memory.revision(),before);assert_eq!(memory.provider(),Some("memory-ordered"));
+        assert_eq!(memory.status("memory-indexed"),MemoryStatus{selected:"memory-indexed",effective:Some("memory-ordered"),blocked:false});
+        assert_eq!(memory.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
         anchors.failure=Failure::After;
         assert_eq!(memory.commit(&policy,&migrate,"switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Unknown));
+        assert_eq!(memory.provider(),None);
+        assert_eq!(memory.status("memory-indexed"),MemoryStatus{selected:"memory-indexed",effective:None,blocked:true});
         assert_eq!(memory.read(&policy,&read,"preference",&mut anchors),Err(Error::Unknown));drop(memory);
         let objects_before=std::fs::read_dir(&candidates.0).unwrap().count();
         for _ in 0..2 {
-            let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();assert_eq!(reopened.provider(),"memory-indexed");
+            let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();assert_eq!(reopened.provider(),Some("memory-indexed"));
+            assert_eq!(reopened.status("memory-indexed"),MemoryStatus{selected:"memory-indexed",effective:Some("memory-indexed"),blocked:false});
             assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
             assert_eq!(reopened.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);assert_eq!(reopened.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
             assert_eq!(reopened.read(&policy,&private_read,"private",&mut anchors).unwrap(),None);
@@ -315,12 +339,32 @@ mod tests {
         let mut policy=Policy::default();for grant in [&migrate,&read,&deleted,&hidden] {policy.grant(grant.clone());}
         let count=std::fs::read_dir(&candidates.0).unwrap().count();
         for _ in 0..2 {
-            let mut memory=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();assert_eq!(memory.provider(),"memory-indexed");
+            let mut memory=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();assert_eq!(memory.provider(),Some("memory-indexed"));
             assert_eq!(memory.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
             assert_eq!(memory.read(&policy,&deleted,"deleted",&mut anchors).unwrap(),None);assert_eq!(memory.read(&policy,&hidden,"hidden",&mut anchors).unwrap(),None);
             assert_eq!(memory.commit(&policy,&migrate,"switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Replay));
         }
         assert_eq!(std::fs::read_dir(&candidates.0).unwrap().count(),count);std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn incompatible_reopen_reports_reason_without_mutating_anchor_or_candidates() {
+        let dir=temp_dir("incompatible-open");let objects=dir.join("objects");
+        let mut candidates=Files(objects.clone());
+        let mut anchors=SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None};
+        let migrate=scope("memory.migrate","preferences");let write=scope("memory.write","preference");
+        let mut policy=Policy::default();for grant in [&migrate,&write] {policy.grant(grant.clone());}
+        let mut memory=DurableMemory::create(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+        memory.commit(&policy,&write,"put-pref",Change::Put{id:"preference",value:"confirmed"},&mut candidates,&mut anchors).unwrap();
+        let bytes=candidates.read(&memory.anchor.digest).unwrap();let mut image:Image=serde_json::from_slice(&bytes).unwrap();
+        let mut anchor=memory.anchor.clone();anchor.revision+=1;anchor.operations.insert("new-format".into());image.revision=anchor.revision;image.package="memory-future".into();
+        let bytes=serde_json::to_vec(&image).unwrap();anchor.digest=digest(&bytes);candidates.prepare(&anchor.digest,&bytes).unwrap();
+        assert!(matches!(anchors.advance(Some(&memory.anchor),&anchor),Commit::Committed));
+        let anchor_bytes=std::fs::read(&anchors.state).unwrap();let floor_bytes=std::fs::read(&anchors.floor).unwrap();let objects_before=snapshot_dir(&objects);
+        assert!(matches!(DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors),Err(Error::Incompatible)));
+        assert_eq!(std::fs::read(&anchors.state).unwrap(),anchor_bytes);assert_eq!(std::fs::read(&anchors.floor).unwrap(),floor_bytes);
+        assert_eq!(snapshot_dir(&objects),objects_before);
+        println!("MEMORY_SWITCH incompatible_reopen=reason_only selected=memory-future effective=unknown mutations=0");
+        std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn idle_switch_fences_old_executor_and_reopens_new_provider() {
@@ -334,14 +378,14 @@ mod tests {
         let mut stale=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
         let before=memory.revision();
         memory.commit(&policy,&migrate,"idle-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors).unwrap();
-        assert_eq!(memory.provider(),"memory-indexed");assert_eq!(memory.revision(),before+1);
+        assert_eq!(memory.provider(),Some("memory-indexed"));assert_eq!(memory.revision(),before+1);
         assert_eq!(memory.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
         assert_eq!(stale.commit(&policy,&write,"stale-write",Change::Put{id:"preference",value:"stale"},&mut candidates,&mut anchors),Err(Error::Stale));
         assert_eq!(stale.read(&policy,&read,"preference",&mut anchors),Err(Error::Unknown));
         let objects_before=std::fs::read_dir(&objects).unwrap().count();
         for _ in 0..2 {
             let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
-            assert_eq!(reopened.provider(),"memory-indexed");
+            assert_eq!(reopened.provider(),Some("memory-indexed"));
             assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
             assert_eq!(reopened.commit(&policy,&migrate,"idle-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Replay));
         }
@@ -377,7 +421,7 @@ mod tests {
         switcher.commit(&policy,&migrate,"pending-write-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_switch).unwrap();
         let mut anchors_reopen=anchors.clone();
         let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen).unwrap();
-        assert_eq!(reopened.provider(),"memory-indexed");
+        assert_eq!(reopened.provider(),Some("memory-indexed"));
         assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors_reopen).unwrap().as_deref(),Some("confirmed"));
         drop(guard);
         let (old_result,old_next,old_read)=handle.join().unwrap();
@@ -390,7 +434,7 @@ mod tests {
         for _ in 0..2 {
             let mut anchors_reopen=anchors.clone();
             let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen).unwrap();
-            assert_eq!(reopened.provider(),"memory-indexed");
+            assert_eq!(reopened.provider(),Some("memory-indexed"));
             assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors_reopen).unwrap().as_deref(),Some("confirmed"));
             assert_eq!(reopened.commit(&policy,&migrate,"pending-write-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_reopen),Err(Error::Replay));
         }
@@ -425,7 +469,7 @@ mod tests {
         writer.commit(&policy,&write,"write-during-migration",Change::Put{id:"preference",value:"updated"},&mut candidates,&mut anchors_writer).unwrap();
         let mut anchors_reopen=anchors.clone();
         let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen).unwrap();
-        assert_eq!(reopened.provider(),"memory-ordered");
+        assert_eq!(reopened.provider(),Some("memory-ordered"));
         assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors_reopen).unwrap().as_deref(),Some("updated"));
         drop(guard);
         let (old_result,old_read)=handle.join().unwrap();
@@ -435,14 +479,14 @@ mod tests {
         assert!(!anchor.operations.contains("pending-migration-op"));assert!(anchor.operations.contains("write-during-migration"));
         let mut anchors_reopen2=anchors.clone();
         let mut reopened2=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen2).unwrap();
-        assert_eq!(reopened2.provider(),"memory-ordered");
+        assert_eq!(reopened2.provider(),Some("memory-ordered"));
         assert_eq!(reopened2.read(&policy,&read,"preference",&mut anchors_reopen2).unwrap().as_deref(),Some("updated"));
         reopened2.commit(&policy,&migrate,"migration-retry",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_reopen2).unwrap();
-        assert_eq!(reopened2.provider(),"memory-indexed");
+        assert_eq!(reopened2.provider(),Some("memory-indexed"));
         assert_eq!(reopened2.read(&policy,&read,"preference",&mut anchors_reopen2).unwrap().as_deref(),Some("updated"));
         let mut anchors_reopen3=anchors.clone();
         let mut reopened3=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen3).unwrap();
-        assert_eq!(reopened3.provider(),"memory-indexed");
+        assert_eq!(reopened3.provider(),Some("memory-indexed"));
         assert_eq!(reopened3.read(&policy,&read,"preference",&mut anchors_reopen3).unwrap().as_deref(),Some("updated"));
         println!("MEMORY_SWITCH pending_migration=unavailable provider_kept=memory-ordered newer_write=updated reopen=consistent retry=applied");
         std::fs::remove_dir_all(dir).unwrap();
@@ -469,7 +513,7 @@ mod tests {
         let blocked=*counts.lock().unwrap();assert_eq!((blocked.prepare,blocked.advance),(after_unknown.prepare,after_unknown.advance));
         for _ in 0..2 {
             let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
-            assert_eq!(reopened.provider(),"memory-indexed");
+            assert_eq!(reopened.provider(),Some("memory-indexed"));
             assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
             assert_eq!(reopened.commit(&policy,&migrate,"unknown-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Replay));
         }
@@ -499,14 +543,14 @@ mod tests {
         memory.commit(&policy,&revoke,"revoke",Change::Revoke{id:"hidden"},&mut candidates,&mut anchors).unwrap();
         policy.revoke(&private_read);
         memory.commit(&policy,&migrate,"rollback-provider",Change::Switch{package:"memory-ordered"},&mut candidates,&mut anchors).unwrap();
-        assert_eq!(memory.provider(),"memory-ordered");
+        assert_eq!(memory.provider(),Some("memory-ordered"));
         assert_eq!(memory.read(&policy,&pref_read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
         assert_eq!(memory.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
         assert_eq!(memory.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);
         assert_eq!(memory.read(&policy,&private_read,"private",&mut anchors).unwrap(),None);
         let objects_before=std::fs::read_dir(&objects).unwrap().count();
         let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
-        assert_eq!(reopened.provider(),"memory-ordered");
+        assert_eq!(reopened.provider(),Some("memory-ordered"));
         assert_eq!(reopened.read(&policy,&pref_read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
         assert_eq!(reopened.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
         assert_eq!(reopened.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);

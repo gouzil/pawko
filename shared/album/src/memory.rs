@@ -14,7 +14,9 @@ impl Rows {
 pub struct Checkpoint {owner:String,device:String,task:String,package:String,rows:Rows,revision:u64}
 pub enum Commit {Committed,NotCommitted,Unknown}
 #[derive(Debug,PartialEq,Eq)]
-pub enum Outcome {Applied,Denied,NotCommitted,Unknown}
+pub enum Outcome {Applied,Denied,Incompatible,NotCommitted,Unknown}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct MemoryStatus<'a> {pub selected:&'a str,pub effective:Option<&'a str>,pub blocked:bool}
 pub struct Memory {checkpoint:Checkpoint,deleted:BTreeSet<String>,blocked:bool}
 impl Memory {
     /// This object is process-local; trusted hosts must protect their own durable ledger.
@@ -26,7 +28,12 @@ impl Memory {
         !self.blocked && scope.user==self.checkpoint.owner && scope.device==self.checkpoint.device && scope.task==self.checkpoint.task &&
             scope.page=="memory" && scope.action==action && scope.resource==resource && policy.authorize(scope).is_some()
     }
-    pub fn provider(&self)->&str {&self.checkpoint.package}
+    /// `None` means an unconfirmed commit or authority failure; never present it as effective.
+    pub fn provider(&self)->Option<&str> {(!self.blocked).then(||self.checkpoint.package.as_str())}
+    /// `selected` must come from trusted host configuration, not page input.
+    pub fn status<'a>(&'a self,selected:&'a str)->MemoryStatus<'a> {
+        MemoryStatus{selected,effective:self.provider(),blocked:self.blocked}
+    }
     pub fn revision(&self)->u64 {self.checkpoint.revision}
     pub fn checkpoint(&self)->Checkpoint {self.checkpoint.clone()}
     /// Returns no record for a missing, deleted or unauthorized item.
@@ -50,7 +57,8 @@ impl Memory {
     }
     /// The host must atomically commit and distinguish known rollback from an unknown result.
     pub fn switch<F>(&mut self,policy:&Policy,scope:&Scope,package:&str,commit:F)->Outcome where F:FnOnce(&Checkpoint)->Commit {
-        if !self.allowed(policy,scope,"memory.migrate","preferences") || !Self::resolved(package) {return Outcome::Denied;}
+        if !self.allowed(policy,scope,"memory.migrate","preferences") {return Outcome::Denied;}
+        if !Self::resolved(package) {return Outcome::Incompatible;}
         let Some(revision)=self.checkpoint.revision.checked_add(1) else {return Outcome::Denied;};
         let mut rows=self.checkpoint.rows.map();rows.retain(|id,_|!self.deleted.contains(id));
         let mut next=self.checkpoint.clone();next.rows=Rows::new(package,rows).unwrap();next.package=package.into();next.revision=revision;
@@ -78,7 +86,7 @@ mod tests {
         assert!(memory.put(&policy,&deleted_write,"deleted","old"));let old=memory.checkpoint();let original_revision=memory.revision();
         let unauthorized=scope("memory.read","private");assert_eq!(memory.read(&policy,&unauthorized,"private"),None);
         assert_eq!(memory.switch(&policy,&migrate,"memory-indexed",|_|Commit::NotCommitted),Outcome::NotCommitted);
-        assert_eq!(memory.provider(),"memory-ordered");assert_eq!(memory.revision(),original_revision);
+        assert_eq!(memory.provider(),Some("memory-ordered"));assert_eq!(memory.revision(),original_revision);
         assert_eq!(memory.checkpoint.rows.map().len(),3);
         assert_eq!(memory.read(&policy,&read,"preference").as_deref(),Some("confirmed"));assert_eq!(memory.read(&policy,&unauthorized,"private"),None);
         let mut durable=None;assert_eq!(memory.switch(&policy,&migrate,"memory-indexed",|next|{durable=Some(next.clone());Commit::Committed}),Outcome::Applied);
@@ -99,6 +107,32 @@ mod tests {
         let mut memory=Memory::new("user".into(),"device".into(),"task".into()).unwrap();assert!(memory.put(&policy,&write,"preference","confirmed"));
         let mut saved=None;assert_eq!(memory.switch(&policy,&migrate,"memory-indexed",|next|{saved=Some(next.clone());Commit::Unknown}),Outcome::Unknown);
         assert!(saved.is_some());assert_eq!(memory.read(&policy,&read,"preference"),None);
+        assert_eq!(memory.provider(),None);
+        assert_eq!(memory.status("memory-indexed"),MemoryStatus{selected:"memory-indexed",effective:None,blocked:true});
         assert_eq!(memory.switch(&policy,&migrate,"memory-indexed",|_|panic!("must not retry")),Outcome::Denied);
+    }
+    #[test]
+    fn incompatible_switch_reports_reason_and_separates_selected_from_effective() {
+        let mut policy=Policy::default();let migrate=scope("memory.migrate","preferences");let read=scope("memory.read","preference");
+        let write=scope("memory.write","preference");let private_write=scope("memory.write","private");let private_read=scope("memory.read","private");
+        let deleted_write=scope("memory.write","deleted");let deleted_read=scope("memory.read","deleted");let delete=scope("memory.delete","deleted");
+        for grant in [&migrate,&read,&write,&private_write,&deleted_write,&deleted_read,&delete] {policy.grant(grant.clone());}
+        let mut memory=Memory::new("user".into(),"device".into(),"task".into()).unwrap();
+        assert!(memory.put(&policy,&write,"preference","confirmed"));assert!(memory.put(&policy,&private_write,"private","secret"));
+        assert!(memory.put(&policy,&deleted_write,"deleted","old"));assert!(memory.delete(&policy,&delete,"deleted"));
+        let old=memory.checkpoint();
+        assert_eq!(memory.switch(&Policy::default(),&migrate,"memory-future",|_|panic!("unauthorized switch")),Outcome::Denied);
+        assert_eq!(memory.switch(&policy,&migrate,"memory-future",|_|panic!("incompatible switch")),Outcome::Incompatible);
+        assert_eq!(memory.provider(),Some("memory-ordered"));
+        assert_eq!(memory.status("memory-future"),MemoryStatus{selected:"memory-future",effective:Some("memory-ordered"),blocked:false});
+        let reported=format!("{:?}",memory.status("memory-future"));assert!(!reported.contains("confirmed")&&!reported.contains("secret"));
+        assert_eq!(memory.read(&policy,&read,"preference").as_deref(),Some("confirmed"));
+        assert_eq!(memory.read(&policy,&private_read,"private"),None);assert_eq!(memory.read(&policy,&deleted_read,"deleted"),None);
+        assert!(!memory.put(&policy,&deleted_write,"deleted","revived"));
+        assert_eq!(memory.switch(&policy,&migrate,"memory-indexed",|_|Commit::Committed),Outcome::Applied);
+        assert_eq!(memory.rollback(&policy,&migrate,&old,|_|Commit::Committed),Outcome::Applied);
+        assert_eq!(memory.status("memory-indexed"),MemoryStatus{selected:"memory-indexed",effective:Some("memory-ordered"),blocked:false});
+        assert_eq!(memory.read(&policy,&deleted_read,"deleted"),None);assert_eq!(memory.read(&policy,&private_read,"private"),None);
+        policy.revoke(&read);assert_eq!(memory.read(&policy,&read,"preference"),None);
     }
 }
