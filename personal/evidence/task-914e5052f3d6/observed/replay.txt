@@ -1,0 +1,160 @@
+boundary-base.log
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+boundary-bytes.log
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+boundary-deny.log
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.77s
+boundary-list_mix.log
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+MIX selected=separate-revision old_id=network-preview package=4 result=Err("preview request mismatch")
+MIX selected=separate-revision old_id=preview-withdrawn package=4 result=Err("preview request mismatch")
+BOUNDARY old_candidate=0 enable_grants=0 host_guard=true same_task=true same_source=true stale_session=denied
+OFFLINE phase=list_mix grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+boundary-list_offline.log
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+OFFLINE phase=list_offline grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+boundary-missing.log
+FAULT rejected=host build record missing candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.08s
+boundary-reopen.log
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+boundary-repeated.log
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+MIX selected=separate-revision old_id=network-preview package=4 result=Err("preview request mismatch")
+MIX selected=separate-revision old_id=preview-withdrawn package=4 result=Err("preview request mismatch")
+BOUNDARY old_candidate=0 enable_grants=0 host_guard=true same_task=true same_source=true stale_session=denied
+OFFLINE phase=list_mix grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
+boundary-request.log
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+boundary-review.log
+PENDING ids=["network-preview"]
+PENDING ids=["network-preview"]
+REPLAY enqueue_twice=one_row fresh_preview_twice=policy_denied stale_preview=denied network_enable_ticket=absent
+CLAIM ordinary_as_chat=invalid queued request dispatched=0
+PENDING ids=["network-preview", "preview-withdrawn"]
+WITHDRAW verified=3 host_revoke_before_prepare=true late_prepare=denied late_resume=denied candidate_retained=1 intent=0 user_cancel=unavailable
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
+boundary-scope.log
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+boundary-source.log
+FAULT rejected=queued source mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+boundary-target.log
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+boundary-version.log
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+chat-deny.log
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.79s
+chat-list_chat_claim.log
+CHAT before=chat_pending via=open only explicit_id=true
+CHAT stale_ticket=denied callback=0
+CHAT new_ticket_for=network-preview result=request scope mismatch callback=0
+CHAT new_ticket_for=preview-withdrawn result=request scope mismatch callback=0
+CHAT id=separate-revision sent=1 post=chat_claimed
+OFFLINE phase=list_chat_claim grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+chat-list_chat_offline.log
+CHAT before=chat_pending via=open only explicit_id=true
+OFFLINE phase=list_chat_offline grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+chat-list_chat_read.log
+CHAT before=chat_pending via=open only explicit_id=true
+OFFLINE phase=list_chat_read grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+chat-list_chat_repeat.log
+CHAT before=chat_claimed via=open only explicit_id=true
+CHAT stale_ticket=denied callback=0
+CHAT new_ticket_for=network-preview result=request scope mismatch callback=0
+CHAT new_ticket_for=preview-withdrawn result=request scope mismatch callback=0
+CHAT id=separate-revision sent=0 post=chat_claimed
+OFFLINE phase=list_chat_repeat grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+chat-reopen.log
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+chat-review.log
+PENDING ids=["network-preview"]
+PENDING ids=["network-preview"]
+REPLAY enqueue_twice=one_row fresh_preview_twice=policy_denied stale_preview=denied network_enable_ticket=absent
+CLAIM ordinary_as_chat=invalid queued request dispatched=0
+PENDING ids=["network-preview", "preview-withdrawn"]
+WITHDRAW verified=3 host_revoke_before_prepare=true late_prepare=denied late_resume=denied candidate_retained=1 intent=0 user_cancel=unavailable
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
+deny.log
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.85s
+install-check.log
+PENDING ids=["network-preview", "preview-withdrawn"]
+RESULT enabled4=1 started2=0 started3=0 draft_writes_delta=0 title_preserved=true old_pending=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+install-list_offline.log
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+OFFLINE phase=list_offline grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+install-list_preview.log
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+PREVIEW list_selected=separate-revision activation=0
+OFFLINE phase=list_preview grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+install-list_read.log
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+OFFLINE phase=list_read grants_old=0 extra_writes=0 activation_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+install-repeat.log
+PENDING ids=["network-preview", "preview-withdrawn"]
+RESULT enabled4=1 started2=0 started3=0 draft_writes_delta=0 title_preserved=true old_pending=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+install-restore.log
+PENDING ids=["network-preview", "preview-withdrawn", "separate-revision"]
+RESTORE explicit_host_selection=separate-revision grant_fixture=existing_build4
+PENDING ids=["network-preview", "preview-withdrawn"]
+APPROVE separate_request=true host_simulated=true old_digest=denied build=4 resume=true repeat=false
+RESULT enabled4=1 started2=0 started3=0 draft_writes_delta=0 title_preserved=true old_pending=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.11s
+install-review.log
+PENDING ids=["network-preview"]
+PENDING ids=["network-preview"]
+REPLAY enqueue_twice=one_row fresh_preview_twice=policy_denied stale_preview=denied network_enable_ticket=absent
+CLAIM ordinary_as_chat=invalid queued request dispatched=0
+PENDING ids=["network-preview", "preview-withdrawn"]
+WITHDRAW verified=3 host_revoke_before_prepare=true late_prepare=denied late_resume=denied candidate_retained=1 intent=0 user_cancel=unavailable
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
+legacy-offline.log
+OFFLINE ['network-preview', 'preview-withdrawn', 'separate-revision'] waiting=3 previews=0
+LEGACY phase=offline visible=['network-preview', 'preview-withdrawn', 'separate-revision'] activations=[] draft_equal=true
+legacy-repeat.log
+RECEIPT confirmed=true repeat=already_enabled
+LEGACY phase=repeat visible=['network-preview', 'preview-withdrawn'] activations=[('separate-revision', 4)] draft_equal=true
+legacy-restore.log
+LEGACY phase=restore visible=['network-preview', 'preview-withdrawn'] activations=[('separate-revision', 4)] draft_equal=true
+reopen.log
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.46s
+P09_OK phases=2 build1_starts=3 build2_starts=0 writes=2
+LIST_OK rust_processes=21 python_reopens=3 callbacks=1 ordinary_enabled=1 old_enabled=0
+FAULT rejected=host build record missing candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=queued source mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+HOST install jobs=3 old_unchanged=true shared_scope_and_source=true activations_delta= 1
+HOST boundary jobs=3 old_unchanged=true shared_scope_and_source=true activations_delta= 0
+FIX_OK fault_cases=8 old_new_candidates=0 fresh_enabled=1 fresh_chat_dispatch=1

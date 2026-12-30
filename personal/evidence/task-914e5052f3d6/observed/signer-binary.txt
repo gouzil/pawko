@@ -1,0 +1,5 @@
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/pawko-plan-test-signer: Mach-O 64-bit executable arm64
+a9658a3732ac9a294fa28030cd4ee9aac3e57da3d398034a78782622cf61ea3c  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/pawko-plan-test-signer
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/pawko-plan-test-signer:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)

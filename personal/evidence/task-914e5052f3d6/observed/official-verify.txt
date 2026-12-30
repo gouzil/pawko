@@ -1,0 +1,2 @@
+valid: com.example.pawko.planexperiment 1.0.0 (build 1), release key ed9823061bd967db, sha256 cd2bb9670f203d7d398fd41c6b0f6522c0b23dc4c36ce4b0271263b9cb1e86f9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.pawko.planexperiment 1.0.0 (build 2), release key ed9823061bd967db, sha256 9e8ba3a6f59b0e699a42def0ba9ae0b1a8a83440eae2bb6088d5c18c7902ff8e, 0 assets, bytecode for another runtime (the source runs)

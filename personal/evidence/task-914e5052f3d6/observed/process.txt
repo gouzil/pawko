@@ -1,0 +1,7 @@
+p34083
+ftxt
+n/private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/target/debug/deps/offline_model-ad3de13a3fea48a9
+ftxt
+n/usr/lib/dyld
+ftxt
+n/private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO

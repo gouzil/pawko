@@ -1,0 +1,7 @@
+159ad02caef655d3773c8c50d29a92fb742cf276fc1098d09a11128ec5abba73  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/target/debug/verify
+5abacc247ac6805f642ba7387f1e77afa07bb7f1a8a5b5e0f66a14bcc381ed73  personal/trust/Cargo.lock
+b294276f1802d29d13b09c9e37bd0ae2d4dd337b84874e8edbf2da97d933edf5  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/install/v3.nshpkg
+310dd1204df89742d5cdf571d57b3915523ab6bbc3f5a58dd75889de4726e53b  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/install/v4.nshpkg
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/target/debug/verify:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)

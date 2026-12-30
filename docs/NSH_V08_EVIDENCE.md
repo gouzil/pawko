@@ -1378,3 +1378,7 @@ The [wrong-request control](../personal/evidence/task-70ef976bdaa5/observed/boun
 ### N08 / P09 ordinary draft delivery in the isolated host
 
 [Host binding and offline replay](../personal/evidence/task-94be3b354c1f/RESULTS.md) reproduce the preceding 40aca4b result and reject both stale IDs before candidate writes. The selected draft and independent builder receipts permit distinct requests with identical task and source. Eight missing or inconsistent record checks preserved the snapshots. Separate simulated approval enabled build 4 once across reopen. [Before](../personal/evidence/task-94be3b354c1f/observed/before.json) · [After](../personal/evidence/task-94be3b354c1f/observed/readback.json) · [Session control](../personal/evidence/task-94be3b354c1f/observed/chat-list_chat_repeat.txt). The native test host owns this check. Platform integration and protected build storage remain open.
+
+### Shared test coverage and ordinary draft callers
+
+[Offline replay and call sites](../personal/evidence/task-914e5052f3d6/RESULTS.md) account for the five library skips and the separate version fence integration test. All six passed by exact name in both configurations. The isolated host rejected mismatched deliveries and activated the selected build once after simulated approval. The review found one ordinary selection flow using the host check. Production integration remains open.

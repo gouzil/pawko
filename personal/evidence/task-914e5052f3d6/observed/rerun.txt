@@ -1,0 +1,41 @@
+TASK068_OFFLINE_OK
+test old_view_after_upgrade ... VERSION_FENCE denied added network, old/mixed/direct tickets, pending write, stopped ticket; new view preserved input and duplicate activation=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test old_view_after_upgrade ... VERSION_FENCE denied added network, old/mixed/direct tickets, pending write, stopped ticket; new view preserved input and duplicate activation=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+P09_OK phases=2 build1_starts=3 build2_starts=0 writes=2
+LIST_OK rust_processes=21 python_reopens=3 callbacks=1 ordinary_enabled=1 old_enabled=0
+FAULT rejected=host build record missing candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=queued source mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+HOST install jobs=3 old_unchanged=true shared_scope_and_source=true activations_delta= 1
+HOST boundary jobs=3 old_unchanged=true shared_scope_and_source=true activations_delta= 0
+FIX_OK fault_cases=8 old_new_candidates=0 fresh_enabled=1 fresh_chat_dispatch=1
+default exclusive::tests::failed_marker_owner_crash_and_takeover ignored-default-exclusive.log PASS
+default handoff::tests::host_dispatch_saved_revision_and_denial ignored-default-dispatch.log PASS
+default handoff::tests::selected_inputs_between_independent_installations ignored-default-selected-inputs.log PASS
+default handoff::tests::target_version_and_local_rule_without_input_transfer ignored-default-local-rule.log PASS
+default recovery::tests::host_plan_restart_and_concurrent_recovery ignored-default-recovery.log PASS
+default old_view_after_upgrade fence-default.log PASS
+experimental exclusive::tests::failed_marker_owner_crash_and_takeover ignored-experimental-exclusive.log PASS
+experimental handoff::tests::host_dispatch_saved_revision_and_denial ignored-experimental-dispatch.log PASS
+experimental handoff::tests::selected_inputs_between_independent_installations ignored-experimental-selected-inputs.log PASS
+experimental handoff::tests::target_version_and_local_rule_without_input_transfer ignored-experimental-local-rule.log PASS
+experimental recovery::tests::host_plan_restart_and_concurrent_recovery ignored-experimental-recovery.log PASS
+experimental old_view_after_upgrade fence-experimental.log PASS
+suite binary.txt 14 lines checked
+suite signer-binary.txt 5 lines checked
+suite fence-images.txt 12 lines checked
+suite process-images.txt 760 lines checked
+suite dependencies-default.txt 72 lines checked
+suite dependencies-experimental.txt 72 lines checked
+host artifacts.txt 22 lines checked
+host process.txt 7 lines checked
+host dependencies.txt 753 lines checked
+host verifier-tree.txt 50 lines checked
+host verifier-artifacts.txt 7 lines checked

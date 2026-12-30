@@ -1,0 +1,29 @@
+shared-default PID 27865 TEXT /private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837
+fence-default PID 56755 TEXT /private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-e1e4b1d5d1130172
+fence-experimental PID 56923 TEXT /private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-8971046101d9ba61
+dependencies-default.txt
+nsh-package v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+dependencies-experimental.txt
+nsh-package v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+dependencies.txt
+nsh-base v0.11.1
+nsh-bundler v0.11.1
+nsh-core v0.11.1
+nsh-dev v0.11.1
+nsh-engine v0.11.1
+nsh-i18n v0.11.1
+nsh-js v0.11.1
+nsh-macros v0.11.1
+nsh-package v0.11.1
+nsh-personal-offline-model v0.1.0
+nsh-testing v0.11.1
+nsh-updater v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+verifier-tree.txt
+nsh-package v0.11.1
+pawko-personal-trust v0.1.0

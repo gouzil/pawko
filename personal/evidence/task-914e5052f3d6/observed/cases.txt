@@ -1,0 +1,76 @@
+control-expired-fixture.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test handoff::tests::selected_inputs_between_independent_installations ...
+called `Result::unwrap()` on an `Err` value: "certificate not currently valid"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+control-missing-fixture.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test recovery::tests::host_plan_restart_and_concurrent_recovery ...
+PAWKO_HOST_PLAN fixture required
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+fence-default.log
+     Running tests/version_fence.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-e1e4b1d5d1130172)
+test old_view_after_upgrade ... VERSION_FENCE denied added network, old/mixed/direct tickets, pending write, stopped ticket; new view preserved input and duplicate activation=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+fence-experimental.log
+     Running tests/version_fence.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-8971046101d9ba61)
+test old_view_after_upgrade ... VERSION_FENCE denied added network, old/mixed/direct tickets, pending write, stopped ticket; new view preserved input and duplicate activation=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+ignored-default-dispatch.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test handoff::tests::host_dispatch_saved_revision_and_denial ...
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s
+ignored-default-exclusive.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-default-local-rule.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-default-recovery.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.12s
+ignored-default-selected-inputs.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-b38448150b2c6837)
+test handoff::tests::selected_inputs_between_independent_installations ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.26s
+ignored-experimental-dispatch.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42)
+test handoff::tests::host_dispatch_saved_revision_and_denial ...
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.11s
+ignored-experimental-exclusive.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42)
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-experimental-local-rule.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42)
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-experimental-recovery.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42)
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.13s
+ignored-experimental-selected-inputs.log
+     Running unittests src/lib.rs (/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42)
+test handoff::tests::selected_inputs_between_independent_installations ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.21s
+shared-default.log
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::selected_inputs_between_independent_installations ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.34s
+shared-experimental.log
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::selected_inputs_between_independent_installations ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.26s

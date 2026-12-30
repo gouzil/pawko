@@ -1,0 +1,12 @@
+07ddd2fe3406e6e0a30848e4a3a34af0e365f4cef80d04aa3e2fa34450913b8f  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-e1e4b1d5d1130172
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-e1e4b1d5d1130172: Mach-O 64-bit executable arm64
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-e1e4b1d5d1130172:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+49273f0efb93c8cb3093fcd3a9d7fcf8c1937385a38c11dc6d9bf1ca9574d1d9  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-8971046101d9ba61
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-8971046101d9ba61: Mach-O 64-bit executable arm64
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/suite/target/debug/deps/version_fence-8971046101d9ba61:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

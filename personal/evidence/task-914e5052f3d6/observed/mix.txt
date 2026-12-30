@@ -1,0 +1,99 @@
+boundary-list_mix
+running 1 test
+QUEUE phase=list_mix pid=34369
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+ORDINARY id=separate-revision claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+MIX selected=separate-revision old_id=network-preview package=4 result=Err("preview request mismatch")
+MIX selected=separate-revision old_id=preview-withdrawn package=4 result=Err("preview request mismatch")
+BOUNDARY old_candidate=0 enable_grants=0 host_guard=true same_task=true same_source=true stale_session=denied
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+OFFLINE phase=list_mix grants_old=0 extra_writes=0 activation_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+install-list_preview
+running 1 test
+QUEUE phase=list_preview pid=34226
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+ORDINARY id=separate-revision claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+STALE callback=network-preview fresh_attestation=denied
+STALE callback=preview-withdrawn fresh_attestation=denied
+PREVIEW list_selected=separate-revision activation=0
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+OFFLINE phase=list_preview grants_old=0 extra_writes=0 activation_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+install-restore
+running 1 test
+QUEUE phase=restore pid=34227
+PENDING ids=["network-preview", "preview-withdrawn", "separate-revision"]
+START phase=after-revoke build=1 verified=true ready=true stored_input=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+RESTORE explicit_host_selection=separate-revision grant_fixture=existing_build4
+PENDING ids=["network-preview", "preview-withdrawn"]
+APPROVE separate_request=true host_simulated=true old_digest=denied build=4 resume=true repeat=false
+START phase=restore build=4 verified=true ready=true stored_input=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+RESULT enabled4=1 started2=0 started3=0 draft_writes_delta=0 title_preserved=true old_pending=2
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.11s
+install-repeat
+running 1 test
+QUEUE phase=repeat pid=34229
+PENDING ids=["network-preview", "preview-withdrawn"]
+START phase=repeat build=4 verified=true ready=true stored_input=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+RESULT enabled4=1 started2=0 started3=0 draft_writes_delta=0 title_preserved=true old_pending=2
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+chat-list_chat_claim
+running 1 test
+QUEUE phase=list_chat_claim pid=34366
+DRAFT visible=["network-preview", "preview-withdrawn"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn"]
+CHAT before=chat_pending via=open only explicit_id=true
+CHAT stale_ticket=denied callback=0
+CHAT new_ticket_for=network-preview result=request scope mismatch callback=0
+CHAT new_ticket_for=preview-withdrawn result=request scope mismatch callback=0
+CHAT id=separate-revision sent=1 post=chat_claimed
+DRAFT visible=["network-preview", "preview-withdrawn"]
+OFFLINE phase=list_chat_claim grants_old=0 extra_writes=0 activation_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+chat-list_chat_repeat
+running 1 test
+QUEUE phase=list_chat_repeat pid=34367
+DRAFT visible=["network-preview", "preview-withdrawn"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn"]
+CHAT before=chat_claimed via=open only explicit_id=true
+CHAT stale_ticket=denied callback=0
+CHAT new_ticket_for=network-preview result=request scope mismatch callback=0
+CHAT new_ticket_for=preview-withdrawn result=request scope mismatch callback=0
+CHAT id=separate-revision sent=0 post=chat_claimed
+DRAFT visible=["network-preview", "preview-withdrawn"]
+OFFLINE phase=list_chat_repeat grants_old=0 extra_writes=0 activation_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
