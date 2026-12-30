@@ -2,6 +2,9 @@
 //! one independently bound metadata slot per discovered task.
 //! The keys, approvals and single-writer anchor below are synthetic.
 use super::*;
+#[path = "upgrade_fixture.rs"]
+mod upgrade;
+use upgrade::Provider;
 #[path = "mock_auth.rs"]
 mod mock_auth;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -11,7 +14,7 @@ use pawko_album::{
     policy::Permit,
     services::{album_exporter, AlbumTicket},
     session::{Authority, Session},
-    task::{AlbumTaskHost, ReadPermit as ResultPermit},
+    task::{AlbumTaskHost, ReadPermit as ResultPermit, TaskError},
     vault::NativeAlbumHost,
     WriteOutcome, WritePermit,
 };
@@ -498,7 +501,12 @@ impl AlbumTaskHost for Probe<'_> {
     }
     fn write_and_readback(&mut self, o: &str, p: WritePermit<'_>) -> Result<String, ()> {
         self.calls += 1;
-        self.inner.write_and_readback(o, p)
+        let result = self.inner.write_and_readback(o, p)?;
+        // Lose only the acknowledgement, after the real vault write and readback.
+        if upgrade::phase() == "rollback" {
+            return Err(());
+        }
+        Ok(result)
     }
     fn readback(&mut self, o: &str, p: ResultPermit<'_>) -> Result<Option<String>, ()> {
         self.inner.readback(o, p)
@@ -509,8 +517,7 @@ struct Album {
     task: AlbumTask,
     vault: NativeVault,
     policy: Policy,
-    runtime: AlbumRuntime,
-    ticket: AlbumTicket,
+    provider: Provider,
     preview: Vec<u8>,
     writes: usize,
 }
@@ -570,10 +577,10 @@ impl Album {
         ] {
             policy.grant(scope(id, a));
         }
-        let mut runtime = AlbumRuntime::new().ok_or(())?;
-        let ticket = runtime
-            .activate("画册", &policy, &scope(id, "album.read"))
-            .ok_or(())?;
+        if id == ID && upgrade::phase() == "rollback" {
+            policy.revoke(&scope(ID, "export.write"));
+        }
+        let provider = Provider::open(id, &policy)?;
         let task = if new {
             let data = PHOTOS.map(|s| STANDARD.decode(s).expect("built-in test PNG"));
             let plan = built_in("original-first", 1)
@@ -611,7 +618,8 @@ impl Album {
             .map_err(|_| ())?
         } else {
             let mut t = vault.restore(id).map_err(|_| ())?;
-            if t.snapshot().cover != 2 || t.snapshot().status != Status::Review {
+            let pending = upgrade::phase() == "reconcile";
+            if t.snapshot().cover != 2 || (!pending && t.snapshot().status != Status::Review) {
                 return Err(());
             }
             t.rebind_view(
@@ -619,7 +627,7 @@ impl Album {
                 &scope(id, "session.rebind"),
                 1,
                 t.snapshot().revision,
-                "view-reopened".into(),
+                if pending { "query-only" } else { "view-reopened" }.into(),
                 |t| vault.checkpoint(t).map_err(|_| ()),
             )
             .map_err(|_| ())?;
@@ -629,14 +637,19 @@ impl Album {
             task,
             vault,
             policy,
-            runtime,
-            ticket,
+            provider,
             preview: vec![],
             writes: 0,
         };
-        a.preview()?;
+        if id == ID && upgrade::phase() == "reconcile" {
+            a.reconcile_pending()?;
+        } else if id == ID && upgrade::phase() == "rollback" {
+            a.check_preserved()?;
+        } else {
+            a.preview()?;
+        }
         if id == OTHER || id == EXTRA {
-            a.confirm()?;
+            a.confirm().map_err(|_| ())?;
         }
         Ok(a)
     }
@@ -654,10 +667,7 @@ impl Album {
                 &self.task.lease().token(),
                 &photos(&data),
                 &album_exporter("画册").ok_or(())?,
-                &RuntimeAccess {
-                    runtime: &self.runtime,
-                    ticket: &self.ticket,
-                },
+                &self.provider.access()?,
                 |t| self.vault.checkpoint(t).map_err(|_| ()),
             )
             .map_err(|_| ())?;
@@ -682,31 +692,23 @@ impl Album {
                 s.revision,
                 &self.task.lease().token(),
                 2,
-                &RuntimeAccess {
-                    runtime: &self.runtime,
-                    ticket: &self.ticket,
-                },
+                &self.provider.access()?,
                 |t| self.vault.checkpoint(t).map_err(|_| ()),
             )
             .map_err(|_| ())?;
         self.preview()
     }
-    fn confirm(&mut self) -> Result<(), ()> {
+    fn confirm(&mut self) -> Result<(), TaskError> {
         let s = self.task.snapshot();
-        self.task
-            .confirm(
-                &self.policy,
-                &scope(&s.task_id, "export.confirm"),
-                s.term,
-                s.revision,
-                &self.task.lease().token(),
-                &RuntimeAccess {
-                    runtime: &self.runtime,
-                    ticket: &self.ticket,
-                },
-                |t| self.vault.checkpoint(t).map_err(|_| ()),
-            )
-            .map_err(|_| ())
+        self.task.confirm(
+            &self.policy,
+            &scope(&s.task_id, "export.confirm"),
+            s.term,
+            s.revision,
+            &self.task.lease().token(),
+            &self.provider.access().map_err(|_| TaskError::Denied)?,
+            |t| self.vault.checkpoint(t).map_err(|_| ()),
+        )
     }
     fn approve(&mut self, review: &Review) -> Result<bool, ()> {
         let s = self.task.snapshot();
@@ -721,7 +723,11 @@ impl Album {
         {
             return Ok(false);
         }
-        self.confirm()?;
+        match self.confirm() {
+            Err(TaskError::Denied) => return Ok(false),
+            Err(_) => return Err(()),
+            Ok(()) => {}
+        }
         let inner = NativeAlbumHost::new(
             &self.vault,
             &self.policy,
@@ -741,13 +747,16 @@ impl Album {
             &review.token,
             OP,
             &digest,
-            &RuntimeAccess {
-                runtime: &self.runtime,
-                ticket: &self.ticket,
-            },
+            &self.provider.access()?,
             &mut host,
         );
         self.writes += host.calls;
+        if upgrade::phase() == "rollback" {
+            if outcome != WriteOutcome::Unknown || self.writes != 1 {
+                return Err(());
+            }
+            return Ok(false);
+        }
         if outcome != WriteOutcome::Written || self.writes != 1 {
             return Err(());
         }
@@ -760,8 +769,8 @@ impl Album {
         if self.policy.authorize(&auth_scope).is_none() {
             return Err(());
         }
-        let ticket = self
-            .runtime
+        let runtime = self.provider.delivery_runtime()?;
+        let ticket = runtime
             .activate_recovery("画册", &self.policy, &auth_scope)
             .ok_or(())?;
         let mut auth = MockRead(fixture_evidence(&auth_scope, version(ID)?));
@@ -777,7 +786,7 @@ impl Album {
                 s.revision,
                 &self.task.lease().token(),
                 &RuntimeAccess {
-                    runtime: &self.runtime,
+                    runtime,
                     ticket: &ticket,
                 },
                 &session,
@@ -984,6 +993,7 @@ impl Trial {
             _ => {
                 let album = self.album.as_mut().ok_or(())?;
                 match op {
+                    text if text.starts_with("upgrade-") => return album.upgrade(text),
                     "auth-missing" => self.response = Some(Response::Missing),
                     "auth-timeout" => self.response = Some(Response::Timeout),
                     "auth-denied" => self.response = Some(Response::Denied),
@@ -1098,7 +1108,11 @@ impl Trial {
                             Some(review) => album.approve(review)?,
                             None => false,
                         };
-                        return Ok(json!({"accepted":accepted}));
+                        let unknown = !album.task.session_live() && matches!(
+                            album.vault.restore(ID).map_err(|_| ())?.lease().write(),
+                            pawko_album::handoff::Write::Submitted { .. }
+                        );
+                        return Ok(json!({"accepted":accepted,"unknown":unknown}));
                     }
                     _ => return Err(()),
                 }

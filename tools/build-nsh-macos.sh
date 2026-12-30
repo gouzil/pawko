@@ -11,6 +11,7 @@ case "$("$NSH_BIN" --version)" in 'nsh 0.11.1 (9b9260c)'*) ;; *) exit 1;; esac
 "$NSH_BIN" build --offline "$root/shared/conversation-ui/App.tsx" --release --out "$root/build/nsh-chat"
 "$NSH_BIN" build --offline "$root/shared/services-ui/App.tsx" --release --out "$root/build/nsh-services"
 work="$root/build/nsh-host-source"
+if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then work="$work-test"; fi
 mkdir -p "$work/src"
 cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
 cp "$root/mac/nsh-host/tasks.rs" "$work/src/tasks.rs"
@@ -22,8 +23,27 @@ cp "$root/mac/nsh-host/conversation.rs" "$work/src/conversation.rs"
 cp "$root/mac/nsh-host/trust_audit.rs" "$work/src/trust_audit.rs"
 cp "$root/mac/nsh-trust-check/trust.rs" "$work/src/trust.rs"
 python3 - "$work/Cargo.toml" "$NSH_SOURCE" "$root" <<'PY'
-import json,sys
+import json,os,subprocess,sys
+from pathlib import Path
 p,source,root=sys.argv[1:]
+album = Path(root) / 'shared/album'
+if os.getenv("PAWKO_DESKTOP_VIEW_TEST") == "1":
+    # P09: only the isolated test package can select the staged built-in.
+    work = Path(p).parent
+    archive = subprocess.check_output(['git', '-C', os.getenv('PAWKO_MOCK_ROOT', root), 'archive',
+        "999296587d54a0d8e816d330476d03c7fc400027", "shared/album"])
+    subprocess.run(['tar', 'xf', '-', '-C', work], input=archive, check=True)
+    album = work / 'shared/album'
+    (work / 'src/upgrade_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/upgrade_fixture.rs').read_bytes())
+    for name, guards in (('services', 3), ('render', 1)):
+        path = album / 'src' / (name + '.rs')
+        body, tests = path.read_text().split('#[cfg(test)]\nmod tests', 1)
+        if body.count('#[cfg(test)]') != guards:
+            sys.exit('unexpected P09 build gates')
+        path.write_text(body.replace('#[cfg(test)]', '') + '#[cfg(test)]\nmod tests' + tests)
+    with (album / 'src/supervisor.rs').open('a') as out:
+        out.write('\n' + (Path(root) / 'mac/nsh-host/upgrade_bridge.rs').read_text())
+
 def path(v): return json.dumps(v)
 open(p,'w').write('''[package]
 name = "pawko-nsh-macos-host"
@@ -44,7 +64,7 @@ personal65-audit = []
 'nsh-package = { path = '+path(source+'/crates/nsh-package')+' }\n' +
 'nsh-engine = { path = '+path(source+'/crates/nsh-engine')+', default-features = false, features = ["js-core"] }\n' +
 'nsh-base = { path = '+path(source+'/crates/nsh-base')+', default-features = false }\n' +
-'pawko-album = { path = '+path(root+'/shared/album')+' }\nserde_json = "1"\nlibc = { version = "0.2", optional = true }\nbase64 = { version = "=0.22.1", optional = true }\n')
+'pawko-album = { path = '+path(str(album))+' }\nserde_json = "1"\nlibc = { version = "0.2", optional = true }\nbase64 = { version = "=0.22.1", optional = true }\n')
 PY
 cp "$root/mac/nsh-host/Cargo.lock" "$work/Cargo.lock"
 if [ "${PAWKO_FETCH_RUST_DEPS:-}" = 1 ]; then cargo fetch --locked --manifest-path "$work/Cargo.toml"; fi

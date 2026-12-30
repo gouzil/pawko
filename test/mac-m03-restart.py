@@ -193,10 +193,11 @@ def run(phase, marker, album_dir=None):
                 changes = serve(broker, phase, process)
             else:
                 changes = 0
+                descendants = set()
                 deadline = time.monotonic() + 36
                 while process.poll() is None:
                     require(time.monotonic() < deadline, "M02 deadline")
-                    check_process(process)
+                    descendants |= sample_children(process)
                     time.sleep(0.08)
             process.wait(timeout=6)
         finally:
@@ -218,6 +219,16 @@ def run(phase, marker, album_dir=None):
                 print(line, flush=True)
         require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Native test failed: " + phase)
         if album_dir is not None:
+            if phase in ("upgrade", "rollback", "reconcile"):
+                print("NATIVE_P09_PROCESS", phase, sorted(descendants), flush=True)
+                require(("sleep" in descendants) == (phase == "upgrade"), "P09 sentinel lifecycle")
+            evidence = {
+                "upgrade": ("NATIVE_P09_REINSTALL", "NATIVE_P09_FAILURE"),
+                "rollback": ("NATIVE_P09_REVIEW", "NATIVE_P09_UNKNOWN"),
+                "reconcile": ("NATIVE_P09_QUERY",),
+            }
+            for tag in evidence.get(phase, ()):
+                require(sum(line.startswith(tag) for line in lines) == 1, "P09 marker " + tag)
             if phase == "resume":
                 require(any(line.startswith("NATIVE_M02_MENU_PASS") for line in lines), "callback checks")
             return
@@ -262,6 +273,30 @@ def album_files(root):
         require(stat.S_ISREG(details.st_mode) and details.st_nlink == 1, "unexpected album file")
         files[path.relative_to(root)] = (details.st_ino, details.st_mtime_ns, path.read_bytes())
     return files
+
+
+def test_upgrade():
+    folder = Path(RUN) / "p09"
+    folder.mkdir(mode=0o700)
+    run("upgrade", "NATIVE_M02_PASS P09-blocked checkpoints=3 other=2 writes=0", folder)
+    pending = album_files(folder)
+    states = [v for k, v in pending.items() if k.name == "state.json"]
+    require(len(pending) == 7 and len(states) == 1 and b"RestartFailed" in states[0][2]
+            and not list(folder.glob("m02-*/body/out_*")), "P09 quarantine or blocked export")
+    run("rollback", "NATIVE_M02_PASS P09-unknown checkpoints=7 other=2 writes=1", folder)
+    submitted = album_files(folder)
+    additions = set(submitted) - set(pending)
+    require(len(additions) == 1, "P09 unexpected output count")
+    result = next(iter(additions))
+    owner = result.parts[0]
+    require(result.name == "out_" + owner[4:] and result.parts[1] == "body"
+            and submitted[result][2], "P09 output owner or ciphertext")
+    run("reconcile", "NATIVE_M02_PASS export-one-result-cover-2 checkpoints=9 other=2 writes=0", folder)
+    verified = album_files(folder)
+    require(verified.keys() == submitted.keys() and verified[result] == submitted[result], "P09 replayed export")
+    require(all(pending[k] == submitted[k] == verified[k] for k in pending if k.parts[0] != owner),
+            "P09 peer changed")
+    print("NATIVE_P09_DISK_PASS blocked=0 rollback=1 query=0 outputs=1 same_inode_time_bytes=1 cover=2")
 
 
 def test_entries():
@@ -416,6 +451,7 @@ def test_services():
 
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
+    test_upgrade()
     test_services()
 check_private_text()
 check_directories(RUN)

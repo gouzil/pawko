@@ -11,16 +11,18 @@ fi
 cat "$run/build.log"
 formal=$(find "$run" -path '*/Pawko.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$formal" ] && [ "$(printf '%s\n' "$formal" | wc -l | tr -d ' ')" = 1 ]
-if strings "$formal" | grep -Eq 'NATIVE_P07_|auth-callback|auth-delay|auth-missing|mock_auth|pawko_test_album_entries|PAWKO_M02_PHASE|NATIVE_M02_PASS|NATIVE_M02_MENU_PASS|NATIVE_M02_DISCOVERY_PASS|pawko-album-discovery|fixture-discovery|fixture-menu-export|NATIVE_ALBUM_SELECT_PASS|PAWKO_SKIP_PANEL|NATIVE_ENTRIES_PASS|PAWKO_M03_PHASE|NATIVE_M03_SAVED|NATIVE_M03_REOPEN_PASS|m03-private-install|NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe|pawko_services_create|pawko_services_update|pawko_services_read|pawko_services_test|pawko_services_invalidate|NATIVE_SERVICES_|services.snapshot|services.view|services.control|可信服务清单|remote-mac|legacy-platform|auth-provider|notes-provider|cycle-provider|album.auth|album.notes|NATIVE_P10_|fault-setup|fault-restore|fault-start-fail|fault-enable|fault-crash-child|pawko-service-p10|p10-task|p10-peer|故障隔离与恢复|画册：重启失败|紧凑：用户停用'; then
+if strings "$formal" | grep -Eq 'NATIVE_P09_|upgrade-rollback|upgrade-reinstall|upgrade-preview|upgrade-stop|upgrade-deny|staged_album|upgrade_fixture|testUpgrade|新增联网|NATIVE_P07_|auth-callback|auth-delay|auth-missing|mock_auth|pawko_test_album_entries|PAWKO_M02_PHASE|NATIVE_M02_PASS|NATIVE_M02_MENU_PASS|NATIVE_M02_DISCOVERY_PASS|pawko-album-discovery|fixture-discovery|fixture-menu-export|NATIVE_ALBUM_SELECT_PASS|PAWKO_SKIP_PANEL|NATIVE_ENTRIES_PASS|PAWKO_M03_PHASE|NATIVE_M03_SAVED|NATIVE_M03_REOPEN_PASS|m03-private-install|NATIVE_M03_PASS|synthetic-chat-user|pawko_desktop_chat_test|NATIVE_TASK_VIEW_NSH_PASS|NATIVE_TASK_VIEW_PASS|pawko_desktop_test_case|pawko_desktop_test_reads|test-private-index-draft|fixture-user|NATIVE_LOCKED_SESSION_PASS|test-private-history|test-private-draft|NATIVE_NSH_RENDER_PASS|NATIVE_PANEL_CANCEL_PASS|NATIVE_PANEL_STALE_PASS|fixture-0.png|隔离相册|iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1Pe|pawko_services_create|pawko_services_update|pawko_services_read|pawko_services_test|pawko_services_invalidate|NATIVE_SERVICES_|services.snapshot|services.view|services.control|可信服务清单|remote-mac|legacy-platform|auth-provider|notes-provider|cycle-provider|album.auth|album.notes|NATIVE_P10_|fault-setup|fault-restore|fault-start-fail|fault-enable|fault-crash-child|pawko-service-p10|p10-task|p10-peer|故障隔离与恢复|画册：重启失败|紧凑：用户停用'; then
   echo 'Test fixture found in formal app' >&2; exit 1
 fi
 app=$(find "$run" -path '*/PawkoTest.app/Contents/MacOS/Pawko' -type f -print)
 [ -n "$app" ] && [ "$(printf '%s\n' "$app" | wc -l | tr -d ' ')" = 1 ]
 work=${app%/PawkoTest.app/Contents/MacOS/Pawko}
 for features in desktop-view desktop-view-test; do
+  source=nsh-host-source
+  if [ "$features" = desktop-view-test ]; then source=nsh-host-source-test; fi
   RUSTC="$RUST_TOOLCHAIN_BIN/rustc" RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER= \
     /usr/bin/sandbox-exec -p "$profile" "$RUST_TOOLCHAIN_BIN/cargo" tree --offline --locked \
-    --manifest-path "$work/source/build/nsh-host-source/Cargo.toml" --features "task-list,chat-ui,$features" \
+    --manifest-path "$work/source/build/$source/Cargo.toml" --features "task-list,chat-ui,$features" \
     -e normal,build --prefix none > "$run/$features.tree"
 done
 if grep -Eiq '^(jni|java|jvm|gradle|kotl(in|inc))([-_ ]|$)' "$run"/*.tree ||

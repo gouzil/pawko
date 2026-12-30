@@ -22,7 +22,7 @@ done
 cp "$root/shared/task-ui/intent.rs" "$work/source/shared/task-ui/intent.rs"
 cp "$root/tools/build-nsh-macos.sh" "$work/source/tools/"
 export CARGO_TARGET_DIR="$work/rust-target" NSH_HOME="$work/nsh-home" XDG_CACHE_HOME="$work/cache" TMPDIR="$work/tmp"
-PAWKO_NSH_OUTPUT="$work/libnsh.a" sh "$work/source/tools/build-nsh-macos.sh"
+PAWKO_DESKTOP_VIEW_TEST=0 PAWKO_NSH_OUTPUT="$work/libnsh.a" sh "$work/source/tools/build-nsh-macos.sh"
 "$RUSTC" --crate-type staticlib -O "$root/desktop/state.rs" -o "$work/libstate.a"
 frameworks='-framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network'
 build_app() {

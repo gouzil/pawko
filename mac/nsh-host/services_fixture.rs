@@ -173,11 +173,11 @@ fn p10_spawn_crash(flag: &Path, code: &Path) -> Result<Child, ()> {
     Command::new("/bin/sh").arg("-c").arg(script).arg("sh").arg(flag).arg(code)
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|_| ())
 }
-fn p10_spawn_live() -> Result<Child, ()> {
+pub(crate) fn p10_spawn_live() -> Result<Child, ()> {
     Command::new("/bin/sleep").arg("30").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|_| ())
 }
 
-struct FileStore { dir: PathBuf }
+pub(crate) struct FileStore { pub(crate) dir: PathBuf }
 impl IsolationStore for FileStore {
     fn load(&mut self) -> Result<Option<IsolationState>, ()> {
         match std::fs::read(self.dir.join("state.json")) {

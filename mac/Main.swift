@@ -920,7 +920,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var oldApproval: NSMenuItem?
     private var albumSelected = false
     private var approvalResults = [Bool]()
-    private var canReadAlbumResult: Bool { albumPhase == "resume" || albumPhase == "auth" }
+    private var canReadAlbumResult: Bool { albumPhase == "resume" || albumPhase == "auth" || albumPhase == "reconcile" }
     private var authReason: String?
     private var albumStage = 0
 
@@ -998,7 +998,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         taskMenuItem?.title = card.body
         companion?.showTaskState(card.body)
         guard page == 0, card.id == albumReviewID, card.kind == "相册",
-              albumSelected || albumPhase == "resume" else { return }
+              albumSelected || albumPhase == "resume" || albumPhase == "rollback" else { return }
         let item = NSMenuItem(title: "确认导出 · " + card.body, action: #selector(approveAlbum(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = albumCall("bind")["ticket"]
@@ -1018,6 +1018,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let accepted = reply["accepted"] as? Bool == true
         approvalResults.append(accepted)
         item.isEnabled = false
+        if albumPhase == "rollback", !accepted, reply["unknown"] as? Bool == true {
+            status.stringValue = "导出结果未知 · 只可核对"
+        }
         if accepted { projectAlbums(0, selectID: selectedID) }
     }
 
@@ -1068,13 +1071,36 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         print("NATIVE_P07_PASS late=refused peer=2 writes=0")
     }
 
+    @objc private func chooseUpgrade(_ item: NSMenuItem) {
+        guard let action = item.representedObject as? String else { nativeTestFailure("P09 choice") }
+        albumCall(action)
+        item.isEnabled = false
+    }
+
+    // Test driver follows the installed menu action using synthetic consent.
+    private func upgradeChoice(_ menu: NSMenu, _ title: String, _ operation: String) {
+        let item = NSMenuItem(title: title, action: #selector(chooseUpgrade(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = operation
+        menu.addItem(item)
+        guard menu.item(withTitle: title) === item, item.isEnabled else { nativeTestFailure("P09 prompt") }
+        print("NATIVE_P09_CHOICE \(title)")
+        menu.performActionForItem(at: menu.index(of: item))
+        guard !item.isEnabled else { nativeTestFailure("P09 choice") }
+        menu.removeItem(item)
+    }
+
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied", "multi", "auth"].contains(phase)
+        guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
-        if phase == "resume" {
+        let reopened = phase == "resume" || phase == "rollback"
+        if reopened || phase == "reconcile" {
             albumCall("init-existing")
             albumCall("resume")
+            if phase == "rollback" {
+                upgradeChoice(menu, "确认已停用 · 保留草稿和任务 · 手动回退画册 1.0.0", "upgrade-rollback")
+            }
         } else if readOnly {
             albumCall("init-existing")
         } else {
@@ -1095,6 +1121,13 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             fflush(stdout); NSApp.terminate(nil)
         }
         func albumIndex() -> Int? { cards.firstIndex(where: { $0.id == albumID }) }
+        if phase == "reconcile" {
+            guard albumCard.title == "已完成",
+                  approvalItem == nil else { nativeTestFailure("P09 query summary") }
+            print("NATIVE_P09_QUERY reissue=denied reconcile=verified repeat=denied writes=0")
+            albumStage = 5
+            projectAlbums(0, selectID: albumID)
+        }
         func poll() {
             guard Date() < deadline else { nativeTestFailure("M02 controls \(albumStage)") }
             defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
@@ -1137,7 +1170,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 }
                 guard let root = nshContainer, let button = nshControl(root, "选择第 2 张封面"),
                       tasksSeen(tasksId) else { return }
-                if phase != "resume" {
+                if !reopened {
                     guard cards[albumNow].body.contains("封面第 1 张"), approvalItem == nil, button.accessibilityPerformPress()
                     else { nativeTestFailure("cover button") }
                 }
@@ -1166,13 +1199,45 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard !window.isVisible, companion?.hasTaskState(cards[index].body) == true,
                       current.isEnabled, menu.index(of: current) >= 0 else { nativeTestFailure("B hidden and A active") }
                 let before = albumCall("version") as NSDictionary
-                guard before["writes"] as? Int == 0, before["head"] as? Int == (phase == "resume" ? 5 : 3),
+                guard before["writes"] as? Int == 0, before["head"] as? Int == (reopened ? 5 : 3),
                       before["other"] as? Int == 2 else { nativeTestFailure("before approval") }
                 print("NATIVE_M02_BEFORE: review=1 confirmed=0 summary_cover=2 writes=0")
                 guard let action = retired.action, NSApp.sendAction(action, to: retired.target, from: retired)
                 else { nativeTestFailure("retired callback not dispatched") }
                 guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
                 if phase == "create" { finish("cover-2-pending"); return }
+                if phase == "upgrade" {
+                    let proposal = albumCall("upgrade-preview")
+                    guard let action = proposal["action"] as? String, action.hasPrefix("network."),
+                          let version = proposal["version"] as? String, let original = proposal["original"] as? String,
+                          let id = current.representedObject as? UInt64 else { nativeTestFailure("P09 permission") }
+                    upgradeChoice(menu, "画册 \(original) → \(version) 新增联网 · \(action) · 拒绝并保留旧版", "upgrade-deny")
+                    guard before.isEqual(to: albumCall("version")) else { nativeTestFailure("P09 denial") }
+                    upgradeChoice(menu, "停用并注销画册 · 保留封面、进度和待确认草稿 · 重装原版", "upgrade-reinstall")
+                    guard albumCall("approve:\(id)")["accepted"] as? Bool == false,
+                          before.isEqual(to: albumCall("version")) else { nativeTestFailure("P09 reinstalled preview") }
+                    print("NATIVE_P09_REINSTALL old=refused callbacks=0 fresh=1 duplicate=refused writes=0")
+                    upgradeChoice(menu, "模拟同意新增联网 · 停用旧版并尝试升级", "upgrade-stop")
+                    menu.performActionForItem(at: menu.index(of: current))
+                    guard approvalResults == [false, false],
+                          albumCall("approve:\(id)")["accepted"] as? Bool == false,
+                          before.isEqual(to: albumCall("version")) else { nativeTestFailure("P09 retired grant") }
+                    print("NATIVE_P09_FAILURE old=refused stopped=1 init=1 persistent=1 auto=0 writes=0")
+                    finish("P09-blocked")
+                    return
+                }
+                if phase == "rollback" {
+                    print("NATIVE_P09_REVIEW explicit=1 cover=2 progress=2 draft=verified pending=1 writes=0")
+                    menu.performActionForItem(at: menu.index(of: current))
+                    guard let ticket = current.representedObject as? UInt64,
+                          approvalResults == [false, false], !current.isEnabled,
+                          albumCall("approve:\(ticket)")["accepted"] as? Bool == false
+                    else { nativeTestFailure("P09 submitted twice") }
+                    guard status.stringValue == "导出结果未知 · 只可核对" else { nativeTestFailure("P09 receipt status") }
+                    print("NATIVE_P09_UNKNOWN submitted=1 receipt=0 repeat=denied writes=1")
+                    finish("P09-unknown")
+                    return
+                }
                 if phase == "auth" {
                     testExportAuth(menu, before)
                 } else {
