@@ -6,6 +6,7 @@ phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
 n07=${NSH_N07_PROBE:-0}
+n07_build=0
 n05=${NSH_N05_PROBE:-0}
 case "$n05" in
     0) ;;
@@ -14,7 +15,10 @@ case "$n05" in
 esac
 case "$n07" in
     0) ;;
-    1|control-regression) [ "$4" = window-voice ] && [ -z "$real" ] || exit 1 ;;
+    1|launcher|launcher-no-history)
+        [ "$4" = window-voice ] && [ -z "$real" ] || exit 1
+        n07_build=1 ;;
+    control-regression) [ "$4" = window-voice ] && [ -z "$real" ] || exit 1 ;;
     *) exit 1 ;;
 esac
 if [ -n "$real" ] && { [ "$4" = window-map ] || [ "$4" = window-voice ] || [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
@@ -77,7 +81,7 @@ elif [ "$4" = window-voice ]; then
         cp androidTest/p06/n05.rs "$out/src/"
         cp androidTest/p06/N05.tsx "$out/outer/App.tsx"
         python3 -B androidTest/p06/n05_gate.py "$out"
-    elif [ "$n07" = 1 ]; then
+    elif [ "$n07_build" = 1 ]; then
         cp androidTest/p06/n07.rs "$out/src/"
         cp androidTest/p06/N07.tsx "$out/outer/App.tsx"
     else
@@ -135,7 +139,7 @@ fi
 if [ "$4" = window-map ] || [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     cargo tree --locked --target aarch64-linux-android --invert jni --depth 2 | cut -d' ' -f1-4
 fi
-if [ "$n07" = 1 ]; then
+if [ "$n07_build" = 1 ]; then
     mkdir "$out/guest"
     cp androidTest/p06/Limit.tsx "$out/guest/App.tsx"
     printf '%s\n' '{"id":"com.example.pawkon07guest","capabilities":{"host":["pawko.fixture.n07"]}}' > "$out/guest/nsh.json"
@@ -250,6 +254,8 @@ for scenario in "$@"; do
             python3 -B androidTest/p06/n05_window.py "$NSH_SERIAL" "$app" "$remote"
         elif [ "$n07" = 1 ]; then
             python3 -B androidTest/p06/n07_window.py "$NSH_SERIAL" "$app" "$remote"
+        elif [ "$n07_build" = 1 ]; then
+            python3 -B androidTest/p06/n07_launcher.py "$NSH_SERIAL" "$app" "$remote"
         else
             python3 -B androidTest/p06/window.py "$NSH_SERIAL" "$app" "$remote"
         fi

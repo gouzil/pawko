@@ -30,6 +30,7 @@ mount(() => (
     <View style={{flexDirection: "row"}}>
       {button("打开受控页", () => shown.set(true))}
       {button("退出受控页", () => shown.set(false))}
+      {button("查看会话", send("show"))}
     </View>
     {() => shown() ? <Guest style={{height: 140}}/> : null}
     <Control action={action()} onState={raw => state.set(raw)} style={{height: 1}}/>

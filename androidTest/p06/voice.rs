@@ -41,12 +41,17 @@ fn handle(op: &str, source: &str) -> String {
         }));
     });
     #[cfg(feature = "n07")]
-    let observed = source == "page" && matches!(op, "interrupt" | "mute" | "stop");
+    let observed =
+        matches!(source, "page" | "launcher") && matches!(op, "interrupt" | "mute" | "stop");
     #[cfg(feature = "n07")]
     if observed {
         n07::mark("voice_request", json!({"op":op,"origin":source}));
     }
     let mut host = SESSION.lock().unwrap();
+    #[cfg(feature = "n07")]
+    if observed {
+        n07::mark("voice_processing", json!({"op":op,"origin":source}));
+    }
     let HostState { live: slot, bound } = &mut *host;
     if op == "new" && source == "page" && slot.as_ref().is_none_or(|s| s.done()) {
         *bound = None;

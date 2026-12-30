@@ -41,7 +41,11 @@ pub unsafe extern "C" fn ANativeActivity_onCreate(
         if let Some(op @ ("interrupt" | "mute" | "stop" | "revoke")) =
             name.strip_prefix("com.example.pawkop06voice.")
         {
+            #[cfg(feature = "n07")]
+            super::n07::mark("launcher_received", serde_json::json!({"op":op}));
             super::handle(op, "launcher");
+            #[cfg(feature = "n07")]
+            super::n07::mark("launcher_finished", serde_json::json!({"op":op}));
         }
     }
     env.call_method(owner, "finish", "()V", &[]).unwrap();

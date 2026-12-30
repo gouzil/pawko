@@ -22,11 +22,12 @@ struct Trial {
 
 fn record(trial: &Trial, event: &str, value: Value) {
     let us = CLOCK.get_or_init(Instant::now).elapsed().as_micros() as u64;
-    let epoch_ms = SystemTime::now()
+    let epoch_us = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
-        .as_millis() as u64;
-    let row = json!({"case":trial.id,"us":us,"epoch_ms":epoch_ms,"event":event,"data":value});
+        .as_micros() as u64;
+    let row = json!({"case":trial.id,"pid":std::process::id(),"us":us,"epoch_ms":epoch_us/1000,
+                     "epoch_us":epoch_us,"event":event,"data":value});
     let mut file = fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -112,7 +113,8 @@ pub fn guest(context: ComponentContext) -> Box<dyn NativeComponent> {
     );
     options.host.handle(CHANNEL, |call| {
         assert!(call.is_post());
-        let event = call.data().as_str().unwrap();
+        let event = call.data()["event"].as_str().unwrap();
+        let js_ms = call.data()["epoch_ms"].as_u64().unwrap();
         let mut slot = TRIAL.lock().unwrap();
         let Some(trial) = slot.as_mut() else {
             return;
@@ -120,7 +122,11 @@ pub fn guest(context: ComponentContext) -> Box<dyn NativeComponent> {
         match event {
             "pulse" => {
                 trial.pulses += 1;
-                record(trial, event, json!({"number":trial.pulses}));
+                record(
+                    trial,
+                    event,
+                    json!({"number":trial.pulses,"js_epoch_ms":js_ms}),
+                );
                 if trial.pulses == 1 {
                     let id = trial.id;
                     std::thread::spawn(move || {
@@ -131,7 +137,7 @@ pub fn guest(context: ComponentContext) -> Box<dyn NativeComponent> {
                 }
             }
             "normal_begin" | "limit_begin" | "normal_returned" | "limit_returned" | "alive" => {
-                record(trial, event, json!({}));
+                record(trial, event, json!({"js_epoch_ms":js_ms}));
             }
             _ => panic!("unexpected guest probe event"),
         }

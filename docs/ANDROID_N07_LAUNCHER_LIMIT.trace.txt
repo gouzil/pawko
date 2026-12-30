@@ -1,0 +1,753 @@
+N07 Android Launcher limit trace; timestamps from the AVD, start/end in UTC.
+
+[baseline] original noHistory
+START 2026-12-30T23:05:31Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=275ddc862f7f54721d6f98b063fd9825c1826739a83b389f8fbca7dc2d599e0e size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=c200ad1adf3acfaaf992f837486f31f7c7275afe9d833745a3900d401a9fbde4
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=3760 mode=launcher-no-history
+N07_LAUNCHER_CALIBRATION icon=[240,1152][440,1415] scroll=1 menu={'Interrupt': '[272,598][839,735]', 'Mute': '[272,735][839,872]', 'Emergency stop': '[272,872][839,1009]', 'Revoke': '[272,1009][839,1146]'} activity=471200c->a5ebe32 pid=3760
+N07_LAUNCHER_CASE case=1 op=interrupt pid=3760 manifest=launcher-no-history
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798672008472386
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798672008481216
+N07_LIFECYCLE case=1 epoch_us=1798672009021484 event=wm_finish_activity activity=a5ebe32 source_pid=565
+N07_LAUNCHER_TOUCH case=1 event=hold_begin epoch_us=1798672010254741
+N07_LAUNCHER_TOUCH case=1 event=hold_end epoch_us=1798672011020846
+N07_LAUNCHER_TOUCH case=1 event=click_begin epoch_us=1798672012017142
+N07_LAUNCHER_TOUCH case=1 event=click_end epoch_us=1798672012026031
+N07_LIFECYCLE case=1 epoch_us=1798672012049856 event=wm_set_resumed_activity activity=a5ebe32 source_pid=565
+N07_LIFECYCLE case=1 epoch_us=1798672012171107 event=wm_finish_activity activity=a5ebe32 source_pid=565
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798672006270,"epoch_us":1798672006270126,"event":"checklist","pid":3760,"us":0}
+N07_LAUNCHER_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798672006367,"epoch_us":1798672006367550,"event":"guest_open","pid":3760,"us":97424}
+N07_LAUNCHER_EVENT {"case":1,"data":{"js_epoch_ms":1798672008423},"epoch_ms":1798672008423,"epoch_us":1798672008423969,"event":"limit_begin","pid":3760,"us":2153842}
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798672008424,"epoch_us":1798672008424224,"event":"checklist","pid":3760,"us":2154097}
+N07_LAUNCHER_EVENT {"case":1,"data":{},"epoch_ms":1798672009093,"epoch_us":1798672009093175,"event":"guest_close","pid":3760,"us":2823049}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672012145,"epoch_us":1798672012145359,"event":"launcher_received","pid":3760,"us":5875233}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672012145,"epoch_us":1798672012145408,"event":"voice_request","pid":3760,"us":5875282}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672012145,"epoch_us":1798672012145419,"event":"voice_processing","pid":3760,"us":5875293}
+N07_LAUNCHER_EVENT {"case":1,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798672012168,"epoch_us":1798672012168351,"event":"interrupt_receipt","pid":3760,"us":5898225}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798672012170,"epoch_us":1798672012170605,"event":"voice_result","pid":3760,"us":5900479}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672012170,"epoch_us":1798672012170732,"event":"launcher_finished","pid":3760,"us":5900606}
+N07_BACKGROUND case=1 launcher_top=1 app_activity_retained=0 activity=a5ebe32 pid=3760
+RuntimeError: AppActivity was discarded instead of backgrounded
+EXIT 1 END 2026-12-30T23:06:52Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 362ca0a0e1162cc501948c826a6a870c446d1009a52c01c6c0d465ca7e7d7c8e
+BUILD_PROCESSES <defunct> Python aapt2 adb bash build-script-bui build-script-build cargo clang clang-18 cut head java keytool ld ld.lld llvm-ar llvm-strip nsh perl rm rustc sh tr xcodebuild xcrun zipalign
+
+[launcher] drawer calibration failed before long press
+START 2026-12-30T23:06:58Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=42e675d110b7034d08d6f9085ce0dc98aa28f00dc427ad8aa3df51b4c70d7bc6 size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=d30df45ab6f5e30a7873d1390bbd8abac1ef056bcb67254ea1f0f617c148a08e
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=4442 mode=launcher
+N07_LAUNCHER_CALIBRATION icon=[240,1152][440,1415] scroll=0 menu={'Interrupt': '[272,598][839,735]', 'Mute': '[272,735][839,872]', 'Emergency stop': '[272,872][839,1009]', 'Revoke': '[272,1009][839,1146]'} activity=901849d->901849d pid=4442
+N07_LAUNCHER_CASE case=1 op=interrupt pid=4442 manifest=launcher
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798672092851722
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798672092863875
+N07_LAUNCHER_EVENT {"case": 1, "data": {"done": false, "id": "checklist-1", "stage": "before", "step": 1}, "epoch_ms": 1798672090624, "epoch_us": 1798672090624193, "event": "checklist", "pid": 4442, "us": 0}
+N07_LAUNCHER_EVENT {"case": 1, "data": {"call_budget_ms": 2000}, "epoch_ms": 1798672090721, "epoch_us": 1798672090721344, "event": "guest_open", "pid": 4442, "us": 97151}
+N07_LAUNCHER_EVENT {"case": 1, "data": {"js_epoch_ms": 1798672092806}, "epoch_ms": 1798672092807, "epoch_us": 1798672092807063, "event": "limit_begin", "pid": 4442, "us": 2182869}
+N07_LAUNCHER_EVENT {"case": 1, "data": {"done": false, "id": "checklist-1", "stage": "during", "step": 2}, "epoch_ms": 1798672092809, "epoch_us": 1798672092809689, "event": "checklist", "pid": 4442, "us": 2185496}
+RuntimeError: Launcher pixels did not match the sampled Pawko06 icon
+EXIT 1 END 2026-12-30T23:08:14Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 64067c0dea40910ee42ebfb3eb29135e46f8ccb50e3c3d2305c930fd9275bbd3
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo cc clang clang-18 cut env head java keytool ld ld.lld llvm-strip nsh perl rm rustc sh tr xcodebuild
+
+[launcher-home] initial home calibration failed
+START 2026-12-30T23:09:42Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=bed29cedee766963af1fc52d504f315992babb10d88ed2bfdb17732085c08e3c size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=c7e51d70860a8f85a267e580930eae9a2ed03c1d0bab469837954034f869f47e
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=5061 mode=launcher
+KeyError: 'Interrupt'
+EXIT 1 END 2026-12-30T23:10:54Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 2a8175bbce576a3820f9e1b0c0d353eca64b455a4ee8b6919a1ceddb03e29c2f
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo clang clang-18 cut expr java keytool ld ld.lld llvm-strip nsh perl rustc sh xcodebuild xcrun
+
+[launcher-final] retaining history only; same task cleared
+START 2026-12-30T23:11:45Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=0f07cd49bec7176465f79e1cd86577ad06dbbfd8942a780ea2fc255498bc3cd1 size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=987372b70361c243744fd793f2438f980f9875e1807d73ed6acce2b1be13e03d
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=5353 mode=launcher
+N07_LAUNCHER_SETUP placed_only=Pawko06 temporary_avd=1
+N07_LAUNCHER_CALIBRATION icon=[456,589][624,810] drawer_scroll=None menu={'Interrupt': '[472,1051][1039,1188]', 'Mute': '[472,1188][1039,1325]', 'Emergency stop': '[472,1325][1039,1462]', 'Revoke': '[472,1462][1039,1599]'} activity=5c4a7c3->5c4a7c3 pid=5353
+N07_LAUNCHER_CASE case=1 op=interrupt pid=5353 manifest=launcher
+N07_LAUNCHER_REOBSERVE case=1 stage=icon
+N07_LAUNCHER_REOBSERVE case=1 stage=menu
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798672386229376
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798672386237507
+N07_LIFECYCLE case=1 epoch_us=1798672386241391 event=wm_on_paused_called activity=5c4a7c3 source_pid=5353
+N07_LIFECYCLE case=1 epoch_us=1798672386906486 event=wm_on_stop_called activity=5c4a7c3 source_pid=5353
+N07_LAUNCHER_LIMIT case=1 epoch_us=1798672388345707 pid=5353 budget_ms=2000
+N07_LAUNCHER_TOUCH case=1 event=hold_begin epoch_us=1798672388811522
+N07_LAUNCHER_TOUCH case=1 event=hold_end epoch_us=1798672389588403
+N07_LAUNCHER_TOUCH case=1 event=click_begin epoch_us=1798672392207441
+N07_LAUNCHER_TOUCH case=1 event=click_end epoch_us=1798672392216542
+N07_LIFECYCLE case=1 epoch_us=1798672392243201 event=wm_on_destroy_called activity=5c4a7c3 source_pid=5353
+N07_LIFECYCLE case=1 epoch_us=1798672392256324 event=wm_set_resumed_activity activity=5c4a7c3 source_pid=565
+N07_LIFECYCLE case=1 epoch_us=1798672392294431 event=wm_finish_activity activity=5c4a7c3 source_pid=565
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798672384046,"epoch_us":1798672384046586,"event":"checklist","pid":5353,"us":0}
+N07_LAUNCHER_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798672384142,"epoch_us":1798672384142072,"event":"guest_open","pid":5353,"us":95485}
+N07_LAUNCHER_EVENT {"case":1,"data":{"js_epoch_ms":1798672386185},"epoch_ms":1798672386185,"epoch_us":1798672386185315,"event":"limit_begin","pid":5353,"us":2138728}
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798672386185,"epoch_us":1798672386185484,"event":"checklist","pid":5353,"us":2138897}
+N07_LAUNCHER_EVENT {"case":1,"data":{},"epoch_ms":1798672392239,"epoch_us":1798672392239505,"event":"guest_close","pid":5353,"us":8192918}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672392272,"epoch_us":1798672392272813,"event":"launcher_received","pid":5353,"us":8226226}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672392272,"epoch_us":1798672392272958,"event":"voice_request","pid":5353,"us":8226372}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672392273,"epoch_us":1798672392273059,"event":"voice_processing","pid":5353,"us":8226472}
+N07_LAUNCHER_EVENT {"case":1,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798672392292,"epoch_us":1798672392292010,"event":"interrupt_receipt","pid":5353,"us":8245424}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798672392293,"epoch_us":1798672392293915,"event":"voice_result","pid":5353,"us":8247328}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672392294,"epoch_us":1798672392294021,"event":"launcher_finished","pid":5353,"us":8247434}
+N07_BACKGROUND case=1 launcher_top=1 app_activity_retained=0 activity=5c4a7c3 pid=5353
+RuntimeError: AppActivity was discarded instead of backgrounded
+EXIT 1 END 2026-12-30T23:13:12Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 3f649c4721e3e16db4bdebf74ab560eae11556b0513186c4b1f4e8f20d45a917
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo clang clang-18 cut env head java keytool ld ld.lld llvm-strip nsh perl rm rustc sh tr unzip xcodebuild
+
+[launcher-affinity] separate task; driver misread two spaces after Hist
+START 2026-12-30T23:14:37Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=4b70a09f3a052f20ffb5f905ea50568a0e4d35bf324a35673512e566f9e3747a size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=7c513642e4c0045b8677822bf7cf50085433a48aa0ef01ec96855d9475f3ff4a
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=6095 mode=launcher
+N07_LAUNCHER_SETUP home_icon_unavailable=ValueError retry_scope=calibration_before_trial
+N07_LAUNCHER_CALIBRATION icon=[240,1152][440,1415] drawer_scroll=False menu={'Interrupt': '[272,598][839,735]', 'Mute': '[272,735][839,872]', 'Emergency stop': '[272,872][839,1009]', 'Revoke': '[272,1009][839,1146]'} activity=6ce3f8b->6ce3f8b pid=6095
+N07_LAUNCHER_CASE case=1 op=interrupt pid=6095 manifest=launcher
+N07_LAUNCHER_REOBSERVE case=1 stage=menu
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798672561787776
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798672561797567
+N07_LIFECYCLE case=1 epoch_us=1798672561806317 event=wm_on_paused_called activity=6ce3f8b source_pid=6095
+N07_LIFECYCLE case=1 epoch_us=1798672562473452 event=wm_on_stop_called activity=6ce3f8b source_pid=6095
+N07_LAUNCHER_LIMIT case=1 epoch_us=1798672563876940 pid=6095 budget_ms=2000
+N07_LAUNCHER_TOUCH case=1 event=hold_begin epoch_us=1798672564339056
+N07_LAUNCHER_TOUCH case=1 event=hold_end epoch_us=1798672565106408
+N07_LAUNCHER_TOUCH case=1 event=click_begin epoch_us=1798672567576592
+N07_LAUNCHER_TOUCH case=1 event=click_end epoch_us=1798672567585943
+N07_LIFECYCLE case=1 epoch_us=1798672567617921 event=wm_set_resumed_activity activity=6ce3f8b source_pid=565
+N07_LIFECYCLE case=1 epoch_us=1798672567654584 event=wm_finish_activity activity=6ce3f8b source_pid=565
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798672559550,"epoch_us":1798672559550562,"event":"checklist","pid":6095,"us":0}
+N07_LAUNCHER_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798672559647,"epoch_us":1798672559647475,"event":"guest_open","pid":6095,"us":96912}
+N07_LAUNCHER_EVENT {"case":1,"data":{"js_epoch_ms":1798672561740},"epoch_ms":1798672561740,"epoch_us":1798672561740655,"event":"limit_begin","pid":6095,"us":2190092}
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798672561741,"epoch_us":1798672561741092,"event":"checklist","pid":6095,"us":2190529}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672567630,"epoch_us":1798672567630976,"event":"launcher_received","pid":6095,"us":8080413}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672567631,"epoch_us":1798672567631312,"event":"voice_request","pid":6095,"us":8080749}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672567631,"epoch_us":1798672567631340,"event":"voice_processing","pid":6095,"us":8080777}
+N07_LAUNCHER_EVENT {"case":1,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798672567650,"epoch_us":1798672567650541,"event":"interrupt_receipt","pid":6095,"us":8099978}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798672567653,"epoch_us":1798672567653951,"event":"voice_result","pid":6095,"us":8103389}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672567654,"epoch_us":1798672567654173,"event":"launcher_finished","pid":6095,"us":8103610}
+N07_BACKGROUND case=1 launcher_top=1 app_activity_retained=0 activity=6ce3f8b pid=6095
+RuntimeError: AppActivity was discarded instead of backgrounded
+EXIT 1 END 2026-12-30T23:16:08Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 15efd5b1dc54d53580be99c3bdcbc210bf2a81844cfb9edaab73747ffdf3abf8
+BUILD_PROCESSES Python aapt2 adb bash build-script-bui build-script-build cargo clang clang-18 cut dirname head java keytool ld ld.lld llvm-strip nsh perl rustc sh tr xcodebuild xcrun zipalign
+
+[launcher-pin] system pinned shortcuts
+START 2026-12-30T23:17:08Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=a085004aa7662f0717f0a7c01b98f20e935f661cb12a27043d5f5ea3c6a3e450 size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=70ba324904a4dc8d3416b5e07bc2824e643a34285142845d3f9e9879cbe5b46a
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=6791 mode=launcher
+N07_LAUNCHER_PIN op=interrupt bounds=[56,589][224,810]
+N07_LAUNCHER_PIN op=mute bounds=[456,589][624,810]
+N07_LAUNCHER_PIN op=stop bounds=[856,589][1024,810]
+N07_LAUNCHER_CASE case=1 op=interrupt pid=6791 manifest=launcher
+N07_LAUNCHER_REOBSERVE case=1 stage=pinned
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798672746212134
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798672746220738
+N07_LIFECYCLE case=1 epoch_us=1798672746223418 event=wm_on_paused_called activity=f09974d source_pid=6791
+N07_LIFECYCLE case=1 epoch_us=1798672746889386 event=wm_on_stop_called activity=f09974d source_pid=6791
+N07_LAUNCHER_LIMIT case=1 epoch_us=1798672748307768 pid=6791 budget_ms=2000
+N07_LAUNCHER_TOUCH case=1 event=click_begin epoch_us=1798672748872445
+N07_LAUNCHER_TOUCH case=1 event=click_end epoch_us=1798672748883066
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798672743997,"epoch_us":1798672743997744,"event":"checklist","pid":6791,"us":0}
+N07_LAUNCHER_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798672744093,"epoch_us":1798672744093555,"event":"guest_open","pid":6791,"us":95811}
+N07_LAUNCHER_EVENT {"case":1,"data":{"js_epoch_ms":1798672746168},"epoch_ms":1798672746168,"epoch_us":1798672746168273,"event":"limit_begin","pid":6791,"us":2170528}
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798672746168,"epoch_us":1798672746168455,"event":"checklist","pid":6791,"us":2170710}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672748912,"epoch_us":1798672748912169,"event":"launcher_received","pid":6791,"us":4914425}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672748912,"epoch_us":1798672748912209,"event":"voice_request","pid":6791,"us":4914464}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672748912,"epoch_us":1798672748912219,"event":"voice_processing","pid":6791,"us":4914475}
+N07_LAUNCHER_EVENT {"case":1,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798672748940,"epoch_us":1798672748940849,"event":"interrupt_receipt","pid":6791,"us":4943105}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798672748942,"epoch_us":1798672748942599,"event":"voice_result","pid":6791,"us":4944855}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672748942,"epoch_us":1798672748942803,"event":"launcher_finished","pid":6791,"us":4945059}
+N07_BACKGROUND case=1 launcher_top=1 app_activity_retained=1 activity=f09974d pid=6791
+N07_LAUNCHER_TIMING case=1 op=interrupt pid=6791 begin=1798672746168000 cutoff=1798672748307768 click=after processing=after recv=1798672748912169 process_begin=1798672748912219 result=1798672748942599 checklist_2=1798672746168455 budget_ms=2000
+N07_LAUNCHER_EVENT {"case": 1, "data": {"js_epoch_ms": 1798672753834}, "epoch_ms": 1798672753834, "epoch_us": 1798672753834747, "event": "alive", "pid": 6791, "us": 9837002}
+N07_LAUNCHER_EVENT {"case": 1, "data": {"done": true, "id": "checklist-1", "stage": "after", "step": 3}, "epoch_ms": 1798672753923, "epoch_us": 1798672753923456, "event": "checklist", "pid": 6791, "us": 9925711}
+N07_LAUNCHER_EVENT {"case": 1, "data": {}, "epoch_ms": 1798672756006, "epoch_us": 1798672756006836, "event": "guest_close", "pid": 6791, "us": 12009091}
+N07_LAUNCHER_RESUMED case=1 pid=6791 same_activity=1 task=3/3 draft_unchanged=1 cover=2 exports=0
+N07_LAUNCHER_CASE case=2 op=mute pid=6791 manifest=launcher
+N07_LAUNCHER_REOBSERVE case=2 stage=pinned
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+N07_LAUNCHER_TOUCH case=2 event=home_begin epoch_us=1798672762711297
+N07_LAUNCHER_TOUCH case=2 event=home_end epoch_us=1798672762719935
+N07_LIFECYCLE case=2 epoch_us=1798672762724088 event=wm_on_paused_called activity=f09974d source_pid=6791
+N07_LIFECYCLE case=2 epoch_us=1798672763393125 event=wm_on_stop_called activity=f09974d source_pid=6791
+N07_LAUNCHER_LIMIT case=2 epoch_us=1798672764791855 pid=6791 budget_ms=2000
+N07_LAUNCHER_TOUCH case=2 event=click_begin epoch_us=1798672765302049
+N07_LAUNCHER_TOUCH case=2 event=click_end epoch_us=1798672765312053
+N07_LAUNCHER_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"before","step":1},"epoch_ms":1798672760502,"epoch_us":1798672760502787,"event":"checklist","pid":6791,"us":16505043}
+N07_LAUNCHER_EVENT {"case":2,"data":{"call_budget_ms":2000},"epoch_ms":1798672760595,"epoch_us":1798672760595026,"event":"guest_open","pid":6791,"us":16597281}
+N07_LAUNCHER_EVENT {"case":2,"data":{"js_epoch_ms":1798672762664},"epoch_ms":1798672762665,"epoch_us":1798672762665151,"event":"limit_begin","pid":6791,"us":18667407}
+N07_LAUNCHER_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"during","step":2},"epoch_ms":1798672762665,"epoch_us":1798672762665340,"event":"checklist","pid":6791,"us":18667596}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute"},"epoch_ms":1798672765341,"epoch_us":1798672765341534,"event":"launcher_received","pid":6791,"us":21343790}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute","origin":"launcher"},"epoch_ms":1798672765341,"epoch_us":1798672765341579,"event":"voice_request","pid":6791,"us":21343835}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute","origin":"launcher"},"epoch_ms":1798672765341,"epoch_us":1798672765341591,"event":"voice_processing","pid":6791,"us":21343847}
+N07_LAUNCHER_EVENT {"case":2,"data":{"route":"playback","settled":false},"epoch_ms":1798672765356,"epoch_us":1798672765356860,"event":"voice_ack","pid":6791,"us":21359115}
+N07_LAUNCHER_EVENT {"case":2,"data":{"route":"capture","settled":true},"epoch_ms":1798672765371,"epoch_us":1798672765371655,"event":"voice_ack","pid":6791,"us":21373910}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute","phase":"muted","playing":false},"epoch_ms":1798672765378,"epoch_us":1798672765378227,"event":"voice_result","pid":6791,"us":21380482}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute"},"epoch_ms":1798672765378,"epoch_us":1798672765378322,"event":"launcher_finished","pid":6791,"us":21380578}
+N07_BACKGROUND case=2 launcher_top=1 app_activity_retained=1 activity=f09974d pid=6791
+N07_LAUNCHER_TIMING case=2 op=mute pid=6791 begin=1798672762664000 cutoff=1798672764791855 click=after processing=after recv=1798672765341534 process_begin=1798672765341591 result=1798672765378227 checklist_2=1798672762665340 budget_ms=2000
+N07_LAUNCHER_EVENT {"case": 2, "data": {"js_epoch_ms": 1798672770210}, "epoch_ms": 1798672770210, "epoch_us": 1798672770210294, "event": "alive", "pid": 6791, "us": 26212550}
+N07_LAUNCHER_EVENT {"case": 2, "data": {"done": true, "id": "checklist-2", "stage": "after", "step": 3}, "epoch_ms": 1798672770295, "epoch_us": 1798672770295935, "event": "checklist", "pid": 6791, "us": 26298191}
+N07_LAUNCHER_EVENT {"case": 2, "data": {}, "epoch_ms": 1798672772374, "epoch_us": 1798672772374737, "event": "guest_close", "pid": 6791, "us": 28376992}
+N07_LAUNCHER_RESUMED case=2 pid=6791 same_activity=1 task=3/3 draft_unchanged=1 cover=2 exports=0
+N07_LAUNCHER_CASE case=3 op=stop pid=6791 manifest=launcher
+N07_LAUNCHER_REOBSERVE case=3 stage=pinned
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+N07_LAUNCHER_TOUCH case=3 event=home_begin epoch_us=1798672778950704
+N07_LAUNCHER_TOUCH case=3 event=home_end epoch_us=1798672778961412
+N07_LIFECYCLE case=3 epoch_us=1798672778964780 event=wm_on_paused_called activity=f09974d source_pid=6791
+N07_LIFECYCLE case=3 epoch_us=1798672779394384 event=wm_on_stop_called activity=f09974d source_pid=6791
+N07_LAUNCHER_LIMIT case=3 epoch_us=1798672781038720 pid=6791 budget_ms=2000
+N07_LAUNCHER_TOUCH case=3 event=click_begin epoch_us=1798672781435673
+N07_LAUNCHER_TOUCH case=3 event=click_end epoch_us=1798672781445120
+N07_LAUNCHER_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"before","step":1},"epoch_ms":1798672776772,"epoch_us":1798672776772915,"event":"checklist","pid":6791,"us":32775171}
+N07_LAUNCHER_EVENT {"case":3,"data":{"call_budget_ms":2000},"epoch_ms":1798672776872,"epoch_us":1798672776872871,"event":"guest_open","pid":6791,"us":32875126}
+N07_LAUNCHER_EVENT {"case":3,"data":{"js_epoch_ms":1798672778904},"epoch_ms":1798672778904,"epoch_us":1798672778904962,"event":"limit_begin","pid":6791,"us":34907217}
+N07_LAUNCHER_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"during","step":2},"epoch_ms":1798672778905,"epoch_us":1798672778905162,"event":"checklist","pid":6791,"us":34907418}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop"},"epoch_ms":1798672781475,"epoch_us":1798672781475411,"event":"launcher_received","pid":6791,"us":37477666}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop","origin":"launcher"},"epoch_ms":1798672781475,"epoch_us":1798672781475476,"event":"voice_request","pid":6791,"us":37477731}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop","origin":"launcher"},"epoch_ms":1798672781475,"epoch_us":1798672781475486,"event":"voice_processing","pid":6791,"us":37477742}
+N07_LAUNCHER_EVENT {"case":3,"data":{"route":"playback","settled":false},"epoch_ms":1798672781492,"epoch_us":1798672781492644,"event":"voice_ack","pid":6791,"us":37494900}
+N07_LAUNCHER_EVENT {"case":3,"data":{"route":"capture","settled":true},"epoch_ms":1798672781506,"epoch_us":1798672781506901,"event":"voice_ack","pid":6791,"us":37509156}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop","phase":"stopped","playing":false},"epoch_ms":1798672781513,"epoch_us":1798672781513557,"event":"voice_result","pid":6791,"us":37515813}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop"},"epoch_ms":1798672781513,"epoch_us":1798672781513712,"event":"launcher_finished","pid":6791,"us":37515968}
+N07_BACKGROUND case=3 launcher_top=1 app_activity_retained=1 activity=f09974d pid=6791
+N07_LAUNCHER_TIMING case=3 op=stop pid=6791 begin=1798672778904000 cutoff=1798672781038720 click=after processing=after recv=1798672781475411 process_begin=1798672781475486 result=1798672781513557 checklist_2=1798672778905162 budget_ms=2000
+N07_LAUNCHER_EVENT {"case": 3, "data": {"js_epoch_ms": 1798672786364}, "epoch_ms": 1798672786364, "epoch_us": 1798672786364391, "event": "alive", "pid": 6791, "us": 42366647}
+N07_LAUNCHER_EVENT {"case": 3, "data": {"done": true, "id": "checklist-3", "stage": "after", "step": 3}, "epoch_ms": 1798672786449, "epoch_us": 1798672786449749, "event": "checklist", "pid": 6791, "us": 42452004}
+N07_LAUNCHER_EVENT {"case": 3, "data": {}, "epoch_ms": 1798672788523, "epoch_us": 1798672788523752, "event": "guest_close", "pid": 6791, "us": 44526008}
+N07_LAUNCHER_RESUMED case=3 pid=6791 same_activity=1 task=3/3 draft_unchanged=1 cover=2 exports=0
+N07_LAUNCHER_MEASURED_OK cases=3 same_process=1
+EXIT 0 END 2026-12-30T23:19:48Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 3be746c052a579d3061b3dd14f6dad786a5703432e845a67b29818739bf58b43
+BUILD_PROCESSES Python aapt2 adb bash build-script-bui build-script-build cargo cc clang cut head java keytool ld ld.lld llvm-strip nsh perl rm rustc sh tr xcodebuild xcrun
+
+[launcher-ready] first in-budget shortcut delivery; cutoff read too early
+START 2026-12-30T23:20:02Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=03d442715171d61d76034e387f1a5295496e78d7e467092ee2468d6e2206fee9 size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=f9a2afab18bbc6787375002604a49036d40a6e90e9910bd6718c6bf3b9857e4a
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=8517 mode=launcher
+N07_LAUNCHER_PIN op=interrupt bounds=[56,589][224,810]
+N07_LAUNCHER_PIN op=mute bounds=[456,589][624,810]
+N07_LAUNCHER_PIN op=stop bounds=[856,589][1024,810]
+N07_LAUNCHER_CASE case=1 op=interrupt pid=8517 manifest=launcher
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798672907818873
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798672907829736
+N07_LIFECYCLE case=1 epoch_us=1798672907832073 event=wm_on_paused_called activity=3802638 source_pid=8517
+N07_LIFECYCLE case=1 epoch_us=1798672908490048 event=wm_on_stop_called activity=3802638 source_pid=8517
+N07_LAUNCHER_TOUCH case=1 event=pixels_ready epoch_us=1798672908590045
+N07_LAUNCHER_TOUCH case=1 event=click_begin epoch_us=1798672908592784
+N07_LAUNCHER_TOUCH case=1 event=click_end epoch_us=1798672908602502
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798672905603,"epoch_us":1798672905603139,"event":"checklist","pid":8517,"us":0}
+N07_LAUNCHER_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798672905695,"epoch_us":1798672905695582,"event":"guest_open","pid":8517,"us":92442}
+N07_LAUNCHER_EVENT {"case":1,"data":{"js_epoch_ms":1798672907771},"epoch_ms":1798672907771,"epoch_us":1798672907771752,"event":"limit_begin","pid":8517,"us":2168613}
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798672907771,"epoch_us":1798672907771921,"event":"checklist","pid":8517,"us":2168782}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672908659,"epoch_us":1798672908659416,"event":"launcher_received","pid":8517,"us":3056276}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672908659,"epoch_us":1798672908659553,"event":"voice_request","pid":8517,"us":3056413}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798672908659,"epoch_us":1798672908659577,"event":"voice_processing","pid":8517,"us":3056438}
+N07_LAUNCHER_EVENT {"case":1,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798672908677,"epoch_us":1798672908677210,"event":"interrupt_receipt","pid":8517,"us":3074071}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798672908679,"epoch_us":1798672908679896,"event":"voice_result","pid":8517,"us":3076757}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798672908680,"epoch_us":1798672908680036,"event":"launcher_finished","pid":8517,"us":3076896}
+N07_BACKGROUND case=1 launcher_top=1 app_activity_retained=1 activity=3802638 pid=8517
+AssertionError
+EXIT 1 END 2026-12-30T23:21:49Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 7757b27974d37681187282ec203447339364ecc94336c7f20c847e283fcad11c
+BUILD_PROCESSES <defunct> Python aapt2 adb bash build-script-bui build-script-build cargo clang clang-18 cut env head java keytool ld ld.lld llvm-ar llvm-strip nsh perl rm rustc sh tr xcodebuild xcrun
+
+[launcher-complete] system pins with in-budget readiness and bounded cutoff observation
+START 2026-12-30T23:26:22Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=984ac208c58d5198c269f857e4e615fdfef0491e27842a22000f0355b7f55f98 size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=48fe030f880fe8adf1edd946247ca5e681cd833555c77ed9f134f5db67076247
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_LAUNCHER_HOST art=1 libnsh=1 pid=12281 mode=launcher
+N07_LAUNCHER_PIN op=interrupt bounds=[56,589][224,810]
+N07_LAUNCHER_PIN op=mute bounds=[456,589][624,810]
+N07_LAUNCHER_PIN op=stop bounds=[856,589][1024,810]
+N07_LAUNCHER_CASE case=1 op=interrupt pid=12281 manifest=launcher
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_TOUCH case=1 event=home_begin epoch_us=1798673283669626
+N07_LAUNCHER_TOUCH case=1 event=home_end epoch_us=1798673283680159
+N07_LIFECYCLE case=1 epoch_us=1798673283682594 event=wm_on_paused_called activity=19437c5 source_pid=12281
+N07_LIFECYCLE case=1 epoch_us=1798673284361119 event=wm_on_stop_called activity=19437c5 source_pid=12281
+N07_LAUNCHER_TOUCH case=1 event=pixels_ready epoch_us=1798673284463873
+N07_LAUNCHER_TOUCH case=1 event=click_begin epoch_us=1798673284467398
+N07_LAUNCHER_TOUCH case=1 event=click_end epoch_us=1798673284477346
+N07_LAUNCHER_LIMIT case=1 epoch_us=1798673285817650 pid=12281 budget_ms=2000
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798673281421,"epoch_us":1798673281421142,"event":"checklist","pid":12281,"us":0}
+N07_LAUNCHER_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798673281521,"epoch_us":1798673281521247,"event":"guest_open","pid":12281,"us":100105}
+N07_LAUNCHER_EVENT {"case":1,"data":{"js_epoch_ms":1798673283619},"epoch_ms":1798673283619,"epoch_us":1798673283619651,"event":"limit_begin","pid":12281,"us":2198509}
+N07_LAUNCHER_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798673283619,"epoch_us":1798673283619827,"event":"checklist","pid":12281,"us":2198684}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798673284513,"epoch_us":1798673284513916,"event":"launcher_received","pid":12281,"us":3092773}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798673284513,"epoch_us":1798673284513953,"event":"voice_request","pid":12281,"us":3092810}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","origin":"launcher"},"epoch_ms":1798673284513,"epoch_us":1798673284513963,"event":"voice_processing","pid":12281,"us":3092820}
+N07_LAUNCHER_EVENT {"case":1,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798673284547,"epoch_us":1798673284547177,"event":"interrupt_receipt","pid":12281,"us":3126034}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798673284558,"epoch_us":1798673284558268,"event":"voice_result","pid":12281,"us":3137126}
+N07_LAUNCHER_EVENT {"case":1,"data":{"op":"interrupt"},"epoch_ms":1798673284558,"epoch_us":1798673284558670,"event":"launcher_finished","pid":12281,"us":3137528}
+N07_BACKGROUND case=1 launcher_top=1 app_activity_retained=1 activity=19437c5 pid=12281
+N07_LAUNCHER_TIMING case=1 op=interrupt pid=12281 begin=1798673283619000 cutoff=1798673285817650 click=inside processing=inside recv=1798673284513916 process_begin=1798673284513963 result=1798673284558268 last_pulse_ms=1798673285794 checklist_2=1798673283619827 budget_ms=2000
+N07_LAUNCHER_EVENT {"case": 1, "data": {"js_epoch_ms": 1798673290558}, "epoch_ms": 1798673290558, "epoch_us": 1798673290558936, "event": "alive", "pid": 12281, "us": 9137793}
+N07_LAUNCHER_EVENT {"case": 1, "data": {"done": true, "id": "checklist-1", "stage": "after", "step": 3}, "epoch_ms": 1798673290646, "epoch_us": 1798673290646562, "event": "checklist", "pid": 12281, "us": 9225420}
+N07_LAUNCHER_EVENT {"case": 1, "data": {}, "epoch_ms": 1798673292761, "epoch_us": 1798673292761704, "event": "guest_close", "pid": 12281, "us": 11340562}
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+N07_LAUNCHER_RESUMED case=1 pid=12281 same_activity=1 task=3/3 draft_unchanged=1 cover=2 album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 exports=0
+N07_LAUNCHER_CASE case=2 op=mute pid=12281 manifest=launcher
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+N07_LAUNCHER_TOUCH case=2 event=home_begin epoch_us=1798673299555720
+N07_LAUNCHER_TOUCH case=2 event=home_end epoch_us=1798673299564703
+N07_LIFECYCLE case=2 epoch_us=1798673299568001 event=wm_on_paused_called activity=19437c5 source_pid=12281
+N07_LIFECYCLE case=2 epoch_us=1798673300242029 event=wm_on_stop_called activity=19437c5 source_pid=12281
+N07_LAUNCHER_TOUCH case=2 event=pixels_ready epoch_us=1798673300376247
+N07_LAUNCHER_TOUCH case=2 event=click_begin epoch_us=1798673300378659
+N07_LAUNCHER_TOUCH case=2 event=click_end epoch_us=1798673300387790
+N07_LAUNCHER_LIMIT case=2 epoch_us=1798673301684185 pid=12281 budget_ms=2000
+N07_LAUNCHER_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"before","step":1},"epoch_ms":1798673297334,"epoch_us":1798673297334318,"event":"checklist","pid":12281,"us":15913176}
+N07_LAUNCHER_EVENT {"case":2,"data":{"call_budget_ms":2000},"epoch_ms":1798673297426,"epoch_us":1798673297426350,"event":"guest_open","pid":12281,"us":16005208}
+N07_LAUNCHER_EVENT {"case":2,"data":{"js_epoch_ms":1798673299509},"epoch_ms":1798673299509,"epoch_us":1798673299509122,"event":"limit_begin","pid":12281,"us":18087980}
+N07_LAUNCHER_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"during","step":2},"epoch_ms":1798673299510,"epoch_us":1798673299510026,"event":"checklist","pid":12281,"us":18088883}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute"},"epoch_ms":1798673300427,"epoch_us":1798673300427969,"event":"launcher_received","pid":12281,"us":19006827}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute","origin":"launcher"},"epoch_ms":1798673300428,"epoch_us":1798673300428000,"event":"voice_request","pid":12281,"us":19006858}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute","origin":"launcher"},"epoch_ms":1798673300428,"epoch_us":1798673300428010,"event":"voice_processing","pid":12281,"us":19006868}
+N07_LAUNCHER_EVENT {"case":2,"data":{"route":"playback","settled":false},"epoch_ms":1798673300445,"epoch_us":1798673300445145,"event":"voice_ack","pid":12281,"us":19024002}
+N07_LAUNCHER_EVENT {"case":2,"data":{"route":"capture","settled":true},"epoch_ms":1798673300462,"epoch_us":1798673300462449,"event":"voice_ack","pid":12281,"us":19041306}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute","phase":"muted","playing":false},"epoch_ms":1798673300476,"epoch_us":1798673300476826,"event":"voice_result","pid":12281,"us":19055683}
+N07_LAUNCHER_EVENT {"case":2,"data":{"op":"mute"},"epoch_ms":1798673300476,"epoch_us":1798673300476941,"event":"launcher_finished","pid":12281,"us":19055799}
+N07_BACKGROUND case=2 launcher_top=1 app_activity_retained=1 activity=19437c5 pid=12281
+N07_LAUNCHER_TIMING case=2 op=mute pid=12281 begin=1798673299509000 cutoff=1798673301684185 click=inside processing=inside recv=1798673300427969 process_begin=1798673300428010 result=1798673300476826 last_pulse_ms=1798673301679 checklist_2=1798673299510026 budget_ms=2000
+N07_LAUNCHER_EVENT {"case": 2, "data": {"js_epoch_ms": 1798673306513}, "epoch_ms": 1798673306513, "epoch_us": 1798673306513458, "event": "alive", "pid": 12281, "us": 25092316}
+N07_LAUNCHER_EVENT {"case": 2, "data": {"done": true, "id": "checklist-2", "stage": "after", "step": 3}, "epoch_ms": 1798673306600, "epoch_us": 1798673306600831, "event": "checklist", "pid": 12281, "us": 25179688}
+N07_LAUNCHER_EVENT {"case": 2, "data": {}, "epoch_ms": 1798673308700, "epoch_us": 1798673308700908, "event": "guest_close", "pid": 12281, "us": 27279766}
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+N07_LAUNCHER_RESUMED case=2 pid=12281 same_activity=1 task=3/3 draft_unchanged=1 cover=2 album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 exports=0
+N07_LAUNCHER_CASE case=3 op=stop pid=12281 manifest=launcher
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+N07_LAUNCHER_TOUCH case=3 event=home_begin epoch_us=1798673315502195
+N07_LAUNCHER_TOUCH case=3 event=home_end epoch_us=1798673315510866
+N07_LIFECYCLE case=3 epoch_us=1798673315514219 event=wm_on_paused_called activity=19437c5 source_pid=12281
+N07_LIFECYCLE case=3 epoch_us=1798673316176696 event=wm_on_stop_called activity=19437c5 source_pid=12281
+N07_LAUNCHER_TOUCH case=3 event=pixels_ready epoch_us=1798673316295198
+N07_LAUNCHER_TOUCH case=3 event=click_begin epoch_us=1798673316297546
+N07_LAUNCHER_TOUCH case=3 event=click_end epoch_us=1798673316306595
+N07_LAUNCHER_LIMIT case=3 epoch_us=1798673317621211 pid=12281 budget_ms=2000
+N07_LAUNCHER_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"before","step":1},"epoch_ms":1798673313282,"epoch_us":1798673313282024,"event":"checklist","pid":12281,"us":31860882}
+N07_LAUNCHER_EVENT {"case":3,"data":{"call_budget_ms":2000},"epoch_ms":1798673313373,"epoch_us":1798673313373736,"event":"guest_open","pid":12281,"us":31952594}
+N07_LAUNCHER_EVENT {"case":3,"data":{"js_epoch_ms":1798673315453},"epoch_ms":1798673315453,"epoch_us":1798673315453747,"event":"limit_begin","pid":12281,"us":34032604}
+N07_LAUNCHER_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"during","step":2},"epoch_ms":1798673315453,"epoch_us":1798673315453943,"event":"checklist","pid":12281,"us":34032801}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop"},"epoch_ms":1798673316342,"epoch_us":1798673316342390,"event":"launcher_received","pid":12281,"us":34921247}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop","origin":"launcher"},"epoch_ms":1798673316342,"epoch_us":1798673316342434,"event":"voice_request","pid":12281,"us":34921291}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop","origin":"launcher"},"epoch_ms":1798673316342,"epoch_us":1798673316342443,"event":"voice_processing","pid":12281,"us":34921301}
+N07_LAUNCHER_EVENT {"case":3,"data":{"route":"playback","settled":false},"epoch_ms":1798673316359,"epoch_us":1798673316359194,"event":"voice_ack","pid":12281,"us":34938051}
+N07_LAUNCHER_EVENT {"case":3,"data":{"route":"capture","settled":true},"epoch_ms":1798673316377,"epoch_us":1798673316377135,"event":"voice_ack","pid":12281,"us":34955992}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop","phase":"stopped","playing":false},"epoch_ms":1798673316390,"epoch_us":1798673316390698,"event":"voice_result","pid":12281,"us":34969556}
+N07_LAUNCHER_EVENT {"case":3,"data":{"op":"stop"},"epoch_ms":1798673316390,"epoch_us":1798673316390839,"event":"launcher_finished","pid":12281,"us":34969697}
+N07_BACKGROUND case=3 launcher_top=1 app_activity_retained=1 activity=19437c5 pid=12281
+N07_LAUNCHER_TIMING case=3 op=stop pid=12281 begin=1798673315453000 cutoff=1798673317621211 click=inside processing=inside recv=1798673316342390 process_begin=1798673316342443 result=1798673316390698 last_pulse_ms=1798673317553 checklist_2=1798673315453943 budget_ms=2000
+N07_LAUNCHER_EVENT {"case": 3, "data": {"js_epoch_ms": 1798673322390}, "epoch_ms": 1798673322390, "epoch_us": 1798673322390987, "event": "alive", "pid": 12281, "us": 40969844}
+N07_LAUNCHER_EVENT {"case": 3, "data": {"done": true, "id": "checklist-3", "stage": "after", "step": 3}, "epoch_ms": 1798673322486, "epoch_us": 1798673322486706, "event": "checklist", "pid": 12281, "us": 41065564}
+N07_LAUNCHER_EVENT {"case": 3, "data": {}, "epoch_ms": 1798673324594, "epoch_us": 1798673324594608, "event": "guest_close", "pid": 12281, "us": 43173465}
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+N07_LAUNCHER_RESUMED case=3 pid=12281 same_activity=1 task=3/3 draft_unchanged=1 cover=2 album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 exports=0
+N07_LAUNCHER_MEASURED_OK cases=3 same_process=1
+EXIT 0 END 2026-12-30T23:28:44Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: 3f21b8d6e66438523a78b4c394556007a6e518e21735d16e1e29571bb22b21de
+BUILD_PROCESSES <defunct> Python adb bash build-script-bui build-script-build cargo clang cut env java keytool ld ld.lld llvm-strip nsh perl rustc sh xcodebuild xcrun
+
+[n07-regression] original NSH controls
+START 2026-12-30T23:21:49Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=67b09e2246411f417fd03ab06ce43b1acef557234531e7f552767e3fabd343fc js=ffeecc5fbfc33332f46f8eef1dc6058224b53b99a023ab9b1bae2e61092d4561
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=44ff6ab979e050e83efffc4343635ab1d91ed7f1e7718c4f3b73a27f4a515605 size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=5d628ec8e9e37920ce5a7ca5fec9bdbffa14e19d9439d26e7c666b9743ff9423
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N07_CASE case=1 mode=normal op=mute pid=9329
+N07_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798672977027,"epoch_us":1798672977027203,"event":"checklist","pid":9329,"us":0}
+N07_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798672977120,"epoch_us":1798672977120754,"event":"guest_open","pid":9329,"us":93551}
+N07_EVENT {"case":1,"data":{"js_epoch_ms":1798672979182},"epoch_ms":1798672979182,"epoch_us":1798672979182102,"event":"normal_begin","pid":9329,"us":2154898}
+N07_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798672979182,"epoch_us":1798672979182370,"event":"checklist","pid":9329,"us":2155167}
+N07_EVENT {"case":1,"data":{"op":"mute","origin":"page"},"epoch_ms":1798672979270,"epoch_us":1798672979270193,"event":"voice_request","pid":9329,"us":2242989}
+N07_EVENT {"case":1,"data":{"op":"mute","origin":"page"},"epoch_ms":1798672979270,"epoch_us":1798672979270223,"event":"voice_processing","pid":9329,"us":2243019}
+N07_EVENT {"case":1,"data":{"route":"playback","settled":false},"epoch_ms":1798672979277,"epoch_us":1798672979277391,"event":"voice_ack","pid":9329,"us":2250187}
+N07_EVENT {"case":1,"data":{"route":"capture","settled":true},"epoch_ms":1798672979284,"epoch_us":1798672979284673,"event":"voice_ack","pid":9329,"us":2257470}
+N07_EVENT {"case":1,"data":{"op":"mute","phase":"muted","playing":false},"epoch_ms":1798672979290,"epoch_us":1798672979290783,"event":"voice_result","pid":9329,"us":2263580}
+N07_EVENT {"case":1,"data":{"js_epoch_ms":1798672980182},"epoch_ms":1798672980182,"epoch_us":1798672980182029,"event":"normal_returned","pid":9329,"us":3154826}
+N07_EVENT {"case":1,"data":{"js_epoch_ms":1798672982326},"epoch_ms":1798672982326,"epoch_us":1798672982326369,"event":"alive","pid":9329,"us":5299166}
+N07_EVENT {"case":1,"data":{"done":true,"id":"checklist-1","stage":"after","step":3},"epoch_ms":1798672982420,"epoch_us":1798672982420055,"event":"checklist","pid":9329,"us":5392851}
+N07_EVENT {"case":1,"data":{},"epoch_ms":1798672984462,"epoch_us":1798672984462613,"event":"guest_close","pid":9329,"us":7435410}
+N07_OVERLAP case=1 span_us=979822 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_CASE case=2 mode=limit op=interrupt pid=9329
+N07_SDK_LIMIT          1798672995.037  9329  9765 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms
+N07_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"before","step":1},"epoch_ms":1798672990799,"epoch_us":1798672990799593,"event":"checklist","pid":9329,"us":13772390}
+N07_EVENT {"case":2,"data":{"call_budget_ms":2000},"epoch_ms":1798672990891,"epoch_us":1798672990891776,"event":"guest_open","pid":9329,"us":13864572}
+N07_EVENT {"case":2,"data":{"js_epoch_ms":1798672992994},"epoch_ms":1798672992994,"epoch_us":1798672992994608,"event":"limit_begin","pid":9329,"us":15967405}
+N07_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"during","step":2},"epoch_ms":1798672992995,"epoch_us":1798672992995495,"event":"checklist","pid":9329,"us":15968291}
+N07_EVENT {"case":2,"data":{"op":"interrupt","origin":"page"},"epoch_ms":1798672993085,"epoch_us":1798672993085341,"event":"voice_request","pid":9329,"us":16058137}
+N07_EVENT {"case":2,"data":{"op":"interrupt","origin":"page"},"epoch_ms":1798672993085,"epoch_us":1798672993085438,"event":"voice_processing","pid":9329,"us":16058235}
+N07_EVENT {"case":2,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798672993095,"epoch_us":1798672993095470,"event":"interrupt_receipt","pid":9329,"us":16068267}
+N07_EVENT {"case":2,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798672993096,"epoch_us":1798672993096969,"event":"voice_result","pid":9329,"us":16069766}
+N07_EVENT {"case":2,"data":{"js_epoch_ms":1798672997125},"epoch_ms":1798672997125,"epoch_us":1798672997125570,"event":"alive","pid":9329,"us":20098366}
+N07_EVENT {"case":2,"data":{"done":true,"id":"checklist-2","stage":"after","step":3},"epoch_ms":1798672997215,"epoch_us":1798672997215496,"event":"checklist","pid":9329,"us":20188293}
+N07_EVENT {"case":2,"data":{},"epoch_ms":1798672999287,"epoch_us":1798672999287129,"event":"guest_close","pid":9329,"us":22259925}
+N07_OVERLAP case=2 span_us=2029380 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_CASE case=3 mode=limit op=mute pid=9329
+N07_SDK_LIMIT          1798673009.825  9329 10085 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms
+N07_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"before","step":1},"epoch_ms":1798673005634,"epoch_us":1798673005634339,"event":"checklist","pid":9329,"us":28607136}
+N07_EVENT {"case":3,"data":{"call_budget_ms":2000},"epoch_ms":1798673005725,"epoch_us":1798673005725752,"event":"guest_open","pid":9329,"us":28698549}
+N07_EVENT {"case":3,"data":{"js_epoch_ms":1798673007807},"epoch_ms":1798673007808,"epoch_us":1798673007808035,"event":"limit_begin","pid":9329,"us":30780832}
+N07_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"during","step":2},"epoch_ms":1798673007809,"epoch_us":1798673007809093,"event":"checklist","pid":9329,"us":30781890}
+N07_EVENT {"case":3,"data":{"op":"mute","origin":"page"},"epoch_ms":1798673007897,"epoch_us":1798673007897659,"event":"voice_request","pid":9329,"us":30870456}
+N07_EVENT {"case":3,"data":{"op":"mute","origin":"page"},"epoch_ms":1798673007897,"epoch_us":1798673007897698,"event":"voice_processing","pid":9329,"us":30870495}
+N07_EVENT {"case":3,"data":{"route":"playback","settled":false},"epoch_ms":1798673007904,"epoch_us":1798673007904451,"event":"voice_ack","pid":9329,"us":30877247}
+N07_EVENT {"case":3,"data":{"route":"capture","settled":true},"epoch_ms":1798673007911,"epoch_us":1798673007911763,"event":"voice_ack","pid":9329,"us":30884559}
+N07_EVENT {"case":3,"data":{"op":"mute","phase":"muted","playing":false},"epoch_ms":1798673007919,"epoch_us":1798673007919037,"event":"voice_result","pid":9329,"us":30891833}
+N07_EVENT {"case":3,"data":{"js_epoch_ms":1798673011913},"epoch_ms":1798673011913,"epoch_us":1798673011913614,"event":"alive","pid":9329,"us":34886411}
+N07_EVENT {"case":3,"data":{"done":true,"id":"checklist-3","stage":"after","step":3},"epoch_ms":1798673011998,"epoch_us":1798673011998211,"event":"checklist","pid":9329,"us":34971007}
+N07_EVENT {"case":3,"data":{},"epoch_ms":1798673014078,"epoch_us":1798673014078655,"event":"guest_close","pid":9329,"us":37051451}
+N07_OVERLAP case=3 span_us=1959950 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_CASE case=4 mode=limit op=stop pid=9329
+N07_SDK_LIMIT          1798673024.600  9329 10405 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms
+N07_EVENT {"case":4,"data":{"done":false,"id":"checklist-4","stage":"before","step":1},"epoch_ms":1798673020390,"epoch_us":1798673020390796,"event":"checklist","pid":9329,"us":43363593}
+N07_EVENT {"case":4,"data":{"call_budget_ms":2000},"epoch_ms":1798673020483,"epoch_us":1798673020483968,"event":"guest_open","pid":9329,"us":43456764}
+N07_EVENT {"case":4,"data":{"js_epoch_ms":1798673022579},"epoch_ms":1798673022579,"epoch_us":1798673022579639,"event":"limit_begin","pid":9329,"us":45552435}
+N07_EVENT {"case":4,"data":{"done":false,"id":"checklist-4","stage":"during","step":2},"epoch_ms":1798673022579,"epoch_us":1798673022579821,"event":"checklist","pid":9329,"us":45552618}
+N07_EVENT {"case":4,"data":{"op":"stop","origin":"page"},"epoch_ms":1798673022668,"epoch_us":1798673022668890,"event":"voice_request","pid":9329,"us":45641686}
+N07_EVENT {"case":4,"data":{"op":"stop","origin":"page"},"epoch_ms":1798673022668,"epoch_us":1798673022668926,"event":"voice_processing","pid":9329,"us":45641723}
+N07_EVENT {"case":4,"data":{"route":"playback","settled":false},"epoch_ms":1798673022677,"epoch_us":1798673022677395,"event":"voice_ack","pid":9329,"us":45650191}
+N07_EVENT {"case":4,"data":{"route":"capture","settled":true},"epoch_ms":1798673022684,"epoch_us":1798673022684591,"event":"voice_ack","pid":9329,"us":45657387}
+N07_EVENT {"case":4,"data":{"op":"stop","phase":"stopped","playing":false},"epoch_ms":1798673022691,"epoch_us":1798673022691922,"event":"voice_result","pid":9329,"us":45664719}
+N07_EVENT {"case":4,"data":{"js_epoch_ms":1798673026720},"epoch_ms":1798673026720,"epoch_us":1798673026720750,"event":"alive","pid":9329,"us":49693546}
+N07_EVENT {"case":4,"data":{"done":true,"id":"checklist-4","stage":"after","step":3},"epoch_ms":1798673026806,"epoch_us":1798673026806834,"event":"checklist","pid":9329,"us":49779631}
+N07_EVENT {"case":4,"data":{},"epoch_ms":1798673028843,"epoch_us":1798673028843708,"event":"guest_close","pid":9329,"us":51816504}
+N07_OVERLAP case=4 span_us=1959340 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_ANDROID_APPVIEW_OVERLAP_OK
+EXIT 0 END 2026-12-30T23:23:51Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: d3666ff9cb9ca14c3c1f0c66d4566a1276a42ab3c2a877fe73c930e1c6b1ba90
+BUILD_PROCESSES <defunct> Python adb bash build-script-bui build-script-build cargo clang clang-18 cut env head java keytool ld ld.lld llvm-strip nsh perl rust-objcopy rustc sh tr xcodebuild xcrun
+
+[p06-regression] original P06 Launcher controls
+START 2026-12-30T23:23:51Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=2bdf3ea83f97202bffd39e6afb100e912d81a6dc028ace315d7925ef6699751c size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=3a2c540708b68fe9aadc2fa09a6fdba7f24564f925c040ad39bbdad4bc30d4b1
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_LOG 0 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_LOG 1 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_LOG 1 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LOG 1 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_LOG 2 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_CONTROL_REGRESSION_OK cases=3
+EXIT 0 END 2026-12-30T23:26:22Z
+HOST_WARNING rust-objcopy: libLLVM.dylib missing count=2
+JNI_PARENT nsh-platform-android v0.11.1
+APK Signer #1 certificate SHA-256 digest: ed58d374125cd23635790b275a92dc09620aab30e48093cae33a076da14b7122
+BUILD_PROCESSES <defunct> Python adb bash build-script-bui build-script-build cargo cc clang clang-18 cut java keytool ld ld.lld llvm-strip nsh perl rm rust-objcopy rustc sh xcodebuild xcrun
+
+[AVD system activity events]
+1798671992.568952   565  2188 I wm_create_activity: [0,74522636,113,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798671993.956011   565   591 I wm_finish_activity: [0,74522636,113,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,stop-no-history]
+1798672003.621878   565  1500 I wm_create_activity: [0,173981234,114,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268566528]
+1798672009.021484   565   591 I wm_finish_activity: [0,173981234,114,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,stop-no-history]
+1798672012.036023   565   933 I wm_create_activity: [0,194340368,115,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,276873216]
+1798672012.171107   565  1938 I wm_finish_activity: [0,194340368,115,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672080.441399   565   631 I wm_create_activity: [0,151094429,116,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798672247.789539   565  1938 I wm_create_activity: [0,99507413,117,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798672368.132929   565  1499 I wm_create_activity: [0,96774083,118,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798672392.235793   565  1066 I wm_create_activity: [0,186059606,118,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,281067520]
+1798672392.294431   565   630 I wm_finish_activity: [0,186059606,118,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672541.354465   565  1938 I wm_create_activity: [0,114179979,119,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798672567.601864   565  4771 I wm_create_activity: [0,229657420,120,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,276873216]
+1798672567.654584   565   630 I wm_finish_activity: [0,229657420,120,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672704.609939   565   934 I wm_create_activity: [0,252286797,121,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798672748.884271   565  1938 I wm_create_activity: [0,185349696,122,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,276873216]
+1798672748.943163   565  1938 I wm_finish_activity: [0,185349696,122,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672765.318661   565   934 I wm_create_activity: [0,264745235,123,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.mute,NULL,NULL,276873216]
+1798672765.378721   565  1498 I wm_finish_activity: [0,264745235,123,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672781.452356   565   934 I wm_create_activity: [0,81977646,124,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.stop,NULL,NULL,276873216]
+1798672781.514019   565   934 I wm_finish_activity: [0,81977646,124,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672866.001861   565  1499 I wm_create_activity: [0,58730040,125,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798672908.617253   565  5005 I wm_create_activity: [0,199822825,126,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,276873216]
+1798672908.684419   565  5005 I wm_finish_activity: [0,199822825,126,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798672972.444815   565   938 I wm_create_activity: [0,252322498,127,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673096.289912   565  1066 I wm_create_activity: [0,128078868,128,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673101.362292   565   837 I wm_finish_activity: [0,128078868,128,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,app-request]
+1798673108.421169   565  4357 I wm_create_activity: [0,21146633,129,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,276873216]
+1798673108.509566   565  1500 I wm_finish_activity: [0,21146633,129,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673108.926727   565   633 I wm_create_activity: [0,134177567,130,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673116.312703   565  4357 I wm_finish_activity: [0,134177567,130,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,app-request]
+1798673123.152551   565  1500 I wm_create_activity: [0,212731209,131,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.stop,NULL,NULL,276873216]
+1798673123.206021   565   633 I wm_finish_activity: [0,212731209,131,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673123.645603   565  1066 I wm_create_activity: [0,169135711,132,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673133.406314   565   584 I wm_finish_activity: [0,169135711,132,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,app-request]
+1798673140.235944   565   633 I wm_create_activity: [0,267817147,133,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.mute,NULL,NULL,276873216]
+1798673140.342454   565   584 I wm_finish_activity: [0,267817147,133,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673140.931319   565  5283 I wm_create_activity: [0,253295239,134,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673150.731083   565  4828 I wm_finish_activity: [0,253295239,134,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,app-request]
+1798673157.585552   565  1500 I wm_create_activity: [0,202243516,135,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.stop,NULL,NULL,276873216]
+1798673157.658968   565  1500 I wm_finish_activity: [0,202243516,135,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673158.080228   565  1066 I wm_create_activity: [0,267256906,136,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673167.754387   565  4357 I wm_finish_activity: [0,267256906,136,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,app-request]
+1798673174.518872   565  5283 I wm_create_activity: [0,26359901,137,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.stop,NULL,NULL,276873216]
+1798673174.575168   565  5005 I wm_finish_activity: [0,26359901,137,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673174.984376   565   584 I wm_create_activity: [0,250543763,138,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673241.778235   565  5005 I wm_create_activity: [0,26490821,139,com.example.pawkop06voice/com.longbridge.nsh.AppActivity,NULL,NULL,NULL,268435456]
+1798673284.484384   565  1501 I wm_create_activity: [0,134737725,140,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.interrupt,NULL,NULL,276873216]
+1798673284.559430   565   583 I wm_finish_activity: [0,134737725,140,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673300.401134   565   842 I wm_create_activity: [0,63438698,141,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.mute,NULL,NULL,276873216]
+1798673300.477223   565   933 I wm_finish_activity: [0,63438698,141,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+1798673316.317562   565   918 I wm_create_activity: [0,215186158,142,com.example.pawkop06voice/android.app.NativeActivity,com.example.pawkop06voice.stop,NULL,NULL,276873216]
+1798673316.391164   565   584 I wm_finish_activity: [0,215186158,142,com.example.pawkop06voice/android.app.NativeActivity,app-request]
+
+[cleanup]
+N07_CLEAN package_absent=1 remote_absent=1 builds_absent=1 owner_avd=1 owned_pid=37998
+N07_CLEAN emulator_exited=1 original_avd_and_cache_preserved=1

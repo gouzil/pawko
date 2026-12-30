@@ -160,15 +160,20 @@ def exercise(number, limit, op):
         wait_for(private_state, lambda s: s["phase"] == "stopped", "explicit synthetic cleanup")
 
 
-assert p.shell("getprop", "ro.kernel.qemu") == "1"
-lock = p.shell("dumpsys", "window", "policy")
-assert "showing=false" in lock and "screenState=SCREEN_STATE_ON" in lock
-p.shell("am", "start", "-W", "-n", p.app + "/" + p.ACTIVITY)
-p.pid = p.shell("pidof", p.app)
-assert p.pid.isdecimal()
-maps = p.private("cat", "/proc/" + p.pid + "/maps")
-assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
-print("N07_HOST art=1 libnsh=1 same_process_expected=1 pid=" + p.pid, flush=True)
-for i, (limit, op) in enumerate(((False, "mute"), (True, "interrupt"), (True, "mute"), (True, "stop")), 1):
-    exercise(i, limit, op)
-print("N07_ANDROID_APPVIEW_OVERLAP_OK", flush=True)
+def main():
+    assert p.shell("getprop", "ro.kernel.qemu") == "1"
+    lock = p.shell("dumpsys", "window", "policy")
+    assert "showing=false" in lock and "screenState=SCREEN_STATE_ON" in lock
+    p.shell("am", "start", "-W", "-n", p.app + "/" + p.ACTIVITY)
+    p.pid = p.shell("pidof", p.app)
+    assert p.pid.isdecimal()
+    maps = p.private("cat", "/proc/" + p.pid + "/maps")
+    assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
+    print("N07_HOST art=1 libnsh=1 same_process_expected=1 pid=" + p.pid, flush=True)
+    for i, (limit, op) in enumerate(((False, "mute"), (True, "interrupt"), (True, "mute"), (True, "stop")), 1):
+        exercise(i, limit, op)
+    print("N07_ANDROID_APPVIEW_OVERLAP_OK", flush=True)
+
+
+if __name__ == "__main__":
+    main()

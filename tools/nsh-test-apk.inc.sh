@@ -9,7 +9,14 @@ env NSH_RUNTIME="$out/runtime" ANDROID_HOME="$sdk" JAVA_HOME="$jdk" PATH="$jdk/b
   --keystore "$out/test.keystore" --key-alias androiddebugkey --out "$out/pkg"
 p06_resources=
 if [ "$app" = com.example.pawkop06voice ]; then
-  cp androidTest/p06/AndroidManifest.xml "$out/manifest.xml"
+  if [ "${NSH_N07_PROBE:-0}" = launcher ]; then
+    # A Launcher shortcut clears its target task. Keep that transient task separate.
+    sed -e '/android:name="com.longbridge.nsh.AppActivity"/s/android:noHistory="true"/android:noHistory="false"/' \
+      -e '/android:name="android.app.NativeActivity"/s/android:exported="false"/& android:taskAffinity="com.example.pawkop06voice.shortcuts"/' \
+      androidTest/p06/AndroidManifest.xml > "$out/manifest.xml"
+  else
+    cp androidTest/p06/AndroidManifest.xml "$out/manifest.xml"
+  fi
   "$sdk/build-tools/35.0.0/aapt2" compile --dir androidTest/p06/res -o "$out/shortcuts.zip"
   p06_resources="$out/shortcuts.zip"
 elif [ "$app" = com.example.pawkosplitrustn03a ] || [ "$app" = com.example.pawkosplitrustn03b ]; then

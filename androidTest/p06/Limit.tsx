@@ -1,6 +1,6 @@
 import { host, mount, Text, View } from "nsh";
 
-const post = (event: string) => host.post("pawko.fixture.n07", event);
+const post = (event: string) => host.post("pawko.fixture.n07", {event, epoch_ms: Date.now()});
 
 // Use the same pulse and alive observations as the fixed personal fixture.
 // A finite fallback ends the synthetic loop even if JS budgeting is absent.

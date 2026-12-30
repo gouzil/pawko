@@ -74,7 +74,7 @@ number = 0
 album_regression = os.environ.get("NSH_N05_PROBE") == "album-regression"
 
 
-def tree(package):
+def tree(package, *, nodes=False):
     path = remote + "/ui.xml"
     shell("rm", "-f", path)
     try:
@@ -92,6 +92,8 @@ def tree(package):
         shell("rm", "-f", path)
         shell("uiautomator", "dump", path)
     root = ET.fromstring(shell("cat", path))
+    if nodes:
+        return [node for node in root.iter("node") if node.get("package") == package]
     return {
         n.get("text"): n.get("bounds")
         for n in root.iter("node")
@@ -147,20 +149,26 @@ def wait_closed():
     closed()
 
 
-def drawer():
-    wait_closed()
-    shell("input", "swipe", "540", "1740", "540", "300", "330")
+DRAWER_SWIPE = ("540", "1740", "540", "300", "330")
+DRAWER_SCROLL = ("540", "1510", "540", "350", "300")
+
+
+def drawer(ready=wait_closed):
+    ready()
+    shell("input", "swipe", *DRAWER_SWIPE)
     time.sleep(0.6)
     apps = tree(launcher)
-    if icon not in apps or int(re.findall(r"\d+", apps[icon])[1]) > 1350:
-        shell("input", "swipe", "540", "1510", "540", "350", "300")
+    scrolled = icon not in apps or int(re.findall(r"\d+", apps[icon])[1]) > 1350
+    if scrolled:
+        shell("input", "swipe", *DRAWER_SCROLL)
         time.sleep(0.6)
         apps = tree(launcher)
-    return apps[icon]
+    return apps[icon], scrolled
 
 
 def shortcuts():
-    point(drawer(), True)
+    bounds, _ = drawer()
+    point(bounds, True)
     menu = tree(launcher)
     assert set(NATIVE.values()) <= menu.keys(), set(NATIVE.values()) & menu.keys()
     closed()
