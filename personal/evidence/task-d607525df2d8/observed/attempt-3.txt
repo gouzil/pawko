@@ -1,0 +1,30 @@
+temporary=/private/tmp/pawko-n05-album.LITxYISy personal=49feeca439d62ebf9b9496e7383b17dffdc63f21 album=34b46f63441823e82b70566f5fb4018c965b3af1
+2026-12-30T20:24:31Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+43d1bc2f9b4f4b7be74f3f6f98a28ceb1a4c6627 src/lib.rs
+9a5737e9a00ee18c1d8f5aa15640d7f1daa90fa6 src/task.rs
+3598240a2cbff86b7546384c52ace63292f25fc2 src/services.rs
+a2709340619027796d6e30d31bd2dc30ecdf0156 src/render.rs
+87f8d350cc1025282b90392e4f2a7f05e29834ee src/agent.rs
+be1f839544d74e09ae24bb2d165d8434befe936c src/bin/pawko-album-gate.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 vendor/policy.rs
+eaa08d6e16060733bdbd6e9b84fcfefdd7e96630 tests/native_album_flow.rs
+     Locking 1 package to highest Rust 1.99.1 compatible version
+      Adding pawko-album v0.3.0 (/private/tmp/pawko-n05-album.LITxYISy/shared/album)
+/private/tmp/pawko-n05-album.LITxYISy/personal/evidence/task-d4c94dd59161/native/Cargo.lock: OK
+1e24cbd64ab3cf83d2c78cfc22d95b7aa3fc3fc12dcd4a77d6bcfbb3eed9af4b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-d607525df2d8/run.sh
+f590b5b82ebfb1e380a1640ce9d7e079d943e4e6b5d5157aedab106bd7872c1d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-d607525df2d8/n05.rs
+c783730575f0292629539b97c79fb0d390a308064abf6668de74500d7fbba24b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-d607525df2d8/album.js
+revoked red 69 b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640
+revoked blue 69 fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679
+issued red 69 b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640
+issued blue 69 fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679
+/private/tmp/pawko-n05-album.LITxYISy/shared/album/Cargo.lock: OK
+error: failed to download `syn v3.0.10`
+
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+CLEAN temporary=/private/tmp/pawko-n05-album.LITxYISy
