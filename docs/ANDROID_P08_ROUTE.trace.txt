@@ -1,0 +1,45 @@
+# Offline local P08 route audit, no devices. Synthetic reports, decision injection and receipts.
+PRD event=e1279 markdown_sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+PRD event=e1279 pdf_sha256=c49d0aa85d0a59353b6f1a653bae0ab790fe1ab22d0e934900d99241026e09c9
+PDFKit pages=25,32,33,34,35 markdown=545,558,702,730,732,744,751,761,772
+baseline=5a45c4ee16ecc184f070d33652737661dc75d397
+scope_trace_blob=7f38c4f82b824f6163af591b299e1ce904929fb7
+setup_run native_unit=pass role_driver=missing exit=2 process_cases_counted=0
+development_run native_unit=pass process_cases=4 superseded_by_final=1
+# Final input. The standalone example was built from unchanged shared sources before adding a unit-only observer.
+input_blob 49991321aeea0cccfe025942a47cd32f0eb4b3ce androidTest/p08/route.rs
+input_blob 9742775a87dd81f1287405809123b63592ecfd1e androidTest/p08/route.py
+input_blob abce9811ae313faf888af7c56af8ef7ee383521e androidTest/p08/transport.py
+input_blob e46cef559a0d62c4c7d367b76d3e443581e506a7 tools/nsh-p08-route-audit.sh
+sample_names cargo rustc clang ld Python p08-isolated album-unit sh
+profile network=denied process_exec_filter=java_tools cargo=offline_locked
+P08_ROUTE_CORE fef753bf31a8c7f1991a2ff43215d4f4de7d36e2
+P08_ROUTE_RUST rustc 1.99.1 (58cf8f9c3 2026-10-13)
+P08_ROUTE_LOCK 0bdbaa5c178d6428b5eb8edb7aa816457ec14053
+P08_ROUTE_BINARY Mach-O 64-bit executable arm64
+P08_ROUTE_SHA256 bb97dc1643987107f17d3828c0c8ec66c11bad7d4602d2874b92540483401aeb
+P08_ROUTE_AUDIT offline_locked=1 java_jni_tree=absent jvm_link=absent
+INVENTORY requested=fixture-alt selected=fixture-alt actual=Some(true) alt_actual=Some(true)
+INVENTORY requested=fixture-mac selected=fixture-mac actual=None alt_actual=Some(true)
+INVENTORY requested=fixture-mac selected=fixture-mac actual=Some(true) alt_actual=Some(true)
+DISPATCH deny first=Denied offer_after_reconnect=fixture-mac frames=0 files=0 material=0 submit_body=0 control=0 submissions=0 exports=0
+DISPATCH partial first=Denied offer_after_reconnect=fixture-mac frames=0 files=0 material=0 submit_body=0 control=0 submissions=0 exports=0
+DISPATCH revoked first=Denied offer_after_reconnect=fixture-mac frames=0 files=0 material=0 submit_body=0 control=0 submissions=0 exports=0
+DISPATCH changed_target first=Denied offer_after_reconnect=fixture-alt frames=0 files=0 material=0 submit_body=0 control=0 submissions=0 exports=0
+RELAY target=fixture-mac submit=true bytes=605
+RELAY target=fixture-mac submit=false bytes=109
+DISPATCH missing_receipt first=Unknown offer_after_reconnect=fixture-mac frames=2 files=2 material=138 submit_body=605 control=109 submissions=1 exports=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.13s
+FRAME approve-loss send fixture-mac 605
+FRAME approve-loss send fixture-mac 109
+TERMINAL approve-loss verified late_duplicate=checked sealed_unchanged=1
+ROLE approve-loss offer=fixture-mac phone_processes=8 receiver=1 queries=1 material=138 control=109 submit_body=605 submissions=1 exports=1
+REOPEN deny late_foreign=blocked recover=blocked send=blocked dispatch=absent
+ROLE deny offer=fixture-mac phone_processes=7 receiver=0 queries=0 material=0 control=0 submit_body=0 submissions=0 exports=0
+REOPEN revoked late_foreign=blocked recover=blocked send=blocked dispatch=absent
+ROLE revoked offer=fixture-mac phone_processes=7 receiver=0 queries=0 material=0 control=0 submit_body=0 submissions=0 exports=0
+FRAME reject send fixture-mac 605
+FRAME reject send fixture-mac 109
+TERMINAL reject rejected late_duplicate=checked sealed_unchanged=1
+ROLE reject offer=fixture-mac phone_processes=10 receiver=1 queries=1 material=138 control=109 submit_body=605 submissions=1 exports=0
+P08_REOPEN_AUDIT_OK
