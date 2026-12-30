@@ -2,6 +2,12 @@
 set -eu
 real=${PAWKO_REAL_DEVICE:-}
 fresh_u=${NSH_FRESH_INFLIGHT:-0}
+n04=${NSH_N04_PROBE:-0}
+case "$n04" in
+  0) ;;
+  1) [ "${NSH_CROSS_TEST:-off}" = travel ] || exit 1 ;;
+  *) exit 1 ;;
+esac
 if [ "${NSH_CROSS_TEST:-off}" = travel ]; then
   [ -z "$real" ] && [ "${NSH_SERIAL:-}" = emulator-5598 ] || exit 1
 fi
@@ -172,6 +178,10 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
   cp androidTest/nsh-rust-appview/offline.rs "$out/src/"
   if [ "$cross" = travel ]; then cp androidTest/nsh-rust-appview/travel.rs "$out/src/"; fi
   cp androidTest/nsh-rust-appview/outer/Offline.tsx "$out/outer/App.tsx"
+  if [ "$n04" = 1 ]; then
+    cp androidTest/nsh-rust-appview/n04.rs "$out/src/"
+    cp androidTest/nsh-rust-appview/outer/N04.tsx "$out/outer/App.tsx"
+  fi
 elif [ "$cross" != off ]; then
   [ "$(hash "$input/v2.nshpkg")" = 0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2 ]
   [ "$(hash "$input/verified-2.js")" = 4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc ]
@@ -194,6 +204,7 @@ fresh-cross = ["cross"]
 offline = []
 equal = ["offline"]
 travel = ["offline"]
+n04 = ["travel"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -219,6 +230,7 @@ sandbox='(version 1)(allow default)(deny network*)'
 features=
 if [ "$cross" = travel ]; then
   features=travel
+  [ "$n04" = 0 ] || features=n04
 elif [ "$cross" = offline ]; then
   features=offline
   python3 androidTest/nsh-rust-appview/prepare_offline.py "$input" "$out"

@@ -125,6 +125,33 @@ for label, digits, total, fixed in (
     system_text(row, label, digits)
     row, _, _ = updates(f"type-{label}-{digits}", row, total=total, fixed=fixed, weights=[10, 10, 10])
 
+if os.environ.get("NSH_N04_PROBE") == "1":
+    root = view(row)
+    x, y = d.region(root, "成人A weight")
+    assert d.foreground() and x > 70
+    d.device("shell", "input", "swipe", str(x), str(y), str(x - 70), str(y), "340")
+    row, _, changes = updates("adultA-swipe", row, total=30000, fixed=0)
+    assert all(r[3]["inputs"]["weights"][1:] == [10, 10] for r in changes)
+    assert row[3]["inputs"]["weights"][0] < 10
+    for label, marker, notice in (
+        ("检查授权配置", "N04_CONFIG_DENIED", "授权配置失败，目标页未启动，原草稿保留"),
+        ("预览增权候选", "N04_PREVIEW_DENIED", "联网与账单读取声明被拒绝，候选未启用"),
+    ):
+        count = len(receipts())
+        d.control(label)
+        d.wait_for(marker)
+        d.ui(notice)
+        assert receipts()[-1] == row and len(receipts()) == count
+        assert sum("N04_APPVIEW_LOAD" in event for event in d.events()) == 1
+        print(f"N04_UI text={notice} visible=1 draft_writes={row[2]}", flush=True)
+        for event in d.events():
+            if marker in event or marker == "N04_PREVIEW_DENIED" and "N04_SIGNED_EXPANDED" in event:
+                print(event.strip().split(" run=")[0], flush=True)
+    reopen("cached", 1, row)
+    assert sum("N04_APPVIEW_LOAD" in event for event in d.events()) == 1
+    print("N04_SIGNED_APPVIEW_WINDOW_OK", flush=True)
+    raise SystemExit(0)
+
 control("QUEUE", "N01_PENDING candidates=0 activations=0")
 row, _ = reopen("pending", 1, row)
 control("RESUME", "N01_PREVIEW prebuilt=1 candidates=1 activations=0")

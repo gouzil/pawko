@@ -4,6 +4,8 @@ mod health;
 mod offline;
 #[cfg(feature="travel")]
 mod travel;
+#[cfg(feature="n04")]
+mod n04;
 #[cfg(feature="cross")]
 mod cross;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
@@ -108,7 +110,14 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     assert_eq!(engine_package.source.as_bytes(),VERIFIED);
     #[cfg(feature="travel")]
     travel::check_package(&engine_package, 1, EXPECTED_SOURCE);
-    let mut bundle=Bundle::from_package(&engine_package).unwrap();bundle.policy.granted=Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
+    #[cfg(feature="n04")]
+    let bundle=n04::configure(&engine_package,&approved.as_ref().unwrap().to_string()).unwrap();
+    #[cfg(not(feature="n04"))]
+    let bundle={
+        let mut bundle=Bundle::from_package(&engine_package).unwrap();
+        bundle.policy.granted=Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
+        bundle
+    };
     let read=issue(&mut h,"draft.read");let write=issue(&mut h,"draft.write");let calc=issue(&mut h,"split.calculate");let status=issue(&mut h,"version.status");
     assert_eq!(h.execute(|s|s.startup_state(&status,APP)).unwrap(),Some(StartupState::Unconfirmed));
     (bundle,Arc::new(Mutex::new(State{h,read,write,calc,start,status,lease:prepared.lease,trust_dir,active:true,healthy:false,writes:0,last_inputs:None,
@@ -223,6 +232,8 @@ impl MiniApp {
     let monitor=if matches!(option_env!("PAWKO_HEALTH_MODE"),Some("observe" | "revoke" | "badpixel")) {
         match health::HealthMonitor::new(context,&app,state.clone()) {Ok(monitor)=>Some(monitor),Err(err)=>{log::warn!("SYNTHETIC_HEALTH_SETUP_DENIED: {err}");None}}
     } else {None};
+    #[cfg(feature="n04")]
+    log::warn!("N04_APPVIEW_LOAD run={RUN_ID}");
     app.load(bundle);Self{app,state:Some(state),_health:monitor}
  }
 }
@@ -235,8 +246,10 @@ impl NativeComponent for MiniApp {
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
             #[cfg(not(feature="travel"))]
             offline::control(&mut state.lock().unwrap(),action);
-            #[cfg(feature="travel")]
+            #[cfg(all(feature="travel", not(feature="n04")))]
             travel::control(&mut state.lock().unwrap(),action);
+            #[cfg(feature="n04")]
+            n04::control(&mut state.lock().unwrap(),action);
         }
     }
     #[cfg(feature="cross")]

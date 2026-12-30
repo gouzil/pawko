@@ -8,6 +8,7 @@ use std::path::Path;
 pub(super) const REV: &str = "offline-revision";
 #[cfg(not(feature = "travel"))]
 const TITLE: &str = "家庭旅行本地标题";
+#[cfg(not(feature = "n04"))]
 pub(super) const TWO: &[u8] = include_bytes!("../v2.nshpkg");
 pub(super) const TWO_HASH: &str = env!("PAWKO_N08_V2");
 
@@ -199,8 +200,15 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     assert_eq!(verified.app.version, build.to_string());
     #[cfg(not(any(feature = "equal", feature = "travel")))]
     assert_eq!(verified.app.version, "1");
-    let mut bundle = Bundle::from_package(&verified).unwrap();
-    bundle.policy.granted = Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
+    #[cfg(feature = "n04")]
+    let bundle = n04::configure(&verified, &approved.as_ref().unwrap().to_string()).unwrap();
+    #[cfg(not(feature = "n04"))]
+    let bundle = {
+        let mut bundle = Bundle::from_package(&verified).unwrap();
+        bundle.policy.granted =
+            Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
+        bundle
+    };
     let read = issue(&mut h, "draft.read");
     let write = issue(&mut h, "draft.write");
     let calc = issue(&mut h, "split.calculate");
