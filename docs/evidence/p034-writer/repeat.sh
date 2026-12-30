@@ -9,6 +9,7 @@ base=5a4893c7dd7ef4fa8bc661c4c47d9f87c8dfd660
 mode="${1:-}"
 case "$mode" in
   --album-control) snapshot=63e5a6ef1a2fc7a08ad604425c0f61c899229775; base=c3dc68368783407a6c24e4c9820f44b4b91f447d ;;
+  --album-combined) snapshot=a08a3e6c897757bf4ed8973784f13f8e4fa9d444; base=b2600c282ca9e9d85a74743f68e4fcb58fcfd15e ;;
   --album-baseline)
     case "${2:-}" in
       9992965|c0b486e|c3dc683) snapshot="$(git rev-parse "$2^{commit}")"; base=63e5a6ef1a2fc7a08ad604425c0f61c899229775 ;;
@@ -113,6 +114,9 @@ phases=(baseline-example before example writer submitted rollback-current host-r
 if [[ "$mode" == --album-control ]]; then
   phases=(album d07 example writer submitted rollback-current host-rebind host-recover gap staged cut restart relay native boundary native-test features fixture-test)
 fi
+if [[ "$mode" == --album-combined ]]; then
+  phases=(album d07 example native boundary native-test features fixture-test)
+fi
 for phase in "${phases[@]}"
 do
   /opt/homebrew/bin/python3 monitor.py "$phase" || {
@@ -120,7 +124,7 @@ do
     exit 1
   }
   case "$phase" in
-    album|d07) /usr/bin/grep -E 'ALBUM_CONTROL |D07 |^test result: ok' "$phase.log" ;;
+    album|d07) /usr/bin/grep -E 'ALBUM_CONTROL |ALBUM_COMBINED |D07 |^test result: ok' "$phase.log" ;;
     before|writer|submitted|boundary|rollback-current|host-rebind|host-recover|gap|staged|cut|restart|relay|refused) cat "$phase.log" ;;
     outside) /usr/bin/grep -E '^case |^P08 external scenarios passed' "$phase.log" ;;
     native-test|fixture-test) /usr/bin/grep '^test result: ok\.' "$phase.log" | /usr/bin/sed -E 's/^(test result: ok\..*finished in [0-9.]+s).*/\1/' ;;
