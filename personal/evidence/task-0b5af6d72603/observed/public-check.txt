@@ -1,0 +1,20 @@
+Verified at 2026-12-30T21:34:10.069199+00:00 UTC
+Public file allowlist and 0444 regular files confirmed
+v1.nshpkg: OK
+v2.nshpkg: OK
+root.pub: OK
+capabilities.json: OK
+manifest.json: OK
+
+Verifier binary and direct dependencies
+/tmp/pawko-nsh-v08-100/nsh/bin/nsh: Mach-O 64-bit executable arm64
+/tmp/pawko-nsh-v08-100/nsh/bin/nsh:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.0.69)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.0.69)
+	/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.1.2)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.0.0)
+92ede7a7885812d9f72a05cbb8e9a5d8b34c41f95c77c15f8bd6551caea065eb  /tmp/pawko-nsh-v08-100/nsh/bin/nsh

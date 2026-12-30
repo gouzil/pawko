@@ -3,9 +3,13 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(git -C "$here" rev-parse --show-toplevel)
 cd "$root"
-[[ $# -ge 1 && $# -le 2 && "$1" == /* && ! -e "$1" &&
-    ( $# == 1 || "${2:-}" == --first-conversation || "${2:-}" == --protected-first ) ]] ||
-    { echo "usage: run.sh NEW_ABSOLUTE_EVIDENCE_DIR [--first-conversation|--protected-first]" >&2; exit 2; }
+public_out=${3:-}
+[[ $# -ge 1 && $# -le 3 && "$1" == /* && ! -e "$1" && ! -L "$1" &&
+    ( $# == 1 || "${2:-}" == --first-conversation || "${2:-}" == --protected-first ) &&
+    ( $# != 3 || ( "${2:-}" == --protected-first && "$public_out" == /* &&
+        ! -e "$public_out" && ! -L "$public_out" && -d "$(dirname "$public_out")" &&
+        "$public_out" != "$1" ) ) ]] ||
+    { echo "usage: run.sh NEW_ABSOLUTE_EVIDENCE_DIR [--first-conversation|--protected-first [NEW_ABSOLUTE_PUBLIC_DIR]]" >&2; exit 2; }
 mkdir -m 700 "$1"
 evidence=$(cd "$1" && pwd -P)
 job=$(mktemp -d /private/tmp/pawko-n01-live.XXXXXXXX)
@@ -102,6 +106,23 @@ python3 -B "$job/monitor.py" "$job/live.log" "$job/images" live -- \
     "$exe" --exact activation_transaction --nocapture || { cat "$job/live.log"; exit 1; }
 cat "$job/live.log"
 grep "^$result_marker " "$job/live.log"
+if [[ -n "$public_out" ]]; then
+    exporter="$root/personal/evidence/task-0b5af6d72603/public.py"
+    nsh="$assets/nsh/bin/nsh"
+    mkdir "$job/public-handoff"
+    for name in v1.nshpkg v2.nshpkg root.pub capabilities.json; do
+        cp "$job/activation/public/$name" "$job/public-handoff/$name"
+    done
+    shasum -a 256 "$nsh" "$exporter"
+    for build in 1 2; do
+        python3 -B "$job/monitor.py" "$job/verify-$build.log" "$job/images" "public-verify-$build" -- \
+            /usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" /usr/bin/time -p "$nsh" verify \
+            "$job/public-handoff/v$build.nshpkg" --offline --root "$job/public-handoff/root.pub" \
+            || { cat "$job/verify-$build.log"; exit 1; }
+        cat "$job/verify-$build.log"
+    done
+    /usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" python3 -B "$exporter" "$job"
+fi
 /usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" cargo tree --offline --locked --features "$features" -e normal,build,dev --prefix none > "$job/tree"
 sed "s|$job|JOB|g" "$job/tree" | sort -u
 file "$exe" "$PAWKO_LIVE_SERVER"
@@ -114,6 +135,15 @@ for entry in tree linked images symbols strings; do
     echo "SCAN $entry rows=$(wc -l < "$job/$entry") java_runtime_hits=0"
 done
 test -z "$(find "$job/target" -type f \( -name '*.class' -o -name '*.jar' -o -name '*.jmod' -o -name 'libjvm*' \) -print -quit)"
-grep -E ' TEXT .*/(cargo|rustc|clang|ld|activation_transaction-[0-9a-f]+|llama-ser(ver|v[^/ ]*))$' "$job/images" | awk '!seen[$1,$NF]++'
+grep -E ' TEXT .*/(cargo|rustc|clang|ld|nsh|activation_transaction-[0-9a-f]+|llama-ser(ver|v[^/ ]*))$' "$job/images" | awk '!seen[$1,$NF]++'
 shasum -a 256 "$job/images"
 echo OFFLINE_LIVE_NO_JAVA_OK
+if [[ -n "$public_out" ]]; then
+    mkdir -m 700 "$public_out"
+    for name in v1.nshpkg v2.nshpkg root.pub capabilities.json manifest.json SHA256SUMS; do
+        install -m 444 "$job/public-handoff/$name" "$public_out/$name"
+        cmp "$job/public-handoff/$name" "$public_out/$name"
+    done
+    (cd "$public_out" && shasum -a 256 -c SHA256SUMS)
+    echo "PUBLIC_HANDOFF_OK output=$public_out"
+fi

@@ -1,0 +1,27 @@
+{
+  "app_id": "com.example.chat-split",
+  "fixture": "synthetic travel split",
+  "source_profile": "protected-first-live-activated-packages",
+  "nsh_version": "0.11.1",
+  "root_sha256": "3dc4e291df27310ae7825806415eff5464d297616111213faf6b1c2ea6e56575",
+  "capabilities_sha256": "03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc",
+  "builds": [
+    {
+      "build": 1,
+      "version": "1",
+      "file_sha256": "f4ed1b5f6e1b845bca13458ab04acd2c04231136fd8c527e6825b48d30ac7977",
+      "source_sha256": "d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06",
+      "signed_at_utc": "2026-12-30T21:32:47+00:00"
+    },
+    {
+      "build": 2,
+      "version": "2",
+      "file_sha256": "b3164623067cc2ee521c982c3555d2f2c4ad583cabeb891aa33f2ddc15e43ad2",
+      "source_sha256": "e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794",
+      "signed_at_utc": "2026-12-30T21:33:14+00:00"
+    }
+  ],
+  "certificate_not_before_utc": "2026-12-30T21:31:47+00:00",
+  "certificate_not_after_utc": "2026-12-30T22:32:47+00:00",
+  "verified_at_utc": "2026-12-30T21:33:16+00:00"
+}
