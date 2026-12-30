@@ -1,0 +1,22 @@
+memory exit=0 observed_processes=117 java_matches=0 elapsed_s=10.51 sampling_error=None
+test memory::durable::tests::idle_switch_fences_old_executor_and_reopens_new_provider ... MEMORY_SWITCH idle=applied provider=memory-indexed old_executor=stale replay=rejected objects=3
+test memory::durable::tests::pending_migration_switch_and_reopen_keep_original_provider_and_new_write ... MEMORY_SWITCH pending_migration=unavailable provider_kept=memory-ordered newer_write=updated reopen=consistent retry=applied
+test memory::durable::tests::pending_write_switch_and_reopen_fence_old_executor ... MEMORY_SWITCH pending_write=blocked_by_switch old_cas=unavailable old_executor=stale provider=memory-indexed preference=confirmed orphan_not_published=1
+test memory::durable::tests::rollback_after_reopen_keeps_deleted_and_revoked_hidden ... MEMORY_SWITCH rollback_provider=memory-ordered deleted_hidden=1 revoked_record_hidden=1 revoked_permission_hidden=1 reopen=consistent
+test memory::durable::tests::unknown_switch_blocks_then_read_only_reopen_never_prepares_or_advances ... MEMORY_SWITCH unknown=blocked read_only_reopen=ok prepare_calls=3 advance_calls=3 duplicate_submit=rejected
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 1.07s
+native exit=0 observed_processes=14 java_matches=0 elapsed_s=1.95 sampling_error=None
+isolation exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+MEMORY_ISOLATION default_artifacts=2 markers_absent=4
+native-test exit=0 observed_processes=117 java_matches=0 elapsed_s=10.30 sampling_error=None
+test result: ok. 155 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+memory-feature exit=0 observed_processes=8 java_matches=0 elapsed_s=5.27 sampling_error=None
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 1.02s
+features exit=0 observed_processes=43 java_matches=0 elapsed_s=2.45 sampling_error=None
+deps-compare exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+MEMORY_DEPS default_equals_experimental_memory=1
