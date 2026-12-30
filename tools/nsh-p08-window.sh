@@ -5,6 +5,12 @@ out=$1
 phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
+n07=${NSH_N07_PROBE:-0}
+case "$n07" in
+    0) ;;
+    1|control-regression) [ "$4" = window-voice ] && [ -z "$real" ] || exit 1 ;;
+    *) exit 1 ;;
+esac
 if [ -n "$real" ] && { [ "$4" = window-map ] || [ "$4" = window-voice ] || [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
     echo "$4 is an AVD-only fixture" >&2
     exit 1
@@ -61,7 +67,12 @@ if [ "$4" = window-map ]; then
 elif [ "$4" = window-voice ]; then
     cp androidTest/p06/entry.rs androidTest/p06/album.rs androidTest/p06/session.rs "$out/src/"
     cp androidTest/p06/voice.rs "$out/src/lib.rs"
-    cp androidTest/p06/App.tsx "$out/outer/"
+    if [ "$n07" = 1 ]; then
+        cp androidTest/p06/n07.rs "$out/src/"
+        cp androidTest/p06/N07.tsx "$out/outer/App.tsx"
+    else
+        cp androidTest/p06/App.tsx "$out/outer/"
+    fi
 elif [ "$4" = window-catalog ]; then
     cp androidTest/p01/catalog.rs "$out/src/lib.rs"
     cp androidTest/p01/App.tsx "$out/outer/"
@@ -78,6 +89,8 @@ version = "0.1.0"
 edition = "2024"
 [lib]
 crate-type = ["cdylib"]
+[features]
+n07 = []
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -109,7 +122,17 @@ fi
 if [ "$4" = window-map ] || [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     cargo tree --locked --target aarch64-linux-android --invert jni --depth 2 | cut -d' ' -f1-4
 fi
-cargo build --locked --target aarch64-linux-android
+if [ "$n07" = 1 ]; then
+    mkdir "$out/guest"
+    cp androidTest/p06/Limit.tsx "$out/guest/App.tsx"
+    printf '%s\n' '{"id":"com.example.pawkon07guest","capabilities":{"host":["pawko.fixture.n07"]}}' > "$out/guest/nsh.json"
+    /usr/bin/sandbox-exec -p "$sandbox" build/nsh-official/nsh/bin/nsh build "$out/guest" --offline --out "$out/guest-built"
+    cp "$out/guest-built/bundle.js" "$out/src/guest.js"
+    echo "N07_GUEST tsx=$(shasum -a 256 "$out/guest/App.tsx" | cut -d' ' -f1) js=$(shasum -a 256 "$out/src/guest.js" | cut -d' ' -f1)"
+    cargo build --locked --target aarch64-linux-android --features n07
+else
+    cargo build --locked --target aarch64-linux-android
+fi
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_p08_window.so"
 if [ -n "$phone" ]; then "$ndk/bin/llvm-strip" --strip-debug -o "$out/libphone.so" "$phone"; fi
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
@@ -207,7 +230,11 @@ for scenario in "$@"; do
         python3 -B androidTest/m05/relay.py "$NSH_SERIAL" "$app" "$remote"
     elif [ "$scenario" = window-voice ]; then
         echo "P06 APK permissions=0 API=35 arm64=1"
-        python3 -B androidTest/p06/window.py "$NSH_SERIAL" "$app" "$remote"
+        if [ "$n07" = 1 ]; then
+            python3 -B androidTest/p06/n07_window.py "$NSH_SERIAL" "$app" "$remote"
+        else
+            python3 -B androidTest/p06/window.py "$NSH_SERIAL" "$app" "$remote"
+        fi
     else
         printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
     fi

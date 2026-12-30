@@ -4,6 +4,8 @@ use nsh::{
 };
 use nsh_core::JsonValue;
 mod entry;
+#[cfg(feature = "n07")]
+mod n07;
 use serde_json::json;
 use std::{fs, rc::Rc};
 const ROOT: &str = "/data/user/0/com.example.pawkop06voice/files";
@@ -36,6 +38,12 @@ fn handle(op: &str, source: &str) -> String {
             previous(info);
         }));
     });
+    #[cfg(feature = "n07")]
+    let observed = source == "page" && matches!(op, "interrupt" | "mute" | "stop");
+    #[cfg(feature = "n07")]
+    if observed {
+        n07::mark("voice_request", json!({"op":op,"origin":source}));
+    }
     let mut host = SESSION.lock().unwrap();
     let HostState { live: slot, bound } = &mut *host;
     if op == "new" && source == "page" && slot.as_ref().is_none_or(|s| s.done()) {
@@ -49,6 +57,13 @@ fn handle(op: &str, source: &str) -> String {
             None => return "暂无合成会话".into(),
         },
     };
+    #[cfg(feature = "n07")]
+    if observed {
+        n07::mark(
+            "voice_result",
+            json!({"op":op,"phase":state["phase"],"playing":state["playing"]}),
+        );
+    }
     state["sequence"] = json!(REVISION.fetch_add(1, Ordering::Relaxed) + 1);
     state["origin"] = json!(source);
     state["op"] = json!(op);
@@ -77,11 +92,18 @@ impl NativeComponent for Host {
         let Some((_, action)) = command.split_once('|') else {
             return;
         };
+        #[cfg(feature = "n07")]
+        if let Some(value) = n07::command(action) {
+            self.context.emit("state", json!(value));
+            return;
+        }
         let value = handle(action, "page");
         self.context.emit("state", json!(value));
     }
 }
 nsh::components!(|components: &Components| {
+    #[cfg(feature = "n07")]
+    components.register("test.n07.guest", Rc::new(n07::guest));
     components.register(
         "test.p06",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {

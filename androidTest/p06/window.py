@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -870,35 +871,42 @@ def confirmed_restart(mode, status):
     number += 1
 
 
-shell("am", "start", "-W", "-n", app + "/" + ACTIVITY)
-pid = shell("pidof", app)
-assert pid.isdecimal()
-maps = private("cat", "/proc/" + pid + "/maps")
-assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
-del maps
-labels = tree(app)
-print("P06_HOST art=1 libnsh=1 warm_pid=" + pid, flush=True)
-sequence = 0
-for stage in ("after", "during", "before"):
-    for op in ("revoke", "mute", "interrupt", "stop"):
-        exercise(stage, op)
-for terminal in ("stop", "revoke"):
-    exercise("muted", terminal)
-assert number == 14
-print("P06_OK", number, "snapshots", sequence)
+if __name__ == "__main__":
+    shell("am", "start", "-W", "-n", app + "/" + ACTIVITY)
+    pid = shell("pidof", app)
+    assert pid.isdecimal()
+    maps = private("cat", "/proc/" + pid + "/maps")
+    assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
+    del maps
+    labels = tree(app)
+    print("P06_HOST art=1 libnsh=1 warm_pid=" + pid, flush=True)
+    sequence = 0
+    if os.environ.get("NSH_N07_PROBE") == "control-regression":
+        for op in ("interrupt", "mute", "stop"):
+            exercise("before", op)
+        assert number == 3
+        print("P06_CONTROL_REGRESSION_OK cases=3", flush=True)
+        raise SystemExit(0)
+    for stage in ("after", "during", "before"):
+        for op in ("revoke", "mute", "interrupt", "stop"):
+            exercise(stage, op)
+    for terminal in ("stop", "revoke"):
+        exercise("muted", terminal)
+    assert number == 14
+    print("P06_OK", number, "snapshots", sequence)
 
-for mode in ("kill", "force-stop"):
-    for control in ("mute", "switch", "stop", "revoke"):
-        prior, journal = restart(mode, control)
-assert number == 22
-album_voice()
-assert evidence(prior) == journal
-print("P06_RESTART_OK cases=8 explicit_new_separate=1")
+    for mode in ("kill", "force-stop"):
+        for control in ("mute", "switch", "stop", "revoke"):
+            prior, journal = restart(mode, control)
+    assert number == 22
+    album_voice()
+    assert evidence(prior) == journal
+    print("P06_RESTART_OK cases=8 explicit_new_separate=1")
 
-open_page()
-number += 1
-for mode in ("kill", "force-stop"):
-    for status in ("pause_pending", "paused", "done"):
-        confirmed_restart(mode, status)
-assert number == 29
-print("P06_COLD_OK cases=6")
+    open_page()
+    number += 1
+    for mode in ("kill", "force-stop"):
+        for status in ("pause_pending", "paused", "done"):
+            confirmed_restart(mode, status)
+    assert number == 29
+    print("P06_COLD_OK cases=6")

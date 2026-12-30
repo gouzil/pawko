@@ -1,0 +1,264 @@
+N07 Android 15/API 35 arm64-v8a / emulator-5598 / pawko_nsh_test / read-only, no snapshot, no host audio
+Android base 4b24d1482407ffb42f74a3b78afd8b6eab7105b5
+Personal Headless reference f9017ae / personal/evidence/task-4a9c763eba4c/RESULTS.md
+NSH Android SDK 0.11.1 9b9260cd8ce04e797729e424c6188f79715bce85
+
+Initial failures
+Attempt 1: Rust SDK component needs set_prop and Bundle::source needs String; APK not installed
+START 2026-12-30T20:30:39Z
+error[E0046]: not all trait items implemented, missing: `set_prop`
+error[E0308]: mismatched types
+EXIT 101 END 2026-12-30T20:31:19Z
+Attempt 2: Normal overlap passed; cutoff was reported both by engine and Android View; driver incorrectly required one matching line
+START 2026-12-30T20:31:48Z
+N07_OVERLAP case=1 span_us=979203 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+RuntimeError: NSH SDK call budget: ['         1798662795.903  3873  4312 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms', '         1798662795.903  3873  4312 E nsh     : the script was interrupted: a call into JS exceeded its budget of 2000 ms']
+EXIT 1 END 2026-12-30T20:33:22Z
+Attempt 3: APK installed; driver tried to read state before the initial atomic host result appeared
+START 2026-12-30T20:33:37Z
+cat: files/state: No such file or directory
+EXIT 1 END 2026-12-30T20:34:47Z
+
+N07 actual Android window
+START 2026-12-30T20:35:36Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+N07_GUEST tsx=8fb1ad25a4bb9a5834e6cb77186892b4efa2321ceed603fddd58cf852522ef8e js=dbaffc544ebc8727e8d10e8834c1a9f66725156dcad73dec119612713d4733a4
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT) (rust-objcopy host stripping; NDK target library succeeded)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT) (rust-objcopy host stripping; NDK target library succeeded)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=07df30d6669082c3583432b6343ccda70ffacf2b0441deb5e17129684b498d6c size=25010848
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=1c92393ffddc93e4ccff57e4dbfe85f5f59b0629465484c4a61efd88fc13bf4a
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Performing Streamed Install
+P06 APK permissions=0 API=35 arm64=1
+N07_HOST art=1 libnsh=1 same_process_expected=1 pid=5193
+N07_CASE case=1 mode=normal op=mute pid=5193
+N07_VOICE_UI 直答 v1 · 已静音，点继续才恢复
+N07_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"before","step":1},"epoch_ms":1798663007625,"event":"checklist","us":0}
+N07_EVENT {"case":1,"data":{"call_budget_ms":2000},"epoch_ms":1798663007734,"event":"guest_open","us":109192}
+N07_EVENT {"case":1,"data":{},"epoch_ms":1798663009808,"event":"normal_begin","us":2183422}
+N07_EVENT {"case":1,"data":{"number":1},"epoch_ms":1798663009808,"event":"pulse","us":2183491}
+N07_EVENT {"case":1,"data":{"done":false,"id":"checklist-1","stage":"during","step":2},"epoch_ms":1798663009809,"event":"checklist","us":2183703}
+N07_EVENT {"case":1,"data":{"number":2},"epoch_ms":1798663009878,"event":"pulse","us":2252577}
+N07_EVENT {"case":1,"data":{"op":"mute","origin":"page"},"epoch_ms":1798663009909,"event":"voice_request","us":2283620}
+N07_EVENT {"case":1,"data":{"route":"playback","settled":false},"epoch_ms":1798663009915,"event":"voice_ack","us":2290314}
+N07_EVENT {"case":1,"data":{"route":"capture","settled":true},"epoch_ms":1798663009923,"event":"voice_ack","us":2297786}
+N07_EVENT {"case":1,"data":{"op":"mute","phase":"muted","playing":false},"epoch_ms":1798663009930,"event":"voice_result","us":2304520}
+N07_EVENT {"case":1,"data":{"number":3},"epoch_ms":1798663009948,"event":"pulse","us":2322570}
+N07_EVENT {"case":1,"data":{"number":4},"epoch_ms":1798663010018,"event":"pulse","us":2392580}
+N07_EVENT {"case":1,"data":{"number":5},"epoch_ms":1798663010088,"event":"pulse","us":2462576}
+N07_EVENT {"case":1,"data":{"number":6},"epoch_ms":1798663010158,"event":"pulse","us":2532578}
+N07_EVENT {"case":1,"data":{"number":7},"epoch_ms":1798663010228,"event":"pulse","us":2602579}
+N07_EVENT {"case":1,"data":{"number":8},"epoch_ms":1798663010298,"event":"pulse","us":2672582}
+N07_EVENT {"case":1,"data":{"number":9},"epoch_ms":1798663010368,"event":"pulse","us":2742578}
+N07_EVENT {"case":1,"data":{"number":10},"epoch_ms":1798663010438,"event":"pulse","us":2812576}
+N07_EVENT {"case":1,"data":{"number":11},"epoch_ms":1798663010508,"event":"pulse","us":2882578}
+N07_EVENT {"case":1,"data":{"number":12},"epoch_ms":1798663010578,"event":"pulse","us":2952581}
+N07_EVENT {"case":1,"data":{"number":13},"epoch_ms":1798663010648,"event":"pulse","us":3022581}
+N07_EVENT {"case":1,"data":{"number":14},"epoch_ms":1798663010718,"event":"pulse","us":3092577}
+N07_EVENT {"case":1,"data":{"number":15},"epoch_ms":1798663010788,"event":"pulse","us":3162578}
+N07_EVENT {"case":1,"data":{},"epoch_ms":1798663010808,"event":"normal_returned","us":3182578}
+N07_EVENT {"case":1,"data":{},"epoch_ms":1798663012918,"event":"alive","us":5293007}
+N07_EVENT {"case":1,"data":{"done":true,"id":"checklist-1","stage":"after","step":3},"epoch_ms":1798663013020,"event":"checklist","us":5395132}
+N07_EVENT {"case":1,"data":{},"epoch_ms":1798663015056,"event":"guest_close","us":7430754}
+N07_OVERLAP case=1 span_us=979087 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_CASE case=2 mode=limit op=interrupt pid=5193
+N07_SDK_LIMIT          1798663025.588  5193  5645 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms
+N07_VOICE_UI 直答 v1 · 已打断，仍在收音
+N07_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"before","step":1},"epoch_ms":1798663021368,"event":"checklist","us":13743338}
+N07_EVENT {"case":2,"data":{"call_budget_ms":2000},"epoch_ms":1798663021473,"event":"guest_open","us":13848135}
+N07_EVENT {"case":2,"data":{},"epoch_ms":1798663023538,"event":"limit_begin","us":15913447}
+N07_EVENT {"case":2,"data":{"number":1},"epoch_ms":1798663023539,"event":"pulse","us":15913524}
+N07_EVENT {"case":2,"data":{"done":false,"id":"checklist-2","stage":"during","step":2},"epoch_ms":1798663023539,"event":"checklist","us":15914377}
+N07_EVENT {"case":2,"data":{"number":2},"epoch_ms":1798663023608,"event":"pulse","us":15982578}
+N07_EVENT {"case":2,"data":{"op":"interrupt","origin":"page"},"epoch_ms":1798663023639,"event":"voice_request","us":16014052}
+N07_EVENT {"case":2,"data":{"capture":"continued","route":"playback"},"epoch_ms":1798663023650,"event":"interrupt_receipt","us":16024989}
+N07_EVENT {"case":2,"data":{"op":"interrupt","phase":"active","playing":false},"epoch_ms":1798663023652,"event":"voice_result","us":16026577}
+N07_EVENT {"case":2,"data":{"number":3},"epoch_ms":1798663023678,"event":"pulse","us":16052575}
+N07_EVENT {"case":2,"data":{"number":4},"epoch_ms":1798663023748,"event":"pulse","us":16122577}
+N07_EVENT {"case":2,"data":{"number":5},"epoch_ms":1798663023818,"event":"pulse","us":16192581}
+N07_EVENT {"case":2,"data":{"number":6},"epoch_ms":1798663023888,"event":"pulse","us":16262576}
+N07_EVENT {"case":2,"data":{"number":7},"epoch_ms":1798663023958,"event":"pulse","us":16332582}
+N07_EVENT {"case":2,"data":{"number":8},"epoch_ms":1798663024028,"event":"pulse","us":16402579}
+N07_EVENT {"case":2,"data":{"number":9},"epoch_ms":1798663024098,"event":"pulse","us":16472583}
+N07_EVENT {"case":2,"data":{"number":10},"epoch_ms":1798663024168,"event":"pulse","us":16542740}
+N07_EVENT {"case":2,"data":{"number":11},"epoch_ms":1798663024238,"event":"pulse","us":16612580}
+N07_EVENT {"case":2,"data":{"number":12},"epoch_ms":1798663024308,"event":"pulse","us":16682581}
+N07_EVENT {"case":2,"data":{"number":13},"epoch_ms":1798663024378,"event":"pulse","us":16752586}
+N07_EVENT {"case":2,"data":{"number":14},"epoch_ms":1798663024448,"event":"pulse","us":16822580}
+N07_EVENT {"case":2,"data":{"number":15},"epoch_ms":1798663024518,"event":"pulse","us":16892596}
+N07_EVENT {"case":2,"data":{"number":16},"epoch_ms":1798663024588,"event":"pulse","us":16962578}
+N07_EVENT {"case":2,"data":{"number":17},"epoch_ms":1798663024658,"event":"pulse","us":17032574}
+N07_EVENT {"case":2,"data":{"number":18},"epoch_ms":1798663024728,"event":"pulse","us":17102581}
+N07_EVENT {"case":2,"data":{"number":19},"epoch_ms":1798663024798,"event":"pulse","us":17172580}
+N07_EVENT {"case":2,"data":{"number":20},"epoch_ms":1798663024868,"event":"pulse","us":17242578}
+N07_EVENT {"case":2,"data":{"number":21},"epoch_ms":1798663024938,"event":"pulse","us":17312578}
+N07_EVENT {"case":2,"data":{"number":22},"epoch_ms":1798663025008,"event":"pulse","us":17382582}
+N07_EVENT {"case":2,"data":{"number":23},"epoch_ms":1798663025078,"event":"pulse","us":17452578}
+N07_EVENT {"case":2,"data":{"number":24},"epoch_ms":1798663025148,"event":"pulse","us":17522572}
+N07_EVENT {"case":2,"data":{"number":25},"epoch_ms":1798663025218,"event":"pulse","us":17592582}
+N07_EVENT {"case":2,"data":{"number":26},"epoch_ms":1798663025288,"event":"pulse","us":17662580}
+N07_EVENT {"case":2,"data":{"number":27},"epoch_ms":1798663025358,"event":"pulse","us":17732578}
+N07_EVENT {"case":2,"data":{"number":28},"epoch_ms":1798663025428,"event":"pulse","us":17802579}
+N07_EVENT {"case":2,"data":{"number":29},"epoch_ms":1798663025498,"event":"pulse","us":17872579}
+N07_EVENT {"case":2,"data":{"number":30},"epoch_ms":1798663025568,"event":"pulse","us":17942626}
+N07_EVENT {"case":2,"data":{},"epoch_ms":1798663027697,"event":"alive","us":20071596}
+N07_EVENT {"case":2,"data":{"done":true,"id":"checklist-2","stage":"after","step":3},"epoch_ms":1798663027799,"event":"checklist","us":20173812}
+N07_EVENT {"case":2,"data":{},"epoch_ms":1798663029838,"event":"guest_close","us":22213405}
+N07_OVERLAP case=2 span_us=2029102 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_CASE case=3 mode=limit op=mute pid=5193
+N07_SDK_LIMIT          1798663040.337  5193  5993 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms
+N07_VOICE_UI 直答 v1 · 已静音，点继续才恢复
+N07_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"before","step":1},"epoch_ms":1798663036155,"event":"checklist","us":28530071}
+N07_EVENT {"case":3,"data":{"call_budget_ms":2000},"epoch_ms":1798663036256,"event":"guest_open","us":28630697}
+N07_EVENT {"case":3,"data":{},"epoch_ms":1798663038316,"event":"limit_begin","us":30690720}
+N07_EVENT {"case":3,"data":{"number":1},"epoch_ms":1798663038316,"event":"pulse","us":30690789}
+N07_EVENT {"case":3,"data":{"done":false,"id":"checklist-3","stage":"during","step":2},"epoch_ms":1798663038316,"event":"checklist","us":30691160}
+N07_EVENT {"case":3,"data":{"number":2},"epoch_ms":1798663038386,"event":"pulse","us":30760579}
+N07_EVENT {"case":3,"data":{"op":"mute","origin":"page"},"epoch_ms":1798663038412,"event":"voice_request","us":30786601}
+N07_EVENT {"case":3,"data":{"route":"playback","settled":false},"epoch_ms":1798663038418,"event":"voice_ack","us":30793412}
+N07_EVENT {"case":3,"data":{"route":"capture","settled":true},"epoch_ms":1798663038425,"event":"voice_ack","us":30799852}
+N07_EVENT {"case":3,"data":{"op":"mute","phase":"muted","playing":false},"epoch_ms":1798663038431,"event":"voice_result","us":30805643}
+N07_EVENT {"case":3,"data":{"number":3},"epoch_ms":1798663038456,"event":"pulse","us":30830574}
+N07_EVENT {"case":3,"data":{"number":4},"epoch_ms":1798663038526,"event":"pulse","us":30900581}
+N07_EVENT {"case":3,"data":{"number":5},"epoch_ms":1798663038596,"event":"pulse","us":30970585}
+N07_EVENT {"case":3,"data":{"number":6},"epoch_ms":1798663038666,"event":"pulse","us":31040576}
+N07_EVENT {"case":3,"data":{"number":7},"epoch_ms":1798663038736,"event":"pulse","us":31110584}
+N07_EVENT {"case":3,"data":{"number":8},"epoch_ms":1798663038806,"event":"pulse","us":31180578}
+N07_EVENT {"case":3,"data":{"number":9},"epoch_ms":1798663038876,"event":"pulse","us":31250597}
+N07_EVENT {"case":3,"data":{"number":10},"epoch_ms":1798663038946,"event":"pulse","us":31320565}
+N07_EVENT {"case":3,"data":{"number":11},"epoch_ms":1798663039016,"event":"pulse","us":31390584}
+N07_EVENT {"case":3,"data":{"number":12},"epoch_ms":1798663039086,"event":"pulse","us":31460577}
+N07_EVENT {"case":3,"data":{"number":13},"epoch_ms":1798663039156,"event":"pulse","us":31530581}
+N07_EVENT {"case":3,"data":{"number":14},"epoch_ms":1798663039226,"event":"pulse","us":31600579}
+N07_EVENT {"case":3,"data":{"number":15},"epoch_ms":1798663039296,"event":"pulse","us":31670581}
+N07_EVENT {"case":3,"data":{"number":16},"epoch_ms":1798663039366,"event":"pulse","us":31740585}
+N07_EVENT {"case":3,"data":{"number":17},"epoch_ms":1798663039436,"event":"pulse","us":31810572}
+N07_EVENT {"case":3,"data":{"number":18},"epoch_ms":1798663039506,"event":"pulse","us":31880584}
+N07_EVENT {"case":3,"data":{"number":19},"epoch_ms":1798663039576,"event":"pulse","us":31950581}
+N07_EVENT {"case":3,"data":{"number":20},"epoch_ms":1798663039646,"event":"pulse","us":32020578}
+N07_EVENT {"case":3,"data":{"number":21},"epoch_ms":1798663039716,"event":"pulse","us":32090581}
+N07_EVENT {"case":3,"data":{"number":22},"epoch_ms":1798663039786,"event":"pulse","us":32160575}
+N07_EVENT {"case":3,"data":{"number":23},"epoch_ms":1798663039856,"event":"pulse","us":32230578}
+N07_EVENT {"case":3,"data":{"number":24},"epoch_ms":1798663039926,"event":"pulse","us":32300587}
+N07_EVENT {"case":3,"data":{"number":25},"epoch_ms":1798663039996,"event":"pulse","us":32370578}
+N07_EVENT {"case":3,"data":{"number":26},"epoch_ms":1798663040066,"event":"pulse","us":32440570}
+N07_EVENT {"case":3,"data":{"number":27},"epoch_ms":1798663040136,"event":"pulse","us":32510573}
+N07_EVENT {"case":3,"data":{"number":28},"epoch_ms":1798663040206,"event":"pulse","us":32580585}
+N07_EVENT {"case":3,"data":{"number":29},"epoch_ms":1798663040276,"event":"pulse","us":32650585}
+N07_EVENT {"case":3,"data":{},"epoch_ms":1798663042403,"event":"alive","us":34777808}
+N07_EVENT {"case":3,"data":{"done":true,"id":"checklist-3","stage":"after","step":3},"epoch_ms":1798663042498,"event":"checklist","us":34872814}
+N07_EVENT {"case":3,"data":{},"epoch_ms":1798663044541,"event":"guest_close","us":36915680}
+N07_OVERLAP case=3 span_us=1959796 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_CASE case=4 mode=limit op=stop pid=5193
+N07_SDK_LIMIT          1798663055.035  5193  6321 E nsh     : js: uncaught exception: the script was interrupted: a call into JS exceeded its budget of 2000 ms
+N07_VOICE_UI 直答 v1 · 已停止
+N07_EVENT {"case":4,"data":{"done":false,"id":"checklist-4","stage":"before","step":1},"epoch_ms":1798663050836,"event":"checklist","us":43211034}
+N07_EVENT {"case":4,"data":{"call_budget_ms":2000},"epoch_ms":1798663050940,"event":"guest_open","us":43315098}
+N07_EVENT {"case":4,"data":{},"epoch_ms":1798663053011,"event":"limit_begin","us":45385871}
+N07_EVENT {"case":4,"data":{"number":1},"epoch_ms":1798663053011,"event":"pulse","us":45385936}
+N07_EVENT {"case":4,"data":{"done":false,"id":"checklist-4","stage":"during","step":2},"epoch_ms":1798663053011,"event":"checklist","us":45386192}
+N07_EVENT {"case":4,"data":{"number":2},"epoch_ms":1798663053081,"event":"pulse","us":45455579}
+N07_EVENT {"case":4,"data":{"op":"stop","origin":"page"},"epoch_ms":1798663053112,"event":"voice_request","us":45486920}
+N07_EVENT {"case":4,"data":{"route":"playback","settled":false},"epoch_ms":1798663053119,"event":"voice_ack","us":45493524}
+N07_EVENT {"case":4,"data":{"route":"capture","settled":true},"epoch_ms":1798663053124,"event":"voice_ack","us":45499514}
+N07_EVENT {"case":4,"data":{"op":"stop","phase":"stopped","playing":false},"epoch_ms":1798663053133,"event":"voice_result","us":45508399}
+N07_EVENT {"case":4,"data":{"number":3},"epoch_ms":1798663053151,"event":"pulse","us":45525582}
+N07_EVENT {"case":4,"data":{"number":4},"epoch_ms":1798663053221,"event":"pulse","us":45595574}
+N07_EVENT {"case":4,"data":{"number":5},"epoch_ms":1798663053291,"event":"pulse","us":45665582}
+N07_EVENT {"case":4,"data":{"number":6},"epoch_ms":1798663053361,"event":"pulse","us":45735605}
+N07_EVENT {"case":4,"data":{"number":7},"epoch_ms":1798663053431,"event":"pulse","us":45805589}
+N07_EVENT {"case":4,"data":{"number":8},"epoch_ms":1798663053501,"event":"pulse","us":45875571}
+N07_EVENT {"case":4,"data":{"number":9},"epoch_ms":1798663053571,"event":"pulse","us":45945575}
+N07_EVENT {"case":4,"data":{"number":10},"epoch_ms":1798663053641,"event":"pulse","us":46015577}
+N07_EVENT {"case":4,"data":{"number":11},"epoch_ms":1798663053711,"event":"pulse","us":46085570}
+N07_EVENT {"case":4,"data":{"number":12},"epoch_ms":1798663053781,"event":"pulse","us":46155573}
+N07_EVENT {"case":4,"data":{"number":13},"epoch_ms":1798663053851,"event":"pulse","us":46225563}
+N07_EVENT {"case":4,"data":{"number":14},"epoch_ms":1798663053921,"event":"pulse","us":46295587}
+N07_EVENT {"case":4,"data":{"number":15},"epoch_ms":1798663053991,"event":"pulse","us":46365574}
+N07_EVENT {"case":4,"data":{"number":16},"epoch_ms":1798663054061,"event":"pulse","us":46435587}
+N07_EVENT {"case":4,"data":{"number":17},"epoch_ms":1798663054131,"event":"pulse","us":46505571}
+N07_EVENT {"case":4,"data":{"number":18},"epoch_ms":1798663054201,"event":"pulse","us":46575574}
+N07_EVENT {"case":4,"data":{"number":19},"epoch_ms":1798663054271,"event":"pulse","us":46645577}
+N07_EVENT {"case":4,"data":{"number":20},"epoch_ms":1798663054341,"event":"pulse","us":46715579}
+N07_EVENT {"case":4,"data":{"number":21},"epoch_ms":1798663054411,"event":"pulse","us":46785576}
+N07_EVENT {"case":4,"data":{"number":22},"epoch_ms":1798663054481,"event":"pulse","us":46855576}
+N07_EVENT {"case":4,"data":{"number":23},"epoch_ms":1798663054551,"event":"pulse","us":46925575}
+N07_EVENT {"case":4,"data":{"number":24},"epoch_ms":1798663054621,"event":"pulse","us":46995575}
+N07_EVENT {"case":4,"data":{"number":25},"epoch_ms":1798663054691,"event":"pulse","us":47065579}
+N07_EVENT {"case":4,"data":{"number":26},"epoch_ms":1798663054761,"event":"pulse","us":47135577}
+N07_EVENT {"case":4,"data":{"number":27},"epoch_ms":1798663054831,"event":"pulse","us":47205581}
+N07_EVENT {"case":4,"data":{"number":28},"epoch_ms":1798663054901,"event":"pulse","us":47275580}
+N07_EVENT {"case":4,"data":{"number":29},"epoch_ms":1798663054971,"event":"pulse","us":47345575}
+N07_EVENT {"case":4,"data":{},"epoch_ms":1798663057070,"event":"alive","us":49445476}
+N07_EVENT {"case":4,"data":{"done":true,"id":"checklist-4","stage":"after","step":3},"epoch_ms":1798663057222,"event":"checklist","us":49596939}
+N07_EVENT {"case":4,"data":{},"epoch_ms":1798663059255,"event":"guest_close","us":51630094}
+N07_OVERLAP case=4 span_us=1959639 task=3/3 draft_album_sha256=e08a28a17afd4b8fdbb72bb51ae602bfc8e0098a4e0988dc09966eb07d5d4f16 draft_unchanged=1 exports=0
+N07_ANDROID_APPVIEW_OVERLAP_OK
+EXIT 0 END 2026-12-30T20:37:42Z
+Signer #1 certificate SHA-256 digest: e70f6f814b07da35a6793efa17a3f06f901d809a11818c8a33690ac63fe7e1a6
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo clang clang-18 cut dirname head java keytool ld ld.lld llvm-objcopy llvm-strip nsh rm rustc sh tr xcodebuild xcrun
+
+Original P06 controls, separate APK
+START 2026-12-30T20:37:45Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT) (rust-objcopy host stripping; NDK target library succeeded)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT) (rust-objcopy host stripping; NDK target library succeeded)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=4ed632cc51e0735d43ae1a3f44de59105a9d7ef15761ac2c851a37ea6c9db615 size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=63d73eb7ae4684e16e573aebf4a2a330a81c836d536ca00c56625850c4d22d1f
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Performing Streamed Install
+P06 APK permissions=0 API=35 arm64=1
+P06_HOST art=1 libnsh=1 warm_pid=6771
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_DONE 0 before interrupt
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_DONE 1 before mute
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_DONE 2 before stop
+P06_CONTROL_REGRESSION_OK cases=3
+EXIT 0 END 2026-12-30T20:40:15Z
+Signer #1 certificate SHA-256 digest: 3d10f7062dcdb5c4c008529227a87b207ef713206c7855e9038bc7782215b806
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo clang clang-18 cut head java keytool ld ld.lld llvm-strip nsh rm rust-objcopy rustc sh tr xcodebuild
+TEARDOWN isolated_package_absent=1 owned_scratch_absent=1 owned_read_only_avd_exit=0 preserved_avd_and_cache=1

@@ -338,6 +338,14 @@ impl Session {
             .voice
             .acknowledge_stop(&self.policy, &stop, ack)
             .unwrap();
+        #[cfg(feature = "n07")]
+        super::n07::mark(
+            "voice_ack",
+            json!({
+                "route": if capture {"capture"} else {"playback"},
+                "settled": matches!(&result, v::StopOutcome::Settled { .. })
+            }),
+        );
         if !capture {
             self.playing = false;
         }
@@ -471,6 +479,11 @@ impl Session {
         self.dialogue
             .receive(p, &self.speaker, &self.input, "ongoing", "合成续听")
             .unwrap();
+        #[cfg(feature = "n07")]
+        super::n07::mark(
+            "interrupt_receipt",
+            json!({"route":"playback", "capture":"continued"}),
+        );
         self.playing = false;
         self.exclusive();
     }
@@ -557,6 +570,7 @@ impl Session {
     }
 
     pub fn apply(&mut self, op: &str, origin: &str) -> Value {
+        let voice_control = origin == "launcher" || (cfg!(feature = "n07") && origin == "page");
         match (origin, op) {
             ("page", "switch")
                 if self.phase == "active" && !self.continued && self.source == "direct" =>
@@ -588,9 +602,12 @@ impl Session {
                 self.continued = true;
                 self.begin_fresh(t, next, &id);
             }
-            ("launcher", "interrupt") => self.interrupt(),
-            ("launcher", "mute") if matches!(self.phase, "active" | "switching") => self.halt(op),
-            ("launcher", "stop" | "revoke") => self.halt(op),
+            (_, "interrupt") if voice_control => self.interrupt(),
+            (_, "mute") if voice_control && matches!(self.phase, "active" | "switching") => {
+                self.halt(op)
+            }
+            (_, "stop") if voice_control => self.halt(op),
+            ("launcher", "revoke") => self.halt(op),
             _ => {}
         }
         assert_eq!(self.draft, HALF);
