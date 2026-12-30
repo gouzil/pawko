@@ -352,7 +352,7 @@ impl Service {
         attested_sha256: &str,
         t: &TrustInput<'_>,
     ) -> Result<Option<Vec<u8>>, String> {
-        self.reopen_inner(ticket, app, attested_sha256, t, None)
+        self.reopen_inner(ticket, app, attested_sha256, t, None, false)
     }
     #[cfg(feature = "experimental-build-activation")]
     pub(crate) fn reopen_experimental(
@@ -363,7 +363,20 @@ impl Service {
         t: &TrustInput<'_>,
         head: &dyn crate::experimental_activation::ActivationHead,
     ) -> Result<Option<Vec<u8>>, String> {
-        self.reopen_inner(ticket, app, attested_sha256, t, Some(head))
+        self.reopen_inner(ticket, app, attested_sha256, t, Some(head), false)
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub(crate) fn reenable_app(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: ExperimentalHead<'_>,
+    ) -> Result<(), String> {
+        self.reopen_inner(ticket, app, attested_sha256, t, head, true)?
+            .ok_or_else(|| "application not installed".into())
+            .map(|_| ())
     }
     fn reopen_inner(
         &mut self,
@@ -372,8 +385,9 @@ impl Service {
         attested_sha256: &str,
         t: &TrustInput<'_>,
         head: ExperimentalHead<'_>,
+        reenable: bool,
     ) -> Result<Option<Vec<u8>>, String> {
-        self.check(ticket, "version.open", app)?;
+        self.check(ticket, if reenable { "app.reenable" } else { "version.open" }, app)?;
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -393,6 +407,9 @@ impl Service {
             // For versions installed by this recovery path, a start must never be
             // retried while its receipt is missing or its failure is recorded.
             let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,id,build],|r|r.get(0)).map_err(|e|e.to_string())?;
+            if reenable && !tracked {
+                return Err("version requires explicit migration".into());
+            }
             if head.is_none() {
                 match experimental_evidence(&tx, &self.user, app)? {
                     ExperimentalEvidence::Confirmed => {
@@ -491,6 +508,13 @@ impl Service {
         } else {
             None
         };
+        if reenable && result.is_some() && crate::app_lifecycle::state(&tx, &self.user, app)?.1 {
+            tx.execute(
+                "UPDATE app_lifecycle SET disabled=0 WHERE user=?1 AND app=?2 AND disabled=1",
+                params![self.user, app],
+            )
+            .map_err(|e| e.to_string())?;
+        }
         tx.commit().map_err(|e| e.to_string())?;
         Ok(result)
     }
@@ -545,7 +569,7 @@ impl Service {
             return Err("invalid start attempt".into());
         }
         let package = self
-            .reopen_inner(open, app, digest, t, head)?
+            .reopen_inner(open, app, digest, t, head, false)?
             .ok_or("no current version")?;
         let tx = self
             .db

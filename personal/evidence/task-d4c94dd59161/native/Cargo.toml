@@ -13,3 +13,6 @@ nsh-package = "=0.11.1"
 pawko-personal-trust = { path = "../../../trust" }
 sha2 = "=0.10.9"
 rusqlite = "=0.32.1"
+
+[features]
+app-lifecycle = ["pawko-personal-shared/experimental-build-activation"]

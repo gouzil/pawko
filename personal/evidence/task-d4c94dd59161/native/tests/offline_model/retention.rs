@@ -4,6 +4,9 @@ use pawko_personal_shared::recovery::StartupState;
 
 #[path = "queue_review.rs"]
 pub(crate) mod queue_review;
+#[cfg(feature = "app-lifecycle")]
+#[path = "app_lifecycle_case.rs"]
+pub(crate) mod app_lifecycle_case;
 
 const CHECK: &str = "host-inspection";
 const TITLE: &str = "合成的本地标题";
@@ -15,23 +18,9 @@ const DENIED: &str = "新版要求联网，宿主策略已拒绝更新";
 
 // Only host-owned labels reach this separate NSH view. The test reads the rendered text.
 fn show(lines: &[&str]) {
-    let source = format!(
-        r#"
-        import {{ element, append, insert, setup }} from "nsh:rt";
-        import {{ mount }} from "nsh";
-        setup(null, null, null, null, '{{"id":"com.example.local-status","name":"Local status","version":"1","build":1,"development":true}}');
-        mount(() => {{
-            const panel = element("view");
-            for (const label of {}) {{
-                const row = element("text");
-                insert(row, label);
-                append(panel, row);
-            }}
-            return panel;
-        }});
-    "#,
-        serde_json::to_string(lines).unwrap()
-    );
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../nsh_split_fixture/management_view.js"))
+        .replace("__PAWKO_MANAGEMENT_CONTROLS__", "false")
+        .replace("__PAWKO_STATUS_LABELS__", &serde_json::to_string(lines).unwrap());
     let mut local = caps().unwrap();
     local["host"] = json!([]);
     let shell = Bundle::source(source)
@@ -139,7 +128,8 @@ fn audit(d: &Path, old: &[u8], expected_writes: i64) {
         .query_row(
             "SELECT count(*) FROM grant_audit
          WHERE action NOT IN ('draft.enqueue','draft.read','draft.write','split.calculate',
-                              'version.start','version.open','version.status','version.preview')",
+                              'version.start','version.open','version.status','version.preview',
+                              'app.status','app.disable','app.reenable')",
             [],
             |r| r.get(0),
         )
@@ -384,6 +374,11 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
         notice(&mut state.h, t, old, DENIED);
     }
     audit(d, old, 1);
+    #[cfg(feature = "app-lifecycle")]
+    if std::env::var("PAWKO_APP_LIFECYCLE").as_deref() == Ok("failed") {
+        app_lifecycle_case::failed(d, page, shared, t, old);
+        return;
+    }
     let held = Arc::new(Mutex::new(None));
     let queue = held.clone();
     page.host().handle("pawko.split.update", move |call| {
@@ -401,6 +396,11 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let retired = page.host().clone();
     assert_ne!(call.data(), &changed);
     assert_eq!(page.host().calls_in_flight(), 1);
+    #[cfg(feature = "app-lifecycle")]
+    if let Ok(mode) = std::env::var("PAWKO_APP_LIFECYCLE") {
+        app_lifecycle_case::disable(&mode, d, page, shared, call, t, old);
+        return;
+    }
     {
         let mut state = shared.lock().unwrap();
         for action in [

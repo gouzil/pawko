@@ -63,9 +63,7 @@ pub fn handle(service: &mut Service, read: &Ticket, write: &Ticket, calc: &Ticke
 /// Platform resolves authority and serializes lifecycle before invoking this entry.
 /// An error leaves the exclusive host unready until explicit recovery.
 pub fn dispatch(host: &mut crate::exclusive::ExclusiveHost, method: &str, read: &Ticket, write: &Ticket, calc: &Ticket, app: &str, title: &str, source: &str, expected_ids: &[String], request: &Value) -> Result<Value, String> {
-    for ticket in [read, write, calc] {
-        host.check_page_revocation(ticket)?;
-    }
+    host.check_page_tickets([read, write, calc])?;
     host.execute(|service| {
         let update = match method {
             "pawko.split.open" => false,

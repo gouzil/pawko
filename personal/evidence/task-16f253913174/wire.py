@@ -13,11 +13,11 @@ def runner(source):
     source = edit(source, 'e8cb8d264e92^{commit}', '6df8af326e0f^{commit}')
     marker = 'manifest="$job/$native/Cargo.toml"'
     return edit(source, marker, '''
-for file in exclusive.rs page.rs recovery.rs; do
+for file in app_lifecycle.rs exclusive.rs lib.rs page.rs recovery.rs; do
     cp "$root/personal/shared/src/$file" "$job/personal/shared/src/$file"
 done
 python3 -B "$4/wire.py" "$job/$native/tests" "$root"
-shasum -a 256 "$job/personal/shared/src/"{exclusive,page,recovery}.rs "$root/personal/nsh_split_fixture/view_revocation.rs"
+shasum -a 256 "$job/personal/shared/src/"{app_lifecycle,exclusive,lib,page,recovery}.rs "$root/personal/nsh_split_fixture/view_revocation.rs"
 ''' + marker)
 
 

@@ -1,6 +1,8 @@
 //! Testable cooperating-host gate. The platform must protect this directory,
 //! authenticate callers, and forbid all access that bypasses this host.
 use crate::Service;
+#[cfg(feature = "experimental-build-activation")]
+pub use crate::app_lifecycle::manage::InstalledApp;
 use std::{
     collections::HashSet,
     fs::{File, OpenOptions},
@@ -124,13 +126,50 @@ impl ExclusiveHost {
         Ok(PackageRevocation { sequence, stopped })
     }
 
-    pub(crate) fn check_page_revocation(&self, ticket: &crate::Ticket) -> Result<(), String> {
-        if let Some(Some((_, identity, _, attempt))) = &ticket.version {
-            if self.revoked_views.iter().any(|(package, startup)| package == identity && startup == attempt) {
-                return Err("page package revoked".into());
+    pub(crate) fn check_page_tickets(&mut self, tickets: [&crate::Ticket; 3]) -> Result<(), String> {
+        for ticket in tickets {
+            if let Some(Some((_, identity, _, attempt))) = &ticket.version {
+                if self.revoked_views.iter().any(|(package, startup)| package == identity && startup == attempt) {
+                    return Err("page package revoked".into());
+                }
             }
         }
+        let stopped = self.execute(|service| {
+            for ticket in tickets {
+                if crate::app_lifecycle::ticket_stopped(&service.db, ticket)? {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        })?;
+        if stopped {
+            return Err("application disabled or permission retired".into());
+        }
         Ok(())
+    }
+
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn installed_app(&mut self, ticket: &crate::Ticket, app: &str) -> Result<InstalledApp, String> {
+        self.execute(|service| service.installed_app(ticket, app))
+    }
+
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn disable_app(&mut self, ticket: &crate::Ticket, app: &str) -> Result<InstalledApp, String> {
+        self.execute(|service| service.disable_app(ticket, app))
+    }
+
+    /// Recheck the installed package and its original activation evidence.
+    /// This does not grant page scopes or launch the application.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reenable_app(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        digest: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: Option<&dyn crate::experimental_activation::ActivationHead>,
+    ) -> Result<(), String> {
+        self.execute(|service| service.reenable_app(ticket, app, digest, trust, head))
     }
     #[cfg(feature = "experimental-build-activation")]
     pub fn reopen_experimental(

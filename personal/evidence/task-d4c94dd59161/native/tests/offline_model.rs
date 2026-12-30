@@ -751,6 +751,11 @@ fn offline_generation_recovery() {
 fn signed_pages_without_model() {
     let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
     let retention = env::var("PAWKO_RETENTION_PHASE").ok();
+    #[cfg(feature = "app-lifecycle")]
+    if env::var("PAWKO_APP_LIFECYCLE").as_deref() == Ok("enable") {
+        view::retention::app_lifecycle_case::enable(&d);
+        return;
+    }
     if let Ok(phase) = env::var("PAWKO_QUEUE_PHASE") {
         view::retention::queue_review::run(&d, &phase);
         return;
@@ -871,6 +876,14 @@ fn signed_pages_without_model() {
     if !receipts.is_empty() {
         serde_json::to_writer(fs::File::create_new(d.join("builder-receipts.json")).unwrap(), &receipts)
             .unwrap();
+    }
+    #[cfg(feature = "app-lifecycle")]
+    if env::var("PAWKO_APP_LIFECYCLE").as_deref() == Ok("revoked") {
+        let mut verifier = nsh_package::TrustStore::new();
+        verifier.add_root(root.public());
+        let identity = verifier.verify(&packages[0], "").unwrap().sha256;
+        let list = nsh_package::revoke(&root, 2, &[], &[identity]);
+        fs::write(d.join("lifecycle-revocations.json"), list.to_json()).unwrap();
     }
     if env::var("PAWKO_FAILURE_RECOVER").as_deref() == Ok("1") {
         println!(
