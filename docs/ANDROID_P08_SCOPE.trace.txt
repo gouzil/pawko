@@ -1,0 +1,221 @@
+# Isolated Android API 35 arm64 + local NSH Mac. Synthetic tasks. Test actions in controller order.
+# First build: UI driver listed files before first launch. Private directory absent. No run reached CASE.
+first_attempt package_install=ok ls_files=ENOENT cases=0 cleanup=ok
+# Ancillary checksum script tried to open the first incomplete archive during signing, BadZipFile.
+# Final package handled by normal verifier and independent post-sign check.
+
+pinned_blob b5afe830ccc1b4b63cb8dd6e5e3c8842ab3f1afa tools/build-mac-p08-window.sh
+pinned_blob 3fba9cedc88210b3edfee7dd78ffeb5ef9329c46 test/mac-p08-window/Review.swift
+phone_archive_equal 49
+input_blob 0129309f686dad907246fd35f2864680ea4d0cb8 androidTest/p08/window.rs
+input_blob 55f97afc7ebeb0885324674b30465a7a4b7c04ad androidTest/p08/App.tsx
+input_blob 3fc2369e15c55f901147ff157282084955632f8d androidTest/p08/window.py
+input_blob a4937c01673a019ecc8881b6e876d1e96ee5549e androidTest/p08/review_window.py
+input_blob 9d9f0cf082c3207a526ff108cceab0e462487358 tools/nsh-native-p08-dual.sh
+input_blob 7b1b34c75dff0e9b718812e42d9e40064cb6da40 tools/nsh-p08-window.sh
+input_blob 310d0708734c87c1b956c19c277f6d708841e27f tools/nsh-p08-review-build.sh
+input_blob c36f534605eb67dc3b4c245c1fd122e77e2bfcbe tools/nsh-test-apk.inc.sh
+nsh_pin 9b9260cd8ce04e797729e424c6188f79715bce85
+sample cargo
+sample rustc
+sample llvm-strip
+sample java
+sample keytool
+sample nsh
+sample Python
+NSH_bundle_sha256 ac62bf9b17bf38149a0c146a27060d82a85abc20e756fe995b32780672e8c657
+p08-isolated jvm_jni_linkage=absent
+PawkoReview jvm_jni_linkage=absent
+ui_host_match=1
+sample adb
+sample p08-isolated
+sample PawkoReview
+
+# Fixed shared/album native unit, no UI
+P08 denied paired_online=true selected=fixture-mac required=red.png,blue.png payload_bytes=0 wire_bytes=0 submissions=0 target_files=0
+test vault::p08::tests::pairing_online_and_partial_or_revoked_grants_move_nothing ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.00s
+
+# Final fresh build and new APK, six independent synthetic tasks.
+P08_DECISION_CORE fef753bf31a8c7f1991a2ff43215d4f4de7d36e2
+P08_MAC_PIN 54446f4d7a37e1c2ab8a7a6809112167c8b8c992
+P08_WINDOW_CORE fef753bf31a8c7f1991a2ff43215d4f4de7d36e2
+P08_WINDOW_BUILT
+P08_MAC_SCOPE_SHA256 helper=042aa531d2f5ead2b9140e77994901f48a544d047d3942454951ab216db476e2 window=0bddff6c17320461c48e86eaad36b7b120792eea4131a3409ab349a787bcdff4
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+host_strip missing=@rpath/libLLVM.dylib
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+host_strip missing=@rpath/libLLVM.dylib
+warning: `nsh-macros` (lib) generated 1 warning
+P08_SCOPE_INPUT phone=68a32efe1fe950871539963f934726c3fb85faa309648617799d0540ea1d157d mac=042aa531d2f5ead2b9140e77994901f48a544d047d3942454951ab216db476e2
+warn app id `com.example.pawkop08window` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=dc7e69d5b105b41a4005da8b98adc70a3491a1e269de78012434d436b7edb4b0
+P08_APK_SHA256 sha256=dc7e69d5b105b41a4005da8b98adc70a3491a1e269de78012434d436b7edb4b0 size=25703076
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=42d97616e3a383c3f40e882ef33329e3ff998f5334c8dbb633223ce2f2c33f7d
+P08_APK_LIBPHONE sha256=290f11fc6bbbf384910bd2fd51b416541e8c72e649ccc637e0574b4d9c6af1eb
+P08_ELF libphone.so
+0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+
+CASE decline
+tap 查看执行位置 x 540 y 560
+P08_UI foreground=1 keyguard_clear=1 mailbox=700
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 拒绝在 Mac 执行 x 540 y 701
+P08_LOCATION denied source=absent material=0 control=0 submissions=0
+tap 查看执行位置 x 540 y 560
+P08_STOP new_pid=1 same_install=1 dispatch=0 frames=0 receiver=0 exports=0
+
+CASE deny
+tap 查看执行位置 x 540 y 560
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+P08_UI foreground=1 keyguard_clear=1 mailbox=700
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 仅同意在 Mac 执行 x 540 y 843
+P08_LOCATION allowed file_grants=0 source=absent material=0 control=0 submissions=0 仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面
+tap 拒绝传送 x 540 y 985
+NSH 已拒绝，未发送素材
+tap 查看执行位置 x 540 y 560
+P08_STOP new_pid=1 same_install=1 dispatch=0 frames=0 receiver=0 exports=0
+denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0
+
+CASE revoked
+tap 查看执行位置 x 540 y 560
+P08_UI foreground=1 keyguard_clear=1 mailbox=700
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 仅同意在 Mac 执行 x 540 y 843
+P08_LOCATION allowed file_grants=0 source=absent material=0 control=0 submissions=0 仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面
+tap 允许一次并模拟撤权 x 540 y 1127
+tap 查看执行位置 x 540 y 560
+P08_STOP new_pid=1 same_install=1 dispatch=0 frames=0 receiver=0 exports=0
+denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0
+
+CASE direct
+tap 查看执行位置 x 540 y 560
+P08_UI foreground=1 keyguard_clear=1 mailbox=700
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 仅同意在 Mac 执行 x 540 y 843
+P08_LOCATION allowed file_grants=0 source=absent material=0 control=0 submissions=0 仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面
+tap 允许仅发送这两张 x 540 y 1268
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_FRAME phone_mac_install_match=1 preview=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_RECEIVER revision=2 sources_offline=1
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+mac window mode=reject exit=0 output=checked
+P08_DENIED local_only=1 subsequent_approval=blocked exports=0
+mac ready original-first round-robin checkpoints 1 exports 0
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PROBE rejected bytes=109 payload_bytes=0 submissions=0 write_calls=0
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH 已核实 Mac 拒绝导出，已发送两张 duplicate_checked=1 submissions=0 payload_bytes=0 exports=0
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH 重开已核实拒绝，未再传送素材 recover=rejected send=rejected submissions=0 payload_bytes=0
+
+CASE mac-withheld-v2
+tap 查看执行位置 x 540 y 560
+P08_UI foreground=1 keyguard_clear=1 mailbox=700
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 仅同意在 Mac 执行 x 540 y 843
+P08_LOCATION allowed file_grants=0 source=absent material=0 control=0 submissions=0 仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面
+tap 允许仅发送这两张 x 540 y 1268
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_FRAME phone_mac_install_match=1 preview=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_RECEIVER revision=2 sources_offline=1
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+mac window mode=reject exit=0 output=checked
+P08_DENIED local_only=1 subsequent_approval=blocked exports=0
+mac ready original-first round-robin checkpoints 1 exports 0
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+P08_LOST after_decision=1 restart=1 query_bytes=109 extra_material=0 submissions=0
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PENDING bare_denied unchanged=1 extra_material=0 exports=0 no_confirmation=1
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PROBE rejected bytes=109 payload_bytes=0 submissions=0 write_calls=0
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PENDING wrong_install unchanged=1 extra_material=0 exports=0 phone_exit=2
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PROBE rejected bytes=109 payload_bytes=0 submissions=0 write_calls=0
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PENDING incomplete unchanged=1 extra_material=0 exports=0 phone_exit=2
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PROBE rejected bytes=109 payload_bytes=0 submissions=0 write_calls=0
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH 已核实 Mac 拒绝导出，已发送两张 duplicate_checked=1 submissions=0 payload_bytes=0 exports=0
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1835
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH 重开已核实拒绝，未再传送素材 recover=rejected send=rejected submissions=0 payload_bytes=0
+
+CASE approve-loss
+tap 查看执行位置 x 540 y 560
+P08_UI foreground=1 keyguard_clear=1 mailbox=700
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 仅同意在 Mac 执行 x 540 y 843
+P08_LOCATION allowed file_grants=0 source=absent material=0 control=0 submissions=0 仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面
+tap 允许仅发送这两张 x 540 y 1268
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_FRAME phone_mac_install_match=1 preview=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+mac window mode=approve-loss exit=73 output=empty
+mac submitted original-first round-robin checkpoints 5 exports 1
+P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1835
+P08_SCOPE verified=1 writes=1 exports=1 cover=2 query=109 readback=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+mac verified original-first round-robin checkpoints 7 exports 1
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1835
+mac verified original-first round-robin checkpoints 7 exports 1
+P08_SCOPE reopened_verified=1 wire=0 source_offline=1 exports=1
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-scope
+cleanup package_absent_including_uninstalled=1 ui_scratch_absent=1 owned_read_only_avd_stopped=1

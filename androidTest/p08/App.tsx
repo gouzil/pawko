@@ -28,6 +28,8 @@ mount(() => (
       <Text>{() => ["review", "writer", "resume"].includes(stage()) ? "Mac 导出结果待核实" : ""}</Text>
     </View>
     {choice("查看执行位置", "inspect", "start")}
+    {choice("拒绝在 Mac 执行", "decline", "location")}
+    {choice("仅同意在 Mac 执行", "location", "location")}
     {choice("拒绝传送", "deny", "offer")}
     {choice("允许一次并模拟撤权", "revoked", "offer")}
     {choice("允许仅发送这两张", "send", "offer")}

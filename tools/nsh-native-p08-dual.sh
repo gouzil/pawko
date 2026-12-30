@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal|window-writer) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt, window-refusal or window-writer' >&2; exit 1;;
+    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal|window-writer|window-scope) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt, window-refusal, window-writer or window-scope' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -22,7 +22,7 @@ elif [ "$mode" = restart ]; then
     shared=4c6034be26e9a8b1bc9b9a70796ba482b18888db
     git merge-base --is-ancestor 3ec6d69a65dd2356eeaa8e6939f35682ad74e93c "$shared"
     printf 'P034_RESTART_CORE %s\n' "$shared"
-elif [ "$mode" = window-receipts ] || [ "$mode" = window-receipts-pair ]; then
+elif [ "$mode" = window-receipts ] || [ "$mode" = window-receipts-pair ] || [ "$mode" = window-scope ]; then
     shared=fef753bf31a8c7f1991a2ff43215d4f4de7d36e2
     printf 'P08_DECISION_CORE %s\n' "$shared"
 elif [ "$mode" = window-writer ]; then
@@ -104,7 +104,7 @@ if [ "$mode" = native-index ]; then
 fi
 fixture --target aarch64-linux-android
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
-if [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ] || [ "$mode" = window-writer ]; then
+if [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ] || [ "$mode" = window-scope ] || [ "$mode" = window-writer ]; then
     sh tools/nsh-p08-review-build.sh "$out" "$shared" "$mode"
     mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
     export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"

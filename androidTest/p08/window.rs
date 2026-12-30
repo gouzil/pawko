@@ -20,6 +20,8 @@ use std::{
     time::Duration,
 };
 
+const SCOPE: bool = option_env!("P08_SCOPE_UI").is_some();
+
 struct Run {
     bin: PathBuf,
     dir: PathBuf,
@@ -193,15 +195,31 @@ impl Run {
             ))
         }
         let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+        if action == "location" {
+            if self.phone(json!({"action":"inspect"}))? != self.offer {
+                return Err(invalid());
+            }
+            self.phase = "offer";
+            return Ok(
+                json!({"stage":"offer","status":"仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面"}),
+            );
+        }
         let request = match action {
             "agent" | "recovery" | "scheduler" => json!({"action":"request","change":action}),
-            "send" => {
+            "send" | "decline" | "deny" | "revoked" if SCOPE || action == "send" => {
                 // Reserve before dispatch. An interrupted launch may query, never repeat consent.
                 let mut marker = fs::File::create_new(&self.resume)?;
                 marker.write_all(self.install.as_bytes())?;
                 marker.sync_all()?;
                 fs::File::open(self.dir.parent().ok_or_else(invalid)?)?.sync_all()?;
-                json!({"action":"send"})
+                if action != "send" {
+                    fs::File::create_new(self.dir.join("stopped"))?.sync_all()?;
+                }
+                if action == "decline" {
+                    self.phase = "done";
+                    return Ok(json!({"stage":"done","status":"已拒绝 Mac 执行，未发送素材"}));
+                }
+                json!({"action":action})
             }
             _ => json!({"action":action}),
         };
@@ -228,14 +246,20 @@ impl Run {
                     result["cover"]
                 );
                 self.offer = result;
+                if SCOPE && self.dir.join("stopped").try_exists()? {
+                    self.phase = "done";
+                    return Ok(
+                        json!({"stage":"done","status":"已重开，原任务已停止，未发送素材","details":details}),
+                    );
+                }
                 if self.resume.try_exists()? {
                     self.phase = "resume";
                     return Ok(
                         json!({"stage":"resume","status":"已重开，仅查询原任务","details":details}),
                     );
                 }
-                self.phase = "offer";
-                return Ok(json!({"stage":"offer","status":files,"details":details}));
+                self.phase = if SCOPE { "location" } else { "offer" };
+                return Ok(json!({"stage":self.phase,"status":files,"details":details}));
             }
             ("deny" | "revoked", Some("denied"))
                 if result["payload_bytes"] == 0
@@ -447,6 +471,7 @@ impl NativeComponent for Host {
         };
         match (state.phase, action) {
             ("start", "inspect")
+            | ("location", "location" | "decline")
             | ("offer", "send" | "deny" | "revoked")
             | ("review", "recover" | "agent")
             | ("writer", "recover" | "recovery")

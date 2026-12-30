@@ -31,10 +31,12 @@ if mode not in (
     "window-positive",
     "window-local-deny",
     "window-writer",
+    "window-scope",
 ):
     raise RuntimeError("isolated window mode required")
-if mode == "window-writer" and real is not None:
-    raise RuntimeError("window-writer is an AVD-only fixture")
+scoped = mode == "window-scope"
+if (scoped or mode == "window-writer") and real is not None:
+    raise RuntimeError("AVD-only fixture")
 if real is not None:
     allowed = (real, real + "._adb-tls-connect._tcp")
     if (
@@ -170,7 +172,11 @@ def run(case, root, other=None):
     details = "画册 · fixture-mac · 仅在 Mac 执行"
     scope = "仅发送 red.png 和 blue.png，第 2 张为封面"
     choices = ("拒绝传送", "允许一次并模拟撤权", "允许仅发送这两张")
-    screen(details, scope, *choices, absent=("仅核对结果",))
+    locations = ("拒绝在 Mac 执行", "仅同意在 Mac 执行")
+    if scoped:
+        screen(details, scope, *locations, absent=(*choices, "仅核对结果"))
+    else:
+        screen(details, scope, *choices, absent=("仅核对结果",))
     # Inspect only this debuggable installation. No memory addresses are logged.
     if case in ("deny", "writer"):
         maps = private("cat", f"/proc/{pid}/maps")
@@ -196,6 +202,42 @@ def run(case, root, other=None):
         flush=True,
     )
     print("NSH", details, scope, "local_exporter=absent uid=app", flush=True)
+    if scoped:
+        def no_transfer():
+            assert not vault.exists() and "dispatch" not in private("ls", home).splitlines()
+            assert not {"submitted", "pending", "agent", "recovery", "scheduler"}.intersection(
+                private("ls", folder).splitlines()
+            )
+
+        def reopen_blocked():
+            global pid
+            old = pid
+            device("shell", "am", "force-stop", app)
+            assert private("cat", "files/pending-install") == install
+            start_app()
+            pid = device("shell", "pidof", app)
+            assert pid.isdigit() and pid != old
+            tap("查看执行位置")
+            screen(details, "已重开，原任务已停止，未发送素材", absent=(*choices, *locations, "仅核对结果"))
+            assert private("cat", "files/pending-install") == install
+            no_transfer()
+            print("P08_STOP new_pid=1 same_install=1 dispatch=0 frames=0 receiver=0 exports=0")
+
+        if case == "decline":
+            tap(locations[0], details, scope, absent=choices)
+            screen("已拒绝 Mac 执行，未发送素材", absent=(*locations, *choices))
+            assert not private("ls", home)
+            no_transfer()
+            print("P08_LOCATION denied source=absent material=0 control=0 submissions=0")
+            reopen_blocked()
+            return
+        tap(locations[1], details, scope, absent=choices)
+        scope = "仅发送 red.png 和 blue.png 到 fixture-mac，第 2 张为封面"
+        screen(details, scope, *choices, absent=(*locations, "仅核对结果"))
+        no_transfer()
+        assert not private("ls", home)
+        print("P08_LOCATION allowed file_grants=0 source=absent material=0 control=0 submissions=0", scope)
+        choices = (*choices, *locations)
     if case in ("deny", "revoked"):
         tap("拒绝传送" if case == "deny" else "允许一次并模拟撤权", details, scope)
         screen(
@@ -214,6 +256,8 @@ def run(case, root, other=None):
         assert not private("find", home, "-name", "out_\\*") and not vault.exists()
         if case == "deny":
             print("NSH 已拒绝，未发送素材")
+        if scoped:
+            reopen_blocked()
         print("denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0")
         return
 
@@ -384,10 +428,10 @@ def run(case, root, other=None):
         "mac-withheld",
         "mac-close",
     ) and not mode.startswith("window-receipts")
-    decisions = mode in ("window-receipts", "window-receipts-pair")
+    decisions = scoped or mode in ("window-receipts", "window-receipts-pair")
     paired = (
-        mode
-        in (
+        scoped
+        or mode in (
             "window-pair",
             "window-receipts-pair",
             "window-interrupt",
@@ -1117,6 +1161,9 @@ def run(case, root, other=None):
         details = original_details
         waiting = restart()
         tap(verify, waiting, details, absent=(*choices, agent_button, scheduler_button))
+    elif scoped:
+        waiting = restart()
+        tap(verify, waiting, details, absent=(*choices, agent_button, scheduler_button))
     else:
         tap(
             verify,
@@ -1141,6 +1188,8 @@ def run(case, root, other=None):
     )
     assert "P034 exports " not in log
     assert len(list(vault.glob("out_*"))) == 1 and original() == before
+    if scoped:
+        print("P08_SCOPE verified=1 writes=1 exports=1 cover=2 query=109 readback=" + golden)
     if writer:
         assert log.count("P08 mac_pid=") == 1
         print("P034_WRITER_READBACK reconcile_reads=1 delivery_reads=1 write_calls=0 "
@@ -1148,6 +1197,13 @@ def run(case, root, other=None):
     reply("pending", answer)
     screen("已核实唯一结果，封面为第 2 张", details, absent=(*choices, "仅核对结果"))
     verified = stats("verified", 1)
+    if scoped:
+        seal = private("sha256sum", home + "/dispatch")
+        tap(verify, restart(), details, absent=(*choices, agent_button, scheduler_button))
+        screen("重开已核实唯一结果，未再传送素材", details, absent=(*choices, verify))
+        assert private("sha256sum", home + "/dispatch") == seal
+        assert stats("verified", 1) == verified and original() == before
+        print("P08_SCOPE reopened_verified=1 wire=0 source_offline=1 exports=1")
     if handoff or writer:
         assert verified["checkpoints"] > checkpoint["checkpoints"]
         assert verified["scheduler"] == "priority" and verified["agent"] == "date-first"
@@ -1204,6 +1260,7 @@ with tempfile.TemporaryDirectory(
         "approve-loss",
     )
     cases = {
+        "window-scope": ("decline", "deny", "revoked", "direct", "mac-withheld-v2", "approve-loss"),
         "window-receipts": receipt_cases,
         "window-receipts-pair": receipt_cases,
         "window": ("deny", "revoked", "approve-loss"),
@@ -1219,7 +1276,7 @@ with tempfile.TemporaryDirectory(
     }[mode]
     other = None
     for scenario in cases:
-        if other and "pending-install" in private("ls", "files").splitlines():
+        if (other or (scoped and scenario != cases[0])) and "pending-install" in private("ls", "files").splitlines():
             device("shell", "am", "force-stop", app)
             assert folder == "files/" + private("cat", "files/pending-install")
             # Only retire this test-created locator between independent synthetic tasks.

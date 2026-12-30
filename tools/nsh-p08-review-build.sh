@@ -52,6 +52,8 @@ env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$out/mac-window/home" \
   CARGO_HOME="$out/mac-window/cargo" RUST_TOOLCHAIN_BIN="${RUSTC%/*}" \
   CARGO_BUILD_JOBS=6 CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_DEV_STRIP=none \
   sh "$out/review-source/tools/build-mac-p08-window.sh" "$@" "$out/mac-window"
-if [ "$mode" = window-writer ]; then
-    echo "P08_MAC_WRITER_SHA256 helper=$(shasum -a 256 "$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated" | cut -d' ' -f1) window=$(shasum -a 256 "$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview" | cut -d' ' -f1)"
+if [ "$mode" = window-writer ] || [ "$mode" = window-scope ]; then
+    label=P08_MAC_WRITER_SHA256
+    if [ "$mode" = window-scope ]; then label=P08_MAC_SCOPE_SHA256; fi
+    echo "$label helper=$(shasum -a 256 "$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated" | cut -d' ' -f1) window=$(shasum -a 256 "$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview" | cut -d' ' -f1)"
 fi
