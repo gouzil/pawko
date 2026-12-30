@@ -1,0 +1,26 @@
+V2_BASE_STATE pid=96354 startup=Some(Eligible) verify=ok head=6 floor=2 reopen="ok"
+SUCCESSOR_HANDOFF_DENIED pid=96356 case=healthy approved=false candidate_verify=ok error="upgrade not approved" receipt="missing staged approval" new_activations=0
+N01_DECISION pid=96358 request=startup-successor approved=true package=81e56fa8afaaecfab0d8a176b42d93f5ca5bded796642b0390ed8d44e16a1602
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+thread 'activation_transaction' (60917239) panicked at tests/successor.rs:189:31:
+called `Result::unwrap()` on an `Err` value: "missing staged approval"
+thread 'activation_transaction' (60916621) panicked at tests/live.rs:39:5:
+install-successor-approved failed
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+After probe failure: current=2 successor_handoff=('startup-successor', 1) request_status=chat_claimed activations=2 head=7
+
+First probe correction, before runtime:
+error[E0599]: no method named `accepted_at` found for reference `&HeadFiles` in the current scope
+   --> tests/successor.rs:329:39
+    |
+329 |         let (accepted, record) = head.accepted_at(USER, DEVICE, &head.install, 7).unwrap();
+    |                                       ^^^^^^^^^^^ method not found in `&HeadFiles`
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `ActivationHead` which provides `accepted_at` is implemented but not in scope; perhaps you want to import it
+    |
+  1 + use pawko_personal_shared::experimental_activation::ActivationHead;
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `nsh-personal-offline-model` (test "activation_transaction") due to 1 previous error
