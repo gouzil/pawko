@@ -344,18 +344,28 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let q = issue(&mut h, REVIEW, "draft.enqueue");
     let source = h.execute(|s| s.enqueue(&q, APP, REVIEW)).unwrap();
     draft_preview::dispatch(d, REVIEW, &source, REVIEW, 2);
-    let (current, initial) = open_page(d, h, (1, old), t, "baseline", &input(d));
+    let (mut current, initial) = open_page(d, h, (1, old), t, "baseline", &input(d));
     audit(d, old, 0);
-    cycles::stop(current);
+    let changed = exercise(&mut current, &initial, 30.);
+    fs::write(d.join("expected.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
+    audit(d, old, 1);
+    println!("BEFORE_PREVIEW open=1 update=1 writes=1");
     let mut baseline = initial.lock().unwrap();
     let h = &mut baseline.h;
     let job = draft_preview::select(d, h, REVIEW, REVIEW, 2).unwrap();
     let error = job.deliver(h, REVIEW, candidate, t).unwrap_err();
     assert_eq!(error, "capability approval mismatch");
     assert!(h.execute(|_| Ok(())).is_err());
-    audit(d, old, 0);
+    assert!(current.screen().texts().contains(&"Ready"));
+    audit(d, old, 1);
     notice(h, t, old, DENIED);
     println!("PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true");
+    drop(baseline);
+    cycles::stop(current);
+    audit(d, old, 1);
+    println!("VIEW_CLOSED installed=1 application_uninstall=not_called");
+    let mut baseline = initial.lock().unwrap();
+    let h = &mut baseline.h;
     h.recover().unwrap();
     assert!(
         h.execute(|s| Ok(s.authorize(scope("view", "draft.write"))))
@@ -367,14 +377,12 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let mut h = host(d);
     inspector(&mut h, t, old);
     notice(&mut h, t, old, DENIED);
-    let (mut page, shared) = open_page(d, h, (1, old), t, "after-policy", &input(d));
+    let (mut page, shared) = open_page(d, h, (1, old), t, "after-policy", &changed);
     {
         let mut state = shared.lock().unwrap();
         assert_eq!(inspect(&mut state.h, t, old), Some(true));
         notice(&mut state.h, t, old, DENIED);
     }
-    let changed = exercise(&mut page, &shared, 30.);
-    fs::write(d.join("expected.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
     audit(d, old, 1);
     let held = Arc::new(Mutex::new(None));
     let queue = held.clone();
@@ -487,7 +495,7 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     );
 }
 
-pub(crate) fn reopen(d: &Path) {
+pub(crate) fn reopen(d: &Path, check_only: bool) {
     println!("REOPEN_PID {}", std::process::id());
     let public = root(d);
     let approved = caps();
@@ -503,29 +511,39 @@ pub(crate) fn reopen(d: &Path) {
     let prior =
         Connection::open_with_flags(d.join("state.sqlite"), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
             .unwrap();
-    assert_eq!(
-        prior
-            .query_row("SELECT count(*) FROM authority_grants", [], |r| r
-                .get::<_, i64>(0))
-            .unwrap(),
-        0
-    );
+    let grants_before: i64 = prior
+        .query_row("SELECT count(*) FROM authority_grants", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(grants_before == 0, !check_only);
     h.recover().unwrap();
-    audit(d, &old, 1);
+    let writes_before = if check_only { 2 } else { 1 };
+    audit(d, &old, writes_before);
     inspector(&mut h, &trust, &old);
     let r = issue(&mut h, CHECK, "draft.read");
     let (title, source, raw) = h.execute(|s| s.open_draft(&r, APP)).unwrap().unwrap();
     assert_eq!(title, TITLE);
     assert_eq!(source, "approved test");
     let saved: Value = serde_json::from_str(&raw).unwrap();
-    assert_eq!(saved, jsonfile(&d.join("expected.json")));
+    let snapshot = if check_only { "after-edit.json" } else { "expected.json" };
+    assert_eq!(saved, jsonfile(&d.join(snapshot)));
     assert_ne!(saved, input(d));
     assert_eq!(inspect(&mut h, &trust, &old), Some(false));
     notice(&mut h, &trust, &old, "已重开，编辑需重新授权");
-    let (mut page, shared) = open_page(d, h, (1, &old), &trust, "reopen", &saved);
+    let attempt = if check_only { "reopen-check" } else { "reopen" };
+    let (mut page, shared) = open_page(d, h, (1, &old), &trust, attempt, &saved);
     notice(&mut shared.lock().unwrap().h, &trust, &old, ACTIVE);
-    let result = exercise(&mut page, &shared, -30.);
+    audit(d, &old, writes_before);
+    if check_only {
+        page.wait(std::time::Duration::from_millis(250)).unwrap();
+        assert_eq!(shared.lock().unwrap().calls.len(), 1);
+        cycles::stop(page);
+        audit(d, &old, writes_before);
+        println!("REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0");
+        return;
+    }
+    let result = exercise(&mut page, &shared, 30.);
     assert_ne!(result, saved);
+    fs::write(d.join("after-edit.json"), serde_json::to_vec(&result).unwrap()).unwrap();
     cycles::stop(page);
     audit(d, &old, 2);
     println!(

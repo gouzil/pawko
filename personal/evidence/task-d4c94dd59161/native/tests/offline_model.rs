@@ -755,8 +755,8 @@ fn signed_pages_without_model() {
         view::retention::queue_review::run(&d, &phase);
         return;
     }
-    if retention.as_deref() == Some("reopen") {
-        view::retention::reopen(&d);
+    if let Some(phase @ ("reopen" | "reopen-check")) = retention.as_deref() {
+        view::retention::reopen(&d, phase == "reopen-check");
         return;
     }
     if env::var("PAWKO_BUILD_GUARD").as_deref() == Ok("check") {
@@ -786,6 +786,9 @@ fn signed_pages_without_model() {
         now - 60,
         now + 3600,
     );
+    if retention.as_deref() == Some("deny") {
+        println!("P09_CERT not_before={} not_after={}", now - 60, now + 3600);
+    }
     let seed = build(
         &Contents::new(
             App {
