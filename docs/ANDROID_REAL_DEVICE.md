@@ -119,6 +119,36 @@ NSH_SERIAL=adb-a8012cb-mG27u7 sh tools/nsh-real-device-p08.sh signed-appview-upg
 - 离线检查：严格证书预检逻辑在 01:19 UTC 对 U 两包判为有效（`host_unix=phone_unix=1798593545`），对旧 Equal 两包判为过期并拒绝；`prepare_equal.py` 用保留的 `e5a64a/verified-1.js` 重跑，仍在官方 CLI 验签 build1 后以 `ValueError: synthetic certificate interval invalid or expired, fresh round required` 退出 1；`prepare_equal_fresh.py` 在临时目录成功准备固定源码/能力/签名器后删除。`sh -n`、Python `compile()`、`git diff --check` 通过。U 证书于 2026-12-30T02:31:25Z 到期；最后检查（02:28Z）时临近到期但设备仍离线，未再执行 U 真机轮（先前 upgrade/upgrade-revoke 于 18:44/18:47 UTC 有效期内通过）。Equal 新轮证书至 2026-12-30T18:54:26Z。
 - 磁盘清理（按协调要求）：删除工作区 `build` 下 46 个可重建历史构建/目标目录（`nsh-model-d4c.*`、`nsh-offline-0dc.*`、`nsh-headless-android.hNf9t8/target`、`cross-*-target`、`mac-coop-target`、`mac-cross-target`、`nshsignedservice*`、`personal-dispatch-600*`、`reconnect-1a0a152-snapshot`、`native-album-*`、`native-services-*`、`native-v09-*`、`controlled-0dc-*`、`nshservice-target`），build 约 86 GiB → 14 GiB（约释放 72 GiB）；删除 `/private/tmp/pawko-reconnect-task.GjXQ4T3Y`、`/private/tmp/pawko-chat-task.erohJdCx`、`/private/tmp/pawko-cross-*`、`/private/tmp/pawko-target-review.*`（约 3.9 GiB）。保留 `build/nsh-mac-source`、`build/nsh-official`、`build/pawko-native-929-cargo`、`build/mac-cross-cargo`、`build/nsh-avd`、近期小型目录、固定输入 `/private/tmp/pawko-android-split-handoff-e5a64a`、`/private/tmp/pawko-task-4fa6a0097dd9`、`/private/tmp/pawko-nsh-v08-100` 及已提交证据；删除前确认无活动构建进程使用这些目标。`/private/tmp/pawko-nsh-v08-exchange.2P0kbKov` 在清理前已不存在（未由本轮清理命令删除），故固定 build1 源改用保留的同摘要 `e5a64a/verified-1.js`。数据卷可用空间由 37 GiB 在清理后立即检查为 165 GiB，随后因系统其他活动最终约为 143 GiB（按删除清单实测本轮释放约 76 GiB）。`build/nsh-headless-android.hNf9t8/target` 删除后，后续签名 AppView 复测需从离线缓存重建该 target。
 
+## window-pair 顺序复核（Mac 隔离，未接手机）
+
+原真机证据仍见上节与 trace 7.3。按失败点回溯，父进程正在处理 READY 回调。它先读 Mac 状态，再经前台、锁屏检查和手机点击，读取私有切换请求，最后执行 switch-agent。原窗口从 READY 起独立计时 0.5 秒。回调阻塞期间父进程看不到已经排队的 PRESS。历史记录缺少按键和写入时间，无法仅凭退出码确定该次实际先后。
+
+以下各例使用独立安装号、实窗与同一固定 Rust 核心的手机进程。原窗口按 `87ee612` 的构建脚本构建，Review 输入为 `714a4bd9e57e4b04b04688c695ac4966a1697771:3fba9cedc88210b3edfee7dd78ffeb5ef9329c46`。仅 window-pair 在校验固定输入后应用 [同步测试补丁](../androidTest/p08/Review.gated.patch)，生成 Swift blob `bdfff20c10f58cba1488ee5d4d1c3b10cf1d90dc`。两者共用构建脚本 blob `bac41b9b6ab7cd8d219189f37addadd74a700e60`、相册 `fbd0e943defa216902f3ce5cce528ebc4b3806b8` 和 Mac 宿主/UI `9d3d1fc3ea11a8f179df3e1828b4b545610c351d`。测试控制器通过私有 stdin 写一个 0x01 字节，既有 14 秒窗口期限内，只有切换请求通过、旧凭据失效、版本 4、检查点 3、授权范围一致且导出为零后才触发原按钮。Rust 仍按原票据重新校验。
+
+| 构建 | 顺序及结果 |
+|---|---|
+| 原窗，复现失败 | READY → 自动批准写 1 次 → 送达切换请求，退出 2、stdout 0、stderr 50，导出仍为 1。此时批准时凭据有效。 |
+| 原窗，切换先完成 | READY → 切换 → 旧按钮被拒，零导出。新票批准丢回执后仅一份。 |
+| 原窗，中断 | READY 后杀测试窗口，两次仅查 unknown，零导出。原票再开批准一次，模拟丢回执。 |
+| 同步测试窗 | 预送信号、无信号超时均为零导出。切换后释放旧按钮被拒，仍为零。新票批准丢回执后仅一份。 |
+
+两个版本分别验证查看后关闭、拒绝后再批准，均为零导出。[隔离用例](../androidTest/p08/pair_host.py) 中三条丢回执路径各回读两次，封面为第二张，摘要与预览一致，文件 inode、修改时间及内容相同，手机进程验收回执。切换先完成时旧票失效，批准已完成时后来的切换被拒，符合核心的顺序检查。同步接口只控制测试点击时机。执行时 ADB 列表为空，隔离包状态、真机窗口及签名五轮仍待核验。原窗与同步窗各自只覆盖上表所列进程顺序，Android UI、无线 ADB 和手机重启未参与。
+
+在原离线缓存及 Rust 环境下于仓库根执行，两个输出目录须为本轮私有临时目录。
+
+```sh
+set -eu
+export CARGO_HOME="$PWD/build/pawko-native-929-cargo"
+export RUSTC="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc"
+out=$(mktemp -d "$PWD/build/p08-host.XXXXXXXX")
+trap 'rm -rf "$out"' EXIT
+mkdir -m 700 "$out/original" "$out/gated"
+core=fbd0e943defa216902f3ce5cce528ebc4b3806b8
+sh tools/nsh-p08-review-build.sh "$out/original" "$core"
+sh tools/nsh-p08-review-build.sh "$out/gated" "$core" window-pair
+python3 -B androidTest/p08/pair_host.py "$out/original/mac-window/PawkoReview.app" "$out/gated/mac-window/PawkoReview.app"
+```
+
 ## 未验与边界
 
 - 收紧后的最终代码未在真机完整复跑：`window-pair` 复跑遇到 Mac 0.5 秒自动批准与无线 ADB 延迟的时序失败，`window-interrupt` 及签名 AppView 在设备离线后未能复跑；`c0d41d3` 真机轮已通过，但不等同于最终收紧后所有路径的复测。真机 **未复跑** 原有 AVD 专属入口（`tools/nsh-native-p08-dual.sh` 及其 AVD 检查），也未在真机执行 `NSH_CROSS_TEST=off` 的 `deny`/`revoke`/`badpixel`/`focus`、`NSH_BUILD=2` 独立离线观察等未列出的常规模块；这些保持原 AVD 入口和历史结论，不记作真机。新增的 `window-interrupt` 只在本轮真机执行，未在 AVD 重跑。

@@ -101,7 +101,7 @@ fi
 fixture --target aarch64-linux-android
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
 if [ "$mode" = window-pair ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ]; then
-    sh tools/nsh-p08-review-build.sh "$out" "$shared"
+    sh tools/nsh-p08-review-build.sh "$out" "$shared" "$mode"
     mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
     export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"
     [ -x "$P08_REVIEW_WINDOW" ]

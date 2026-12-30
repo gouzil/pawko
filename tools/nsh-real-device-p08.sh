@@ -365,7 +365,7 @@ if [ "$mode" = window ] || [ "$mode" = window-refusal ] || [ "$mode" = window-pa
     export P08_PINNED_SOURCE="$out/source/shared/album/src/vault/p08/isolated.rs"
     export NSH_SERIAL="$serial" PAWKO_REAL_DEVICE=adb-a8012cb-mG27u7 PAWKO_REAL_SERIAL="$serial"
     if [ "$mode" = window-refusal ] || [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ]; then
-        sh tools/nsh-p08-review-build.sh "$out" "$shared"
+        sh tools/nsh-p08-review-build.sh "$out" "$shared" "$mode"
         mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
         export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"
         [ -x "$P08_REVIEW_WINDOW" ]

@@ -7,6 +7,7 @@ shared=$2
 : "${CARGO_HOME:?offline test cache required}" "${RUSTC:?native rustc required}"
 [ "$(stat -f '%u:%Lp' "$out")" = "$(id -u):700" ]
 pin=714a4bd9e57e4b04b04688c695ac4966a1697771
+mode=${3:-}
 set --
 if [ "$shared" = fef753bf31a8c7f1991a2ff43215d4f4de7d36e2 ]; then
     pin=54446f4d7a37e1c2ab8a7a6809112167c8b8c992
@@ -15,7 +16,14 @@ fi
 mkdir "$out/mac-window" "$out/mac-window/home" "$out/review-source" "$out/mac-window/cargo"
 git archive "$pin" tools/build-mac-p08-window.sh test/mac-p08-window/Review.swift | tar -x -C "$out/review-source"
 [ "$(git hash-object "$out/review-source/tools/build-mac-p08-window.sh")" = "$(git rev-parse "$pin:tools/build-mac-p08-window.sh")" ]
-[ "$(git hash-object "$out/review-source/test/mac-p08-window/Review.swift")" = "$(git rev-parse "$pin:test/mac-p08-window/Review.swift")" ]
+review="$out/review-source/test/mac-p08-window/Review.swift"
+pinned_review=$(git rev-parse "$pin:test/mac-p08-window/Review.swift")
+[ "$(git hash-object "$review")" = "$pinned_review" ]
+if [ "$mode" = window-pair ]; then
+    [ "$pin" = 714a4bd9e57e4b04b04688c695ac4966a1697771 ]
+    git -C "$out/review-source" apply --no-index "$PWD/androidTest/p08/Review.gated.patch"
+    echo "P08_MAC_REVIEW_GATED base=$pin:$pinned_review source=$(git hash-object "$review")"
+fi
 if [ "$#" = 1 ]; then
     rg -Fq "core=$shared" "$out/review-source/tools/build-mac-p08-window.sh"
     rg -Fq 'archive "$core" shared/album' "$out/review-source/tools/build-mac-p08-window.sh"

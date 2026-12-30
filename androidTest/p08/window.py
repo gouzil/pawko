@@ -769,31 +769,6 @@ def run(case, root, other=None):
                 print("P08_UNCONFIRMED_OK", case, "phone_submissions=1 mac_exports=0")
                 return
         agent_ui = (agent_button, waiting, details, initial_summary)
-        if paired:
-            # At READY the Mac control is bound to the old review. Premeasure only,
-            # so the actual Android press can reach Rust before the fixed Mac auto-press.
-            point = locate(*agent_ui, absent=choices)
-
-            def replace_agent():
-                nonlocal agent, review
-                agent = change("agent", *agent_ui, point=point)
-                review, _ = mac("switch-agent", review=old, frame=agent)
-
-            window(
-                "approve",
-                old,
-                prior,
-                2,
-                ["READY", "PRESS approve", "REFUSED"],
-                replace_agent,
-            )
-        else:
-            agent = change("agent", *agent_ui)
-            review, _ = mac("switch-agent", review=old, frame=agent)
-        assert review["status"] == "review" and review["review"] != old
-        assert review["old_token"] == "stale" and review["extra_permissions"] is False
-        assert review["agent"] == "date-first" and review["interview"] == 2
-        assert review["before"] != review["after"] and prior["draft"] in review["after"]
         bound = (
             "task",
             "cover",
@@ -803,12 +778,40 @@ def run(case, root, other=None):
             "received_scope",
             "preview",
         )
-        assert all(
-            review[k] == prior[k] for k in (*bound, "scheduler", "state", "confirmed")
-        )
-        after = stats("ready", 0)
-        assert all(review[k] == after[k] for k in after if k != "status")
-        assert after["checkpoints"] == 3 and after["revision"] == 4
+        gated = mode == "window-pair"
+        point = locate(*agent_ui, absent=choices) if paired and not gated else None
+        agent = after = None
+
+        def replace_agent():
+            nonlocal agent, review, after
+            agent = change("agent", *agent_ui, point=point)
+            review, _ = mac("switch-agent", review=old, frame=agent)
+            assert review["status"] == "review" and review["review"] != old
+            assert review["old_token"] == "stale" and review["extra_permissions"] is False
+            assert review["agent"] == "date-first" and review["interview"] == 2
+            assert review["before"] != review["after"] and prior["draft"] in review["after"]
+            assert all(
+                review[k] == prior[k] for k in (*bound, "scheduler", "state", "confirmed")
+            )
+            after = stats("ready", 0)
+            assert all(review[k] == after[k] for k in after if k != "status")
+            assert after["checkpoints"] == 3 and after["revision"] == 4
+
+        if paired:
+            if not __debug__:
+                raise RuntimeError("Review release requires assertions")
+            # Release the mounted old control only after checking the new review.
+            window(
+                "approve-gated" if gated else "approve",
+                old,
+                prior,
+                2,
+                ["READY", "PRESS approve", "REFUSED"],
+                replace_agent,
+            )
+            assert stats("ready", 0) == after
+        else:
+            replace_agent()
         mac_review(review["review"], after)
         reply("agent", {k: v for k, v in review.items() if k != "review"})
         original_details = details

@@ -1,4 +1,4 @@
-"""The pinned Mac window gets the original local frame and review only via stdin."""
+"""The Mac test window gets the original local frame and review only via stdin."""
 
 import json
 import select
@@ -48,6 +48,11 @@ def show(executable, run_id, env, mode, frame, review, code, events, *, ready=No
                 print("P08_WINDOW_" + seen[-1], flush=True)
                 if seen[-1] == "READY" and ready:
                     ready()
+                    if mode == "approve-gated" and not interrupt:
+                        signal = b"\x01"
+                        if view.stdin.write(signal) != len(signal):
+                            raise RuntimeError("short gate release")
+                        print("P08_WINDOW_GATE_RELEASE sent=1", flush=True)
                 if interrupt and seen[-1] == "READY":
                     view.kill()
                     print("P08_WINDOW_INTERRUPTED after=READY signal=SIGKILL", flush=True)
@@ -66,8 +71,9 @@ def show(executable, run_id, env, mode, frame, review, code, events, *, ready=No
                 reply.count(b"\n") == 1 and reply.endswith(b"\n") and len(reply) <= 4096
             )
             result = json.loads(reply)
-            assert result["status"] == {"inspect": "review", "reject": "denied"}[mode]
-            assert result["write_calls"] == 0
+            expected = {"inspect": "review", "reject": "denied", "approve": "written"}
+            assert result["status"] == expected[mode]
+            assert result["write_calls"] == int(mode == "approve")
         print(
             f"mac window mode={mode} exit={code} output={'empty' if code else 'checked'}",
             flush=True,
