@@ -1335,3 +1335,7 @@ Personal verification now rejects certificates outside their current validity wi
 ### N08 / P09 confirmed experimental successor
 
 [Protected upgrade results](../personal/evidence/task-e96c89e9d370/RESULTS.md) and [offline controls](../personal/evidence/task-e96c89e9d370/observed/summary.log) cover confirmed build 2 to separately approved build 3 under the installation lock. The ordinary path stays closed. Lost approval receipts leave a durable blocked claim. A matching pending commit requires explicit confirmation. A lost confirmation receipt permits only fixing its matching fence. Authorization and file history are synthetic. Formal loading and cross-device personal input remain disabled.
+
+### N08 / P09 approval receipt after restart
+
+[Reconciliation report](../personal/evidence/task-0b7ffcbd7bd7/RESULTS.md) and [offline summary](../personal/evidence/task-0b7ffcbd7bd7/observed/summary.log) distinguish exact acceptance, a settled negative and indeterminate evidence. Only a separately authorized acknowledgment can advance one staged claim. Activation remains explicit. The 28 new synthetic cases include two process exits. Legacy unknown claims remain blocked without the original proposal. Head history and decision leases are fixture adapters. Default access, formal loading and cross-device personal input stay closed.

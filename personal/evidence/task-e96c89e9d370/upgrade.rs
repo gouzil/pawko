@@ -19,10 +19,33 @@ impl UpgradeAuthority for HeadFiles {
         }
         serde_json::to_vec(&approval["record"]).map_err(|e| e.to_string())
     }
+    #[cfg(feature = "receipts")]
+    fn hold_accepted_approval<'a>(&'a self, prior: (u64,[u8;32]), approved: &[u8])
+        -> Result<Box<dyn pawko_personal_shared::experimental_activation::ApprovalLease+'a>,String> {
+        receipt::hold(self,prior,approved)
+    }
+}
+
+fn successor(arts: &Artifacts) -> ConversationRequest {
+    ConversationRequest {
+        prompt: "add a local summary".into(),
+        base: Some(BaseVersion {
+            build: 2,
+            package_sha256: arts.hash2.clone(),
+        }),
+    }
 }
 
 fn trial(job: &Path, arts: &Artifacts, mode: &str) {
     let sc = setup_scenario(job, &format!("upgrade-{mode}"), arts);
+    #[cfg(feature = "receipts")]
+    let receipt_mode = mode.strip_prefix("receipt-");
+    #[cfg(feature = "receipts")]
+    let mode = match receipt_mode {
+        Some("absent" | "unsettled") => "interrupted",
+        Some(_) => "lost_approval",
+        None => mode,
+    };
     if mode == "floor" {
         copy_tree(&sc.install.join("trust"), &sc.head.join("previous-trust"));
     }
@@ -57,13 +80,7 @@ fn trial(job: &Path, arts: &Artifacts, mode: &str) {
         runtime: "0.11.1",
     };
     let mut h = open_host(&sc.install);
-    let revision = ConversationRequest {
-        prompt: "add a local summary".into(),
-        base: Some(BaseVersion {
-            build: 2,
-            package_sha256: arts.hash2.clone(),
-        }),
-    };
+    let revision = successor(arts);
     // Independent approval fixture commits the canonical bytes used by the queue.
     let source = json!({"base":{"build":2,"sha256":arts.hash2},"kind":"personal.conversation.v1","prompt":revision.prompt}).to_string();
     let stored = hash(source.as_bytes());
@@ -148,6 +165,10 @@ fn trial(job: &Path, arts: &Artifacts, mode: &str) {
     if !matches!(mode, "offline" | "reconnect") {
         fs::write(sc.head.join("decision.json"), decision.to_string()).unwrap();
     }
+    #[cfg(feature = "receipts")]
+    if receipt_mode.is_some() {
+        receipt::grant(&head, &decision);
+    }
     let stale_callback = if mode == "happy" {
         let o = issue(&mut h, "version.open", PAGE, REQ);
         let st = issue(&mut h, "version.start", PAGE, REQ);
@@ -189,6 +210,15 @@ fn trial(job: &Path, arts: &Artifacts, mode: &str) {
     if mode == "interrupted" {
         add_fault(&sc.head, "other", "unknown-nowrite");
     }
+    #[cfg(feature = "receipts")]
+    if receipt_mode==Some("publish_exit") {
+        drop(h);
+        let out=run_child("receipt_publish_exit",&sc.envs());
+        assert_eq!(out.status.code(),Some(85),"{}",output_text(&out));
+        println!("RECEIPT_CHILD interrupted_after_approval=true code=85");
+        receipt::reopen_case("publish_exit",&sc,arts,&head,&t,&draft,&package);
+        return;
+    }
     let stage = handoff_experimental(
         &mut h,
         &q,
@@ -204,6 +234,13 @@ fn trial(job: &Path, arts: &Artifacts, mode: &str) {
         &t,
         &head,
     );
+    #[cfg(feature = "receipts")]
+    if let Some(case) = receipt_mode {
+        assert!(stage.unwrap_err().contains("unknown"));
+        drop(h);
+        receipt::reopen_case(case, &sc, arts, &head, &t, &draft, &package);
+        return;
+    }
     let stage = if mode == "reconnect" {
         assert_eq!(stage.unwrap_err(), "upgrade not approved");
         assert_eq!(head.pointer().unwrap(), before);
@@ -584,6 +621,39 @@ pub(super) fn upgrade_matrix(job: &Path, arts: &Artifacts) {
         text.lines().filter(|l| l.starts_with('n')).count()
     );
     fs::write(job.join("process-images.txt"), text).unwrap();
+    #[cfg(feature = "receipts")]
+    for case in [
+        "accepted",
+        "absent",
+        "unsettled",
+        "missing",
+        "conflict",
+        "moved",
+        "bad_package",
+        "wrong_scope",
+        "tampered",
+        "expired",
+        "denied",
+        "missing_grant",
+        "revoked",
+        "wrong_action",
+        "stale_review",
+        "wrong_page",
+        "wrong_task",
+        "late",
+        "rollback",
+        "crash",
+        "candidate",
+        "other_operation",
+        "legacy",
+        "deadline_missing",
+        "publish_exit",
+        "mid_revoke",
+        "old_token",
+        "corrupt_status",
+    ] {
+        trial(job, arts, &format!("receipt-{case}"));
+    }
     for mode in [
         "offline",
         "reconnect",
@@ -609,3 +679,7 @@ pub(super) fn upgrade_matrix(job: &Path, arts: &Artifacts) {
         trial(job, arts, mode);
     }
 }
+
+#[cfg(feature = "receipts")]
+#[path = "../task-0b7ffcbd7bd7/receipt.rs"]
+pub(super) mod receipt;

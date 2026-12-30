@@ -877,7 +877,7 @@ fn publish_confirmation(
 }
 
 #[cfg(feature = "experimental-build-activation")]
-fn attempt_row(
+pub(crate) fn attempt_row(
     db: &rusqlite::Connection,
     user: &str,
     app: &str,

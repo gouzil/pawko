@@ -3,6 +3,7 @@ name = "nsh-personal-offline-model"
 version = "0.1.0"
 edition = "2024"
 [features]
+receipts = ["upgrade"]
 upgrade = ["experimental"]
 experimental = ["pawko-personal-shared/experimental-build-activation", "pawko-personal-shared/recovery-test-hooks"]
 

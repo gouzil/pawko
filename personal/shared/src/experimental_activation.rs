@@ -48,11 +48,32 @@ pub trait ActivationHeadProof {
     fn check(&self) -> Result<(), String>;
 }
 
+/// A negative answer requires a settled CAS at the exact predecessor.
+/// Missing history, concurrent publication or an untrusted store must return Err.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApprovalPublication {
+    NotAccepted,
+    Accepted,
+}
+
+/// The independent adapter holds publication exclusion and the authenticated,
+/// unexpired approval through SQLite commit. Recheck immediately before commit.
+pub trait ApprovalLease {
+    fn check(&self) -> Result<(), String>;
+}
+
 /// Trusted host-only decision for one exact upgrade. The host authenticates
 /// the approver separately from the builder and binds the decision to this
 /// confirmed Head and the entire proposed record, including capabilities.
 pub trait UpgradeAuthority: ActivationHeadStore {
     fn approved_upgrade(&self, prior: (u64, [u8; 32]), request: &str) -> Result<Vec<u8>, String>;
+    fn hold_accepted_approval<'a>(
+        &'a self,
+        _prior: (u64, [u8; 32]),
+        _approved: &[u8],
+    ) -> Result<Box<dyn ApprovalLease + 'a>, String> {
+        Err("current approval proof unavailable".into())
+    }
 }
 
 /// A trusted independent Head reader, never a page or builder capability.
@@ -71,6 +92,15 @@ pub trait ActivationHead {
         installation: &str,
         digest: &str,
     ) -> Result<Vec<u8>, String>;
+    /// Read-only, independently settled CAS evidence for this exact staged
+    /// decision. Neither an attempt log nor the mutable pointer alone suffices.
+    fn approval_publication(
+        &self,
+        _prior: (u64, [u8; 32]),
+        _approved: &[u8],
+    ) -> Result<ApprovalPublication, String> {
+        Err("approval receipt unavailable".into())
+    }
     /// Only the unique CAS-accepted record at this slot/version qualifies.
     /// An immutable staged blob alone is insufficient evidence of publication.
     fn accepted_at(
@@ -665,16 +695,19 @@ pub fn handoff_experimental(
         if prior.target_build != approved.base_build || prior.package_digest != approved.base_digest {
             return Err("upgrade base mismatch".into());
         }
-        tx.execute("INSERT INTO requests VALUES (?1,?2,?3,?4,?5,'chat_claimed')",
+        tx.execute("INSERT INTO requests VALUES (?1,?2,?3,?4,?5,'chat_handoff')",
             params![s.user, app, request, source, digest]).map_err(|e| e.to_string())?;
         tx.execute("INSERT INTO candidates VALUES (?1,?2,?3,?4,?5,?6)",
             params![s.user, app, request, package, v.sha256, i64::try_from(v.app.build).map_err(|_| "build overflow")?]).map_err(|e| e.to_string())?;
-        base_state(head, &tx, &s.user, app, request, &approved, package, &v, t)?;
-        // A staged row cannot be prepared or activated until CAS is acknowledged.
-        if tx.execute("UPDATE requests SET status='chat_handoff' WHERE user=?1 AND app=?2 AND request=?3 AND status='chat_claimed'",
-            params![s.user, app, request]).map_err(|e| e.to_string())? != 1 {
-            return Err("upgrade claim unavailable".into());
-        }
+        // Preserve the exact proposal even when no Head write completes.
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS experimental_handoffs (
+            user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL,
+            prior_digest BLOB NOT NULL, approved BLOB NOT NULL, acknowledged INTEGER NOT NULL CHECK(acknowledged IN (0,1)),
+            PRIMARY KEY(user,app,request))").map_err(|e| e.to_string())?;
+        tx.execute("INSERT INTO experimental_handoffs VALUES (?1,?2,?3,?4,?5,0)",
+            params![s.user, app, request, prior.digest().as_slice(), approved.raw()])
+            .map_err(|e| e.to_string())?;
+        base_state("chat_handoff", head, &tx, &s.user, app, request, &approved, package, &v, t)?;
         confirm_head_unchanged(head, &s.user, &s.device, &prior.installation, &prior)?;
         tx.commit().map_err(|e| e.to_string())?;
         head.publish(&s.user, &s.device, &prior.installation, expected, approved.raw())
@@ -685,11 +718,197 @@ pub fn handoff_experimental(
             crate::check_authority(&tx, ticket)?;
         }
         confirm_head_unchanged(head, &s.user, &s.device, &prior.installation, &approved)?;
-        if tx.execute("UPDATE requests SET status='chat_claimed' WHERE user=?1 AND app=?2 AND request=?3 AND digest=?4 AND status='chat_handoff'",
-            params![s.user, app, request, digest]).map_err(|e| e.to_string())? != 1 {
-            return Err("upgrade claim changed".into());
-        }
+        acknowledge_handoff(&tx,&approved)?;
         verify_approved(&tx, enable, app, request, package, &v, t, head)?;
+        tx.commit().map_err(|e| e.to_string())
+    })
+}
+
+fn acknowledge_handoff(tx: &Connection, approved: &Record) -> Result<(), String> {
+    let scope = params![approved.user, approved.app, approved.request, approved.raw()];
+    if tx.execute("UPDATE experimental_handoffs SET acknowledged=1 WHERE user=?1 AND app=?2 AND request=?3 AND approved=?4 AND acknowledged=0",
+        scope).map_err(|e|e.to_string())? != 1
+        || tx.execute("UPDATE requests SET status='chat_claimed' WHERE user=?1 AND app=?2 AND request=?3 AND digest=?4 AND status='chat_handoff'",
+            params![approved.user,approved.app,approved.request,approved.request_digest]).map_err(|e|e.to_string())? != 1 {
+        return Err("upgrade claim changed".into());
+    }
+    Ok(())
+}
+
+/// Report publication only. Neither status authorizes activation or retry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ApprovalInspection {
+    pub publication: ApprovalPublication,
+    pub version: u64,
+    pub digest: String,
+    pub build: u64,
+    pub package_digest: String,
+    pub operation: String,
+}
+
+fn staged_approval(
+    db: &Connection,
+    binding: &Binding<'_>,
+    attested: &str,
+    t: &TrustInput<'_>,
+    head: &dyn ActivationHead,
+) -> Result<(ApprovalInspection, Record, [u8; 32]), String> {
+    let Binding { user, device, installation, app, request, .. } = *binding;
+    authority_gate(db, user, device)?;
+    required_table(db, "experimental_handoffs")?;
+    let (prior, raw): (Vec<u8>, Vec<u8>) = db.query_row(
+        "SELECT prior_digest,approved FROM experimental_handoffs WHERE user=?1 AND app=?2 AND request=?3 AND acknowledged=0",
+        params![user,app,request], |r| Ok((r.get(0)?,r.get(1)?)),
+    ).map_err(|_| "missing staged approval")?;
+    let prior: [u8; 32] = prior.try_into().map_err(|_| "invalid prior digest")?;
+    let digest = Sha256::digest(&raw).into();
+    let record = Record::parse(raw, digest)?;
+    check_phase_shape(&record, PHASE_APPROVED)?;
+    if record.version < 4 || record.package_digest != attested {
+        return Err("invalid staged approval".into());
+    }
+    let (package, _, _) = candidate_row(db, user, app, request)?;
+    let trust = checked_trust(t)?;
+    let verified = pawko_personal_trust::verify(
+        &trust,
+        &package,
+        "",
+        app,
+        &HostProfile::new(t.runtime),
+        t.approved,
+    )?;
+    check_binding(&record, binding, &package, &verified)?;
+    if intent_row(db, user, app)?.is_some()
+        || marker_row(db, user, app, request)?.is_some()
+        || crate::recovery::attempt_row(db, user, app, request)?.is_some()
+    {
+        return Err("handoff already attempted".into());
+    }
+    base_state("chat_handoff", head, db, user, app, request, &record, &package, &verified, t)?;
+    let publication = head.approval_publication((record.version - 1, prior), record.raw())?;
+    let current = read_head(head, user, device, installation)?;
+    match publication {
+        ApprovalPublication::Accepted => {
+            let (accepted, bytes) = head.accepted_at(user, device, installation, record.version)?;
+            if accepted != record.digest() || bytes != record.raw() || current != record {
+                return Err("accepted approval mismatch".into());
+            }
+        }
+        ApprovalPublication::NotAccepted => {
+            if current.version != record.version - 1 || current.digest != prior {
+                return Err("unsettled approval".into());
+            }
+        }
+    }
+    confirm_head_unchanged(head, user, device, installation, &current)?;
+    let evidence = ApprovalInspection {
+        publication,
+        version: record.version,
+        digest: record.digest_hex(),
+        build: record.target_build,
+        package_digest: record.package_digest.clone(),
+        operation: record.operation.clone(),
+    };
+    Ok((evidence, record, prior))
+}
+
+/// Reopen without acquiring a session, granting rights or writing a receipt.
+/// An error is indeterminate and must never be interpreted as a negative CAS.
+pub fn inspect_upgrade_readonly(
+    state_path: &Path,
+    user: &str,
+    device: &str,
+    page: &str,
+    app: &str,
+    request: &str,
+    attested: &str,
+    t: &TrustInput<'_>,
+    head: &dyn ActivationHead,
+) -> Result<ApprovalInspection, String> {
+    let snapshot = ReadSnapshot::open(state_path)?;
+    let tx = snapshot.db.unchecked_transaction().map_err(|e| e.to_string())?;
+    let install = installation_for_path(&snapshot.canonical, t)?;
+    let binding = Binding { installation: &install, user, device, page: Some(page), app, request };
+    let (inspection, _, _) = staged_approval(&tx, &binding, attested, t, head)?;
+    snapshot.finish(tx)?;
+    Ok(inspection)
+}
+
+/// Explicitly acknowledge only the exact independently accepted approval.
+/// This single transition leaves preparation and activation to their own calls.
+pub fn confirm_handoff_experimental(
+    host: &mut crate::exclusive::ExclusiveHost,
+    confirm: &Ticket,
+    queue: &Ticket,
+    generate: &Ticket,
+    open: &Ticket,
+    preview: &Ticket,
+    enable: &Ticket,
+    app: &str,
+    request: &str,
+    reviewed: &ApprovalInspection,
+    t: &TrustInput<'_>,
+    head: &dyn UpgradeAuthority,
+) -> Result<(), String> {
+    use crate::conversation::{check_context, same_view};
+    host.execute(|s| {
+        for (ticket, action) in [
+            (confirm, "version.confirm_upgrade"),
+            (queue, "conversation.queue"),
+            (generate, "conversation.generate"),
+            (preview, "version.preview"),
+            (enable, "version.enable"),
+        ] {
+            same_view(confirm, ticket)?;
+            check_context(s, ticket, action, app, request)?;
+        }
+        check_context(s, open, "version.open", app, &open.scope.task)?;
+        let tx =
+            s.db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                .map_err(|e| e.to_string())?;
+        let tickets = [confirm, queue, generate, open, preview, enable];
+        for ticket in tickets {
+            crate::check_authority(&tx, ticket)?;
+        }
+        let install = installation(&tx, t)?;
+        let binding = Binding {
+            installation: &install,
+            user: &s.user,
+            device: &s.device,
+            page: Some(&confirm.scope.page),
+            app,
+            request,
+        };
+        let (evidence, record, prior) =
+            staged_approval(&tx, &binding, &reviewed.package_digest, t, head)?;
+        if evidence != *reviewed || evidence.publication != ApprovalPublication::Accepted {
+            return Err("accepted upgrade receipt required".into());
+        }
+        if current_row(&tx, &s.user, app)?.0 != open.scope.task {
+            return Err("prior open scope changed".into());
+        }
+        // Hold the independent decision and publication exclusion until commit.
+        let lease = head.hold_accepted_approval((record.version - 1, prior), record.raw())?;
+        lease.check()?;
+        let (package, _, _) = candidate_row(&tx, &s.user, app, request)?;
+        let trust = checked_trust(t)?;
+        let verified = pawko_personal_trust::verify(
+            &trust,
+            &package,
+            "",
+            app,
+            &HostProfile::new(t.runtime),
+            t.approved,
+        )?;
+        acknowledge_handoff(&tx, &record)?;
+        let checked = verify_approved(&tx, enable, app, request, &package, &verified, t, head)?;
+        if checked != record {
+            return Err("accepted approval changed".into());
+        }
+        for ticket in tickets {
+            crate::check_authority(&tx, ticket)?;
+        }
+        lease.check()?;
         tx.commit().map_err(|e| e.to_string())
     })
 }
@@ -697,6 +916,7 @@ pub fn handoff_experimental(
 /// Pre-commit state: the request is claimed, candidate/intent exist, the base
 /// version is current and the trust floor has not yet advanced.
 fn base_state(
+    expected_status: &str,
     head: &dyn ActivationHead,
     db: &Connection,
     user: &str,
@@ -711,10 +931,10 @@ fn base_state(
     let base_i = i64::try_from(base).map_err(|_| "protected record invalid")?;
     let target_i = i64::try_from(record.target_build).map_err(|_| "protected record invalid")?;
     let (source, stored, status) = request_row(db, user, app, request)?;
-    if status == "chat_handoff" {
+    if status == "chat_handoff" && expected_status != "chat_handoff" {
         return Err("upgrade publication unacknowledged".into());
     }
-    if status != "chat_claimed" {
+    if status != expected_status {
         return Err("protected request mismatch".into());
     }
     checked_request_base(&source, &stored, record)?;
@@ -752,6 +972,26 @@ fn base_state(
         let (digest, raw) =
             head.accepted_at(user, &record.device, &record.installation, version)?;
         let prior = Record::parse(raw, digest)?;
+        if crate::table_exists(db, "experimental_handoffs")? {
+            let (stored, approved, ack): (Vec<u8>, Vec<u8>, i64) = db.query_row(
+                "SELECT prior_digest,approved,acknowledged FROM experimental_handoffs WHERE user=?1 AND app=?2 AND request=?3",
+                params![user,app,request],|r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
+            ).map_err(|_|"upgrade receipt missing")?;
+            if stored != prior.digest() || ack != i64::from(expected_status == "chat_claimed") {
+                return Err("handoff predecessor or receipt mismatch".into());
+            }
+            if record.phase == PHASE_APPROVED {
+                if record.raw() != approved {
+                    return Err("staged decision changed".into());
+                }
+            } else {
+                let digest = Sha256::digest(&approved).into();
+                let approved = Record::parse(approved, digest)?;
+                if pending_record(&approved)? != record.raw() {
+                    return Err("approval to pending linkage mismatch".into());
+                }
+            }
+        }
         if prior.version != version {
             return Err("upgrade predecessor version mismatch".into());
         }
@@ -946,7 +1186,7 @@ pub(crate) fn verify_approved(
         request,
     };
     check_binding(&record, &binding, package, v)?;
-    base_state(head, db, binding.user, app, request, &record, package, v, t)?;
+    base_state("chat_claimed", head, db, binding.user, app, request, &record, package, v, t)?;
     confirm_head_unchanged(head, binding.user, binding.device, &install, &record)?;
     Ok(record)
 }
@@ -1010,6 +1250,7 @@ pub(crate) fn verify_uncommitted_pending(
         request,
     };
     base_state(
+        "chat_claimed",
         head,
         db,
         binding.user,
@@ -1049,7 +1290,7 @@ pub(crate) fn verify_pending_precommit(
         request,
     };
     check_binding(&record, &binding, package, v)?;
-    base_state(head, db, binding.user, app, request, &record, package, v, t)?;
+    base_state("chat_claimed", head, db, binding.user, app, request, &record, package, v, t)?;
     confirm_head_unchanged(head, binding.user, binding.device, &install, &record)?;
     Ok(record)
 }
@@ -1309,6 +1550,30 @@ fn authority_gate(db: &Connection, user: &str, device: &str) -> Result<(), Strin
     Ok(())
 }
 
+struct ReadSnapshot {
+    db: Connection,
+    canonical: PathBuf,
+    lock: InspectionLock,
+}
+
+impl ReadSnapshot {
+    fn open(state_path: &Path) -> Result<Self, String> {
+        let canonical = state_path.canonicalize().map_err(|_| "installation unavailable")?;
+        let lock = InspectionLock::acquire(&canonical)?;
+        let db =
+            Connection::open_with_flags(&canonical, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .map_err(|_| "installation database unavailable".to_string())?;
+        db.busy_timeout(std::time::Duration::from_secs(5)).map_err(|e| e.to_string())?;
+        Ok(Self { db, canonical, lock })
+    }
+
+    fn finish(&self, tx: rusqlite::Transaction<'_>) -> Result<(), String> {
+        self.lock.check()?;
+        tx.commit().map_err(|e| e.to_string())?;
+        self.lock.check()
+    }
+}
+
 /// Independently reopen a committed activation read-only: a shared flock on
 /// the existing installation lock, one SQLite read transaction, and no table
 /// creation, authority mutation, signing or enabling. It checks installed
@@ -1324,15 +1589,8 @@ pub fn inspect_readonly(
     t: &TrustInput<'_>,
     head: &dyn ActivationHead,
 ) -> Result<Inspection, String> {
-    let canonical = state_path
-        .canonicalize()
-        .map_err(|_| "installation unavailable")?;
-    let lock = InspectionLock::acquire(&canonical)?;
-    let db = Connection::open_with_flags(&canonical, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|_| "installation database unavailable".to_string())?;
-    db.busy_timeout(std::time::Duration::from_secs(5))
-        .map_err(|e| e.to_string())?;
-    let tx = db.unchecked_transaction().map_err(|e| e.to_string())?;
+    let snapshot = ReadSnapshot::open(state_path)?;
+    let tx = snapshot.db.unchecked_transaction().map_err(|e| e.to_string())?;
     for table in [
         "requests",
         "candidates",
@@ -1344,7 +1602,7 @@ pub fn inspect_readonly(
         required_table(&tx, table)?;
     }
     authority_gate(&tx, user, device)?;
-    let install = installation_for_path(&canonical, t)?;
+    let install = installation_for_path(&snapshot.canonical, t)?;
     let record = read_head(head, user, device, &install)?;
     let (current_request, package, current_id, current_build) =
         current_row(&tx, user, app)?;
@@ -1426,8 +1684,6 @@ pub fn inspect_readonly(
         _ => return Err("activation not committed".into()),
     };
     confirm_head_unchanged(head, user, device, &install, &record)?;
-    lock.check()?;
-    tx.commit().map_err(|e| e.to_string())?;
-    lock.check()?;
+    snapshot.finish(tx)?;
     Ok(inspection)
 }

@@ -395,6 +395,11 @@ impl pawko_personal_shared::experimental_activation::ActivationHead for HeadFile
         self.scope_ok(&raw)?;
         Ok(raw)
     }
+    #[cfg(feature = "receipts")]
+    fn approval_publication(&self, prior: (u64,[u8;32]), approved: &[u8])
+        -> Result<pawko_personal_shared::experimental_activation::ApprovalPublication,String> {
+        upgrade::receipt::publication(self, prior, approved)
+    }
     #[cfg(feature = "upgrade")]
     fn accepted_at(
         &self,
@@ -540,6 +545,12 @@ impl pawko_personal_shared::experimental_activation::ActivationHeadStore for Hea
             return Err(PublishError::Conflict);
         }
         let next_version = expected.0 + 1;
+        #[cfg(feature = "receipts")]
+        if kind == "other" && fault.as_deref() == Some("unknown-nowrite") {
+            // Test-only final negative receipt from the serialized CAS adapter.
+            fs::write(self.dir.join("settled.json"), json!({"prior":expected,"proposed":hash(record)}).to_string())
+                .map_err(|_| PublishError::Unavailable)?;
+        }
         match fault.as_deref() {
             Some("conflict") => {
                 let mut competitor = value.clone();
@@ -3120,6 +3131,10 @@ fn default_controls(job: &Path, arts: &Artifacts) {
 
 fn child(mode: &str) {
     match mode {
+        #[cfg(feature = "receipts")]
+        "receipt_publish_exit" => upgrade::receipt::exit_after_cas(),
+        #[cfg(feature = "receipts")]
+        "receipt_interrupt" => upgrade::receipt::interrupt_after_ack(),
         "builder" => child_builder(),
         "signer" => child_signer(),
         #[cfg(feature = "experimental")]
