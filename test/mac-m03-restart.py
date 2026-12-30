@@ -117,7 +117,7 @@ def serve(sock, phase, process, database=HEAD):
         elif op == b"C":
             expected = receive(sock, 41)
             proposed = receive(sock, 41)
-            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch", "voice-cross") and expected == current, "unexpected anchor change")
+            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch", "voice-cross", "voice-interview") and expected == current, "unexpected anchor change")
             version = int.from_bytes(current[1:9], "big")
             if current[:1] == b"P":
                 require(proposed[:1] == b"V" and proposed[1:9] == current[1:9], "invalid publish")
@@ -180,7 +180,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
     else:
         env["PAWKO_M02_PHASE"] = phase
     if voice_anchor is not None:
-        env["PAWKO_M03_PHASE"] = "create" if phase in ("voice-switch", "voice-cross") else "voice-reopen"
+        env["PAWKO_M03_PHASE"] = "create" if phase in ("voice-switch", "voice-cross", "voice-interview") else "voice-reopen"
     profile = PROFILE
     if album_dir is not None and phase == "verify":
         # Deny access to both bodies at the OS boundary, including their encrypted outputs.
@@ -201,7 +201,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
                 broker.settimeout(30)
                 changes = serve(broker, phase, process, voice_anchor if voice_anchor is not None else HEAD)
                 if voice_anchor is not None:
-                    require(changes > 0 if phase in ("voice-switch", "voice-cross") else changes == 0, "P06 draft publication")
+                    require(changes > 0 if phase in ("voice-switch", "voice-cross", "voice-interview") else changes == 0, "P06 draft publication")
             else:
                 changes = 0
                 descendants = set()
@@ -284,6 +284,53 @@ def album_files(root):
         require(stat.S_ISREG(details.st_mode) and details.st_nlink == 1, "unexpected album file")
         files[path.relative_to(root)] = (details.st_ino, details.st_mtime_ns, path.read_bytes())
     return files
+
+
+def test_interview():
+    folder = Path(RUN) / "interview"
+    folder.mkdir(mode=0o700)
+    (folder / ROOT.name).mkdir(mode=0o700)
+    database = anchor(folder / "interview.sqlite")
+    try:
+        run("voice-interview", "NATIVE_M05_PASS", folder, database)
+        require(current_head(database)[:1] == b"V" and int.from_bytes(current_head(database)[1:9], "big") == 5,
+                "M05 interview publication")
+    finally:
+        database.close()
+    lines = (folder.parent / "voice-interview.log").read_text().splitlines()
+    rows = [json.loads(row.split(" ", 1)[1]) for row in lines if row.startswith("NATIVE_M05_STEP ")]
+    require(len(rows) == 8, "M05 incomplete sequence")
+    require([row["event"] for row in rows] == ["begin", "barge", "target", "wrong", "stale", "ack", "repeat", "late"]
+            and {row["target"] for row in rows} == {"sub-1"}
+            and [row["revision"] for row in rows] == [1, 2, 2, 2, 2, 3, 3, 3]
+            and [row["segments"] for row in rows] == [1] + [2] * 7
+            and [row["phase"] for row in rows] == ["进行中"] * 2 + ["暂停中"] * 3 + ["已暂停"] * 3
+            and [row["bytes"] for row in rows] == list(range(7, 57, 7))
+            and len({row["generation"] for row in rows}) == 1, "M05 independent activity")
+    require((folder / "map.offline").read_bytes() == b"tile-A_tile-B_tile-C_tile-D_tile-E_tile-F_tile-G_tile-H_",
+            "M05 offline map blocks")
+    events = [json.loads(line) for line in (folder / "pawko-p06-interview/log").read_text().splitlines()]
+    require([e["event"] for e in events] == ["activated", "capture_started", "playback_started", "captured",
+            "played", "played", "captured", "result_stored", "captured", "captured", "captured"]
+            and [e["segment"] for e in events if "segment" in e] ==
+            ["old", "old", "answer", "barge", "continued", "target", "after"]
+            and {e["request"] for e in events if e["event"] == "captured"} == {"old-capture"}
+            and events[7]["receipt"]["kind"] == "playback" and events[7]["receipt"]["request"] == "old-play",
+            "M05 playback stop order")
+    results = list((folder / "pawko-p06-interview/results").iterdir())
+    require(len(results) == 1 and results[0].read_text() == "合成播报：sample\n合成播报：地图进度",
+            "M05 old playback content")
+    files = [k for k in album_files(folder) if k.name.startswith("out_")]
+    require(len(files) == 1 and files[0].name == "out_" + files[0].parts[0][4:], "M05 unrelated album")
+    require([line.split()[1] for line in lines if line.startswith("NATIVE_M05_UI ")] ==
+            ["status", "m05-barge", "m05-target", "m05-wrong", "m05-stale", "m05-ack", "m05-repeat", "m05-late"]
+            and sum(line.startswith("NATIVE_M05_CONFIRM ") for line in lines) == 1
+            and sum(line.startswith("NATIVE_M05_EXPORT ") for line in lines) == 1
+            and sum(line.startswith("NATIVE_M02_PASS M05-interview checkpoints=6 other=2 writes=1") for line in lines) == 1,
+            "M05 native controls")
+    markers = [line.split()[1] for line in lines if line.startswith(("NATIVE_M05_UI ", "NATIVE_M05_CONFIRM ", "NATIVE_M05_EXPORT "))]
+    require(markers[3:8] == ["m05-wrong", "head=4", "m05-stale", "m05-ack", "head=6"], "M05 album ordering")
+    print("NATIVE_M05_DISK_PASS segments=2 late_denied=1 offline_bytes=56 outputs=1")
 
 
 def test_album_control():
@@ -617,6 +664,7 @@ if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
     test_voice()
     test_album_control()
+    test_interview()
     test_upgrade()
     test_services()
 check_private_text()

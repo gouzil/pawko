@@ -16,6 +16,13 @@ fn check(ok: bool) -> Result<(), Error> {
     if ok { Ok(()) } else { Err(Error::Invalid) }
 }
 
+struct InterviewProbe {
+    pending: Option<(&'static str, u64)>,
+    map: std::fs::File,
+    offset: usize,
+    label: String,
+}
+
 struct Session {
     policy: Policy,
     scope: Scope,
@@ -25,6 +32,7 @@ struct Session {
     playback: PlaybackTicket,
     last_resume: Option<ResumeTicket>,
     partial: String,
+    interview: Option<InterviewProbe>,
 }
 
 impl Session {
@@ -65,7 +73,7 @@ impl Session {
             runtime.listen(&policy, &ticket, "old-listener")?;
             partial
         };
-        Ok(Self { policy, scope, runtime, ticket, capture, playback, last_resume: None, partial })
+        Ok(Self { policy, scope, runtime, ticket, capture, playback, last_resume: None, partial, interview: None })
     }
 
     fn switch(&mut self) -> Result<(), Error> {
@@ -165,9 +173,73 @@ impl Session {
         Ok(())
     }
 
+    fn interview_event(&mut self, event: &str) -> Result<(), Error> {
+        use crate::desktop_chat::{interview_sample, INTERVIEW_TASK};
+        use std::io::Write;
+        let read = |op| interview_sample(op).ok_or(Error::Invalid);
+        let spoken = |v: &mut VoiceRuntime, id, text| {
+            v.capture_segment(&self.policy, &self.ticket, &self.capture, id, text)
+        };
+        let mut audio = "继续听";
+        let mut step = "read";
+        match event {
+            "begin" => {
+                check(self.runtime.play_segment(&self.policy, &self.ticket, &self.playback,
+                    "answer", "地图进度")? == "合成播报：地图进度")?;
+                audio = "正在回答";
+                step = "begin";
+            }
+            "barge" => {
+                check(spoken(&mut self.runtime, "barge", "等一下")? == "等一下")?;
+                self.command("interrupt")?;
+                step = "barge";
+            }
+            "target" => {
+                // Only the complete scripted utterance is routed. No ASR or intent model.
+                let phrase = spoken(&mut self.runtime, "target", "暂停访谈转写")?;
+                let run = self.interview.as_mut().ok_or(Error::Invalid)?;
+                check(phrase == "暂停访谈转写" && run.pending.is_none())?;
+                run.pending = Some((INTERVIEW_TASK, read("read")?.0));
+            }
+            "wrong" | "stale" | "ack" | "repeat" => {
+                // Synthetic executor delivery. A screen refresh or playback receipt cannot acknowledge it.
+                let (version, _, paused) = read("read")?;
+                let receipt = match event {
+                    "wrong" => ("map", version),
+                    "stale" | "repeat" => (INTERVIEW_TASK, version.checked_sub(1).ok_or(Error::Invalid)?),
+                    _ => (INTERVIEW_TASK, version),
+                };
+                let run = self.interview.as_mut().ok_or(Error::Invalid)?;
+                let accepted = !paused && run.pending == Some(receipt);
+                check(accepted == (event == "ack"))?;
+                if accepted { step = "ack"; }
+            }
+            "late" => {
+                check(spoken(&mut self.runtime, "after", "地图进度")? == "地图进度")?;
+                check(self.runtime.play_segment(&self.policy, &self.ticket, &self.playback, "old-tail", "late") == Err(Error::Stale))?;
+                step = "late";
+            }
+            _ => return Err(Error::Invalid),
+        }
+        let (revision, count, paused) = read(step)?;
+        let run = self.interview.as_mut().ok_or(Error::Invalid)?;
+        if paused { run.pending = None; }
+        let phase = if paused { "已暂停" } else if run.pending.is_some() { "暂停中" } else { "进行中" };
+        // Local offline map surrogate. Each unrelated turn transfers the next synthetic block.
+        let bytes = b"tile-A_tile-B_tile-C_tile-D_tile-E_tile-F_tile-G_tile-H_";
+        let chunk = bytes.get(run.offset..run.offset+7).ok_or(Error::Invalid)?;
+        run.map.write_all(chunk).and_then(|_| run.map.sync_all()).map_err(|_| Error::Journal)?;
+        run.offset = run.map.metadata().map_err(|_| Error::Journal)?.len() as usize;
+        run.label = format!("{audio} · 访谈转写 {phase} · 地图 {}/{}", run.offset, bytes.len());
+        println!("NATIVE_M05_STEP {}", json!({"event":event,"revision":revision,"segments":count,
+            "phase":phase,"bytes":run.offset,"target":INTERVIEW_TASK,"generation":self.ticket.generation(),"label":run.label}));
+        Ok(())
+    }
+
     fn command(&mut self, op: &str) -> Result<(), Error> {
         match op {
             "switch" => self.switch(),
+            _ if op.starts_with("m05-") => self.interview_event(&op[4..]),
             "capture" => self.receipt(CAPTURE),
             "playback" => self.receipt(PLAYBACK),
             "interrupt" => {
@@ -238,7 +310,13 @@ fn execute(op: &str) -> Result<Value, Error> {
     let mut holder = SESSION.get_or_init(|| Mutex::new(None)).lock().map_err(|_| Error::Locked)?;
     if let Some(tag) = op.strip_prefix("start-") {
         check(token(tag))?;
-        *holder = Some(Session::open(tag, false)?);
+        let mut fresh = Session::open(tag, false)?;
+        if tag == "interview" {
+            let map = std::fs::File::create_new(std::env::temp_dir().join("map.offline")).map_err(|_| Error::Journal)?;
+            fresh.interview = Some(InterviewProbe { pending: None, map, offset: 0, label: String::new() });
+            fresh.interview_event("begin")?;
+        }
+        *holder = Some(fresh);
     } else if op == "reopen" {
         *holder = Some(Session::open("switch", true)?);
     } else {
@@ -259,6 +337,10 @@ fn execute(op: &str) -> Result<Value, Error> {
             let mode = if target.is_some() { "switching" } else { "stopping" };
             (mode, format!("等待{pending}停止后生效 · {}", target.as_deref().unwrap_or("停止")))
         }
+    };
+    let label = match &session.interview {
+        Some(run) if mode == "active" => run.label.clone(),
+        _ => label,
     };
     let mut result = json!({"label": label, "mode": mode, "generation": session.ticket.generation()});
     if mode == "muted" && !session.partial.is_empty() {

@@ -735,7 +735,7 @@ impl Album {
             Ok(()) => {}
         }
         // This test holds the real confirmed dispatch at the executor boundary.
-        if matches!(upgrade::phase().as_str(), "voice-cross" | "voice-cold") {
+        if matches!(upgrade::phase().as_str(), "voice-cross" | "voice-cold" | "voice-interview") {
             return Ok(true);
         }
         self.export(&review.token)
@@ -1056,6 +1056,11 @@ impl Trial {
                     "auth-peer" => {
                         let peer = Album::open(EXTRA, true)?;
                         return Ok(json!({"peer":version(EXTRA)?, "writes":peer.writes}));
+                    }
+                    "m05-dispatch" if upgrade::phase() == "voice-interview" => {
+                        let token = album.task.lease().token();
+                        if !album.export(&token)? { return Err(()); }
+                        return Ok(json!({"writes":album.writes}));
                     }
                     "prepare-review" => {
                         let s = album.task.snapshot();

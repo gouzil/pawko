@@ -458,6 +458,43 @@ impl Chat {
     }
 }
 thread_local! {static ACTIVE: std::cell::RefCell<Option<Chat>> = const {std::cell::RefCell::new(None)};}
+// The synthetic executor is scoped to this child. Incoming voice remains on main.
+pub(crate) const INTERVIEW_TASK: &str = THREADS[1];
+pub(crate) fn interview_sample(op: &str) -> Option<(u64, usize, bool)> {
+    use pawko_album::interview::Phase;
+    ACTIVE.with_borrow_mut(|state| {
+        let chat = state.as_mut()?;
+        if chat.selected != 0 { return None; }
+        let id = INTERVIEW_TASK;
+        let version = chat.version;
+        let mut host = chat.host()?;
+        let reader = View::bind(&mut host, scope(id, "transcript.read")).ok()?;
+        let writer = View::bind(&mut host, scope(id, "transcript.write")).ok()?;
+        let next = if op == "begin" {
+            View::bind(&mut host, scope(id, "conversation.edit")).ok()?
+                .apply(&mut host, version, Change::Create { origin: None }).ok()?
+        } else { version };
+        let append = |n, id| Speech::Append {
+            id,
+            stream: "synthetic-interview", source_order: n, text: "合成访谈片段",
+        };
+        let committed = match op {
+            "begin" => writer.record(&mut host, next, append(1, "iv-1")).ok()?,
+            "barge" => writer.record(&mut host, next, append(2, "iv-2")).ok()?,
+            "ack" => writer.record(&mut host, next, Speech::Phase(Phase::Paused)).ok()?,
+            "late" => {
+                if writer.record(&mut host, next, append(3, "iv-3")) != Err(Error::Denied) { return None; }
+                next
+            }
+            "read" => next,
+            _ => return None,
+        };
+        let data = reader.transcript(&mut host).ok()??;
+        chat.version = committed;
+        Some((data.revision(), data.events().len(), data.phase() == Phase::Paused))
+    })
+}
+
 pub fn invalidate() {
     ACTIVE.with_borrow_mut(|state| *state = None);
 }

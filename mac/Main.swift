@@ -1175,6 +1175,72 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
     }
 
+    private func testInterview(_ menu: NSMenu, _ finish: @escaping (String) -> Void) {
+        guard syncChat(), let side = companion, let voiceItem = interactionMenuItems["status"],
+              let task = taskMenuItem else { nativeTestFailure("M05 entries") }
+        let queued = albumCall("version") as NSDictionary
+        let session = chatGeneration
+        let deadline = Date().addingTimeInterval(12)
+        let events = ["status", "m05-barge", "m05-target", "m05-wrong", "m05-stale", "m05-ack", "m05-repeat", "m05-late"]
+        let states = ["进行中", "进行中", "暂停中", "暂停中", "暂停中", "已暂停", "已暂停", "已暂停"]
+        var index = 0
+        var label = voice("status")
+        side.show()
+        menu.performActionForItem(at: 0)
+        navigationButtons[interactionPage].performClick(nil)
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("M05 presentation at \(index) \(label)") }
+            guard let root = interactionContainer, containsCaption(root, label) else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: poll)
+                return
+            }
+            let state = "访谈转写 " + states[index]
+            guard window.isVisible, root.window === window, side.isShowing, voiceItem.menu === menu, voiceItem.title == label,
+                  index >= 5 || !["已停", "已暂停"].contains(where: { containsCaption(root, $0) }),
+                  label.contains(state), label.hasPrefix(index == 0 ? "正在回答" : "继续听"),
+                  side.testVoiceStatus == label, side.canToggleVoice, side.canEndVoice,
+                  interactionMenuItems["resume"]?.isEnabled == false,
+                  syncChat(), chatGeneration == session, contextId == "main", history.isEmpty,
+                  side.testHistory.isEmpty else { nativeTestFailure("M05 A/B/C \(index)") }
+            print("NATIVE_M05_UI \(events[index]) A=\(voiceItem.title) B=\(label) C=\(side.testVoiceStatus)")
+            if index == 3 {
+                // Waiting for the interview executor cannot block an independent AppKit confirmation.
+                guard queued.isEqual(to: albumCall("version")) else { nativeTestFailure("M05 changed at interrupt") }
+                navigationButtons[0].performClick(nil)
+                projectAlbums(0, selectID: albumReviewID)
+                window.performClose(nil)
+                guard let approval = approvalItem,
+                      approval.isEnabled, approval.menu === menu,
+                      task.title.contains("封面第 2 张") else { nativeTestFailure("M05 approval changed") }
+                menu.performActionForItem(at: menu.index(of: approval))
+                let confirmed = albumCall("version")
+                guard approvalResults == [false, true], confirmed["head"] as? Int == 4,
+                      confirmed["writes"] as? Int == 0 else { nativeTestFailure("M05 approval") }
+                print("NATIVE_M05_CONFIRM head=4 writes=0 stale=refused current=approved")
+                menu.performActionForItem(at: 0)
+                navigationButtons[interactionPage].performClick(nil)
+            }
+            if index == 5 {
+                guard albumCall("m05-dispatch")["writes"] as? Int == 1 else { nativeTestFailure("M05 export") }
+                albumCall("grant-result")
+                guard albumCall("result")["result_label"] as? String == "已回读唯一导出 · 第二张在前"
+                else { nativeTestFailure("M05 output") }
+                print("NATIVE_M05_EXPORT head=6 cover=2 writes=1 readback=verified")
+            }
+            index += 1
+            if index == events.count {
+                guard albumCall("version")["writes"] as? Int == 1, voice("status") == label,
+                      !NSApp.isActive else { nativeTestFailure("M05 completion") }
+                print("NATIVE_M05_PASS entries=3 receipt=synthetic cover=2 writes=1")
+                finish("M05-interview")
+                return
+            }
+            label = voice(events[index])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: poll)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: poll)
+    }
+
     private func testInteraction(_ phase: String, _ menu: NSMenu, _ finish: @escaping (String) -> Void) {
         let unfinished = "合成半句保留在原会话"
         guard desktopChatTest(0), syncChat(), contextId == "main", history.isEmpty,
@@ -1467,7 +1533,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
 
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["voice-switch", "voice-reopen", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
+        guard let menu = statusItem?.menu, ["voice-switch", "voice-reopen", "voice-interview", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
         let reopened = phase == "resume" || phase == "rollback" || phase == "voice-reopen"
@@ -1551,6 +1617,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 }
                 guard let root = nshContainer, let button = nshControl(root, "选择第 2 张封面"),
                       tasksSeen(tasksId) else { return }
+                if phase == "voice-interview" {
+                    guard desktopChatTest(0), companion != nil,
+                          voice("start-interview").hasPrefix("正在回答") else { nativeTestFailure("M05 start") }
+                }
                 if !reopened {
                     guard cards[albumNow].body.contains("封面第 1 张"), approvalItem == nil, button.accessibilityPerformPress()
                     else { nativeTestFailure("cover button") }
@@ -1586,6 +1656,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard let action = retired.action, NSApp.sendAction(action, to: retired.target, from: retired)
                 else { nativeTestFailure("retired callback not dispatched") }
                 guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
+                if phase == "voice-interview" {
+                    albumStage = 9
+                    testInterview(menu, finish)
+                    return
+                }
                 if interactionPhase != nil {
                     albumStage = 9
                     if phase == "voice-cross" {
