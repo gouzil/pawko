@@ -1,0 +1,19 @@
+error[E0382]: use of moved value: `initial`
+   --> tests/n02.rs:324:48
+    |
+166 |     let initial = draft(&db);
+    |         ------- move occurs because `initial` has type `std::option::Option<std::string::String>`, which does not implement the `Copy` trait
+...
+275 |     assert_eq!((draft(&db), writes(&db)), (initial, initial_writes));
+    |                                            ------- value moved here
+...
+324 |         assert_eq!((draft(&db), writes(&db)), (initial, initial_writes));
+    |                                                ^^^^^^^ value used here after move
+    |
+help: consider cloning the value if the performance cost is acceptable
+    |
+275 |     assert_eq!((draft(&db), writes(&db)), (initial.clone(), initial_writes));
+    |                                                   ++++++++
+
+For more information about this error, try `rustc --explain E0382`.
+error: could not compile `nsh-personal-offline-model` (test "activation_transaction") due to 1 previous error

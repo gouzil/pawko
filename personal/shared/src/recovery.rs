@@ -171,6 +171,37 @@ fn current(db: &rusqlite::Connection, user: &str, app: &str) -> Result<Current, 
     .map_err(|e| e.to_string())
 }
 impl Service {
+    pub(crate) fn apply_package_revocations(
+        &self,
+        t: &TrustInput<'_>,
+        list: nsh_package::Revocations,
+    ) -> Result<(u64, Vec<(String, Option<String>)>), String> {
+        let sequence = trust(t)?.update_revocations(list).map_err(|e| e.to_string())?;
+        let store = trust(t)?;
+        let mut stopped = Vec::new();
+        if crate::table_exists(&self.db, "current_versions")? {
+            let mut query = self.db.prepare(
+                "SELECT app, package FROM current_versions WHERE user=?1",
+            ).map_err(|e| e.to_string())?;
+            let installed = query.query_map([&self.user], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+            }).map_err(|e| e.to_string())?;
+            for row in installed {
+                let (app, package) = row.map_err(|e| e.to_string())?;
+                match store.verify(&package, "") {
+                    Ok(_) => (),
+                    Err(nsh_package::Error::Revoked(_)) => {
+                        let (_, identity, _, attempt) = crate::current_version(&self.db, &self.user, &app)?
+                            .ok_or("current version missing")?;
+                        stopped.push((identity, attempt));
+                    }
+                    Err(error) => return Err(error.to_string()),
+                }
+            }
+        }
+        Ok((sequence, stopped))
+    }
+
     /// Stores an immutable, verified candidate for an existing queued draft.
     /// `attested_sha256` is independently supplied by the trusted build authority.
     pub fn preview_candidate(

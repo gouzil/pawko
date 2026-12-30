@@ -1,0 +1,47 @@
+error[E0308]: mismatched types
+   --> tests/n02.rs:302:41
+    |
+302 |   ...   let status = Bundle::source(r#"
+    |  ____________________--------------_^
+    | |                    |
+    | |                    arguments to this function are incorrect
+303 | | ...       import { element, insert, setup } from 'nsh:rt';
+304 | | ...       import { mount } from 'nsh';
+305 | | ...       setup(null, null, null, null, '{"id":"com.example.local-status","name":"Local status","version":"1","build":1,"developm...
+306 | | ...       mount(() => { const text = element('text'); insert(text, '分账页已停用'); return text; });
+307 | | ...   "#);
+    | |________^ expected `String`, found `&str`
+    |
+note: associated function defined here
+   --> /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine/src/lib.rs:642:12
+    |
+642 |     pub fn source(code: String) -> Self {
+    |            ^^^^^^
+help: try using a conversion method
+    |
+307 |             "#.to_string());
+    |               ++++++++++++
+
+error[E0277]: `?` couldn't convert the error to `std::string::String`
+   --> tests/n02.rs:308:61
+    |
+308 |             app = Headless::start(EngineConfig::new(status))?;
+    |                   ------------------------------------------^ the trait `std::convert::From<std::io::Error>` is not implemented for `std::string::String`
+    |                   |
+    |                   this can't be annotated with `?` because it has type `Result<_, std::io::Error>`
+    |
+    = note: the question mark operation (`?`) implicitly performs a conversion on the error value using the `From` trait
+    = help: `std::string::String` implements trait `std::convert::From<T>`:
+              std::convert::From<&mut str>
+              std::convert::From<&ropey::rope::Rope>
+              std::convert::From<&std::string::String>
+              std::convert::From<&str>
+              std::convert::From<&tendril::tendril::Tendril<tendril::fmt::UTF8, A>>
+              std::convert::From<Box<str>>
+              std::convert::From<Cow<'_, str>>
+              std::convert::From<char>
+            and 16 others
+
+Some errors have detailed explanations: E0277, E0308.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `nsh-personal-offline-model` (test "activation_transaction") due to 2 previous errors

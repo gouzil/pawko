@@ -2,6 +2,7 @@
 //! authenticate callers, and forbid all access that bypasses this host.
 use crate::Service;
 use std::{
+    collections::HashSet,
     fs::{File, OpenOptions},
     os::{
         fd::AsRawFd,
@@ -15,7 +16,21 @@ pub struct ExclusiveHost {
     path: PathBuf,
     service: Service,
     ready: bool,
+    revoked_views: HashSet<(String, Option<String>)>,
 }
+
+pub struct PackageRevocation {
+    pub sequence: u64,
+    stopped: Vec<(String, Option<String>)>,
+}
+
+impl PackageRevocation {
+    /// The identity is the NSH identity from the host's verified package.
+    pub fn stops(&self, identity: &str) -> bool {
+        self.stopped.iter().any(|(package, _)| package == identity)
+    }
+}
+
 impl ExclusiveHost {
     fn lock(installation: &Path) -> Result<(File, PathBuf), String> {
         let directory = installation.canonicalize().map_err(|e| e.to_string())?;
@@ -63,6 +78,7 @@ impl ExclusiveHost {
             path,
             service,
             ready: false,
+            revoked_views: HashSet::new(),
         };
         host.check_lock()?;
         Ok(host)
@@ -78,6 +94,7 @@ impl ExclusiveHost {
             path,
             service,
             ready: false,
+            revoked_views: HashSet::new(),
         };
         host.check_lock()?;
         Ok(host)
@@ -90,6 +107,29 @@ impl ExclusiveHost {
         self.service.recover_authority()?;
         self.check_lock()?;
         self.ready = true;
+        Ok(())
+    }
+
+    /// Trusted owner only. Use the installation's startup trust store and the
+    /// same serialization as page callbacks. Before returning to the event
+    /// loop, detach the affected views using the result; the callback fence is
+    /// already in place and does not depend on successful UI teardown.
+    pub fn apply_package_revocations(
+        &mut self,
+        trust: &crate::recovery::TrustInput<'_>,
+        list: nsh_package::Revocations,
+    ) -> Result<PackageRevocation, String> {
+        let (sequence, stopped) = self.execute(|s| s.apply_package_revocations(trust, list))?;
+        self.revoked_views.extend(stopped.iter().cloned());
+        Ok(PackageRevocation { sequence, stopped })
+    }
+
+    pub(crate) fn check_page_revocation(&self, ticket: &crate::Ticket) -> Result<(), String> {
+        if let Some(Some((_, identity, _, attempt))) = &ticket.version {
+            if self.revoked_views.iter().any(|(package, startup)| package == identity && startup == attempt) {
+                return Err("page package revoked".into());
+            }
+        }
         Ok(())
     }
     #[cfg(feature = "experimental-build-activation")]
