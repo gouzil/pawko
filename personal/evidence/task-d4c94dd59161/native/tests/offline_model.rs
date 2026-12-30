@@ -752,6 +752,13 @@ fn signed_pages_without_model() {
     let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
     let retention = env::var("PAWKO_RETENTION_PHASE").ok();
     #[cfg(feature = "app-lifecycle")]
+    if let Ok(mode @ ("install" | "install-failure" | "wrong-package")) =
+        env::var("PAWKO_APP_REMOVAL").as_deref()
+    {
+        view::retention::app_uninstall_case::reinstall(&d, mode);
+        return;
+    }
+    #[cfg(feature = "app-lifecycle")]
     if env::var("PAWKO_APP_LIFECYCLE").as_deref() == Ok("enable") {
         view::retention::app_lifecycle_case::enable(&d);
         return;

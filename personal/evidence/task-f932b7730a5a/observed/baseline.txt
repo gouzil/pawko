@@ -1,0 +1,22 @@
+base=15eca78825c7
+DISABLED pid=1158 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+REENABLED pid=1386 install_reused=true auto_start=0 auto_grants=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.46s
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.31s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.69s
+DISABLED pid=1547 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.70s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.56s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.44s
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.31s
+SCAN images rows=    9833 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN symbols rows=  501832 java_runtime_hits=0
+SCAN strings rows=   72761 java_runtime_hits=0
+SCAN tree rows=    1768 java_runtime_hits=0
+APP_LIFECYCLE_OFFLINE_NO_JAVA_OK
+Read-only pre-change install: current registered package build 1 remains, stopped once and re-enabled once.

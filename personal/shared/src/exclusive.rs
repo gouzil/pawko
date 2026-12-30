@@ -158,6 +158,23 @@ impl ExclusiveHost {
         self.execute(|service| service.disable_app(ticket, app))
     }
 
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn uninstall_retaining_data(
+        &mut self, ticket: &crate::Ticket, app: &str, expected_digest: &str,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| service.uninstall_retaining_data(ticket, app, expected_digest))
+    }
+
+    /// Restore the exact package named by the durable removal receipt.
+    /// The host separately approves this action and provides the signed package.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reinstall_retained_app(
+        &mut self, ticket: &crate::Ticket, app: &str, package: &[u8],
+        trust: &crate::recovery::TrustInput<'_>,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| service.reinstall_retained_app(ticket, app, package, trust))
+    }
+
     /// Recheck the installed package and its original activation evidence.
     /// This does not grant page scopes or launch the application.
     #[cfg(feature = "experimental-build-activation")]

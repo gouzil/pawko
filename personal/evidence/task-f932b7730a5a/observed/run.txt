@@ -1,0 +1,339 @@
+base=15eca78825c745b0ae390bc9236a227ca64041f9
+Wed Dec 30 23:33:24 UTC 2026
+Darwin 27.3.0 arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+9866ccd3a0fb4215f8c3018ce8c5779cd7c5e3cfeaf09941026e8c198171cb7e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-f932b7730a5a/run.sh
+2aa224a4d280123a4cf09dd58eabf466c9ba5841ff80cda5df33f80d1da3b65c  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-f932b7730a5a/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+1ce61aa6fdba86afb090be14070394bf0df810382b505ea1939206c6d9e3bbaf  personal/shared/src/app_lifecycle.rs
+0b02ea512b9d29d89916e6d65a1e34d8150a03ae86ea8ff2e6a383ced7376b26  personal/shared/src/lib.rs
+9b1f5b3e1a9e66473f61ddee3f549dc70c4273e47ab54174ec7f593a1691ed4c  personal/shared/src/exclusive.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  personal/shared/src/recovery.rs
+103806703a6e09d82cecee84d6cafd9e3e08f9f7f41d1ef8095d089375a382ca  personal/nsh_split_fixture/app_management.rs
+b773337e0a8b0d8f6f286bfe7337f321e85b2924c8da45a1f6e455698e0d5621  personal/nsh_split_fixture/management_view.js
+6e0c22e5dfeb5bd0756719f23e9db7997686b4dad32e58f6ea0cc5ad06fc6646  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_lifecycle_case.rs
+ae4887c96cdd7f8e30e233e0f4c39cc6c96c874c2d397210ada7846d72f4f9b2  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_uninstall_case.rs
+
+
+[disable]
+P09_CERT not_before=1798673656 not_after=1798677316
+REVIEW_PID 22423
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=de479fe7f5e4e760d44571478d041fcabf457c9ec09b88c92989bc3a12995dba candidate=7ff8147105999d26463c0c2dcd3cc617691487cae7d79b737e6cd128cccd109c only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLED pid=22423 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+
+[enable]
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+REENABLED pid=22709 install_reused=true auto_start=0 auto_grants=0
+REOPEN_PID 22709
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=reopen build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.46s
+
+[reopen]
+REOPEN_PID 22737
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+START phase=reopen-check build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.31s
+
+[write-failure]
+P09_CERT not_before=1798673660 not_after=1798677320
+REVIEW_PID 22767
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=6f30056dc17924a376deef6823b19c76ac4fdbe8a22e0381499036b677440981 candidate=c188fa696c8f4c524fb316787f84cd09c95cafa7a5a6ce68f17b1f3670da6983 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLE_WRITE_FAILURE pid=22767 success=false fence_rolled_back=true handlers_retained=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.71s
+
+[revoked]
+P09_CERT not_before=1798673663 not_after=1798677323
+REVIEW_PID 22904
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=f3a6d1138abf9822b8d4a50f6c2ea2b14aad9dff5c18b21a847ed3472fe1fcdf candidate=b4310aeb42a805758ff7be1ff51a1e6e1e7540af9467f908a396b2c216164cee only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLED pid=22904 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REENABLE_REVOKED refused=true starts=2 disabled=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+
+[failed]
+P09_CERT not_before=1798673666 not_after=1798677326
+REVIEW_PID 23076
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=d65c78a4b67ca9d4b5e0a2167a3d0fa405787f401acc421e1859461e2050c27d candidate=1877b1d4be5961cd202e4d0becb8dad13628559bd718953b1ca259258e2bdfc9 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 应用启动失败 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REENABLE_STARTUP_FAILED refused=true verify=ok disabled=true engine="the app threw: the app created more than 1 nodes and was stopped"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.56s
+
+[p09-deny]
+P09_CERT not_before=1798673667 not_after=1798677327
+REVIEW_PID 23123
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=8d53b56347542b38b2b55bf760b2c2f3ab9b0954428b6028efa6e90ff63b694a candidate=a16a8304ba85ed0b5c9040443c8e0865b9246ccfd21e3945416393b95ea7d7fa only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.71s
+
+[p09-reopen]
+REOPEN_PID 23340
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=reopen build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+
+[p09-check]
+REOPEN_PID 23375
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+START phase=reopen-check build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.32s
+
+[uninstall]
+P09_CERT not_before=1798673671 not_after=1798677331
+REVIEW_PID 23417
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=d3e70cdf733b74c090a2afacb1570b5df373d305df2765174a8eaf60d034a811 candidate=de23e2dd1604ade2e733b6b22059e05410469578a5989032d54febcedbb34e35 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=23417 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+UNINSTALLED pid=23417 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.68s
+
+[reinstall]
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_UNAPPROVED pid=23576 stopped_before_registration=1
+MANAGEMENT_VISIBLE 已重新安装，打开须重新授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 已重新安装，打开须重新授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REINSTALLED pid=23576 registrations=1 receipts=1 repeat_no_change=1 automatic_starts=0 automatic_grants=0
+REOPEN_PID 23576
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=reopen build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.73s
+
+[reinstall-reopen]
+REOPEN_PID 23600
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+START phase=reopen-check build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.32s
+
+[uninstall-failure]
+P09_CERT not_before=1798673675 not_after=1798677335
+REVIEW_PID 23624
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=87032d19a51bc1f4c08734571edeb69db926d95c07fcc0710cdce5196270467b candidate=e95bdecfc2867e31848ae740599a5c7828979a85220a6356af096dc3b283a13f only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=23624 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_WRITE_FAILURE success=false install_present=1 receipt=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+
+[remove-before-write-failure]
+P09_CERT not_before=1798673678 not_after=1798677338
+REVIEW_PID 23721
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=749e73cc13f33425a0845a36280866fe0337d5897b003843e541274ab4eb2547 candidate=119e5266dba86561c362a29aa908ceace7e88064a32bb8a882daa2bf4ba3b8c0 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=23721 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+UNINSTALLED pid=23721 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.69s
+
+[reinstall-failure]
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_UNAPPROVED pid=23799 stopped_before_registration=1
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_REJECTED pid=23799 case=install-failure registrations=0 receipt_restored=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+
+[remove-before-mismatch]
+P09_CERT not_before=1798673681 not_after=1798677341
+REVIEW_PID 23811
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=314925baffc552f9281e6a1c1beeafe2ad6882868649d8329bae68eed914b636 candidate=f7f662c421d004114477ba29354c2726ea932841a9edff9a04b5557292637a9c only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=23811 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+UNINSTALLED pid=23811 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.68s
+
+[wrong-package]
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_UNAPPROVED pid=23892 stopped_before_registration=1
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_REJECTED pid=23892 case=wrong-package registrations=0 receipt_restored=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+
+Read-only durable state:
+uninstall: inode=350386603 receipt=(1, 1) lifecycle=(2, 0) installed=1 original_activation=1 floor=1 starts=4 writes=2 weights=[7, 6, 7] title_retained=true
+uninstall: valid_certificate_window=2026-12-30T23:34:31+00:00 to 2026-12-31T00:35:31+00:00 UTC
+uninstall-failure: inode=350387045 receipt=None lifecycle=None installed=1 original_activation=1 floor=1 starts=2 writes=1 weights=[6, 6, 7] title_retained=true
+uninstall-failure: valid_certificate_window=2026-12-30T23:34:35+00:00 to 2026-12-31T00:35:35+00:00 UTC
+reinstall-failure: inode=350387199 receipt=(1, 0) lifecycle=(1, 1) installed=0 original_activation=1 floor=1 starts=2 writes=1 weights=[6, 6, 7] title_retained=true
+reinstall-failure: valid_certificate_window=2026-12-30T23:34:38+00:00 to 2026-12-31T00:35:38+00:00 UTC
+mismatch: inode=350387369 receipt=(1, 0) lifecycle=(1, 1) installed=0 original_activation=1 floor=1 starts=2 writes=1 weights=[6, 6, 7] title_retained=true
+mismatch: valid_certificate_window=2026-12-30T23:34:41+00:00 to 2026-12-31T00:35:41+00:00 UTC
+
+Independent signatures and native audit:
+VERIFY_INSTALL case=main
+valid: com.example.chat-split 1 (build 1), release key 91198b5cc54440b8, sha256 ac1946568a14ffc6ca81737c94ae86da7d0349f792d05e82d59bba8afcb70c64, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 91198b5cc54440b8, sha256 6921bfb9e57cd9797d9185e5619b7931f4dab0d3c0a748ab74a506dc6ac9969b, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=write-failure
+valid: com.example.chat-split 1 (build 1), release key 235920249a0ce2d0, sha256 6b1056ce6300b87c552be5f1427d328bfdda6fe337b61f6bdfbb18ee38032ae2, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 235920249a0ce2d0, sha256 342c0c57669d8182fca52dae849a9fb3ca6306c1150cf5ebd4a1d39453cb14df, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=revoked
+valid: com.example.chat-split 1 (build 1), release key ce3ad17bd77b7182, sha256 f00362016ba339ac75b776dc7d99b9f2ffc84c241bcadca8bc7ba76f83437808, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key ce3ad17bd77b7182, sha256 8d9d93bc3135d3eea8c55d0e7ee163d7bec8e183b5ab56788106dd064a617635, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=failed
+valid: com.example.chat-split 1 (build 1), release key 2526b40c1f8e9a20, sha256 90867468988458607a6c79025a3c8a02c82223ab25aa6fc0faa4b209a128f68f, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 2526b40c1f8e9a20, sha256 017b564153d175bb9acac06f64913f378dcf87711ade2eb4f7faf3df48741be1, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=control
+valid: com.example.chat-split 1 (build 1), release key 2f18e062c1d08d89, sha256 4d32e7028576b415fd4d38185e9392fa93d9516e0f1bf0c84e554c261173733d, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 2f18e062c1d08d89, sha256 3762542700cc84e3917aff9d851e6a5e3fbb484811fcb4587ed57e29214e652f, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=uninstall
+valid: com.example.chat-split 1 (build 1), release key 1989d16d6eac8eaf, sha256 02bc498cefef12a64abe6386b76aac4296366b36d70db00fc22e28fcbab1b29b, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 1989d16d6eac8eaf, sha256 02ea0e9c796cca3ceadb697c0ffccaaa81b69fc5472c1b598dff3a7aea68c93c, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=uninstall-failure
+valid: com.example.chat-split 1 (build 1), release key f2e16f553d9e20e4, sha256 3fe06c4c1864de8ef88dd4b9970ee44f5f5cbaa5caabddf1136ea52f4ac49915, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key f2e16f553d9e20e4, sha256 46b24dd8236a8de9d8467f04152bd7e89508da8ecb16a0a58065e63754ad3256, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=reinstall-failure
+valid: com.example.chat-split 1 (build 1), release key 0d43c63feb7c7986, sha256 c09d64b37b995b391d4c420913bacfc89e553013084e0db9a9c034e8cd4f0b95, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 0d43c63feb7c7986, sha256 3e104721cc01e38a3b3488a05de916218b01c2b6d14b919e062f89f3041a8788, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=mismatch
+valid: com.example.chat-split 1 (build 1), release key 345a2227cd7df9dc, sha256 830ddd848aa180bf7a937fd6b1b3c735e145296d4225fae4acb160729a24d69e, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 345a2227cd7df9dc, sha256 e93f5d762d48eb550891b467ae0d84cc182af8ff52ac92b870b56acff014a9dc, 0 assets, bytecode for another runtime (the source runs)
+/private/tmp/pwun.IxrTmua0/final/target/debug/deps/offline_model-86fb40c9c6669172: Mach-O 64-bit executable arm64
+16d13aa6c848200ac6c20b78268167c3021fb36500d2f367888afda1148cad2f  /private/tmp/pwun.IxrTmua0/final/target/debug/deps/offline_model-86fb40c9c6669172
+/private/tmp/pwun.IxrTmua0/final/target/debug/deps/offline_model-86fb40c9c6669172:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN images rows=   10440 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN symbols rows=  502110 java_runtime_hits=0
+SCAN strings rows=   72957 java_runtime_hits=0
+SCAN tree rows=    1768 java_runtime_hits=0
+APP_UNINSTALL_OFFLINE_NO_JAVA_OK
+17 recorded test PIDs exited: 22423,22709,22737,22767,22904,23076,23123,23340,23375,23417,23576,23600,23624,23721,23799,23811,23892.

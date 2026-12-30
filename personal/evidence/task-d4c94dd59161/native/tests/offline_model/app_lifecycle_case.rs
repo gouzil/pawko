@@ -1,7 +1,7 @@
 use super::*;
 
 #[path = "../../../../../nsh_split_fixture/app_management.rs"]
-mod management;
+pub(super) mod management;
 
 const CLOSE: &str = "label:停用分账应用";
 const REENABLE: &str = "label:重新启用分账应用";
@@ -9,12 +9,13 @@ const ACTIVE: &str = "打开应用须按现有规则授权 · 保留已安装版
 const DISABLED: &str = "应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留";
 const UNKNOWN: &str = "操作结果未确认，请核对应用状态";
 
-fn panel<T: Send + 'static>(
+pub(super) fn panel<T: Send + 'static>(
     owner: Arc<Mutex<T>>,
     select: fn(&mut T) -> &mut ExclusiveHost,
     t: &TrustInput<'_>,
     package: &[u8],
     split_views: Vec<(String, HostChannel)>,
+    reinstall: Option<management::ReinstallSelection>,
 ) -> Headless {
     for (_, action) in management::ACTIONS {
         issue(
@@ -22,6 +23,9 @@ fn panel<T: Send + 'static>(
             "host-management",
             action,
         );
+    }
+    if reinstall.is_some() {
+        issue(select(&mut owner.lock().unwrap()), "host-management", "app.uninstall");
     }
     let mut cfg = EngineConfig::new(management::bundle("旅行分账应用").unwrap());
     cfg.host = management::channel(
@@ -35,17 +39,18 @@ fn panel<T: Send + 'static>(
             approved: t.approved.clone(),
             runtime: t.runtime.into(),
             head: None,
+            reinstall,
             split_views,
         },
     );
     Headless::start(cfg).unwrap()
 }
 
-fn db(d: &Path) -> Connection {
+pub(super) fn db(d: &Path) -> Connection {
     Connection::open(d.join("state.sqlite")).unwrap()
 }
 
-fn count(db: &Connection, query: &str) -> i64 {
+pub(super) fn count(db: &Connection, query: &str) -> i64 {
     db.query_row(query, [], |r| r.get(0)).unwrap()
 }
 
@@ -58,7 +63,7 @@ fn disabled(db: &Connection) -> (i64, bool) {
     .unwrap()
 }
 
-fn stored(db: &Connection) -> (String, String, String) {
+pub(super) fn stored(db: &Connection) -> (String, String, String) {
     db.query_row(
         "SELECT title,source,inputs FROM drafts WHERE app=?1",
         [APP],
@@ -67,7 +72,7 @@ fn stored(db: &Connection) -> (String, String, String) {
     .unwrap()
 }
 
-fn status(manager: &mut Headless, text: &str) {
+pub(super) fn status(manager: &mut Headless, text: &str) {
     manager.wait_for(text).unwrap();
     println!("MANAGEMENT_VISIBLE {text}");
 }
@@ -107,6 +112,7 @@ pub(super) fn disable(
             (APP.into(), channel.clone()),
             ("com.example.other-page".into(), other_channel.clone()),
         ],
+        None,
     );
     status(&mut manager, ACTIVE);
     if mode == "write-failure" {
@@ -226,7 +232,7 @@ pub(crate) fn enable(d: &Path) {
     let db = db(d);
     let saved = stored(&db);
     let owner = Arc::new(Mutex::new(host(d)));
-    let mut manager = panel(owner.clone(), |h| h, &trust, &old, vec![]);
+    let mut manager = panel(owner.clone(), |h| h, &trust, &old, vec![], None);
     status(&mut manager, DISABLED);
     assert_eq!(disabled(&db), (1, true));
     let error = owner
@@ -305,7 +311,7 @@ pub(super) fn failed(
         .unwrap();
     drop(state);
     drop(failed_page);
-    let mut manager = panel(shared, |s| &mut s.h, t, package, vec![]);
+    let mut manager = panel(shared, |s| &mut s.h, t, package, vec![], None);
     status(
         &mut manager,
         "应用启动失败 · 保留已安装版本 1 · 草稿和本地标题已保留",

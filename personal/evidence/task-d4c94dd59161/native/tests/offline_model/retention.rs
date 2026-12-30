@@ -7,6 +7,9 @@ pub(crate) mod queue_review;
 #[cfg(feature = "app-lifecycle")]
 #[path = "app_lifecycle_case.rs"]
 pub(crate) mod app_lifecycle_case;
+#[cfg(feature = "app-lifecycle")]
+#[path = "app_uninstall_case.rs"]
+pub(crate) mod app_uninstall_case;
 
 const CHECK: &str = "host-inspection";
 const TITLE: &str = "合成的本地标题";
@@ -129,7 +132,7 @@ fn audit(d: &Path, old: &[u8], expected_writes: i64) {
             "SELECT count(*) FROM grant_audit
          WHERE action NOT IN ('draft.enqueue','draft.read','draft.write','split.calculate',
                               'version.start','version.open','version.status','version.preview',
-                              'app.status','app.disable','app.reenable')",
+                              'app.status','app.disable','app.reenable','app.uninstall','app.reinstall')",
             [],
             |r| r.get(0),
         )
@@ -396,6 +399,11 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let retired = page.host().clone();
     assert_ne!(call.data(), &changed);
     assert_eq!(page.host().calls_in_flight(), 1);
+    #[cfg(feature = "app-lifecycle")]
+    if let Ok(mode) = std::env::var("PAWKO_APP_REMOVAL") {
+        app_uninstall_case::remove(&mode, d, page, shared, call, t, old);
+        return;
+    }
     #[cfg(feature = "app-lifecycle")]
     if let Ok(mode) = std::env::var("PAWKO_APP_LIFECYCLE") {
         app_lifecycle_case::disable(&mode, d, page, shared, call, t, old);

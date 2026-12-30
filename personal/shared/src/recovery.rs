@@ -47,12 +47,12 @@ pub enum StartupState {
     Failed,
     LegacyUntracked,
 }
-fn trust(t: &TrustInput<'_>) -> Result<nsh_package::TrustStore, String> {
+pub(crate) fn trust(t: &TrustInput<'_>) -> Result<nsh_package::TrustStore, String> {
     let mut x = open_store(t.directory, StoreAccess::Existing)?;
     x.add_root(t.root.clone());
     Ok(x)
 }
-fn hash(bytes: &[u8]) -> String {
+pub(crate) fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 fn schema(db: &rusqlite::Connection) -> Result<(), String> {
@@ -114,7 +114,7 @@ fn experimental_evidence(
 }
 // A pending conversation blocks version changes for its app until a trusted
 // build result and explicit approval can be checked at each recovery boundary.
-fn require_nonconversation_request(
+pub(crate) fn require_nonconversation_request(
     db: &rusqlite::Connection,
     user: &str,
     app: &str,

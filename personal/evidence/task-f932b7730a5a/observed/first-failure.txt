@@ -1,0 +1,13 @@
+error[E0308]: mismatched types
+   --> tests/offline_model/../../../../../nsh_split_fixture/app_management.rs:170:5
+    |
+163 | fn retire_views(selected: &SelectedApp, app: &str) -> u64 {
+    |                                                       --- expected `u64` because of return type
+...
+170 |     pending
+    |     ^^^^^^^ expected `u64`, found `usize`
+    |
+help: you can convert a `usize` to a `u64` and panic if the converted value doesn't fit
+    |
+170 |     pending.try_into().unwrap()
+    |            ++++++++++++++++++++
