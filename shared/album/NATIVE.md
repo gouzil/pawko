@@ -116,6 +116,20 @@ One additional isolated native test starts a separate Rust test process, writes 
 
 A deserialized `AlbumTask` is now inactive. Before an Agent, scheduler, write host or reconciliation can use it, a trusted host must validate the current owner/device and an explicit `session.rebind` grant, bind a different view ID, increment both Agent and scheduler epochs, and successfully checkpoint the new view. The old view and old tokens are then rejected. A failed checkpoint blocks the live object and requires trusted reload. This contract does not itself authenticate the host or create that grant, and completed-task viewing is not yet implemented. During this change the first regression run failed five tests that attempted to use a restored task without rebind; after updating those, the next run exposed two integration tests with the same old assumption. The corrected full native suite passed.
 
+### Album control before submission
+
+The shared Rust entry is `task::AlbumTask::control(&policy, &scope, term, revision, &token, command, &access, checkpoint) -> Result<Token, TaskError>`. Use `task::TaskControl`. Keep the task lock through authorization, a durable whole-task checkpoint and result delivery. Use an authenticated view and the exact task, owner, executing device, album page and private destination. Copy the task's export scope and independently authorize each action below. The host authenticates the origin of each action. Keep a current source ticket and the exact preview binding. No command submits work.
+
+| Command | Scope action | Required state | Checkpointed state |
+| --- | --- | --- | --- |
+| RequestPause | task.pause | Running, confirmed, Ready | PausePending |
+| ConfirmPause | task.pause.ack | PausePending, executor stopped | Paused |
+| Resume | task.resume | Paused, explicit user intent and current export.write grant | Running with fresh scheduler epoch |
+
+Always pass the original command's term, revision and executor token. Each success advances revision once. Keep its returned token. Deliver the exact pending revision to the authenticated executor. Only after that executor has fenced queued work and stopped dispatch may it confirm. Silence, a timeout or a window change cannot supply this receipt. Both intermediate phases block selection and direct export. Resume invalidates earlier dispatch tokens even if the scheduler stays the same. The core keeps task identity, cover, progress, draft, resource, plan, preview and confirmation. The host must validate receipts and serialize every caller against the latest checkpoint, including queued callbacks and user intent. Never substitute current credentials for a stale message. The in-memory policy cannot authenticate a platform sender.
+
+A checkpoint error blocks that live copy. Reload trusted state and rebind a fresh view, retaining the saved phase. Any pending acknowledgement must use fresh executor evidence after rebind. Rebinding keeps the album stopped. After explicit resume, a restored task with a bound preview still requires `reopen_review`, the same authorized sources, a fresh preview and explicit confirmation before writing. Submitted, uncertain and completed exports stay on their existing reconciliation or result paths. Voice resume and checklist progress cannot generate a task Resume. This API adds no serialized field, public C handle or installation entry point. See [offline cases](../../docs/evidence/album-pause/README.md).
+
 ## Bounded text dialogue experiment
 
 The existing `original-first` and `date-first` built-ins now also implement `Agent::respond` for four bounded text topics: cover, draft, progress and confirmation. Both consume the current task state and message; the first answers the requested topic, while the second also recaps the handoff state. They require the current task token, review state and original confirm and source scopes; replies cannot confirm or write. Other Agent implementations default to denial. This is deterministic keyword-based text, with no model, speech, conversational memory or unrestricted language understanding, and is not wired into NSH or a platform application.
