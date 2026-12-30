@@ -82,7 +82,7 @@ def closed():
     assert any("topResumedActivity=" in row and launcher + "/" in row for row in rows)
     own = [row for row in rows if app + "/" in row and "ActivityRecord" in row]
     assert not own, own[:3]
-    assert shell("pidof", app) == pid
+    assert shell("pidof " + app + " || true") == pid
 
 
 def open_page():
@@ -105,14 +105,22 @@ def click(op):
     return state
 
 
-def native(op):
+def back():
     shell("input", "keyevent", "KEYCODE_BACK")
+    wait_closed()
+
+
+def wait_closed():
     for _ in range(25):
         rows = shell("dumpsys", "activity", "activities").splitlines()
         if not any(app + "/" in row and "ActivityRecord" in row for row in rows):
             break
         time.sleep(0.2)
     closed()
+
+
+def drawer():
+    wait_closed()
     shell("input", "swipe", "540", "1740", "540", "300", "330")
     time.sleep(0.6)
     apps = tree(launcher)
@@ -120,11 +128,20 @@ def native(op):
         shell("input", "swipe", "540", "1510", "540", "350", "300")
         time.sleep(0.6)
         apps = tree(launcher)
-    point(apps[icon], True)
+    return apps[icon]
+
+
+def shortcuts():
+    point(drawer(), True)
     menu = tree(launcher)
     assert set(NATIVE.values()) <= menu.keys(), set(NATIVE.values()) & menu.keys()
     closed()
-    assert shell("pidof", app) == pid
+    return menu
+
+
+def native(op):
+    back()
+    menu = shortcuts()
     print(
         "P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=" + op,
         flush=True,
@@ -164,6 +181,10 @@ def read(op, origin):
         and album["receipt"] is None
     )
     assert album["revision"] == 2 and album["task_id"] == "conversation"
+    if snap["phase"] == "detached":
+        assert not snap["playing"] and not snap["continued"]
+        print("P06_HISTORY", number, origin, op, snap["prior"], sequence, flush=True)
+        return snap
     print(
         "P06_STATE",
         number,
@@ -335,6 +356,140 @@ def exercise(stage, op):
     number += 1
 
 
+def evidence(state):
+    root = "files/" + state["run"]
+    assert not private("ls", root + "/results")
+    assert not private("ls", root + "/confirmations")
+    assert json.loads(private("cat", root + "/review")) == state["album"]
+    return private("cat", root + "/log")
+
+
+def launch():
+    global labels, pid
+    point(drawer())
+    pid = shell("pidof", app)
+    assert pid.isdecimal() and app + "/" + ACTIVITY in front()
+    labels = tree(app)
+    assert all(label in labels for label in PAGE.values())
+
+
+def restart(mode, op):
+    global number, pid, sequence, current_op, current_stage
+    current_op = op
+    current_stage = "during" if op == "switch" else "before"
+    assert click("new")["playing"]
+    if op == "switch":
+        click("switch")
+        state = click("playback")
+        assert state["phase"] == "switching" and not state["playing"]
+        assert "等待收音停止" in state["text"]
+    else:
+        state = native(op)
+        launch_pid = pid
+        launch()
+        assert pid == launch_pid
+        assert click("show")["phase"] == state["phase"]
+    expected = {
+        "mute": "muted",
+        "switch": "switching",
+        "stop": "stopped",
+        "revoke": "stopped",
+    }
+    assert state["phase"] == expected[op]
+    audit(state)
+    log = evidence(state)
+    events = [json.loads(line) for line in log.splitlines()]
+    counts = Counter(e["event"] for e in events)
+    assert counts["stopped"] == int(op != "switch")
+    assert counts["stop_acknowledged"] == 1
+    pending = next(e for e in events if e["event"] == "stop_acknowledged")
+    assert pending["playback"] and not pending["capture"]
+    print(
+        "P06_RECEIPTS",
+        number,
+        "partial=1 settled=" + str(counts["stopped"]),
+        flush=True,
+    )
+    back()
+    old = pid
+    shell("am", mode, "--user", "0", app)
+    for _ in range(40):
+        if not shell("pidof " + app + " || true"):
+            break
+        time.sleep(0.15)
+    pid = ""
+    closed()
+    flags = shell("dumpsys", "package", app)
+    assert ("stopped=true" if mode == "force-stop" else "stopped=false") in flags
+    saved = json.loads(private("cat", "files/state"))
+    assert saved["pid"] == int(old) and saved["run"] == state["run"]
+    assert saved["phase"] == state["phase"]
+    closed()
+    print(
+        "P06_EXIT",
+        number,
+        mode,
+        op,
+        "old",
+        old,
+        "absent=1",
+        "stopped",
+        int(mode == "force-stop"),
+        flush=True,
+    )
+    sequence = 0
+    # Exercise a cold shortcut and a cold icon separately.
+    menu = shortcuts()
+    print("P06_MENU", number, mode, ",".join(sorted(NATIVE)), flush=True)
+    if mode == "kill" or op == "switch":
+        action = {
+            "switch": "stop",
+            "mute": "revoke",
+            "stop": "interrupt",
+            "revoke": "mute",
+        }[op]
+        point(menu[NATIVE[action]])
+        pid = shell("pidof", app)
+        assert pid.isdecimal() and pid != old
+        wait_closed()
+        assert read(action, "launcher")["phase"] == "detached"
+        assert evidence(state) == log
+        shortcut_pid = pid
+    else:
+        shortcut_pid = None
+        shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(0.5)
+        closed()
+        shell("input", "keyevent", "KEYCODE_HOME")
+        time.sleep(0.5)
+        closed()
+    launch()
+    assert pid != old and (not shortcut_pid or pid == shortcut_pid)
+    assert "合成会话 · 未启动" in labels, list(labels)
+    maps = private("cat", "/proc/" + pid + "/maps")
+    assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
+    assert evidence(state) == log
+    print("P06_OPEN", number, mode, op, "old", old, "new", pid, "icon=1", flush=True)
+    for command in ("show", "resume", "capture", "playback"):
+        cold = click(command)
+        assert cold["phase"] == "detached" and cold["prior"] == state["phase"]
+        assert "不可继续" in cold["text"] and "无新停止回执" in cold["text"]
+        assert cold["draft"] in cold["text"] and "相册待确认" in cold["text"]
+        assert "封面二" in cold["text"] and "点继续才恢复" not in cold["text"]
+        assert cold["album"] == state["album"] and evidence(state) == log
+    assert set(private("ls", "files").splitlines()) == {"state"} | {
+        f"run-{index}" for index in range(number + 1)
+    }
+    print(
+        "P06_UNCHANGED",
+        number,
+        "logs=equal review=2 draft=1 results=0 confirmations=0",
+        flush=True,
+    )
+    number += 1
+    return state, log
+
+
 shell("am", "start", "-W", "-n", app + "/" + ACTIVITY)
 pid = shell("pidof", app)
 assert pid.isdecimal()
@@ -342,7 +497,7 @@ maps = private("cat", "/proc/" + pid + "/maps")
 assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
 del maps
 labels = tree(app)
-print("P06_HOST art=1 libnsh=1 same_pid_required=1")
+print("P06_HOST art=1 libnsh=1 warm_pid=" + pid, flush=True)
 sequence = 0
 number = 0
 for stage in ("after", "during", "before"):
@@ -352,3 +507,12 @@ for terminal in ("stop", "revoke"):
     exercise("muted", terminal)
 assert number == 14
 print("P06_OK", number, "snapshots", sequence)
+
+for mode in ("kill", "force-stop"):
+    for control in ("mute", "switch", "stop", "revoke"):
+        prior, journal = restart(mode, control)
+assert number == 22
+assert click("new")["phase"] == "active"
+assert evidence(prior) == journal
+assert native("stop")["phase"] == "stopped"
+print("P06_RESTART_OK cases=8 explicit_new_separate=1")

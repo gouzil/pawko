@@ -86,10 +86,54 @@ pub struct Session {
 }
 
 impl Session {
+    // A cold shortcut can report absence, never acknowledge resources or recreate a ticket.
+    pub fn history() -> Option<Value> {
+        let root = PathBuf::from(super::ROOT);
+        let saved: Value = serde_json::from_slice(&fs::read(root.join("state")).ok()?).ok()?;
+        let run = saved["run"].as_str()?;
+        let id = run.strip_prefix("run-")?.parse::<usize>().ok()?;
+        let album: Snapshot =
+            serde_json::from_slice(&fs::read(root.join(format!("run-{id}/review"))).ok()?).ok()?;
+        if saved["album"] != json!(album)
+            || album.status != Status::Review
+            || album.cover != 2
+            || album.confirmed
+            || album.receipt.is_some()
+            || saved["draft"] != HALF
+        {
+            return None;
+        }
+        let prior = match saved["phase"].as_str()? {
+            "detached" => saved["prior"].as_str()?,
+            phase => phase,
+        };
+        let last = match prior {
+            "muted" => "上次已静音",
+            "switching" => "上次切换未完成",
+            "stopped" => "上次已停止",
+            "active" => "上次会话已断开",
+            _ => return None,
+        };
+        let text = format!(
+            "{last} · 原会话不可继续 · 无新停止回执\n未发草稿：{HALF}\n相册待确认 · 封面二"
+        );
+        Some(
+            json!({"text": text, "phase":"detached", "prior":prior, "playing":false,
+                    "continued":false, "album":album, "draft":HALF, "run":run}),
+        )
+    }
+
     pub fn new() -> Self {
-        let root = PathBuf::from(super::ROOT)
-            .join(format!("run-{}", NEXT.fetch_add(1, Ordering::Relaxed)));
-        fs::create_dir_all(&root).unwrap();
+        // The process-local counter resets on cold launch. Never reuse a prior journal.
+        let root = loop {
+            let path = PathBuf::from(super::ROOT)
+                .join(format!("run-{}", NEXT.fetch_add(1, Ordering::Relaxed)));
+            match fs::create_dir(&path) {
+                Ok(()) => break path,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("create session directory: {e}"),
+            }
+        };
         let mut policy = Policy::default();
         let album = pending_album(&mut policy);
         fs::write(root.join("review"), serde_json::to_vec(&album).unwrap()).unwrap();

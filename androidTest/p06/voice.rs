@@ -31,10 +31,13 @@ fn handle(op: &str, source: &str) -> String {
     if op == "new" && source == "page" && slot.as_ref().is_none_or(|s| s.done()) {
         *slot = Some(session::Session::new());
     }
-    let Some(session) = slot.as_mut() else {
-        return "暂无合成会话".into();
+    let mut state = match slot.as_mut() {
+        Some(session) => session.apply(op, source),
+        None => match session::Session::history() {
+            Some(history) => history,
+            None => return "暂无合成会话".into(),
+        },
     };
-    let mut state = session.apply(op, source);
     state["sequence"] = json!(REVISION.fetch_add(1, Ordering::Relaxed) + 1);
     state["origin"] = json!(source);
     state["op"] = json!(op);
