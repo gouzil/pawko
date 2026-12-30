@@ -1280,6 +1280,7 @@ fn worker() {
         "d05" => worker_d05(&root, &action),
         "d07" => worker_d07(&root, &action),
         "d08" => worker_d08(&root),
+        "album-combined" => album_pause::worker_combined(&root, &action),
         _ => panic!("unknown work {work}"),
     }
 }
