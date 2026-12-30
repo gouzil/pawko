@@ -22,8 +22,8 @@ if [ -n "$real" ]; then
     equal) app=com.example.pawkosplitrustequal ;;
     equal-fresh) app=com.example.pawkosplitrustequalfresh ;;
     offline) app=com.example.pawkosplitrustoffline ;;
-    off) app=com.example.pawkosplitrustprobe3 ;;
     upgrade|upgrade-revoke) app=com.example.pawkosplitrustinflight ;;
+    off) echo 'signed appview real entry refuses off mode' >&2; exit 1 ;;
     *) exit 1 ;;
   esac
 else
@@ -101,9 +101,31 @@ remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-split-window
 case "$remote" in /data/local/tmp/pawko-split-window-????????) ;; *) exit 1;; esac
 installed=0
 cleanup() {
-  if [ "$installed" = 1 ]; then adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null 2>&1 || true; fi
-  adb -s "$NSH_SERIAL" shell rm -r "$remote" >/dev/null 2>&1 || true
-  rm -r "$out"
+  status=$?
+  trap - EXIT HUP INT TERM
+  if [ "$installed" = 1 ]; then
+    if ! adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null 2>&1; then
+      echo 'test uninstall failed' >&2
+      [ "$status" -ne 0 ] || status=1
+    fi
+    listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app" 2>/dev/null) || {
+      echo 'post-uninstall package query failed' >&2
+      [ "$status" -ne 0 ] || status=1
+    }
+    case "$(printf '%s' "$listed_raw" | tr -d '\r')" in
+      '') ;;
+      *) echo 'test package remained after uninstall' >&2; [ "$status" -ne 0 ] || status=1 ;;
+    esac
+  fi
+  if ! adb -s "$NSH_SERIAL" shell rm -r "$remote" >/dev/null 2>&1; then
+    echo 'remote scratch cleanup failed' >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+  if ! rm -r "$out" 2>/dev/null; then
+    echo 'host scratch cleanup failed' >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+  exit "$status"
 }
 trap cleanup EXIT HUP INT TERM
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
@@ -188,14 +210,25 @@ elif [ "$cross" != off ]; then features=cross; fi
 . tools/nsh-test-apk.inc.sh
 if [ -n "$real" ]; then
   echo "SIGNED_APPVIEW_APK sha256=$(hash "$out/test.apk") size=$(stat -f %z "$out/test.apk") permissions=$(tr '\n' ' ' < "$out/permissions")"
-  python3 -B - "$out/v1.nshpkg" "$out/v2.nshpkg" 2>/dev/null <<'PYCERT' || true
+  phone_now=$(adb -s "$NSH_SERIAL" shell date +%s 2>/dev/null | tr -d '\r') || { echo 'device time query failed' >&2; exit 1; }
+  case "$phone_now" in
+    ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
+  esac
+  python3 -B - "$out/v1.nshpkg" "$out/v2.nshpkg" "$phone_now" <<'PYCERT'
 import base64, json, struct, sys, time
+phone_now = int(sys.argv[3])
 for name in sys.argv[1:]:
     raw = open(name, "rb").read()
     size, = struct.unpack_from("<I", raw, 8)
     header = json.loads(raw[12:12 + size])
     cert = json.loads(base64.b64decode(header["certificate"]["body"]))
-    print(f"SIGNED_CERT {name.rsplit('/', 1)[-1]} not_before={cert['notBefore']} not_after={cert['notAfter']} host_unix={int(time.time())} app={header['app']['id']} build={header['app']['build']}")
+    start, end = int(cert["notBefore"]), int(cert["notAfter"])
+    host_now = int(time.time())
+    if not (start <= host_now <= end):
+        raise SystemExit(f"certificate expired or not yet valid on host: {name} not_before={start} not_after={end} host_unix={host_now}")
+    if not (start <= phone_now <= end):
+        raise SystemExit(f"certificate expired or not yet valid on device: {name} not_before={start} not_after={end} phone_unix={phone_now}")
+    print(f"SIGNED_CERT {name.rsplit('/', 1)[-1]} not_before={start} not_after={end} host_unix={host_now} phone_unix={phone_now} app={header['app']['id']} build={header['app']['build']}")
 PYCERT
   adb -s "$NSH_SERIAL" shell input keyevent 224 >/dev/null 2>&1 || true
   sleep 1
@@ -208,6 +241,7 @@ adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
 installed=1
 echo "SIGNED_APPVIEW_INSTALL $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
 echo "SIGNED_APPVIEW_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
+if [ -n "$real" ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_start'; exit 70; fi
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
 if [ -n "$real" ]; then
   j=0
@@ -254,6 +288,9 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ];
   driver_mode=equal
   [ "$cross" = offline ] && driver_mode=offline
   python3 -B androidTest/nsh-rust-appview/drive_offline.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$driver_mode"
+  if [ "$cross" = equal-fresh ]; then
+    echo "FRESH_SIGNED_EQUAL_ROUND_OK root=$PAWKO_FIXTURE_ROOT package1=$PAWKO_FIXTURE_PACKAGE package2=$PAWKO_N08_V2"
+  fi
   exit 0
 elif [ "$cross" != off ]; then
   python3 -B androidTest/nsh-rust-appview/drive_cross.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
@@ -427,6 +464,7 @@ PYUPGRADE
   printf '%s\n' 'SYNTHETIC_SAME_INSTALL_UPGRADE_RETAINED_AND_WROTE_ONCE'
 fi
 adb -s "$NSH_SERIAL" shell am force-stop "$app"
+if [ -n "$real" ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_restart'; exit 70; fi
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
 i=0
 while :; do

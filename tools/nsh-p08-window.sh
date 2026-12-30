@@ -110,10 +110,27 @@ remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-p08-ui-XXXXX
 printf '%s\n' "$remote" | rg -qx '/data/local/tmp/pawko-p08-ui-[A-Za-z0-9]{8}'
 installed=0
 cleanup() {
+    status=$?
+    trap - EXIT
     if [ "$installed" = 1 ]; then
-        adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null || echo 'test uninstall failed' >&2
+        if ! adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null 2>&1; then
+            echo 'test uninstall failed' >&2
+            [ "$status" -ne 0 ] || status=1
+        fi
+        listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app" 2>/dev/null) || {
+            echo 'post-uninstall package query failed' >&2
+            [ "$status" -ne 0 ] || status=1
+        }
+        case "$(printf '%s' "$listed_raw" | tr -d '\r')" in
+            '') ;;
+            *) echo 'test package remained after uninstall' >&2; [ "$status" -ne 0 ] || status=1 ;;
+        esac
     fi
-    adb -s "$NSH_SERIAL" shell rm -r "$remote" || echo 'UI scratch cleanup failed' >&2
+    if ! adb -s "$NSH_SERIAL" shell rm -r "$remote" >/dev/null 2>&1; then
+        echo 'UI scratch cleanup failed' >&2
+        [ "$status" -ne 0 ] || status=1
+    fi
+    exit "$status"
 }
 trap cleanup EXIT
 case "$4" in

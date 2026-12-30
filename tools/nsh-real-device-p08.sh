@@ -162,7 +162,7 @@ if [ "$mode" = blockers ]; then
         printf 'REAL_BLOCKER dual mode=%s exit=%s output=%s\n' "$m" "$code" "$(printf '%s' "$diag" | tr '\n' ' ' | cut -c1-140)"
     done
     set +e
-    diag=$(NSH_SERIAL="$serial" sh tools/nsh-android-signed-appview-test.sh 2>&1); code=$?
+    diag=$(env -u PAWKO_REAL_DEVICE -u NSH_CROSS_TEST NSH_SERIAL="$serial" sh tools/nsh-android-signed-appview-test.sh 2>&1); code=$?
     set -e
     printf 'REAL_BLOCKER appview-script exit=%s output=%s\n' "$code" "$(printf '%s' "$diag" | tr '\n' ' ' | cut -c1-140)"
     set +e

@@ -697,7 +697,7 @@ REAL_DEVICE_APPVIEW_OK
 # 5) Device state after post-review appview run (read-only)
 POST_REVIEW_CLEANUP pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 test_packages=none tmp_leftovers=none pawko_pid=none
 
-# 6) P08 double-window UI and signed appview modes on real device (2026-12-30 UTC; per-run keys)
+# 6) P08 double-window UI and signed appview modes on real device (2026-12-29 UTC; local 2026-12-30; per-run keys)
 
 # 6.1) window (uid 10358; deny/revoked/approve-loss)
 
@@ -1035,3 +1035,83 @@ REAL_AUDIT_QEMU kernel_qemu= boot_qemu= hardware=qcom
 REAL_AUDIT_PROCESSES
 REAL_AUDIT_EMU_CMD exit=1 output=
 REAL_FINAL_CLEANUP test_packages=none tmp_leftovers=none pawko_pid=none pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 pawko_permissions_unchanged=1 screen=ON showing=false
+
+# 7) Post-hardening recheck, timing failure, offline checks and cleanup (2026-12-29 19:26Z - 2026-12-30 01:46Z)
+
+# 7.1) window recheck after UI-package/start/cleanup tightening
+
+P08_APK_SHA256 sha256=5260ff3ddcd942ad280c1a0dabcd8692e7310981c1386ce1af41cf3dfa764e43 size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10371(u0_a371) gid=10371(u0_a371) groups=10371(u0_a371),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50371(all_a371) context=u:r:runas_app:s0:c115,c257,c512,c768
+CASE deny
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+CASE revoked
+CASE approve-loss
+P08_NSH_WINDOW_ANDROID_MAC_OK window
+REAL_DEVICE_window_OK
+# 7.2) window-refusal recheck after tightening
+
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_APK_SHA256 sha256=2b2bb1d6d92dafa999d8cd62e2c142cd8678e6f133e51c69695a60d596140c41 size=25686692
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10372(u0_a372) gid=10372(u0_a372) groups=10372(u0_a372),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50372(all_a372) context=u:r:runas_app:s0:c116,c257,c512,c768
+CASE deny
+P08_NSH_WINDOW_ANDROID_MAC_OK window-local-deny
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10373(u0_a373) gid=10373(u0_a373) groups=10373(u0_a373),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50373(all_a373) context=u:r:runas_app:s0:c117,c257,c512,c768
+CASE mac-reject
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10374(u0_a374) gid=10374(u0_a374) groups=10374(u0_a374),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50374(all_a374) context=u:r:runas_app:s0:c118,c257,c512,c768
+CASE mac-withheld
+P08_UNCONFIRMED_OK mac-withheld phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-withheld
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10375(u0_a375) gid=10375(u0_a375) groups=10375(u0_a375),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50375(all_a375) context=u:r:runas_app:s0:c119,c257,c512,c768
+CASE mac-close
+P08_UNCONFIRMED_OK mac-close phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-close
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10376(u0_a376) gid=10376(u0_a376) groups=10376(u0_a376),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50376(all_a376) context=u:r:runas_app:s0:c120,c257,c512,c768
+CASE approve-loss
+P08_NSH_WINDOW_ANDROID_MAC_OK window-positive
+REAL_DEVICE_window-refusal_OK
+# 7.3) window-pair recheck timing failure (preserved, no assertion lowered)
+
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_APK_SHA256 sha256=35e114c03daae02a4f0a45b1755b9445d958bfca1b7fde49b1fde0e375ce8ab5 size=25686692
+P08_APK_RUNAS uid=10377(u0_a377) gid=10377(u0_a377) groups=10377(u0_a377),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50377(all_a377) context=u:r:runas_app:s0:c121,c257,c512,c768
+CASE mac-reject
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_RUNAS uid=10378(u0_a378) gid=10378(u0_a378) groups=10378(u0_a378),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50378(all_a378) context=u:r:runas_app:s0:c122,c257,c512,c768
+CASE handoff
+RuntimeError: unexpected child exit=2, stdout=0, stderr=50
+RECHECK_TIMING_FAILURE stage=handoff mac_auto_approve_window=0.5s child_exit=2 stdout=0 stderr=50 no_assertion_lowered=1 earlier_c0d41d3_window_pair_pass=1 local_temp_after_failure=none mac_process_after_failure=none
+# 7.4) Device offline checks
+
+OFFLINE_CHECK 2026-12-30T01:10:40Z adb_devices_empty=1
+OFFLINE_CHECK 2026-12-30T01:18:17Z adb_devices_empty=1 mdns_empty=1
+OFFLINE_CHECK 2026-12-30T01:46:58Z adb_devices_empty=1 mdns_empty=1
+OFFLINE_CHECK 2026-12-30T02:28:34Z adb_devices_empty=1 (U cert expires 02:31:25Z; no device retest)
+OFFLINE_CHECK adb_kill_server_start_server=attempted reconnect_offline=attempted device_recovered=0
+# 7.5) Offline validation after device loss
+
+OFFLINE_CERT_PREFLIGHT U_v1/v2 host=phone=1798593545 valid=1
+OFFLINE_CERT_PREFLIGHT old_equal_v1 not_before=1798517981 not_after=1798521641 host=1798593545 rejected=expired
+OFFLINE_CERT_PREFLIGHT old_equal_v2 not_before=1798518005 not_after=1798521665 host=1798593545 rejected=expired
+OFFLINE_EQUAL_OLD valid_build1_via_cli=1 then ValueError=synthetic certificate interval invalid or expired, fresh round required exit=1
+OFFLINE_EQUAL_FRESH prepare_equal_fresh.py with preserved e5a64a/verified-1.js sha256=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 exit=0 temp_removed=1
+OFFLINE_SYNTAX sh_n=ok py_compile=ok git_diff_check=ok
+# 7.6) Disk cleanup report
+
+CLEANUP_REMOVED build_dirs=46 approx_build_before=86GiB approx_build_after=14GiB approx_freed=72GiB
+CLEANUP_REMOVED tmp=/private/tmp/pawko-reconnect-task.GjXQ4T3Y,/private/tmp/pawko-chat-task.erohJdCx,/private/tmp/pawko-cross-*,/private/tmp/pawko-target-review.* approx_freed=3.9GiB
+CLEANUP_PRESERVED build/nsh-mac-source,build/nsh-official,build/pawko-native-929-cargo,build/mac-cross-cargo,build/nsh-avd,recent_small_build_dirs
+CLEANUP_PRESERVED_TMP /private/tmp/pawko-android-split-handoff-e5a64a,/private/tmp/pawko-task-4fa6a0097dd9,/private/tmp/pawko-nsh-v08-100
+CLEANUP_NOTE /private/tmp/pawko-nsh-v08-exchange.2P0kbKov was already absent before cleanup; build1 source now uses preserved e5a64a/verified-1.js (same sha256 6e3143...)
+CLEANUP_NOTE build/nsh-headless-android.hNf9t8/target removed; future signed appview retest rebuilds it from offline cargo cache
+CLEANUP_DISK_AVAIL before=37GiB immediately_after=165GiB later=143GiB (includes system changes; measured removed targets ~76GiB)
+OFFLINE_GUARD_REJECT signed_real_off_mode exit=1 output="signed appview real entry refuses off mode"

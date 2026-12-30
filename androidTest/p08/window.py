@@ -92,6 +92,10 @@ def screen(*required, absent=()):
         assert ready()
         device("shell", "uiautomator", "dump", remote + "/ui.xml")
         xml = ET.fromstring(device("shell", "cat", remote + "/ui.xml"))
+        packages = {
+            node.get("package") for node in xml.iter("node") if node.get("package")
+        }
+        assert packages == {app}, "unexpected UI packages"
         labels = {
             node.get("text"): node.get("bounds")
             for node in xml.iter("node")
@@ -141,12 +145,20 @@ def reply(step, result):
     private("mv", tmp, folder + "/" + step + ".reply")
 
 
+def start_app():
+    if real is not None and not keyguard_clear():
+        raise RuntimeError("keyguard showing before test activity start")
+    return device(
+        "shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity"
+    )
+
+
 def run(case, root, other=None):
     global pid, folder
     device("shell", "am", "force-stop", app)
     private("mkdir", "-p", "files")
     previous = set(private("ls", "files").splitlines())
-    device("shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity")
+    start_app()
     pid = device("shell", "pidof", app)
     assert pid.isdigit()
     print("CASE", case, flush=True)
@@ -284,9 +296,7 @@ def run(case, root, other=None):
             timeout=10,
         )
         assert private("cat", "files/pending-install") == install
-        device(
-            "shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity"
-        )
+        start_app()
         pid = device("shell", "pidof", app)
         assert pid.isdigit() and pid != prior_pid
         tap("查看执行位置")

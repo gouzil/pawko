@@ -15,7 +15,7 @@ assert not (out / "signer").exists()
 
 fixed = [
     (
-        Path("/tmp/pawko-nsh-v08-exchange.2P0kbKov/model-d4c94dd59161/bundle-1.js"),
+        Path("/tmp/pawko-android-split-handoff-e5a64a/verified-1.js"),
         "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9",
         "bundle-1.js",
     ),

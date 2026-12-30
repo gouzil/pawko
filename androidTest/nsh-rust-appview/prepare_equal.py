@@ -30,7 +30,7 @@ fixtures = [
     ("d1aaa7ce70968447b1ec94810ca0fd6f23e9f885bffd7c4b69182f0ce5fb1b53", 1798518005, 1798521665),
 ]
 sources = [
-    pinned(Path("/tmp/pawko-nsh-v08-exchange.2P0kbKov/model-d4c94dd59161/bundle-1.js"),
+    pinned(Path("/tmp/pawko-android-split-handoff-e5a64a/verified-1.js"),
            os.environ["PAWKO_FIXTURE_SOURCE"]),
     pinned(evidence / "generated-bundle.js", "f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5"),
 ]
