@@ -1,0 +1,48 @@
+{
+  "requests": [
+    [
+      "replay-1",
+      "enabled"
+    ],
+    [
+      "network-preview",
+      "pending"
+    ],
+    [
+      "preview-withdrawn",
+      "pending"
+    ],
+    [
+      "separate-revision",
+      "pending"
+    ]
+  ],
+  "candidates": [
+    [
+      "replay-1",
+      1
+    ],
+    [
+      "preview-withdrawn",
+      3
+    ],
+    [
+      "network-preview",
+      4
+    ]
+  ],
+  "recovery_intents": [],
+  "activations": [
+    [
+      "replay-1",
+      1
+    ]
+  ],
+  "current_versions": [
+    [
+      "replay-1",
+      1
+    ]
+  ],
+  "draft_writes": 2
+}

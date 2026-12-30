@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+(deny network* (remote ip))
+(deny process-exec (require-not (literal "/private/tmp/draft-bind.CFUIY5mS/green/target/debug/deps/offline_model-ad3de13a3fea48a9")))
+(deny file-read* (require-all (subpath "/Users/gouzi") (require-not (subpath "/private/tmp/draft-bind.CFUIY5mS/green/install")) (require-not (subpath "/private/tmp/draft-bind.CFUIY5mS/green/target"))))
+(deny file-write* (require-not (subpath "/private/tmp/draft-bind.CFUIY5mS/green/install")))

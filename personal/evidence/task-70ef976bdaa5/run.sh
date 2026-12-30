@@ -80,7 +80,7 @@ for name in ('install','chat','boundary'):
     assert rows['current_versions']==rows['activations'][-1:]
     assert rows['startup_attempts']==[(v,'healthy') for v in ([1]*4+[4]*3 if name=='install' else [1]*3)]
     assert conn.execute("SELECT count(*) FROM grant_audit WHERE action like 'network.%'").fetchone()==(0,)
-    assert rows['candidates']==[('replay-1',1),('preview-withdrawn',3)] + dict(install=[('separate-revision',4)],chat=[],boundary=[('network-preview',4)])[name]
+    assert rows['candidates']==[('replay-1',1),('preview-withdrawn',3)] + dict(install=[('separate-revision',4)],chat=[],boundary=[])[name]
     totals[name]=rows
     conn.close()
 (job/'readback.json').write_text(json.dumps(totals,indent=2)+'\n')

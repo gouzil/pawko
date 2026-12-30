@@ -1,0 +1,7 @@
+0fe62951e0a62b101e3c2d2a260107f36ba0d42bbd8d838a9b3269b142b430b9  /private/tmp/draft-bind.CFUIY5mS/green/target/debug/verify
+5abacc247ac6805f642ba7387f1e77afa07bb7f1a8a5b5e0f66a14bcc381ed73  personal/trust/Cargo.lock
+771b9b6cdb7e59a103e796ab2b4bab5d8564eee29079df7010b555ebb850bbe7  /private/tmp/draft-bind.CFUIY5mS/green/install/v3.nshpkg
+0d20f2f75fcd2e6c742c4c43bf382b5fc9b8c79de8fe9f9ca787d56a7bd63d9e  /private/tmp/draft-bind.CFUIY5mS/green/install/v4.nshpkg
+/private/tmp/draft-bind.CFUIY5mS/green/target/debug/verify:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)

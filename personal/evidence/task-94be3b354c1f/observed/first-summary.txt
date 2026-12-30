@@ -1,0 +1,13 @@
+P09_OK phases=2 build1_starts=3 build2_starts=0 writes=2
+LIST_OK rust_processes=21 python_reopens=3 callbacks=1 ordinary_enabled=1 old_enabled=0
+FAULT rejected=host build record missing candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=queued source mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+FAULT rejected=unbound builder proof candidates_delta=0 activation_delta=0 snapshots_equal=true
+Traceback (most recent call last):
+  File "<stdin>", line 23, in <module>
+KeyError: 'packages'
