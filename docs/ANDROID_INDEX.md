@@ -8,7 +8,7 @@
 
 ## P06 已确认相册换 PID 重开
 
-[只读历史、单独授权与复跑](ANDROID_P06_CONFIRMED_RESTART.md) · [脱敏轨迹](ANDROID_P06_CONFIRMED_RESTART.trace.txt)。Android 15 专属 AVD 上覆盖暂停待回执、已暂停与已导出，各检查后台退出和显式强停。另验新授权复核后的一次写入、第二张封面与摘要。语音和相册继续分开，原 14+8 与同进程相册在同一签名包的前一安装通过。
+[只读历史、单独授权与复跑](ANDROID_P06_CONFIRMED_RESTART.md) · [单次连续全量](ANDROID_P06_FULL_RUN.trace.txt) · [上轮分段轨迹](ANDROID_P06_CONFIRMED_RESTART.trace.txt)。同一隔离包安装连续通过原 14 例、8 例重开、同进程相册与已确认相册六案。Launcher 回页后原结果不变，新相册未沿用原任务状态。另核对停止回执、单次写入、第二张封面与摘要。
 
 ## P06 静音、语音继续与相册执行
 
