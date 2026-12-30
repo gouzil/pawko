@@ -1286,6 +1286,8 @@ Personal verification now rejects certificates outside their current validity wi
 
 [Emergency stop with both routes pending](../personal/evidence/task-8d856c7d625c/RESULTS.md) leaves capture and playback outstanding through the failed authority write. The ordinary stop was denied while both routes were still active. The isolated Rust owner called the existing emergency stop, waited for two simulated acknowledgements in either order and recorded one stop. The global fence stayed closed. Production controls, hardware receipts and checklist continuity under a global fence remain open.
 
+[Owner exit during emergency stop](../personal/evidence/task-4b1ca0b5e24a/RESULTS.md) records zero, capture-only, playback-only and both simulated receipts at process exit. Fresh owners acquired the same installation before and after explicit authority recovery. No voice or business data replay was observed. Only the complete control has a final stop for this pair. The isolated owner cannot recover the old waiting ticket or establish physical release.
+
 ### N08: offline local title and simulated revision recovery
 
 [The N08 personal evidence and Android handoff](../personal/evidence/task-143a74a0d736/RESULTS.md) verify a signed cached page in one isolated installation, preserve host-owned local title and input through real Headless callbacks and reopen, and queue a revision while IP networking is denied. A simulated builder-available phase claims and enables a separately approved hand-prepared signed candidate once; this is not a device reconnect, model run, phone build, native title display or direct package AppView test.

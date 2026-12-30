@@ -1,0 +1,18 @@
+personal/evidence/task-4a9c763eba4c/observed/earlier.txt sha256=c88ad8dde7988cc23d76e2c44f5d779b638d412558e7fbcd437382aba44dac8f
+51 second — 50 ms failed temporal assertion.
+69 WINDOW start=2359811 first_js=2485534 inside=2485558 done=2874816 last_js=2535384 returned=2536279 pulses=121 budget_ms=50 unit=us
+personal/evidence/task-8d856c7d625c/observed/missed.txt sha256=abe47ca8da22ff796ad37a4f43bbb3562f964af99e21177e4f6d95865fddc161
+174 WINDOW start=2394357 first_js=2526375 inside=2526400 done=6488858 last_js=3326412 returned=3327234 pulses=1912 budget_ms=800 unit=us
+177 assertion failed: start <= first && first <= inside && done < last && last <= returned
+186 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.63s
+personal/evidence/task-8d856c7d625c/observed/offline.txt sha256=1005c68aecc4e5d857e923cf7bfdbd840ae79a095c755506d9406690be6adcf2
+258 EMERGENCY t_us=5561923 trusted_owner=true pending=both settled=0 old_ack=stale
+259 PARTIAL t_us=5654341 capture=true playback=false duplicate=denied settled=0 gate=closed
+260 SETTLED t_us=5762936 receipt=StopReceipt { binding: VoiceBinding { package: "synthetic-clear", package_version: "1.0.0", capture_capability: "voice.capture", capture_interface_version: 1, playback_capability: "voice.playback", playback_interface_version: 1 }, generation: 1, stop_generation: 2, capture_sequence: Some(1), playback_sequence: Some(2) } settled=1 callbacks=0 late=denied gate=closed
+394 EMERGENCY t_us=6355313 trusted_owner=true pending=both settled=0 old_ack=stale
+395 PARTIAL t_us=6439347 capture=false playback=true duplicate=denied settled=0 gate=closed
+396 SETTLED t_us=6536697 receipt=StopReceipt { binding: VoiceBinding { package: "synthetic-clear", package_version: "1.0.0", capture_capability: "voice.capture", capture_interface_version: 1, playback_capability: "voice.playback", playback_interface_version: 1 }, generation: 1, stop_generation: 2, capture_sequence: Some(1), playback_sequence: Some(2) } settled=1 callbacks=0 late=denied gate=closed
+1252 N07_OFFLINE_OK
+8e1934e0a9af346d6028755c92b499bb0ec07d1e
+34b46f63441823e82b70566f5fb4018c965b3af1
+f9017aec60b9a767b2807cdb57c7c73a55e1c500

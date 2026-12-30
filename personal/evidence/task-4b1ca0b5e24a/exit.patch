@@ -1,0 +1,209 @@
+--- emergency.rs
++++ emergency.rs
+@@ -75,19 +75,26 @@
+             capture,
+             playback: !capture,
+         };
+-        let (old, resume) = self.previous.take().unwrap();
+-        let first = budget().as_millis() == 800;
+-        assert_eq!(
+-            self.voice.acknowledge_stop(&self.policy, &old, ack(first)),
+-            Err(Error::Stale)
+-        );
+-        self.reject_late(&resume, Error::Busy);
++        let (_, resume) = self.previous.take().unwrap();
++
++        let route = std::env::var("N07_ROUTE").unwrap();
++        let first = match route.as_str() {
++            "none" | "capture" | "both" => true,
++            "playback" => false,
++            _ => panic!("invalid route"),
++        };
++        self.reject_late(&resume, Error::Busy);
+         assert_eq!(self.voice.emergency_stop(), waiting(true, true));
+         assert_eq!(events(&self.room.0), before);
+         println!(
+-            "EMERGENCY t_us={} trusted_owner=true pending=both settled=0 old_ack=stale",
++            "EMERGENCY t_us={} trusted_owner=true pending=both settled=0",
+             us()
+         );
++        if route == "none" {
++            assert_eq!(self.voice.status(&self.policy), Ok(waiting(true, true)));
++            assert_eq!(owner.h.execute(|_| Ok(())).unwrap_err(), denied);
++            return;
++        }
+         assert_eq!(
+             self.voice.acknowledge_stop(&self.policy, &stop, ack(first)),
+             Ok(StopOutcome::Waiting {
+@@ -96,10 +103,6 @@
+                 playback: first,
+                 target: None
+             })
+-        );
+-        assert_eq!(
+-            self.voice.acknowledge_stop(&self.policy, &stop, ack(first)),
+-            Err(Error::Duplicate)
+         );
+         self.reject_late(&resume, Error::Busy);
+         assert_eq!(self.voice.emergency_stop(), waiting(!first, first));
+@@ -118,10 +121,14 @@
+         };
+         assert_eq!((*capture, *playback), (first, !first));
+         println!(
+-            "PARTIAL t_us={} capture={capture} playback={playback} duplicate=denied settled=0 gate=closed",
++            "PARTIAL t_us={} capture={capture} playback={playback} settled=0 gate=closed",
+             us()
+         );
+-
++
++        if route != "both" {
++            assert_eq!(self.voice.status(&self.policy), Ok(waiting(!first, first)));
++            return;
++        }
+         let StopOutcome::Settled {
+             receipt,
+             transition: Transition::Stopped,
+@@ -164,3 +171,28 @@
+         );
+     }
+ }
++
++// Retain the file fixture through the owner exit. Only the job trap removes it.
++impl Probe {
++    pub fn finish_owner(self) {
++        let status = self.voice.status(&self.policy).unwrap();
++        let route = std::env::var("N07_ROUTE").unwrap();
++        match &status {
++            Transition::Waiting { capture, playback, target: None, .. } => {
++                assert_eq!((*capture, *playback), match route.as_str() {
++                    "none" => (true, true),
++                    "capture" => (false, true),
++                    "playback" => (true, false),
++                    _ => panic!(),
++                });
++            }
++            Transition::Stopped => assert_eq!(route, "both"),
++            _ => panic!(),
++        }
++        let log = fs::read(self.room.0.join("log")).unwrap();
++        println!("EXIT_POINT pid={} route={route} status={status:?} log_sha256={:x}", std::process::id(), sha2::Sha256::digest(&log));
++        drop(self.voice);
++        let job = std::env::var("PAWKO_N07_DIR").unwrap();
++        fs::rename(&self.room.0, Path::new(&job).join("install/voice")).unwrap();
++    }
++}
+--- overlap.rs
++++ overlap.rs
+@@ -383,7 +383,7 @@
+         }
+         assert_eq!(opened.len(), ids.len() * 2);
+         let mut expected = vec![(opened[2].1, opened[3].1), (opened[6].1, opened[7].1)];
+-        if failed {
++        if failed && std::env::var("N07_ROUTE").unwrap() == "both" {
+             expected.push((opened[8].1, opened[9].1));
+         }
+         assert_eq!(stops, expected);
+--- connect.py
++++ connect.py
+@@ -109,4 +109,25 @@
+         .query_map([],|r|r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
+     assert_eq!(pages, if failed { Vec::<String>::new() } else { vec![GOOD.to_owned()] });
+     println!("WRITES affected=0 healthy={writes} apps={pages:?} claimed_once=true input_equal=true");""")
++inject('    println!("WRITES affected=0 healthy={writes} apps={pages:?} claimed_once=true input_equal=true");',
++       """    println!("WRITES affected=0 healthy={writes} apps={pages:?} claimed_once=true input_equal=true");
++    assert!(failed);
++    probe.finish_owner();""")
++inject('    let persisted_grant: i64 = db', """    let stage = env::var("N07_STAGE").unwrap();
++    assert_eq!(h.execute(|_| Ok(())).unwrap_err(), "host recovery required");
++    assert_eq!(before, 0);
++    println!("TAKEOVER stage={stage} pid={} old={owner_pid} blocked=true audit={before}", std::process::id());
++    if stage != "recover" {
++        assert!(matches!(stage.as_str(), "reopen" | "verify"));
++        return;
++    }
++    let persisted_grant: i64 = db""")
++inject('    let bad = issue_view(&mut h, BAD, "bad");\n    let good = issue_view(&mut h, GOOD, "good");',
++       """    if stage == "recover" {
++        h.execute(|_| Ok(())).unwrap();
++        println!("EXPLICIT pid={} old_auth=denied grants={grants} no_new_input=true", std::process::id());
++        return;
++    }
++    let bad = issue_view(&mut h, BAD, "bad");
++    let good = issue_view(&mut h, GOOD, "good");""")
+ test.write_text(code + "\nmod overlap;\n")
+--- run.sh
++++ run.sh
+@@ -12,7 +12,7 @@
+ trap 'exit 1' INT TERM HUP
+ export CARGO_TARGET_DIR="$job/target" TMPDIR="$job"
+ core=$(git rev-parse 34b46f6^{commit})
+-base=$(git rev-parse f9017ae^{commit})
++base=$(git rev-parse 8e1934e^{commit})
+ native=personal/evidence/task-d4c94dd59161/native
+ src=${PAWKO_REPLAY_SOURCE:-"$PWD/build/task-d4c94dd59161-live3"}
+ echo "personal=$base voice=$core"
+@@ -29,7 +29,7 @@
+ done
+ git show "$base:personal/evidence/task-068da8869f93/run.sh" | sed -n '/^cat .*run_logged.py.*<<.*PY/,$p' | sed '1d;/^PY$/,$d' > "$job/monitor.py"
+ git show "$base:personal/evidence/task-121b7c5185e0/run.sh" | sed -n '/^python3 - .*<<.*PY/,$p' | sed '1d;/^PY$/,$d' > "$job/exe.py"
+-for mode in nodes memory call spoof exit success failure success1600 failure1600; do
++for mode in nodes memory call spoof exit success none capture playback both; do
+     mkdir "$job/$mode"
+     cp "$src/output-1/build/bundle.js" "$job/$mode/bundle.js"
+     cp "$src/output-1/build/capabilities.json" "$job/$mode/capabilities.json"
+@@ -78,25 +78,33 @@
+ grep -E '^warning:|^ *[=] note: dyld' "$job/build.log" | sort -u | cut -c1-185 || true
+ export HOME=/nonexistent PATH=/usr/bin:/bin N07_BUDGET=800
+ invoke() {
+-    local folder=$1 name=$2
+-    export PAWKO_N07_DIR="$job/$folder" PAWKO_REVOKE_CASE="${folder%1600}"
++    local folder=$1 name=$2 tag="$1-$2-${N07_STAGE:-control}"
++    export PAWKO_N07_DIR="$job/$folder" PAWKO_REVOKE_CASE=failure
+     export TMPDIR="$job/$folder"
+     echo "RUN case=$folder test=$name"
+-    observe "$folder-$name" -f "$job/sandbox.sb" "$exe" --ignored --exact "$name" --nocapture
+-    if grep -E 'panicked at|^thread .*panic|^error: test failed' "$job/$folder-$name.log"; then return 1; fi
+-    grep -Fq 'test result: ok. 1 passed; 0 failed' "$job/$folder-$name.log"
+-    cat "$job/$folder-$name.log"
++    observe "$tag" -f "$job/sandbox.sb" "$exe" --ignored --exact "$name" --nocapture
++    if grep -E 'panicked at|^thread .*panic|^error: test failed' "$job/$tag.log"; then return 1; fi
++    grep -Fq 'test result: ok. 1 passed; 0 failed' "$job/$tag.log"
++    cat "$job/$tag.log"
+ }
+ invoke nodes node_limit_isolates_personal_page
+ invoke memory memory_limit_isolates_personal_page
+ invoke call call_budget_isolates_personal_page
+ invoke spoof forged_budget_error_is_not_a_trusted_signal
+ invoke exit trusted_exit_fences_timed_out_page
+-for mode in success failure success1600 failure1600; do
+- case "$mode" in *1600) export N07_BUDGET=1600 ;; *) export N07_BUDGET=800 ;; esac
+- for testname in restart_owner_after_timeout restart_recovery_after_timeout restart_verify_business_deduplication; do
+-  invoke "$mode" "$testname"
+- done
++for route in none capture playback both; do
++    export N07_ROUTE="$route"
++    case "$route" in none|capture) export N07_BUDGET=800 ;; playback|both) export N07_BUDGET=1600 ;; esac
++    echo "CASE route=$route budget=$N07_BUDGET"
++    export N07_STAGE=owner
++    invoke "$route" restart_owner_after_timeout
++    echo "JOIN owner process exited route=$route"
++    run python3 -B "$here/audit.py" "$job/$route" owner
++    for phase in reopen recover verify; do
++        export N07_STAGE="$phase"
++        invoke "$route" restart_recovery_after_timeout
++        run python3 -B "$here/audit.py" "$job/$route" "$phase"
++    done
+ done
+-
++
+ nm "$exe" > "$job/symbols"
+@@ -147,9 +155,4 @@
+     grep -q '^WRITES affected=0' "$log"
+     grep -q '^JOURNAL ' "$log"
+ done
+-for log in "$job"/failure*restart_owner*.log; do
+-    for stage in PENDING BASELINE EMERGENCY PARTIAL SETTLED; do
+-        test "$(grep -c "^$stage " "$log")" = 1
+-    done
+-done
+ echo N07_OFFLINE_OK
