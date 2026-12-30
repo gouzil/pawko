@@ -118,7 +118,7 @@ impl DurableMemory {
 
 #[cfg(test)]
 mod tests {
-    use super::*;use std::{io::Write,path::{Path,PathBuf}};
+    use super::*;use std::{io::Write,path::{Path,PathBuf},sync::{Arc,Condvar,Mutex},time::{Duration,Instant}};
     fn scope(action:&str,resource:&str)->Scope {Scope{user:"user".into(),device:"device".into(),page:"memory".into(),action:action.into(),task:"task".into(),resource:resource.into()}}
     fn atomic(path:&Path,bytes:&[u8])->Result<(),()> {
         let parent=path.parent().ok_or(())?;let temp=parent.join("pending.tmp");
@@ -164,6 +164,73 @@ mod tests {
             if atomic(&self.floor,digest(&bytes).as_bytes()).is_err() {return Commit::Unknown;}
             if matches!(self.failure,Failure::After) {self.failure=Failure::None;Commit::Unknown} else {Commit::Committed}
         }
+    }
+    fn temp_dir(label:&str)->PathBuf {
+        let dir=std::env::temp_dir().join(format!("pawko-memory-{label}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&dir).unwrap();for name in ["objects","anchor","independent"] {std::fs::create_dir(dir.join(name)).unwrap();}dir
+    }
+    fn snapshot_dir(path:&Path)->Vec<(String,Vec<u8>)> {
+        let mut entries=std::fs::read_dir(path).unwrap().map(|entry|{let entry=entry.unwrap();(entry.file_name().to_string_lossy().into_owned(),std::fs::read(entry.path()).unwrap())}).collect::<Vec<_>>();
+        entries.sort();entries
+    }
+    #[derive(Clone)]
+    struct SharedAnchor(Arc<Mutex<SimAnchor>>);
+    impl AnchorStore for SharedAnchor {
+        fn load(&mut self)->Result<Option<Anchor>,()> {self.0.lock().unwrap().load()}
+        fn advance(&mut self,expected:Option<&Anchor>,next:&Anchor)->Commit {self.0.lock().unwrap().advance(expected,next)}
+    }
+    #[derive(Clone)]
+    struct Gate {state:Arc<(Mutex<(bool,bool,bool)>,Condvar)>}
+    impl Gate {
+        fn new()->Self {Self{state:Arc::new((Mutex::new((false,false,false)),Condvar::new()))}}
+        fn pause_once(&self) {
+            let (lock,cvar)=&*self.state;let mut state=lock.lock().unwrap();
+            if state.2 {return;}state.2=true;state.0=true;cvar.notify_all();
+            let deadline=Instant::now()+Duration::from_secs(30);
+            while !state.1 {
+                let timeout=deadline.saturating_duration_since(Instant::now());
+                if timeout.is_zero() {panic!("candidate pause was not released");}
+                let (next,result)=cvar.wait_timeout(state,timeout).unwrap();state=next;
+                if result.timed_out() && !state.1 {panic!("candidate pause was not released");}
+            }
+        }
+        fn wait_entered(&self) {
+            let (lock,cvar)=&*self.state;let mut state=lock.lock().unwrap();
+            let deadline=Instant::now()+Duration::from_secs(30);
+            while !state.0 {
+                let timeout=deadline.saturating_duration_since(Instant::now());
+                if timeout.is_zero() {panic!("candidate pause was not reached");}
+                let (next,result)=cvar.wait_timeout(state,timeout).unwrap();state=next;
+                if result.timed_out() && !state.0 {panic!("candidate pause was not reached");}
+            }
+        }
+        fn release(&self) {
+            let (lock,cvar)=&*self.state;let mut state=lock.lock().unwrap();
+            state.1=true;cvar.notify_all();
+        }
+    }
+    struct ReleaseOnDrop(Gate);
+    impl Drop for ReleaseOnDrop {fn drop(&mut self){self.0.release();}}
+    struct PausedCandidates {inner:Files,gate:Gate,needle:&'static [u8]}
+    impl Candidates for PausedCandidates {
+        fn prepare(&mut self,hash:&str,bytes:&[u8])->Result<(),()> {
+            let result=self.inner.prepare(hash,bytes);
+            if result.is_ok() && bytes.windows(self.needle.len()).any(|window|window==self.needle) {self.gate.pause_once();}
+            result
+        }
+        fn read(&mut self,hash:&str)->Result<Vec<u8>,()> {self.inner.read(hash)}
+    }
+    #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+    struct Counts {prepare:usize,advance:usize,read:usize,load:usize}
+    struct CountingCandidates {inner:Files,counts:Arc<Mutex<Counts>>}
+    impl Candidates for CountingCandidates {
+        fn prepare(&mut self,hash:&str,bytes:&[u8])->Result<(),()> {self.counts.lock().unwrap().prepare+=1;self.inner.prepare(hash,bytes)}
+        fn read(&mut self,hash:&str)->Result<Vec<u8>,()> {self.counts.lock().unwrap().read+=1;self.inner.read(hash)}
+    }
+    struct CountingAnchor {inner:SimAnchor,counts:Arc<Mutex<Counts>>}
+    impl AnchorStore for CountingAnchor {
+        fn load(&mut self)->Result<Option<Anchor>,()> {self.counts.lock().unwrap().load+=1;self.inner.load()}
+        fn advance(&mut self,expected:Option<&Anchor>,next:&Anchor)->Commit {self.counts.lock().unwrap().advance+=1;self.inner.advance(expected,next)}
     }
     #[test]
     fn atomic_migration_reopens_unknown_and_rejects_rollback() {
@@ -254,5 +321,200 @@ mod tests {
             assert_eq!(memory.commit(&policy,&migrate,"switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Replay));
         }
         assert_eq!(std::fs::read_dir(&candidates.0).unwrap().count(),count);std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn idle_switch_fences_old_executor_and_reopens_new_provider() {
+        let dir=temp_dir("idle-switch");let objects=dir.join("objects");
+        let mut candidates=Files(objects.clone());
+        let mut anchors=SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None};
+        let migrate=scope("memory.migrate","preferences");let write=scope("memory.write","preference");let read=scope("memory.read","preference");
+        let mut policy=Policy::default();for grant in [&migrate,&write,&read] {policy.grant(grant.clone());}
+        let mut memory=DurableMemory::create(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+        memory.commit(&policy,&write,"put-pref",Change::Put{id:"preference",value:"confirmed"},&mut candidates,&mut anchors).unwrap();
+        let mut stale=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+        let before=memory.revision();
+        memory.commit(&policy,&migrate,"idle-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors).unwrap();
+        assert_eq!(memory.provider(),"memory-indexed");assert_eq!(memory.revision(),before+1);
+        assert_eq!(memory.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+        assert_eq!(stale.commit(&policy,&write,"stale-write",Change::Put{id:"preference",value:"stale"},&mut candidates,&mut anchors),Err(Error::Stale));
+        assert_eq!(stale.read(&policy,&read,"preference",&mut anchors),Err(Error::Unknown));
+        let objects_before=std::fs::read_dir(&objects).unwrap().count();
+        for _ in 0..2 {
+            let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+            assert_eq!(reopened.provider(),"memory-indexed");
+            assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+            assert_eq!(reopened.commit(&policy,&migrate,"idle-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Replay));
+        }
+        assert_eq!(std::fs::read_dir(&objects).unwrap().count(),objects_before);
+        println!("MEMORY_SWITCH idle=applied provider=memory-indexed old_executor=stale replay=rejected objects={objects_before}");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn pending_write_switch_and_reopen_fence_old_executor() {
+        let dir=temp_dir("pending-write");let objects=dir.join("objects");
+        let anchors=SharedAnchor(Arc::new(Mutex::new(SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None})));
+        let migrate=scope("memory.migrate","preferences");let write=scope("memory.write","preference");let read=scope("memory.read","preference");
+        let mut policy=Policy::default();for grant in [&migrate,&write,&read] {policy.grant(grant.clone());}
+        let policy=Arc::new(policy);
+        let mut candidates=Files(objects.clone());let mut anchors_main=anchors.clone();
+        let mut initial=DurableMemory::create(&policy,&migrate,&mut candidates,&mut anchors_main).unwrap();
+        initial.commit(&policy,&write,"put-pref",Change::Put{id:"preference",value:"confirmed"},&mut candidates,&mut anchors_main).unwrap();
+        let mut old=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_main).unwrap();
+        let mut switcher=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_main).unwrap();
+        let gate=Gate::new();
+        let paused=PausedCandidates{inner:Files(objects.clone()),gate:gate.clone(),needle:b"stale-write"};
+        let policy_old=policy.clone();let write_old=write.clone();let read_old=read.clone();let mut anchors_old=anchors.clone();
+        let handle=std::thread::spawn(move|| {
+            let mut candidates=paused;
+            let result=old.commit(&policy_old,&write_old,"stale-write-op",Change::Put{id:"preference",value:"stale-write"},&mut candidates,&mut anchors_old);
+            let next=old.commit(&policy_old,&write_old,"stale-write-op-2",Change::Put{id:"preference",value:"stale-2"},&mut candidates,&mut anchors_old);
+            let read_after=old.read(&policy_old,&read_old,"preference",&mut anchors_old);
+            (result,next,read_after)
+        });
+        gate.wait_entered();
+        let guard=ReleaseOnDrop(gate.clone());
+        let mut anchors_switch=anchors.clone();
+        switcher.commit(&policy,&migrate,"pending-write-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_switch).unwrap();
+        let mut anchors_reopen=anchors.clone();
+        let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen).unwrap();
+        assert_eq!(reopened.provider(),"memory-indexed");
+        assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors_reopen).unwrap().as_deref(),Some("confirmed"));
+        drop(guard);
+        let (old_result,old_next,old_read)=handle.join().unwrap();
+        assert_eq!(old_result,Err(Error::Unavailable));
+        assert_eq!(old_next,Err(Error::Stale));
+        assert_eq!(old_read,Err(Error::Unknown));
+        let objects_before=std::fs::read_dir(&objects).unwrap().count();
+        let mut anchors_check=anchors.clone();let anchor=anchors_check.load().unwrap().unwrap();
+        assert!(!anchor.operations.contains("stale-write-op"));assert!(anchor.operations.contains("pending-write-switch"));
+        for _ in 0..2 {
+            let mut anchors_reopen=anchors.clone();
+            let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen).unwrap();
+            assert_eq!(reopened.provider(),"memory-indexed");
+            assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors_reopen).unwrap().as_deref(),Some("confirmed"));
+            assert_eq!(reopened.commit(&policy,&migrate,"pending-write-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_reopen),Err(Error::Replay));
+        }
+        assert_eq!(std::fs::read_dir(&objects).unwrap().count(),objects_before);
+        println!("MEMORY_SWITCH pending_write=blocked_by_switch old_cas=unavailable old_executor=stale provider=memory-indexed preference=confirmed orphan_not_published=1");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn pending_migration_switch_and_reopen_keep_original_provider_and_new_write() {
+        let dir=temp_dir("pending-migration");let objects=dir.join("objects");
+        let anchors=SharedAnchor(Arc::new(Mutex::new(SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None})));
+        let migrate=scope("memory.migrate","preferences");let write=scope("memory.write","preference");let read=scope("memory.read","preference");
+        let mut policy=Policy::default();for grant in [&migrate,&write,&read] {policy.grant(grant.clone());}
+        let policy=Arc::new(policy);
+        let mut candidates=Files(objects.clone());let mut anchors_main=anchors.clone();
+        let mut initial=DurableMemory::create(&policy,&migrate,&mut candidates,&mut anchors_main).unwrap();
+        initial.commit(&policy,&write,"put-pref",Change::Put{id:"preference",value:"confirmed"},&mut candidates,&mut anchors_main).unwrap();
+        let mut old=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_main).unwrap();
+        let mut writer=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_main).unwrap();
+        let gate=Gate::new();
+        let paused=PausedCandidates{inner:Files(objects.clone()),gate:gate.clone(),needle:b"memory-indexed"};
+        let policy_old=policy.clone();let migrate_old=migrate.clone();let read_old=read.clone();let mut anchors_old=anchors.clone();
+        let handle=std::thread::spawn(move|| {
+            let mut candidates=paused;
+            let result=old.commit(&policy_old,&migrate_old,"pending-migration-op",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_old);
+            let read_after=old.read(&policy_old,&read_old,"preference",&mut anchors_old);
+            (result,read_after)
+        });
+        gate.wait_entered();
+        let guard=ReleaseOnDrop(gate.clone());
+        let mut anchors_writer=anchors.clone();
+        writer.commit(&policy,&write,"write-during-migration",Change::Put{id:"preference",value:"updated"},&mut candidates,&mut anchors_writer).unwrap();
+        let mut anchors_reopen=anchors.clone();
+        let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen).unwrap();
+        assert_eq!(reopened.provider(),"memory-ordered");
+        assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors_reopen).unwrap().as_deref(),Some("updated"));
+        drop(guard);
+        let (old_result,old_read)=handle.join().unwrap();
+        assert_eq!(old_result,Err(Error::Unavailable));
+        assert_eq!(old_read,Err(Error::Stale));
+        let mut anchors_check=anchors.clone();let anchor=anchors_check.load().unwrap().unwrap();
+        assert!(!anchor.operations.contains("pending-migration-op"));assert!(anchor.operations.contains("write-during-migration"));
+        let mut anchors_reopen2=anchors.clone();
+        let mut reopened2=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen2).unwrap();
+        assert_eq!(reopened2.provider(),"memory-ordered");
+        assert_eq!(reopened2.read(&policy,&read,"preference",&mut anchors_reopen2).unwrap().as_deref(),Some("updated"));
+        reopened2.commit(&policy,&migrate,"migration-retry",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors_reopen2).unwrap();
+        assert_eq!(reopened2.provider(),"memory-indexed");
+        assert_eq!(reopened2.read(&policy,&read,"preference",&mut anchors_reopen2).unwrap().as_deref(),Some("updated"));
+        let mut anchors_reopen3=anchors.clone();
+        let mut reopened3=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors_reopen3).unwrap();
+        assert_eq!(reopened3.provider(),"memory-indexed");
+        assert_eq!(reopened3.read(&policy,&read,"preference",&mut anchors_reopen3).unwrap().as_deref(),Some("updated"));
+        println!("MEMORY_SWITCH pending_migration=unavailable provider_kept=memory-ordered newer_write=updated reopen=consistent retry=applied");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn unknown_switch_blocks_then_read_only_reopen_never_prepares_or_advances() {
+        let dir=temp_dir("unknown-readonly");let objects=dir.join("objects");
+        let counts=Arc::new(Mutex::new(Counts::default()));
+        let mut candidates=CountingCandidates{inner:Files(objects.clone()),counts:counts.clone()};
+        let mut anchors=CountingAnchor{inner:SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None},counts:counts.clone()};
+        let migrate=scope("memory.migrate","preferences");let write=scope("memory.write","preference");let read=scope("memory.read","preference");
+        let mut policy=Policy::default();for grant in [&migrate,&write,&read] {policy.grant(grant.clone());}
+        let mut memory=DurableMemory::create(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+        memory.commit(&policy,&write,"put-pref",Change::Put{id:"preference",value:"confirmed"},&mut candidates,&mut anchors).unwrap();
+        let before=*counts.lock().unwrap();
+        anchors.inner.failure=Failure::After;
+        assert_eq!(memory.commit(&policy,&migrate,"unknown-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Unknown));
+        let after_unknown=*counts.lock().unwrap();
+        assert_eq!((after_unknown.prepare,after_unknown.advance),(before.prepare+1,before.advance+1));
+        let anchor_bytes=std::fs::read(&anchors.inner.state).unwrap();let floor_bytes=std::fs::read(&anchors.inner.floor).unwrap();
+        let object_snapshot=snapshot_dir(&objects);
+        assert_eq!(memory.read(&policy,&read,"preference",&mut anchors),Err(Error::Unknown));
+        assert_eq!(memory.commit(&policy,&write,"blocked-write",Change::Put{id:"preference",value:"blocked"},&mut candidates,&mut anchors),Err(Error::Unknown));
+        let blocked=*counts.lock().unwrap();assert_eq!((blocked.prepare,blocked.advance),(after_unknown.prepare,after_unknown.advance));
+        for _ in 0..2 {
+            let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+            assert_eq!(reopened.provider(),"memory-indexed");
+            assert_eq!(reopened.read(&policy,&read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+            assert_eq!(reopened.commit(&policy,&migrate,"unknown-switch",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors),Err(Error::Replay));
+        }
+        let reconciled=*counts.lock().unwrap();assert_eq!((reconciled.prepare,reconciled.advance),(after_unknown.prepare,after_unknown.advance));
+        assert_eq!(std::fs::read(&anchors.inner.state).unwrap(),anchor_bytes);assert_eq!(std::fs::read(&anchors.inner.floor).unwrap(),floor_bytes);
+        assert_eq!(snapshot_dir(&objects),object_snapshot);
+        println!("MEMORY_SWITCH unknown=blocked read_only_reopen=ok prepare_calls={} advance_calls={} duplicate_submit=rejected",after_unknown.prepare,after_unknown.advance);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn rollback_after_reopen_keeps_deleted_and_revoked_hidden() {
+        let dir=temp_dir("rollback-reopen");let objects=dir.join("objects");
+        let mut candidates=Files(objects.clone());
+        let mut anchors=SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None};
+        let migrate=scope("memory.migrate","preferences");
+        let pref_write=scope("memory.write","preference");let pref_read=scope("memory.read","preference");
+        let private_write=scope("memory.write","private");let private_read=scope("memory.read","private");
+        let deleted_write=scope("memory.write","deleted");let deleted_read=scope("memory.read","deleted");let delete=scope("memory.delete","deleted");
+        let hidden_write=scope("memory.write","hidden");let hidden_read=scope("memory.read","hidden");let revoke=scope("memory.revoke","hidden");
+        let mut policy=Policy::default();for grant in [&migrate,&pref_write,&pref_read,&private_write,&private_read,&deleted_write,&deleted_read,&delete,&hidden_write,&hidden_read,&revoke] {policy.grant(grant.clone());}
+        let mut memory=DurableMemory::create(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+        for (op,scope,id,value) in [("put-pref",&pref_write,"preference","confirmed"),("put-private",&private_write,"private","secret"),("put-deleted",&deleted_write,"deleted","old"),("put-hidden",&hidden_write,"hidden","secret")] {
+            memory.commit(&policy,scope,op,Change::Put{id,value},&mut candidates,&mut anchors).unwrap();
+        }
+        memory.commit(&policy,&migrate,"switch-indexed",Change::Switch{package:"memory-indexed"},&mut candidates,&mut anchors).unwrap();
+        memory.commit(&policy,&delete,"delete",Change::Delete{id:"deleted"},&mut candidates,&mut anchors).unwrap();
+        memory.commit(&policy,&revoke,"revoke",Change::Revoke{id:"hidden"},&mut candidates,&mut anchors).unwrap();
+        policy.revoke(&private_read);
+        memory.commit(&policy,&migrate,"rollback-provider",Change::Switch{package:"memory-ordered"},&mut candidates,&mut anchors).unwrap();
+        assert_eq!(memory.provider(),"memory-ordered");
+        assert_eq!(memory.read(&policy,&pref_read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+        assert_eq!(memory.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
+        assert_eq!(memory.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);
+        assert_eq!(memory.read(&policy,&private_read,"private",&mut anchors).unwrap(),None);
+        let objects_before=std::fs::read_dir(&objects).unwrap().count();
+        let mut reopened=DurableMemory::open(&policy,&migrate,&mut candidates,&mut anchors).unwrap();
+        assert_eq!(reopened.provider(),"memory-ordered");
+        assert_eq!(reopened.read(&policy,&pref_read,"preference",&mut anchors).unwrap().as_deref(),Some("confirmed"));
+        assert_eq!(reopened.read(&policy,&deleted_read,"deleted",&mut anchors).unwrap(),None);
+        assert_eq!(reopened.read(&policy,&hidden_read,"hidden",&mut anchors).unwrap(),None);
+        assert_eq!(reopened.read(&policy,&private_read,"private",&mut anchors).unwrap(),None);
+        assert_eq!(reopened.commit(&policy,&deleted_write,"revive-deleted",Change::Put{id:"deleted",value:"revived"},&mut candidates,&mut anchors),Err(Error::Denied));
+        assert_eq!(reopened.commit(&policy,&hidden_write,"revive-hidden",Change::Put{id:"hidden",value:"revived"},&mut candidates,&mut anchors),Err(Error::Denied));
+        assert_eq!(std::fs::read_dir(&objects).unwrap().count(),objects_before);
+        println!("MEMORY_SWITCH rollback_provider=memory-ordered deleted_hidden=1 revoked_record_hidden=1 revoked_permission_hidden=1 reopen=consistent");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
