@@ -1,0 +1,456 @@
+3f9eac2351149e5f9606aa625c5de1d615bcb387 shared/album/src/memory.rs
+02fe1d46c3440b72e3f077c3eee94a7921f544ad shared/album/src/memory/durable.rs
+3598240a2cbff86b7546384c52ace63292f25fc2 shared/album/src/services.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 shared/album/vendor/policy.rs
+16984e09c8acd50eb9c7565665d947ce61080457 personal/shared/src/exclusive.rs
+cde7afbd191bfe30e33b1b349b8124720f753e16 personal/evidence/task-51a2f6b7c8dd/p05.rs
+core=fa2fa461074eaa50a4126e56208c9e1177efd253 personal=80b25f616628fd998999f9e477cf4680b5dd58d5 evidence=c3dc68368783407a6c24e4c9820f44b4b91f447d fixture=45fbb48f3b8ab0e2e0613eba6eb970d9e0a0c42a
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+/private/tmp/pawko-p05-fence.kjrxKR5n/target/debug/deps/pawko_album-e39bab88e237f4d2: Mach-O 64-bit executable arm64
+/private/tmp/pawko-p05-fence.kjrxKR5n/target/debug/deps/pawko_album-e39bab88e237f4d2:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+0836750a80f190d38ff9c02b2e46fd81a41aad0a245dc3bb6c8165d0cf3b0544  /private/tmp/pawko-p05-fence.kjrxKR5n/target/debug/deps/pawko_album-e39bab88e237f4d2
+fc3e576f5fec7ea6a06fe90876c420a047b1aa1eb3d16bab6ddde36349312ac9  Cargo.lock
+a4a2ad50ca00ba84bd55e552ac7cf49c66d9873babdfef23c44e3ae25f48f00e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-3fe00792d15f/fence.rs
+1f3431d188978961377eabb46bfe7131583f257752ef0e9392ffa443d099b97d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-3fe00792d15f/run.sh
+
+running 2 tests
+test personal_p05::fence::personal_process ...
+running 1 test
+KNOWN phase=failed result=Unavailable prepare=1 cas=1 published=0 preference=confirmed provider=memory-ordered
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+
+running 1 test
+REOPEN pid=46305 phase=confirmed old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+
+running 1 test
+KNOWN phase=incompatible result=Incompatible prepare=0 cas=0 published=0 preference=confirmed provider=memory-ordered
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+
+running 1 test
+REOPEN pid=46311 phase=confirmed old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=revoke phase=prepared
+DISPATCH worker=46320 controller=46297
+
+running 1 test
+CONTROL pid=46297 stop=false migration=false read=true
+WORK pid=46320 phase=prepared result=Denied checks=2 prepare=1 cas=0 published=0 blocked=true
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.02s
+
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=7 old_publications=0 candidate_count=8
+
+running 1 test
+REOPEN pid=46322 phase=cancelled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+
+running 1 test
+REOPEN pid=46323 phase=activate old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+NEW explicit=true published=1 repeat=Replay
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.04s
+
+
+running 1 test
+REOPEN pid=46325 phase=rolled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+CASE control=revoke phase=exit
+DISPATCH worker=46329 controller=46297
+
+running 1 test
+EXIT killed_after_prepare=true
+CONTROL pid=46297 stop=false migration=false read=true
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=7 old_publications=0 candidate_count=8
+
+running 1 test
+REOPEN pid=46331 phase=cancelled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+
+running 1 test
+REOPEN pid=46332 phase=activate old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+NEW explicit=true published=1 repeat=Replay
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.04s
+
+
+running 1 test
+REOPEN pid=46335 phase=rolled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=revoke phase=lost
+DISPATCH worker=46340 controller=46297
+
+running 1 test
+WORK pid=46340 phase=lost result=Unknown checks=2 prepare=1 cas=1 published=1 blocked=true
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.03s
+
+CONTROL pid=46297 stop=false migration=false read=true
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=8 old_publications=1 candidate_count=8
+
+running 1 test
+REOPEN pid=46349 phase=published old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+
+running 1 test
+REOPEN pid=46350 phase=rollback old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.03s
+
+
+running 1 test
+REOPEN pid=46352 phase=rolled-published old=true effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=revoke phase=late
+DISPATCH worker=46356 controller=46297
+
+running 1 test
+CONTROL pid=46297 stop=false migration=false read=true
+WORK pid=46356 phase=late result=Unknown checks=3 prepare=1 cas=1 published=1 blocked=true
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.04s
+
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=8 old_publications=1 candidate_count=8
+
+running 1 test
+REOPEN pid=46358 phase=published old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+
+running 1 test
+REOPEN pid=46359 phase=rollback old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.03s
+
+
+running 1 test
+REOPEN pid=46361 phase=rolled-published old=true effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=stop phase=prepared
+DISPATCH worker=46367 controller=46297
+
+running 1 test
+CONTROL pid=46297 stop=true migration=false read=false
+WORK pid=46367 phase=prepared result=Denied checks=2 prepare=1 cas=0 published=0 blocked=true
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.02s
+
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=7 old_publications=0 candidate_count=8
+
+running 1 test
+REOPEN pid=46369 phase=cancelled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+
+running 1 test
+REOPEN pid=46370 phase=activate old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+NEW explicit=true published=1 repeat=Replay
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.05s
+
+
+running 1 test
+REOPEN pid=46372 phase=rolled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=stop phase=exit
+DISPATCH worker=46378 controller=46297
+
+running 1 test
+EXIT killed_after_prepare=true
+CONTROL pid=46297 stop=true migration=false read=false
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=7 old_publications=0 candidate_count=8
+
+running 1 test
+REOPEN pid=46379 phase=cancelled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+
+running 1 test
+REOPEN pid=46380 phase=activate old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+NEW explicit=true published=1 repeat=Replay
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.04s
+
+
+running 1 test
+REOPEN pid=46383 phase=rolled old=false effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=stop phase=lost
+DISPATCH worker=46387 controller=46297
+
+running 1 test
+WORK pid=46387 phase=lost result=Unknown checks=2 prepare=1 cas=1 published=1 blocked=true
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.03s
+
+CONTROL pid=46297 stop=true migration=false read=false
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=8 old_publications=1 candidate_count=8
+
+running 1 test
+REOPEN pid=46389 phase=published old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+
+running 1 test
+REOPEN pid=46390 phase=rollback old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.03s
+
+
+running 1 test
+REOPEN pid=46392 phase=rolled-published old=true effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+CASE control=stop phase=late
+DISPATCH worker=46397 controller=46297
+
+running 1 test
+CONTROL pid=46297 stop=true migration=false read=false
+WORK pid=46397 phase=late result=Unknown checks=3 prepare=1 cas=1 published=1 blocked=true
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.04s
+
+INDEPENDENT same_install=true memory_request=denied task=travel personal_dispatch=1
+DURABLE revision=8 old_publications=1 candidate_count=8
+
+running 1 test
+REOPEN pid=46399 phase=published old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+
+running 1 test
+REOPEN pid=46400 phase=rollback old=true effective=memory-indexed prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+OLD_INJECTION result=Denied prepare=0 cas=0 published=0
+ROLLBACK published=1 confirmed=true revoked_reput=denied deleted_reput=denied
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.03s
+
+
+running 1 test
+REOPEN pid=46402 phase=rolled-published old=true effective=memory-ordered prepare=0 cas=0 published=0 bytes_equal=true confirmed=true hidden=0 deleted=0 private=0
+test personal_p05::fence::personal_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.01s
+
+P05_MATRIX controls=2 phases=4 installations=10 workers=36
+ok
+test personal_p05::personal_p05_switch_failure_unknown_and_torn_anchor ... P05_PERSONAL known failure preserved, unknown reopened twice without replay, deletion/revocation survived rollback, torn anchor denied
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 170 filtered out; finished in 2.82s
+
+NO_JAVA images lines=     431 hits=0
+NO_JAVA tree lines=      96 hits=0
+NO_JAVA linked lines=       4 hits=0
+NO_JAVA symbols lines=   24397 hits=0
+NO_JAVA strings lines=    3058 hits=0
+aead v0.6.1
+aes v0.9.3
+aes-gcm v0.11.1
+ahash v0.8.15
+base64 v0.22.1
+bitflags v2.13.2
+block-buffer v0.10.4
+block-buffer v0.12.3
+block-buffer v0.12.3 (*)
+cc v1.16.0
+cfg-if v1.0.5
+cipher v0.5.2
+cipher v0.5.2 (*)
+cmov v0.5.4
+const-oid v0.10.3
+cpubits v0.1.1
+cpufeatures v0.2.17
+cpufeatures v0.3.2
+cpufeatures v0.3.2 (*)
+crypto-common v0.1.7
+crypto-common v0.2.2
+crypto-common v0.2.2 (*)
+ctr v0.10.1
+ctutils v0.4.9
+ctutils v0.4.9 (*)
+curve25519-dalek v5.1.1
+digest v0.10.7
+digest v0.11.3
+digest v0.11.3 (*)
+ed25519 v3.0.0
+ed25519-dalek v3.0.0
+fallible-iterator v0.3.0
+fallible-streaming-iterator v0.1.9
+find-msvc-tools v0.1.18
+generic-array v0.14.7
+generic-array v0.14.7 (*)
+getrandom v0.3.4
+getrandom v0.4.4
+getrandom v0.4.4 (*)
+ghash v0.6.0
+hashbrown v0.14.5
+hashlink v0.9.1
+hybrid-array v0.4.16
+hybrid-array v0.4.16 (*)
+inout v0.2.5
+inout v0.2.5 (*)
+itoa v1.0.19
+jobserver v0.1.36
+libc v0.2.192
+libsqlite3-sys v0.30.1
+memchr v2.8.4
+nsh-package v0.11.1
+nsh-package v0.11.1 (*)
+once_cell v1.21.4
+pawko-album v0.3.0 (JOB/shared/album)
+pawko-personal-shared v0.1.0 (JOB/personal/shared)
+pawko-personal-trust v0.1.0 (JOB/personal/trust)
+pkg-config v0.3.34
+polyval v0.7.3
+proc-macro2 v1.0.113
+proc-macro2 v1.0.113 (*)
+quote v1.0.47
+quote v1.0.47 (*)
+rand_core v0.10.1
+rusqlite v0.32.1
+rustc_version v0.4.1
+semver v1.0.28
+serde v1.0.230
+serde v1.0.230 (*)
+serde_core v1.0.230
+serde_derive v1.0.230 (proc-macro)
+serde_json v1.0.154
+serde_json v1.0.154 (*)
+sha2 v0.10.9
+sha2 v0.10.9 (*)
+sha2 v0.11.3
+sha2 v0.11.3 (*)
+shlex v2.0.1
+signature v3.0.0
+smallvec v1.16.7
+subtle v2.6.1
+syn v3.0.12
+syn v3.0.12 (*)
+thiserror v2.0.26
+thiserror-impl v2.0.26 (proc-macro)
+typenum v1.20.1
+unicode-ident v1.0.27
+universal-hash v0.6.1
+vcpkg v0.2.15
+version_check v0.9.5
+zerocopy v0.8.66
+zeroize v1.9.2
+zmij v1.0.23
+zstd v0.14.6
+zstd-safe v8.5.0
+zstd-sys v2.2.1+zstd.1.6.0
+build PID 45692 PPID 45691 COMM cargo
+build PID 45699 PPID 45692 COMM /Users/gouzi/.ru
+build PID 45700 PPID 45692 COMM /Users/gouzi/.ru
+build PID 45701 PPID 45692 COMM (rustc)
+build PID 45702 PPID 45692 COMM (rustc)
+(ar)
+(build-script-bu
+(clang)
+(libtool)
+(rustc)
+/Applications/Xc
+/private/tmp/paw
+/Users/gouzi/.ru
+cargo
+host PID 46297 PPID 46296 COMM /private/tmp/paw
+host PID 46329 PPID 46297 COMM (pawko_album-e39
+host PID 46352 PPID 46297 COMM (pawko_album-e39
+host PID 46356 PPID 46297 COMM (pawko_album-e39
+host PID 46370 PPID 46297 COMM (pawko_album-e39
+(pawko_album-e39
+/private/tmp/paw
+host PID 46297 TEXT /private/tmp/pawko-p05-fence.kjrxKR5n/target/debug/deps/pawko_album-e39bab88e237f4d2
+NO_JAVA_target_files=0
+P05_PERSONAL_OFFLINE_OK
