@@ -49,7 +49,10 @@ PY
 cp "$root/mac/nsh-host/Cargo.lock" "$work/Cargo.lock"
 if [ "${PAWKO_FETCH_RUST_DEPS:-}" = 1 ]; then cargo fetch --locked --manifest-path "$work/Cargo.toml"; fi
 set -- --features task-list,chat-ui,desktop-view
-if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then set -- --features task-list,chat-ui,desktop-view-test; fi
+if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then
+  git -C "${PAWKO_MOCK_ROOT:-$root}" show f2d43966d49d695b4c997965a2e3c91061f45281:shared/album/src/mock_auth.rs > "$work/src/mock_auth.rs"
+  set -- --features task-list,chat-ui,desktop-view-test
+fi
 if [ "${PAWKO_NSH_TRUST_TEST:-}" = 1 ]; then
   "$NSH_BIN" build --offline "$root/test/nsh-policy/App.tsx" --release --out "$root/build/nsh-policy-test"
   if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then set -- --features task-list,chat-ui,desktop-view-test,trust-audit

@@ -157,7 +157,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
                   index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
             #if PAWKO_NATIVE_TESTING
-            if albumPhase == "resume", page == 3, index == 0, action == 0, albumStage == 7,
+            if canReadAlbumResult, page == 3, index == 0, action == 0, albumStage == 7,
                cards[index].id == selectedTasks[0] {
                 guard let result = desktopTaskSnapshot(cards[index].id), result.0.id == cards[index].id,
                       result.0.title == "已完成", result.0.body == cards[index].body else { nativeTestFailure("stale result") }
@@ -920,6 +920,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var oldApproval: NSMenuItem?
     private var albumSelected = false
     private var approvalResults = [Bool]()
+    private var canReadAlbumResult: Bool { albumPhase == "resume" || albumPhase == "auth" }
+    private var authReason: String?
     private var albumStage = 0
 
     @discardableResult
@@ -961,7 +963,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                   let revision = task["revision"] as? UInt64 else { nativeTestFailure("album metadata") }
             taskRevisions[id] = revision
             let detail = state == "review"
-            let canRead = page == 3 && state == "done" && albumPhase == "resume"
+            let canRead = page == 3 && state == "done" && canReadAlbumResult
                 && (albumReviewID.isEmpty || id == albumReviewID)
             entries.append(Card(title: projection.title, body: projection.body, kind: detail ? "相册" : "任务",
                                 id: projection.id, actions: canRead ? ["回读受保护结果"] : []))
@@ -1011,7 +1013,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
               let ticket = item.representedObject as? UInt64 else {
             approvalResults.append(false); return
         }
-        let accepted = albumCall("approve:\(ticket)")["accepted"] as? Bool == true
+        let reply = albumCall("approve:\(ticket)")
+        authReason = reply["pending"] as? Bool == true ? "Pending" : reply["reason"] as? String
+        let accepted = reply["accepted"] as? Bool == true
         approvalResults.append(accepted)
         item.isEnabled = false
         if accepted { projectAlbums(0, selectID: selectedID) }
@@ -1031,8 +1035,41 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
     }
 
+    private func testExportAuth(_ menu: NSMenu, _ before: NSDictionary) {
+        let cases = [("missing", "Missing"), ("timeout", "Timeout"), ("denied", "Denied"),
+                     ("approved", "Directory"), ("approved", "Pending")]
+        for (input, reason) in cases {
+            updateAlbumMenu()
+            guard let item = approvalItem, let ticket = item.representedObject as? UInt64
+            else { nativeTestFailure("P07 menu") }
+            albumCall("auth-\(input)")
+            if reason == "Directory" { albumCall("revoke") }
+            if reason == "Pending" { albumCall("auth-delay") }
+            menu.performActionForItem(at: menu.index(of: item))
+            guard approvalResults.last == false, !item.isEnabled,
+                  authReason == reason,
+                  before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 \(reason)") }
+            if reason == "Pending" {
+                albumCall("revoke")
+                let peer = albumCall("auth-peer")
+                guard peer["peer"] as? Int == 2, peer["writes"] as? Int == 0,
+                      before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 peer") }
+            }
+            if reason == "Directory" || reason == "Pending" { albumCall("renew") }
+            albumCall("auth-approved")
+            guard albumCall("approve:\(ticket)")["reason"] as? String == "Replay",
+                  albumCall("auth-empty")["empty"] as? Bool == true,
+                  before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 replay") }
+            print("NATIVE_P07_BLOCK \(reason) replay=refused writes=0")
+        }
+        guard albumCall("auth-callback")["accepted"] as? Bool == false,
+              albumCall("auth-empty")["empty"] as? Bool == true,
+              before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 late grant") }
+        print("NATIVE_P07_PASS late=refused peer=2 writes=0")
+    }
+
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied", "multi"].contains(phase)
+        guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied", "multi", "auth"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
         if phase == "resume" {
@@ -1136,9 +1173,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 else { nativeTestFailure("retired callback not dispatched") }
                 guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
                 if phase == "create" { finish("cover-2-pending"); return }
-                albumCall("revoke")
-                menu.performActionForItem(at: menu.index(of: current))
-                guard approvalResults == [false, false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("revoked") }
+                if phase == "auth" {
+                    testExportAuth(menu, before)
+                } else {
+                    albumCall("revoke")
+                    menu.performActionForItem(at: menu.index(of: current))
+                    guard approvalResults == [false, false], before.isEqual(to: albumCall("version"))
+                    else { nativeTestFailure("revoked") }
+                }
                 if phase == "denied" {
                     standaloneSessionResigned(Notification(name: NSWorkspace.sessionDidResignActiveNotification))
                     guard let stale = current.action, NSApp.sendAction(stale, to: current.target, from: current),
@@ -1148,7 +1190,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                     finish("revoked-zero")
                     return
                 }
-                albumCall("renew")
+                if phase != "auth" { albumCall("renew") }
                 guard let old = current.representedObject as? UInt64,
                       albumCall("approve:\(old)")["accepted"] as? Bool == false,
                       before.isEqual(to: albumCall("version")) else { nativeTestFailure("old grant revived") }
@@ -1159,7 +1201,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 let after = albumCall("version") as NSDictionary
                 guard let duplicate = fresh.action, NSApp.sendAction(duplicate, to: fresh.target, from: fresh)
                 else { nativeTestFailure("second callback not dispatched") }
-                guard approvalResults == [false, false, true, false], let currentTicket = fresh.representedObject as? UInt64,
+                let rejected = Array(repeating: false, count: phase == "auth" ? 6 : 2)
+                guard approvalResults == rejected + [true, false],
+                      let currentTicket = fresh.representedObject as? UInt64,
                       albumCall("approve:\(currentTicket)")["accepted"] as? Bool == false,
                       after.isEqual(to: albumCall("version")) else { nativeTestFailure("duplicate write") }
                 print("NATIVE_M02_MENU_PASS: old choice, revoked, old grant, duplicate refused")

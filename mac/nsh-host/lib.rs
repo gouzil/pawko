@@ -8,6 +8,8 @@ mod desktop_view;
 mod desktop_chat;
 #[cfg(feature = "desktop-view-test")]
 mod services_fixture;
+#[cfg(feature = "desktop-view-test")]
+use pawko_album::policy; // The pinned test service imports crate::policy.
 #[cfg(feature = "task-list")]
 mod tasks;
 #[cfg(feature = "personal-audit")]

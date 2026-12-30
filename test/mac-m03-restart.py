@@ -293,6 +293,15 @@ def test_entries():
         require(album_files(folder) == committed, "summary reader changed the installation")
         require((manifest.lstat().st_ino, manifest.lstat().st_mtime_ns, manifest.read_bytes()) == manifest_before,
                 "summary reader changed discovery")
+    auth = Path(RUN) / "p07"
+    auth.mkdir(mode=0o700)
+    run("auth", "NATIVE_M02_PASS export-one-result-cover-2 checkpoints=6 other=2 writes=1", auth)
+    sealed = album_files(auth)
+    outputs = [path for path in sealed if path.name.startswith("out_")]
+    require(len(outputs) == 1 and outputs[0].name == "out_" + outputs[0].parts[0][4:]
+            and outputs[0].parts[1] == "body" and sealed[outputs[0]][2], "P07 unique output")
+    require(sum(path.name.startswith("task_") for path in sealed) == 3, "P07 peer checkpoint")
+    print("NATIVE_P07_DISK_PASS outputs=1 tasks=3 cover=2")
     multi = Path(RUN) / "m02-multi"
     multi.mkdir(mode=0o700)
     run("multi", "NATIVE_M02_DISCOVERY_PASS", multi)

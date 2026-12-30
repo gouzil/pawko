@@ -2,7 +2,10 @@
 //! one independently bound metadata slot per discovered task.
 //! The keys, approvals and single-writer anchor below are synthetic.
 use super::*;
+#[path = "mock_auth.rs"]
+mod mock_auth;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
+use mock_auth::{Grant, MockAuth, Response};
 use pawko_album::{
     agent::{built_in, Photo, Sort},
     policy::Permit,
@@ -816,6 +819,10 @@ struct Review {
 #[derive(Default)]
 struct Trial {
     album: Option<Album>,
+    auth_service: MockAuth,
+    response: Option<Response>,
+    delay: bool,
+    pending: Option<(u64, Grant)>,
     reviews: std::collections::HashMap<u64, Review>,
     auth: Auth,
     initialized: bool,
@@ -977,6 +984,38 @@ impl Trial {
             _ => {
                 let album = self.album.as_mut().ok_or(())?;
                 match op {
+                    "auth-missing" => self.response = Some(Response::Missing),
+                    "auth-timeout" => self.response = Some(Response::Timeout),
+                    "auth-denied" => self.response = Some(Response::Denied),
+                    "auth-approved" => self.response = Some(Response::Approved),
+                    "auth-delay" => self.delay = true,
+                    "auth-callback" => {
+                        let (id, grant) = self.pending.take().ok_or(())?;
+                        let accepted = grant.current(
+                            &album.policy,
+                            &scope(ID, "export.write"),
+                            &id.to_string(),
+                        ) && album.approve(self.reviews.get(&id).ok_or(())?)?;
+                        return Ok(json!({"accepted":accepted}));
+                    }
+                    "auth-empty" => {
+                        for id in [ID, OTHER, EXTRA] {
+                            if id == EXTRA && !directory(id).try_exists().map_err(|_| ())? {
+                                continue;
+                            }
+                            for entry in fs::read_dir(directory(id).join("body")).map_err(|_| ())? {
+                                let name = entry.map_err(|_| ())?.file_name();
+                                if name.as_encoded_bytes().starts_with(b"out_") {
+                                    return Err(());
+                                }
+                            }
+                        }
+                        return Ok(json!({"empty":true}));
+                    }
+                    "auth-peer" => {
+                        let peer = Album::open(EXTRA, true)?;
+                        return Ok(json!({"peer":version(EXTRA)?, "writes":peer.writes}));
+                    }
                     "prepare-review" => {
                         let s = album.task.snapshot();
                         if s.cover != 2 || s.status != Status::Review {
@@ -1030,6 +1069,31 @@ impl Trial {
                             .ok_or(())?
                             .parse::<u64>()
                             .map_err(|_| ())?;
+                        if let Some(response) = self.response {
+                            let write = scope(ID, "export.write");
+                            match self.auth_service.challenge(
+                                &album.policy,
+                                &write,
+                                &id.to_string(),
+                                response,
+                            ) {
+                                Err(reason) => {
+                                    return Ok(
+                                        json!({"accepted":false,"reason":format!("{reason:?}")}),
+                                    )
+                                }
+                                Ok(grant) if std::mem::take(&mut self.delay) => {
+                                    self.pending = Some((id, grant));
+                                    return Ok(json!({"pending":true}));
+                                }
+                                Ok(grant)
+                                    if !grant.current(&album.policy, &write, &id.to_string()) =>
+                                {
+                                    return Err(())
+                                }
+                                Ok(_) => {}
+                            }
+                        }
                         let accepted = match self.reviews.get(&id) {
                             Some(review) => album.approve(review)?,
                             None => false,

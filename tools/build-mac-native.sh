@@ -44,7 +44,7 @@ PLIST
 }
 build_app Pawko
 if [ "${PAWKO_NATIVE_TEST_BUILD:-}" = 1 ]; then
-  PAWKO_NSH_OUTPUT="$work/libnsh-test.a" PAWKO_DESKTOP_VIEW_TEST=1 sh "$work/source/tools/build-nsh-macos.sh"
+  PAWKO_MOCK_ROOT="$root" PAWKO_NSH_OUTPUT="$work/libnsh-test.a" PAWKO_DESKTOP_VIEW_TEST=1 sh "$work/source/tools/build-nsh-macos.sh"
   mv "$work/libnsh-test.a" "$work/libnsh.a"
   build_app PawkoTest -D PAWKO_NATIVE_TESTING
 fi
