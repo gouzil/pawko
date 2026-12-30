@@ -1,0 +1,108 @@
+temporary=/private/tmp/pawko-n06.NMQYGagD personal=8659e6fff8e5b5b3706cd4c0ceef1657d184dade
+2026-12-30T20:05:49Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-d4c94dd59161-live3/output-1/build/bundle.js: OK
+/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-d4c94dd59161-live3/output-2/build/bundle.js: OK
+/private/tmp/pawko-n06.NMQYGagD/personal/evidence/task-d4c94dd59161/observed/run3-create.json: OK
+6eebebdc3d45770af0281e3b2acc726544b2aa703910f5579102d64962348dc3  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-2fd895179ede/run.sh
+a569a36296ed8466b793610a6786c8a6cf148b46abf4acde403a4d1a15c654a3  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-2fd895179ede/n06.rs
+c3635e4a7f7fedae19c7e523aaaea40da60cb68d838c23001fdd55a9ea64b0f9  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-2fd895179ede/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-n06.NMQYGagD/personal/evidence/task-d4c94dd59161/native/Cargo.lock
+(deny network*)
+
+running 1 test
+N06 case=content phase=review pid=49219 install=/private/tmp/pawko-n06.NMQYGagD/content
+SIGNED case=content build=1 package=56c7ce00506c5b667def1932d021d272fa55ab97113940edb86caebfd0e26cc9 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=579e763cbf89ef01 not_after=1798664844
+SIGNED case=content build=2 package=2338e6cb0926aef567bd1098a72e44de8c452626c73e15e14c604158579f5938 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=579e763cbf89ef01 not_after=1798664844
+START phase=baseline build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8333,10000,11667]} rendered=["成人A 83.33", "成人B 100.00", "儿童 116.67"]
+CALL method=pawko.split.update callbacks=2 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[6,6,7]},"amounts":[9474,9474,11052]} rendered=["成人A 94.74", "成人B 94.74", "儿童 110.52"]
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+INDEPENDENT_VERIFY tampered=b967e90f4f17655dc565aec607d7bf352e803fd310e87ca31a9266493f276b04 error=the signature does not verify
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REFUSAL phase=builder-digest reason="build attestation mismatch" host_blocked=false user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 候选内容与构建记录不符，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.56s
+
+
+running 1 test
+N06 case=content phase=reopen pid=49922 install=/private/tmp/pawko-n06.NMQYGagD/content
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+START phase=reopen build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[6,6,7]},"amounts":[9474,9474,11052]} rendered=["成人A 94.74", "成人B 94.74", "儿童 110.52"]
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+CALL method=pawko.split.update callbacks=2 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8333,10000,11667]} rendered=["成人A 83.33", "成人B 100.00", "儿童 116.67"]
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.44s
+
+
+running 1 test
+N06 case=revoked-next phase=review pid=50108 install=/private/tmp/pawko-n06.NMQYGagD/revoked-next
+SIGNED case=revoked-next build=1 package=6c21e2b1d506a12be73fc529700b690e29a149b0d28bd8a0a6a1d9c8d1ccb93d source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=b5b9701c36e6b0fb not_after=1798664845
+SIGNED case=revoked-next build=2 package=0cf7afe50c26194a80b26a0d79e7fa2639215779ea7cca01e3a2839fab6becf7 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=b5b9701c36e6b0fb not_after=1798664845
+START phase=baseline build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8333,10000,11667]} rendered=["成人A 83.33", "成人B 100.00", "儿童 116.67"]
+CALL method=pawko.split.update callbacks=2 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[6,6,7]},"amounts":[9474,9474,11052]} rendered=["成人A 94.74", "成人B 94.74", "儿童 110.52"]
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REVOCATIONS sequence=2 package_ids=["02648b225f17a3403a019e08a5aec9360866b99d610e7ce0be596941f301cc98"]
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REFUSAL phase=candidate-revocation reason="revoked: package 02648b225f17a3403a019e08a5aec9360866b99d610e7ce0be596941f301cc98" host_blocked=true user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 候选已吊销，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.55s
+
+
+running 1 test
+N06 case=revoked-next phase=reopen pid=50317 install=/private/tmp/pawko-n06.NMQYGagD/revoked-next
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+START phase=reopen build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[6,6,7]},"amounts":[9474,9474,11052]} rendered=["成人A 94.74", "成人B 94.74", "儿童 110.52"]
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+CALL method=pawko.split.update callbacks=2 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8333,10000,11667]} rendered=["成人A 83.33", "成人B 100.00", "儿童 116.67"]
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s
+
+
+running 1 test
+N06 case=version phase=review pid=50387 install=/private/tmp/pawko-n06.NMQYGagD/version
+SIGNED case=version build=1 package=3c0cfd3f0ed84491bdab128813bcb1ca2a9b3f4ff3cd1508a2fc54d164ca18aa source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=7106e887085c082b not_after=1798664846
+
+thread 'signed_pages_without_model' (59233535) panicked at tests/offline_model/n06.rs:160:51:
+called `Result::unwrap()` on an `Err` value: Format("minimum runtime 0.11.2 is newer than this runtime, 0.11.1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+
+CLEAN temporary=/private/tmp/pawko-n06.NMQYGagD
