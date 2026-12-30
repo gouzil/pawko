@@ -493,6 +493,7 @@ impl Source for DiscoverySource {
 struct Probe<'a> {
     inner: NativeAlbumHost<'a>,
     calls: usize,
+    reads: usize,
 }
 impl AlbumTaskHost for Probe<'_> {
     fn checkpoint(&mut self, t: &AlbumTask) -> Result<(), ()> {
@@ -505,13 +506,27 @@ impl AlbumTaskHost for Probe<'_> {
         self.calls += 1;
         let result = self.inner.write_and_readback(o, p)?;
         // Lose only the acknowledgement, after the real vault write and readback.
-        if upgrade::phase() == "rollback" {
+        let mode = upgrade::phase();
+        if matches!(mode.as_str(), "rollback" | "scheduler-switch") {
+            if mode == "scheduler-switch" {
+                // Retain the actual operation and host digest for delayed delivery, without the export body.
+                let path = directory(ID).join("p04-late");
+                let mut f = OpenOptions::new().write(true).create_new(true).mode(0o600).open(path).map_err(|_| ())?;
+                serde_json::to_writer(&mut f, &(o, &result)).map_err(|_| ())?;
+                f.sync_all().map_err(|_| ())?;
+                eprintln!("NATIVE_P04_WRITER head={} digest={result} write_readback=1 ack=dropped", version(ID)?);
+            }
             return Err(());
         }
         Ok(result)
     }
     fn readback(&mut self, o: &str, p: ResultPermit<'_>) -> Result<Option<String>, ()> {
-        self.inner.readback(o, p)
+        self.reads += 1;
+        let result = self.inner.readback(o, p);
+        if upgrade::phase().starts_with("scheduler-") {
+            eprintln!("NATIVE_P04_CHECK matched={} reads={} writes={}", matches!(&result, Ok(Some(_))), self.reads, self.calls);
+        }
+        result
     }
 }
 
@@ -579,10 +594,13 @@ impl Album {
         ] {
             policy.grant(scope(id, a));
         }
-        if id == ID && matches!(upgrade::phase().as_str(), "rollback" | "agent-audit") {
+        if id == ID && matches!(upgrade::phase().as_str(), "rollback" | "agent-audit" | "scheduler-audit") {
             policy.revoke(&scope(ID, "export.write"));
         }
         let provider = Provider::open(id, &policy)?;
+        if id == ID && matches!(upgrade::phase().as_str(), "scheduler-offline" | "scheduler-query" | "scheduler-audit") {
+            policy.revoke(&scope(id, "album.read"));
+        }
         let task = if new {
             let data = PHOTOS.map(|s| STANDARD.decode(s).expect("built-in test PNG"));
             let plan = built_in("original-first", 1)
@@ -620,16 +638,21 @@ impl Album {
             .map_err(|_| ())?
         } else {
             let mut t = vault.restore(id).map_err(|_| ())?;
-            if upgrade::phase() == "agent-audit" {
+            let mode = upgrade::phase();
+            if matches!(mode.as_str(), "agent-audit" | "scheduler-audit") {
                 if t.snapshot().status != Status::Done || t.snapshot().cover != 2 ||
-                    !t.snapshot().confirmed || t.lease().agent() != "date-first" { return Err(()); }
+                    !t.snapshot().confirmed { return Err(()); }
+                if mode == "scheduler-audit" {
+                    album_control::scheduler_state(&t, "priority", Status::Done)?;
+                } else if t.lease().agent() != "date-first" { return Err(()); }
                 // Reopen needs a fresh view checkpoint even for authenticated receipt delivery.
                 t.rebind_view(&policy, &scope(id, "session.rebind"), 1, t.snapshot().revision,
-                    "agent-readback".into(), |t| vault.checkpoint(t).map_err(|_| ())).map_err(|_| ())?;
+                    if mode == "scheduler-audit" { "receipt-readback" } else { "agent-readback" }.into(),
+                    |t| vault.checkpoint(t).map_err(|_| ())).map_err(|_| ())?;
                 return Ok(Self { task: t, vault, policy, provider, preview: vec![], writes: 0 });
             }
-            let pending = upgrade::phase() == "reconcile";
-            let expected = if upgrade::phase() == "voice-cold" { Status::Paused } else { Status::Review };
+            let pending = matches!(mode.as_str(), "reconcile" | "scheduler-offline" | "scheduler-query");
+            let expected = if mode == "voice-cold" { Status::Paused } else { Status::Review };
             if t.snapshot().cover != 2 || (!pending && t.snapshot().status != expected) {
                 return Err(());
             }
@@ -638,7 +661,8 @@ impl Album {
                 &scope(id, "session.rebind"),
                 1,
                 t.snapshot().revision,
-                if pending { "query-only" } else { "view-reopened" }.into(),
+                if mode == "scheduler-offline" { "offline-check" }
+                else if pending { "query-only" } else { "view-reopened" }.into(),
                 |t| vault.checkpoint(t).map_err(|_| ()),
             )
             .map_err(|_| ())?;
@@ -655,7 +679,7 @@ impl Album {
         if id == ID && upgrade::phase() == "voice-cold" {
             return Ok(a);
         }
-        if id == ID && upgrade::phase() == "reconcile" {
+        if id == ID && matches!(upgrade::phase().as_str(), "reconcile" | "scheduler-offline" | "scheduler-query") {
             a.reconcile_pending()?;
         } else if id == ID && upgrade::phase() == "rollback" {
             a.check_preserved()?;
@@ -737,10 +761,14 @@ impl Album {
         {
             return Ok(false);
         }
+        if upgrade::phase() == "scheduler-switch" { self.check_preserved()?; }
         match self.confirm() {
             Err(TaskError::Denied) => return Ok(false),
             Err(_) => return Err(()),
             Ok(()) => {}
+        }
+        if upgrade::phase() == "scheduler-switch" {
+            self.scheduler_selected()?;
         }
         // This test holds the real confirmed dispatch at the executor boundary.
         if matches!(upgrade::phase().as_str(), "voice-cross" | "voice-cold" | "voice-interview" | "agent-switch") {
@@ -760,7 +788,7 @@ impl Album {
         )
         .map_err(|_| ())?;
         let digest = inner.digest().to_owned();
-        let mut host = Probe { inner, calls: 0 };
+        let mut host = Probe { inner, calls: 0, reads: 0 };
         let outcome = self.task.execute(
             &self.policy,
             &write,
@@ -773,7 +801,7 @@ impl Album {
             &mut host,
         );
         self.writes += host.calls;
-        if upgrade::phase() == "rollback" {
+        if matches!(upgrade::phase().as_str(), "rollback" | "scheduler-switch") {
             if outcome != WriteOutcome::Unknown || self.writes != 1 {
                 return Err(());
             }
@@ -831,6 +859,9 @@ impl Album {
         let (cover, _) = image.split_once('"').ok_or(())?;
         if cover != PHOTOS[1] {
             return Err(());
+        }
+        if upgrade::phase().starts_with("scheduler-") {
+            eprintln!("NATIVE_P04_RESULT digest={digest} bytes={} deliveries=1 cover=2", data.len());
         }
         Ok(
             json!({"snapshot":s,"preview_data_uri":format!("data:image/png;base64,{}",cover),
@@ -1068,6 +1099,10 @@ impl Trial {
                         let peer = Album::open(EXTRA, true)?;
                         return Ok(json!({"peer":version(EXTRA)?, "writes":peer.writes}));
                     }
+                    "scheduler-handoff" if upgrade::phase() == "scheduler-switch" => {
+                        album.scheduler_handoff()?;
+                        return Ok(json!({"ok":true}));
+                    }
                     "agent-switch" if upgrade::phase() == "agent-switch" => {
                         album.interview_handoff()?;
                         return Ok(json!({"pending":true}));
@@ -1080,6 +1115,13 @@ impl Trial {
                         let current = album.task.lease().token();
                         if !album.export(&current)? { return Err(()); }
                         return Ok(json!({"writes":album.writes}));
+                    }
+                    "p04-result" if matches!(upgrade::phase().as_str(), "scheduler-audit" | "scheduler-query") => {
+                        album_control::scheduler_state(&album.task, "priority", Status::Done)?;
+                        if album.policy.authorize(&scope(ID, "export.write")).is_some() { return Err(()); }
+                        if album.policy.authorize(&scope(ID, "album.read")).is_some() ||
+                            album.policy.authorize(&scope(ID, "export.reconcile")).is_some() { return Err(()); }
+                        eprintln!("NATIVE_P04_AUDIT head={} writes=0 approval=0 source=0", version(ID)?);
                     }
                     "agent-events" if upgrade::phase() == "agent-audit" => {
                         if album.policy.authorize(&scope(ID, "export.write")).is_some() { return Err(()); }

@@ -260,6 +260,14 @@ impl Album {
             return Err(());
         };
         check(operation == OP)?;
+        let phase = phase();
+        let offline = phase == "scheduler-offline";
+        let switched = offline || phase == "scheduler-query";
+        if switched {
+            album_control::scheduler_state(&self.task, "priority", Status::Running)?;
+            check(self.policy.authorize(&scope(ID, "album.read")).is_none()
+                && self.policy.authorize(&scope(OTHER, "export.write")).is_none())?;
+        }
         let token = self.task.lease().token();
         let write = scope(ID, "export.write");
         let access = self.provider.access()?;
@@ -288,7 +296,13 @@ impl Album {
             &query,
         )
         .map_err(|_| ())?;
-        let mut probe = Probe { inner, calls: 0 };
+        let mut probe = Probe { inner, calls: 0, reads: 0 };
+        if switched {
+            check(self.policy.authorize(&write).is_some()
+                && self.policy.authorize(&scope(ID, "network.connect")).is_none()
+                && self.task.lease().check_dispatch(&token, operation).is_err()
+                && version(ID)? == if offline { 8 } else { 9 })?;
+        }
         check(
             self.task.execute(
                 &self.policy,
@@ -302,11 +316,18 @@ impl Album {
                 &mut probe,
             ) == WriteOutcome::Denied,
         )?;
-        check(
-            self.task
-                .reconcile(&self.policy, &write, 1, s.revision, &token, &query, &mut probe)
-                == WriteOutcome::Written,
-        )?;
+        check(probe.calls == 0 && probe.reads == 0)?;
+        let outcome = self.task.reconcile(&self.policy, &write, s.term, s.revision, &token, &query, &mut probe);
+        check(probe.calls == 0 && probe.reads == 1)?;
+        if offline {
+            check(outcome == WriteOutcome::Unknown && self.task.snapshot() == &s
+                && self.task.lease().write() == &pending && version(ID)? == 8)?;
+            self.policy.revoke(&recovery);
+            self.policy.revoke(&write);
+            eprintln!("NATIVE_P04_OFFLINE head=8 checks=1 matches=0 writes=0 receipt=none");
+            return Ok(());
+        }
+        check(outcome == WriteOutcome::Written)?;
         let verified = self.task.snapshot().clone();
         check(
             self.task.reconcile(
@@ -324,6 +345,14 @@ impl Album {
                 && verified.status == Status::Done
                 && verified.receipt.as_ref().ok_or(())?.digest == *digest,
         )?;
+        if switched {
+            album_control::scheduler_state(&self.task, "priority", Status::Done)?;
+            check(probe.reads == 1 && self.writes == 0 && version(ID)? == 10
+                && self.task.lease().clone().verified(&token, OP, digest.clone())
+                    == Err(pawko_album::handoff::Error::Complete))?;
+            self.policy.revoke(&write);
+            eprintln!("NATIVE_P04_MATCH head=10 checks=1 matches=1 duplicate=denied writes=0");
+        }
         self.policy.revoke(&recovery);
         Ok(())
     }

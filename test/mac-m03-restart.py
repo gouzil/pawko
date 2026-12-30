@@ -1,4 +1,5 @@
 """Supervise only the isolated, signed native test build. One app process at a time."""
+import hashlib
 import json
 import os
 import secrets
@@ -183,7 +184,11 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
     if voice_anchor is not None:
         env["PAWKO_M03_PHASE"] = "create" if initialize else "voice-reopen"
     profile = PROFILE
-    if phase == "agent-audit":
+    if phase in ("agent-audit", "scheduler-offline", "scheduler-query", "scheduler-audit"):
+        if phase == "scheduler-offline":
+            # Emulate loss of the result endpoint, not loss of the task vault.
+            result, = album_dir.glob("m02-*/body/out_*")
+            profile += f'(deny file-read-data (literal {json.dumps(str(result))}))'
         # Session binding may checkpoint the view. The delivered file itself is immutable.
         for output in album_dir.glob("m02-*/body/out_*"):
             profile += f'(deny file-write* (literal {json.dumps(str(output))}))'
@@ -236,6 +241,8 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
             if line.startswith(("NATIVE_", "M03_")):
                 print(line, flush=True)
         require(process.returncode == 0 and any(row.startswith(marker) for row in lines), "Native test failed: " + phase)
+        if phase.startswith("scheduler-"):
+            print("NATIVE_P04_TIME", phase, "unix_ms", time.time_ns() // 1_000_000, flush=True)
         if album_dir is not None:
             if phase in ("upgrade", "rollback", "reconcile"):
                 print("NATIVE_P09_PROCESS", phase, sorted(descendants), flush=True)
@@ -259,7 +266,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
         return changes
 
 
-if os.environ.get("PAWKO_M05_ONLY") != "1" and os.environ.get("PAWKO_P03_ONLY") != "1":
+if not any(os.environ.get(key) == "1" for key in ("PAWKO_M05_ONLY", "PAWKO_P03_ONLY", "PAWKO_P04_ONLY")):
     require(run("create", "NATIVE_M03_SAVED") > 0 and current_head()[:1] == b"V" and old_callbacks != bytes(16),
             "missing protected publication")
     saved = fingerprints()
@@ -576,6 +583,74 @@ def test_voice():
     print("NATIVE_P06_DISK_PASS pending=1 cover=2 claims=10 replay_segments=0 exports=0")
 
 
+def test_scheduler():
+    root = Path(RUN) / "p04"
+    started = time.monotonic_ns()
+    trace = []
+
+    def launch(phase, signal):
+        run(phase, signal, root)
+        lines = (root.parent / (phase + ".log")).read_text().splitlines()
+        trace.extend(line for line in lines if line.startswith("NATIVE_P04_"))
+
+    root.mkdir(mode=0o700)
+    launch("scheduler-switch", "NATIVE_M02_PASS P04-pending checkpoints=7 other=2 writes=1")
+    first = album_files(root)
+    outputs = [k for k in first if k.name.startswith("out_")]
+    require(len(outputs) == 1, "P04 output count")
+    output, = outputs
+    require(output.parts[1] == "body" and output.name == "out_" + output.parts[0][4:]
+            and first[output][2], "P04 output identity")
+    initial = (root / output).stat()
+    for phase, head in (("scheduler-offline", 8), ("scheduler-query", 10), ("scheduler-audit", 11)):
+        signal = "P04-unknown" if phase == "scheduler-offline" else "export-one-result-cover-2"
+        launch(phase, f"NATIVE_M02_PASS {signal} checkpoints={head} other=2 writes=0")
+        current = album_files(root)
+        require(first.keys() == current.keys() and first[output] == current[output]
+                and all(first[key] == current[key] for key in first if key.parts[0] != output.parts[0]),
+                "P04 rewritten export or peer")
+    rows = [json.loads(line.split(" ", 1)[1]) for line in trace if line.startswith("NATIVE_P04_STATE ")]
+    require([e["head"] for e in rows] == [4, 5, 6, 7, 8, 9, 10, 10, 10, 11]
+            and [e["revision"] for e in rows] == [5] + [e["head"] for e in rows[1:]],
+            "P04 checkpoint order")
+    require([e["scheduler"] for e in rows] == ["round-robin"] * 3 + ["priority"] * 7
+            and [e["rr"] for e in rows] == [0] + [None] * 9 and all(e["priority"] is None for e in rows),
+            "P04 candidate selection or replay")
+    require([e["token"]["scheduler_epoch"] for e in rows] == [1, 1, 2, 3, 4, 5, 5, 5, 5, 6]
+            and [e["token"]["agent_epoch"] for e in rows] == [1, 1, 2, 2, 3, 4, 4, 4, 4, 5]
+            and {e["task"] for e in rows} == {output.parts[0][4:]}
+            and len({e["device"] for e in rows}) == 1 and all(e["token"]["task"] == e["task"] for e in rows),
+            "P04 task or scheduler identity")
+    require([e["view"] for e in rows] == ["view-first", "view-first", "mac-handoff", "mac-handoff",
+                                            "offline-check", "query-only", "query-only", "query-only",
+                                            "query-only", "receipt-readback"], "P04 unexpected view change")
+    require([e["write"]["state"] for e in rows] == ["ready"] + ["submitted"] * 5 + ["verified"] * 4
+            and all(e["write"] == rows[1]["write"] for e in rows[1:6])
+            and len({e["write"]["operation"] for e in rows[1:]}) == 1, "P04 operation changed")
+    digest, = {e["write"]["digest"] for e in rows[1:]}
+    checks = ("NATIVE_P04_WRITER ", "NATIVE_P04_CHECK ", "NATIVE_P04_MATCH ", "NATIVE_P04_RESULT ")
+    require([line.split()[1] for line in trace if line.startswith(checks)] ==
+            ["head=5", "matched=false", "matched=true", "head=10", "digest=" + digest, "digest=" + digest],
+            "P04 delivery before readback or duplicate query")
+    require([row.split()[0] for row in trace if not row.startswith("NATIVE_P04_STATE ")] ==
+            ["NATIVE_P04_WRITER", "NATIVE_P04_MENU", "NATIVE_P04_CHOICE", "NATIVE_P04_HANDOFF",
+             "NATIVE_P04_CHECK", "NATIVE_P04_OFFLINE", "NATIVE_P04_PENDING",
+             "NATIVE_P04_CHECK", "NATIVE_P04_MATCH", "NATIVE_P04_AUDIT", "NATIVE_P04_RESULT",
+             "NATIVE_P04_AUDIT", "NATIVE_P04_RESULT"], "P04 missing control or repeated callback")
+    require(trace.count("NATIVE_P04_CHECK matched=false reads=1 writes=0") == 1
+            and trace.count("NATIVE_P04_CHECK matched=true reads=1 writes=0") == 1
+            and sum(line.startswith(f"NATIVE_P04_WRITER head=5 digest={digest} ") for line in trace) == 1,
+            "P04 dispatched twice or wrong operation")
+    run("verify", "NATIVE_M02_PASS metadata-only-reopen checkpoints=11 other=2 writes=0", root)
+    require(current == album_files(root), "P04 summary mutated state")
+    meta = (root / output).stat()
+    require((initial.st_size, initial.st_ctime_ns, initial.st_mode, initial.st_dev) ==
+            (meta.st_size, meta.st_ctime_ns, meta.st_mode, meta.st_dev), "P04 export metadata changed")
+    print(f"NATIVE_P04_DISK_PASS outputs=1 same_inode_mtime_bytes=1 size={meta.st_size} inode={meta.st_ino} "
+          f"mtime_ns={meta.st_mtime_ns} ctime_ns={meta.st_ctime_ns} mode={stat.S_IMODE(meta.st_mode):o} sha256={hashlib.sha256(first[output][2]).hexdigest()} "
+          f"elapsed_ms={(time.monotonic_ns()-started)//1_000_000}")
+
+
 def test_upgrade():
     folder = Path(RUN) / "p09"
     folder.mkdir(mode=0o700)
@@ -750,6 +825,10 @@ def test_services():
     test_services_fault()
 
 
+if os.environ.get("PAWKO_P04_ONLY") == "1":
+    test_scheduler()
+    check_private_text()
+    sys.exit(0)
 if os.environ.get("PAWKO_P03_ONLY") == "1":
     test_agent_switch()
     check_private_text()
@@ -763,6 +842,7 @@ if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_voice()
     test_album_control()
     test_agent_switch()
+    test_scheduler()
     test_interview()
     test_upgrade()
     test_services()
