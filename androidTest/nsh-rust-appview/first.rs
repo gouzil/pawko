@@ -51,6 +51,10 @@ fn head(base: &Path, root: &PublicKey) -> HeadFiles {
     )
 }
 
+#[cfg(feature = "protected-management")]
+#[path = "first_management.rs"]
+pub(super) mod management;
+
 fn ticket(h: &mut ExclusiveHost, task: &str, action: &str) -> Ticket {
     let scope = Scope {
         page: PAGE.into(),
@@ -161,48 +165,11 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
     let installed = installed.filter(|&build| !recovery_probe::blocks_open(&base, build));
     #[cfg(feature = "protected-hot")]
     let installed = installed.filter(|_| !hot_start_denied(&base));
+    #[cfg(feature = "protected-management")]
+    let installed = installed.filter(|_| !management::blocks_open(&base));
     if let Some(build) = installed {
-        let mut h = reopen_host(&base);
-        let root = PublicKey::from_base64(ROOT.trim()).unwrap();
-        let trust_dir = base.join("trust");
-        let input = TrustInput {
-            directory: &trust_dir,
-            root: &root,
-            approved: &approved(),
-            runtime: "0.11.1",
-        };
-        let head = head(&base, &root);
-        let (req, sha, expected) = match build {
-            1 => (BASE_REQ, EXPECTED_PACKAGE, PACKAGE),
-            2 => (REQ, offline::TWO_HASH, offline::TWO),
-            _ => panic!("unexpected protected build"),
-        };
-        let opened = ticket(&mut h, req, "version.open");
-        let start = ticket(&mut h, req, "version.start");
-        let (_, _, activated, started, writes) = audits(&base);
-        assert_eq!(activated, build as i64);
-        assert_eq!(
-            h.reopen_experimental(&opened, APP, sha, &input, &head)
-                .unwrap()
-                .as_deref(),
-            Some(expected)
-        );
-        let prepared = h
-            .begin_start_experimental(
-                &start,
-                &opened,
-                APP,
-                sha,
-                &format!("android-protected-{started}"),
-                &input,
-                &head,
-            )
-            .unwrap();
-        assert_eq!(prepared.package, expected);
-        log::warn!(
-            "N01_PROTECTED_OPEN build={build} package={sha} activations={activated} starts_before={started} writes={writes} run={RUN_ID}"
-        );
-        return offline::mount_prepared(context, h, start, prepared, trust_dir, build, "protected");
+        let (bundle, state) = prepare_open(context, &base, build, reopen_host(&base));
+        return MiniApp::mount(context, bundle, state);
     }
     let app = context
         .with_env(|env| {
@@ -221,6 +188,54 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
         #[cfg(feature = "n06")]
         blocked_context: None,
     }
+}
+
+fn prepare_open(
+    context: &ComponentContext,
+    base: &Path,
+    build: u64,
+    mut h: ExclusiveHost,
+) -> (Bundle, Arc<Mutex<State>>) {
+    let root = PublicKey::from_base64(ROOT.trim()).unwrap();
+    let trust_dir = base.join("trust");
+    let input = TrustInput {
+        directory: &trust_dir,
+        root: &root,
+        approved: &approved(),
+        runtime: "0.11.1",
+    };
+    let head = head(base, &root);
+    let (req, sha, expected) = match build {
+        1 => (BASE_REQ, EXPECTED_PACKAGE, PACKAGE),
+        2 => (REQ, offline::TWO_HASH, offline::TWO),
+        _ => panic!("unexpected protected build"),
+    };
+    let opened = ticket(&mut h, req, "version.open");
+    let start = ticket(&mut h, req, "version.start");
+    let (_, _, activated, started, writes) = audits(base);
+    assert_eq!(activated, build as i64);
+    assert_eq!(
+        h.reopen_experimental(&opened, APP, sha, &input, &head)
+            .unwrap()
+            .as_deref(),
+        Some(expected)
+    );
+    let prepared = h
+        .begin_start_experimental(
+            &start,
+            &opened,
+            APP,
+            sha,
+            &format!("android-protected-{started}"),
+            &input,
+            &head,
+        )
+        .unwrap();
+    assert_eq!(prepared.package, expected);
+    log::warn!(
+        "N01_PROTECTED_OPEN build={build} package={sha} activations={activated} starts_before={started} writes={writes} run={RUN_ID}"
+    );
+    offline::prepare_mount(context, h, start, prepared, trust_dir, build, "protected")
 }
 
 pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {

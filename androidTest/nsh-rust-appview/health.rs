@@ -78,6 +78,17 @@ fn finish(state:&Arc<Mutex<State>>)->std::result::Result<(),String> {
     log::warn!("SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run={RUN_ID}");Ok(())
 }
 
+fn observe_layout(
+    env: &mut JNIEnv<'_>, view: &JObject<'_>, saved: &Mutex<Option<GlobalRef>>,
+    layout: &GlobalRef, focus: &GlobalRef,
+) -> Result<()> {
+    let observer=env.call_method(view,"getViewTreeObserver","()Landroid/view/ViewTreeObserver;",&[])?.l()?;
+    *saved.lock().map_err(|_|Error::NullPtr("observer lock"))?=Some(env.new_global_ref(&observer)?);
+    env.call_method(&observer,"addOnGlobalLayoutListener","(Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;)V",&[JValue::Object(layout.as_obj())])?;
+    env.call_method(observer,"addOnWindowFocusChangeListener","(Landroid/view/ViewTreeObserver$OnWindowFocusChangeListener;)V",&[JValue::Object(focus.as_obj())])?;
+    Ok(())
+}
+
 impl HealthMonitor {
  pub fn new(context:&ComponentContext, app:&AppView, state:Arc<Mutex<State>>)->Result<Self> {
     context.with_env(|env| {
@@ -173,18 +184,20 @@ impl HealthMonitor {
             })?};
         let focus_object=env.new_global_ref(focus.as_obj())?;
         let attach={let view=view.clone();let state=state.clone();let observer_ref=observer_ref.clone();
+            let layout_object=layout_object.clone();let focus_object=focus_object.clone();
             proxy::implement(env,&["android.view.View$OnAttachStateChangeListener"],move |env,method,_| {
                 if method=="onViewAttachedToWindow" {
-                    let observer=env.call_method(view.as_obj(),"getViewTreeObserver","()Landroid/view/ViewTreeObserver;",&[])?.l()?;
-                    *observer_ref.lock().map_err(|_|Error::NullPtr("observer lock"))?=Some(env.new_global_ref(&observer)?);
-                    env.call_method(&observer,"addOnGlobalLayoutListener","(Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;)V",&[JValue::Object(layout_object.as_obj())])?;
-                    env.call_method(observer,"addOnWindowFocusChangeListener","(Landroid/view/ViewTreeObserver$OnWindowFocusChangeListener;)V",&[JValue::Object(focus_object.as_obj())])?;
+                    observe_layout(env,view.as_obj(),&observer_ref,&layout_object,&focus_object)?;
                 } else if method=="onViewDetachedFromWindow" {
                     if let Ok(mut s)=state.lock() {s.active=false;s.healthy=false;}
                 }
                 Ok(None)
             })?};
         env.call_method(view.as_obj(),"addOnAttachStateChangeListener","(Landroid/view/View$OnAttachStateChangeListener;)V",&[JValue::Object(attach.as_obj())])?;
+        // The management page can start the verified guest in an already attached view.
+        if call_bool(env,view.as_obj(),"isAttachedToWindow")? {
+            observe_layout(env,view.as_obj(),&observer_ref,&layout_object,&focus_object)?;
+        }
         Ok(Self{view,observer:observer_ref,attach,focus,layout,frame,_pixel:pixel})
     })
  }

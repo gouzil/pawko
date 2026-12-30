@@ -6,6 +6,7 @@ n03=${NSH_N03_PROBE:-0}
 n04=${NSH_N04_PROBE:-0}
 first=${NSH_N01_FIRST:-0}
 first_recovery=${NSH_N01_RECOVERY:-off}
+management=${NSH_P09_MANAGEMENT:-0}
 peer=
 case "$first" in
   0) ;;
@@ -15,6 +16,11 @@ esac
 case "$first_recovery" in
   off) ;;
   approval|activation|upgrade-approval|upgrade-activation) [ "$first" = 1 ] || exit 1 ;;
+  *) exit 1 ;;
+esac
+case "$management" in
+  0) ;;
+  1) [ "$first:$first_recovery:${NSH_N06_HOT:-off}" = 1:off:off ] || exit 1 ;;
   *) exit 1 ;;
 esac
 case "$n03" in
@@ -201,6 +207,7 @@ mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$ou
 shared=2cc404c27de77d43d5e37f5f142570b38fe910d0
 if [ "$cross" = travel ]; then shared=6a87eae56ce4996c3bf22d82186f81567d4ade77; fi
 if [ "$first" = 1 ]; then shared=ca6ab0fa5c629dfb0adc177b17061932a2bb2070; fi
+if [ "$management" = 1 ]; then shared=15eca78825c745b0ae390bc9236a227ca64041f9; fi
 if [ "$cross" = offline ]; then shared=6c9e73ce710decaf9355f5781c3033a01e7c0af2; fi
 if [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
@@ -243,11 +250,22 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
       cp androidTest/nsh-rust-appview/first_recovery.rs "$out/src/"
       sed "s/__RECOVERY_MODE__/$first_recovery/" androidTest/nsh-rust-appview/outer/FirstRecovery.tsx > "$out/outer/App.tsx"
     fi
-    if [ "$upgrade_hot" = 1 ]; then
+    if [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ]; then
       cp androidTest/nsh-rust-appview/n06.rs androidTest/nsh-rust-appview/n06_hot.rs "$out/src/"
-      sed "s/__UPGRADE_HOT_MODE__/$n06_hot/" androidTest/nsh-rust-appview/outer/FirstHot.tsx > "$out/outer/App.tsx"
+      if [ "$management" = 1 ]; then
+        cp androidTest/nsh-rust-appview/first_management.rs "$out/src/"
+        cp androidTest/nsh-rust-appview/outer/FirstManagement.tsx "$out/outer/App.tsx"
+        hot_pin=$shared
+        echo "P09_MANAGEMENT_OWNER pin=$shared"
+      else
+        sed "s/__UPGRADE_HOT_MODE__/$n06_hot/" androidTest/nsh-rust-appview/outer/FirstHot.tsx > "$out/outer/App.tsx"
+      fi
       git show "$hot_pin:personal/nsh_split_fixture/view_revocation.rs" > "$out/src/view_revocation.rs"
       echo "N06_HOT_SOURCE name=view_revocation.rs sha256=$(hash "$out/src/view_revocation.rs")"
+    fi
+    if [ "$management" = 1 ]; then
+      git show "$shared:personal/nsh_split_fixture/app_management.rs" > "$out/app_management.rs"
+      echo "P09_MANAGEMENT_SOURCE sha256=$(hash "$out/app_management.rs")"
     fi
     python3 -B androidTest/nsh-rust-appview/prepare_first.py "$out"
   elif [ "$n04" = 1 ]; then
@@ -294,6 +312,7 @@ n06 = ["travel"]
 n06-hot = ["n06"]
 n06-hot-fixed = ["n06-hot"]
 protected-hot = ["protected-first", "n06-hot-fixed"]
+protected-management = ["protected-hot"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -315,7 +334,7 @@ export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" CC_aarch64_linux_android="$ndk/bin/aarch64-linux-android30-clang" AR_aarch64_linux_android="$ndk/bin/llvm-ar"
 export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android30 --sysroot=$ndk/sysroot"
 sandbox='(version 1)(allow default)(deny network*)'
-if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ]; then
+if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ]; then
   signer=personal/evidence/task-e5a64a8617dd/android_signer
   git archive "$shared" "$signer/Cargo.toml" "$signer/Cargo.lock" | tar -xf - -C "$out"
   mkdir "$out/$signer/src"
@@ -337,6 +356,7 @@ if [ "$cross" = travel ]; then
   [ "$n04" = 0 ] || features=n04
   [ "$n06" = 0 ] || features=n06
   [ "$upgrade_hot" = 0 ] || features=protected-hot
+  [ "$management" = 0 ] || features=protected-management
   if [ "$n06_live" = 1 ]; then
     case "$n06_hot" in before-*) features=n06-hot ;; after-*) features=n06-hot-fixed ;; esac
   fi
@@ -405,7 +425,7 @@ PYAUDIT
     ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
   esac
   set -- "$out/v1.nshpkg" "$out/v2.nshpkg"
-  if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ]; then set -- "$@" "$out/expanded.nshpkg"; fi
+  if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ]; then set -- "$@" "$out/expanded.nshpkg"; fi
   python3 -B - "$phone_now" "$@" <<'PYCERT'
 import base64, json, struct, sys, time
 phone_now = int(sys.argv[1])
@@ -453,6 +473,7 @@ if [ "$cross" != off ]; then
 fi
 if [ "$first" = 1 ]; then
   export NSH_N01_FIRST=1 NSH_N01_RECOVERY="$first_recovery" NSH_N06_HOT="$n06_hot" PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
+  export NSH_P09_MANAGEMENT="$management"
   pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
   python3 -B androidTest/nsh-rust-appview/drive_first.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   exit 0

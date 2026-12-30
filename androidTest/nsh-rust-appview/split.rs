@@ -178,9 +178,8 @@ impl MiniApp {
     Self::mount(context,bundle,state)
     }
  }
- fn mount(context:&ComponentContext,bundle:Bundle,state:Arc<Mutex<State>>)->Self {
-    let options=SurfaceOptions::default();
-    for name in ["pawko.split.open","pawko.split.update"] {let state=state.clone();options.host.handle(name,move |call| {
+ fn bind_split(host:&nsh_engine::HostChannel,state:&Arc<Mutex<State>>) {
+    for name in ["pawko.split.open","pawko.split.update"] {let state=state.clone();host.handle(name,move |call| {
         let mut s=state.lock().unwrap();
         if !s.active || call.is_post() {
             #[cfg(feature="cross")]
@@ -255,9 +254,10 @@ impl MiniApp {
             Err(err)=>call.reject(err),
         }
     });}
-    let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),options)).unwrap();
+ }
+ fn load_split(context:&ComponentContext,app:&AppView,bundle:Bundle,state:&Arc<Mutex<State>>)->Option<health::HealthMonitor> {
     let monitor=if matches!(option_env!("PAWKO_HEALTH_MODE"),Some("observe" | "revoke" | "badpixel")) {
-        match health::HealthMonitor::new(context,&app,state.clone()) {Ok(monitor)=>Some(monitor),Err(err)=>{log::warn!("SYNTHETIC_HEALTH_SETUP_DENIED: {err}");None}}
+        match health::HealthMonitor::new(context,app,state.clone()) {Ok(monitor)=>Some(monitor),Err(err)=>{log::warn!("SYNTHETIC_HEALTH_SETUP_DENIED: {err}");None}}
     } else {None};
     #[cfg(feature="n04")]
     log::warn!("N04_APPVIEW_LOAD run={RUN_ID}");
@@ -266,6 +266,13 @@ impl MiniApp {
     app.load(bundle);
     #[cfg(feature="protected-first")]
     log::warn!("N01_PROTECTED_APPVIEW_LOAD run={RUN_ID}");
+    monitor
+ }
+ fn mount(context:&ComponentContext,bundle:Bundle,state:Arc<Mutex<State>>)->Self {
+    let options=SurfaceOptions::default();
+    Self::bind_split(&options.host,&state);
+    let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),options)).unwrap();
+    let monitor=Self::load_split(context,&app,bundle,&state);
     Self{app,state:Some(state),_health:monitor,
         #[cfg(feature="protected-first")] first_context:None,
         #[cfg(feature="n06")] blocked_context:None,
@@ -278,14 +285,23 @@ impl NativeComponent for MiniApp {
  fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
     #[cfg(feature="offline")]
     if _name=="action" {
+        #[cfg(feature="protected-management")]
+        if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
+            if first::management::live_control(&self.app, state, action) { return; }
+        }
         #[cfg(feature="n06-hot")]
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
             if n06_hot::control(&self.app, state, action) { return; }
         }
         #[cfg(feature="protected-first")]
         if let Some(action)=_value.and_then(JsonValue::as_str).filter(|action|!action.is_empty()) {
-            if let Some(context)=&self.first_context {
-                first::control_uninstalled(context, action);
+            if let Some(context)=self.first_context.clone() {
+                #[cfg(feature="protected-management")]
+                if action.starts_with("manage-") {
+                    first::management::cold_control(self, &context, action);
+                    return;
+                }
+                first::control_uninstalled(&context, action);
             } else if let Some(state)=&self.state {
                 first::control_installed(&mut state.lock().unwrap(), action);
             }

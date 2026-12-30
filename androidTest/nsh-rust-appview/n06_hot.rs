@@ -5,16 +5,16 @@ use nsh_package::{Error, PublicKey, Revocations};
 use offline::{TWO, TWO_HASH};
 use std::{fs, path::Path};
 
-const NEXT: &str = include_str!("../revoke-next.json");
+pub(super) const NEXT: &str = include_str!("../revoke-next.json");
 const CURRENT: &str = include_str!("../revoke-current.json");
 const FIXED: bool = cfg!(feature = "n06-hot-fixed");
 
 #[derive(Default)]
 pub(super) struct Probe {
     pub(super) armed: bool,
-    held: Option<HostCall>,
-    original: Option<Value>,
-    submitted: Option<Vec<u8>>,
+    pub(super) held: Option<HostCall>,
+    pub(super) original: Option<Value>,
+    pub(super) submitted: Option<Vec<u8>>,
     sender: Option<HostSender>,
     current: bool,
 }
@@ -30,7 +30,7 @@ fn audit(state: &State) -> Value {
     n06::audit_candidate(base(state), true)
 }
 
-fn dispatch(state: &mut State, data: &[u8]) -> Result<Value, String> {
+pub(super) fn dispatch(state: &mut State, data: &[u8]) -> Result<Value, String> {
     let State {
         h,
         read,
@@ -67,7 +67,7 @@ pub(super) fn hold_update(state: &mut State, call: HostCall) {
 }
 
 #[cfg(feature = "n06-hot-fixed")]
-fn stopped_bundle() -> Bundle {
+pub(super) fn stopped_bundle() -> Bundle {
     Bundle::source(r#"
         import { append, element, insert, setup } from 'nsh:rt';
         import { mount } from 'nsh';

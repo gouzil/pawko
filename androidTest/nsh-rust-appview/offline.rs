@@ -189,13 +189,26 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
 
 pub fn mount_prepared(
     context: &ComponentContext,
-    mut h: ExclusiveHost,
+    h: ExclusiveHost,
     start: Ticket,
     prepared: pawko_personal_shared::recovery::PreparedStart,
     trust_dir: PathBuf,
     build: u64,
     attempt: &str,
 ) -> MiniApp {
+    let (bundle, state) = prepare_mount(context, h, start, prepared, trust_dir, build, attempt);
+    MiniApp::mount(context, bundle, state)
+}
+
+pub(super) fn prepare_mount(
+    context: &ComponentContext,
+    mut h: ExclusiveHost,
+    start: Ticket,
+    prepared: pawko_personal_shared::recovery::PreparedStart,
+    trust_dir: PathBuf,
+    build: u64,
+    attempt: &str,
+) -> (Bundle, Arc<Mutex<State>>) {
     let approved = approved();
     let mut tr = nsh_engine::package::TrustStore::new();
     tr.add_root(nsh_engine::package::PublicKey::from_base64(ROOT.trim()).unwrap());
@@ -296,7 +309,7 @@ pub fn mount_prepared(
         #[cfg(feature = "n06-hot")]
         hot: n06_hot::Probe::default(),
     };
-    MiniApp::mount(context, bundle, Arc::new(Mutex::new(state)))
+    (bundle, Arc::new(Mutex::new(state)))
 }
 
 pub fn caption(s: &mut State) {

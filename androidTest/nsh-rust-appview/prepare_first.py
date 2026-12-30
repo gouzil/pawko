@@ -82,4 +82,15 @@ prompts = "".join(
 assert len(prompts.splitlines()) == 2
 (out / "src/first_adapter.rs").write_text(adapter + upgrade + decision + prompts)
 (out / "src/first_receipt.rs").write_text(receipt)
+management = out / "app_management.rs"
+if management.exists():
+    source = management.read_text()
+    # Android's existing trusted outer AppView owns the local controls.
+    # Keep the original selected-app adapter and action implementation.
+    adapter = source.split("pub const ACTIONS", 1)[0]
+    adapter = edit(adapter, "use nsh_engine::{Bundle, HostChannel};", "use nsh_engine::HostChannel;")
+    adapter = edit(adapter, "sync::{Arc, Mutex},", "sync::Arc,")
+    adapter += section(source, "pub struct SelectedApp", "pub fn bundle(")
+    adapter += "pub(super) fn perform(" + source.split("fn perform(", 1)[1]
+    (out / "src/app_management.rs").write_text(adapter)
 print(f"N01_PROTECTED_INPUT core={PIN} file_adapter={BASE}")

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from subprocess import CalledProcessError
 
 import window_driver as d
 
@@ -73,7 +74,14 @@ def system_text(row, label, digits):
     assert d.foreground()
     d.device("shell", "input", "keycombination", "113", "29")  # Ctrl+A
     d.device("shell", "input", "text", digits)
-    if re.search(r"mInputShown=true\b", d.device("shell", "dumpsys", "input_method")):
+    try:
+        ime = d.device("shell", "dumpsys", "input_method")
+    except CalledProcessError as error:
+        if error.returncode != 255:
+            raise
+        print("SIGNED_IME_REOBSERVE status=255", flush=True)
+        ime = d.device("shell", "dumpsys", "input_method")
+    if re.search(r"mInputShown=true\b", ime):
         d.device("shell", "input", "keyevent", "KEYCODE_BACK")
     assert d.foreground()
 
