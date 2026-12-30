@@ -1,0 +1,128 @@
+
+running 1 test
+INSTALL new=true drafts=0 pid=89305 root_sha256=a651583302513189f6065ed546bd30df642a244482580a0c4109ff637c4ed4d4 not_before=1798659124 not_after=1798662784
+MODEL_PROCESS worker=89416 server=89419 port=51777
+MODEL_READY seconds=2.018
+MODEL_WALL turn=create seconds=46.984
+GENERATED_TSX turn=create seconds=0.061
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff9bb0c000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff965c0000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff964f0000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff96320000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff9bad0000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (7.6 KB js, 18.8 KB bytecode, 21ms)
+ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f  /private/tmp/pawko-n01-live.qPT1aS8t/activation/source-create/App.tsx
+d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06  /private/tmp/pawko-n01-live.qPT1aS8t/activation/built-create/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.qPT1aS8t/activation/built-create/build/capabilities.json
+NSH_WALL turn=create seconds=0.377
+GENERATOR turn=create status=exit status: 0 wall_ms=47482
+MODEL_RESULT turn=create requests=2 corrections=1 raw_sha256=3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984 evidence_sha256=b486c450c20524864f614fb425f749981913050ad110e9eebb08f0f6c9c9ef08
+CANDIDATE turn=create build=1 pid=89305 package_sha256=aa1cb446521b63a570f16f0add6b3633d11caba3bddcdff9f11baa7acd359f53 source_sha256=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 sign_verify_ms=11
+
+running 1 test
+LIVE_CREATE_PREVIEW pid=91564 package=aa1cb446521b63a570f16f0add6b3633d11caba3bddcdff9f11baa7acd359f53
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=live-base-preview wall_ms=20
+
+running 1 test
+LIVE_CREATE_APPROVED pid=91565 enabled=1 repeat=0 package=aa1cb446521b63a570f16f0add6b3633d11caba3bddcdff9f11baa7acd359f53
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=live-base-enable wall_ms=31
+
+running 1 test
+PROCESS mode=n02-base pid=91569 sqlite_inode=349494382 writes=0
+VERIFY mode=n02-base build=1 sha=aa1cb446521b63a570f16f0add6b3633d11caba3bddcdff9f11baa7acd359f53 source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n02-base child_y=418 adult_y=256 child_first=false
+PAGE event=empty_base method=pawko.split.open callbacks=1 writes=0 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:Total typed=275 field=Some("275")
+PAGE event=keyboard_275 method=pawko.split.update callbacks=4 writes=3 request={"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9167,9167,9166]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 275.00", "成人A 91.67", "成人B 91.67", "儿童 91.66"]
+KEYBOARD selector=label:Total typed=300 field=Some("300")
+PAGE event=keyboard_300 method=pawko.split.update callbacks=7 writes=6 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:车费 typed=0 field=Some("0")
+PAGE event=keyboard_fare_zero method=pawko.split.update callbacks=8 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+N02_BASE_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
+PHASE stage=n02-base wall_ms=961
+MODEL_PROCESS worker=91606 server=91607 port=52562
+MODEL_READY seconds=2.015
+test activation_transaction has been running for over 60 seconds
+MODEL_WALL turn=revision seconds=24.052
+GENERATED_TSX turn=revision seconds=0.056
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff80c39000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff7b6e0000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff7b610000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff7b440000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff80bf0000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (8.0 KB js, 20.0 KB bytecode, 6ms)
+0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b  /private/tmp/pawko-n01-live.qPT1aS8t/activation/source-revision/App.tsx
+e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794  /private/tmp/pawko-n01-live.qPT1aS8t/activation/built-revision/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.qPT1aS8t/activation/built-revision/build/capabilities.json
+NSH_WALL turn=revision seconds=0.261
+GENERATOR turn=revision status=exit status: 0 wall_ms=24422
+MODEL_RESULT turn=revision requests=1 corrections=0 raw_sha256=a2ffd1d3ca8abdd3c64f5000e23a0a2622322408c4e84fcffeaf200f2d0af2ae evidence_sha256=5337390268bf286a6da19fca7f230d21daabfc0d762babfbc55149dda480ed1b
+REVISION_CLAIMED base_build=1 model_dispatches=1 duplicate_dispatches=0 draft_unchanged=true
+CANDIDATE turn=revision build=2 pid=89305 package_sha256=24870c4f79283689d3e8ed7b561d624d1c303522b591cb4f0a52457e23777f1b source_sha256=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 sign_verify_ms=10
+
+running 1 test
+APPROVED pid=92615 version=1 digest=3a81951447a22ed16f6669fa080955e9dccbd8c1eeddf554b089b9d4e50a656a operation=d470c27e6e9f514cc747a4c4bac4190d4b74460483174a984cc2f353db72deda
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=approve wall_ms=19
+PHASE stage=revision-preview-prepare wall_ms=11
+
+running 1 test
+ACTIVATED changed=true
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+PHASE stage=activate wall_ms=82
+
+running 1 test
+PROCESS mode=n02-revision pid=92620 sqlite_inode=349494382 writes=7
+VERIFY mode=n02-revision build=2 sha=24870c4f79283689d3e8ed7b561d624d1c303522b591cb4f0a52457e23777f1b source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-revision child_y=281 adult_y=362 child_first=true
+PAGE event=revision_preserved method=pawko.split.open callbacks=1 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 100.00", "成人A 100.00", "成人B 100.00"]
+PAGE event=explicit_half method=pawko.split.update callbacks=2 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 60.00", "成人A 120.00", "成人B 120.00"]
+PAGE event=actual_child_drag method=pawko.split.update callbacks=3 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REVISION_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+PHASE stage=n02-revision wall_ms=704
+
+running 1 test
+PROCESS mode=n02-reopen pid=92653 sqlite_inode=349494382 writes=9
+VERIFY mode=n02-reopen build=2 sha=24870c4f79283689d3e8ed7b561d624d1c303522b591cb4f0a52457e23777f1b source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-reopen child_y=281 adult_y=362 child_first=true
+PAGE event=new_process_reopen method=pawko.split.open callbacks=1 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REOPEN_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+PHASE stage=n02-reopen wall_ms=51
+LIVE_COMPLETE base_candidates=1 revision_candidates=1 base_activations=1 revision_activations=1 reopen_writes=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.84s

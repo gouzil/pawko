@@ -1,0 +1,7 @@
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.004s
+
+OK
+MODEL_PROMPT CREATE host_worker_match=true
+MODEL_PROMPT REVISE host_worker_match=true

@@ -1,0 +1,102 @@
+temporary=/private/tmp/pawko-n01-live.9MIqwBg2 personal=499c5dfc61de5e7f94f6821855dafa0986bb8086
+2026-12-30T19:26:27Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+sha256:bbf0c3acf77c22871590aa7e904b993b20c780696ecf5aa7c04ca1fc0ed1496d arm64
+memory_free_percent=76
+/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server: OK
+/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf: OK
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-n01-live.9MIqwBg2/personal/evidence/task-80615a95d31b/native/Cargo.lock
+c8c5bb0344b0d6ffc6bd47e379d893a79a7b6d6ee9a8b3912396cd86d177d029  /private/tmp/pawko-n01-live.9MIqwBg2/personal/evidence/task-80615a95d31b/native/tests/activation_transaction.rs
+84a20de723a4b8e6578a8bbc238413699a176015e3b1cd485b1273f5aa26d500  /private/tmp/pawko-n01-live.9MIqwBg2/personal/evidence/task-80615a95d31b/native/tests/n02.rs
+5aa60856b628ff2a0646635e0a349749092288b1c194c2df0b40caa31fa2d60e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/run.sh
+cfb116d7cf2a477d15f5c4bb643d0c0ef7be4dbd79bca47794235c06152adf21  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/wire.py
+3c9c69eadd59f7e9403ad5a9fbc942e9ce9b1df8f0502575175a9450811d01ff  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/generate.py
+fd29de5eadafc519492910c15d9e8fc70bf3f28f0d9099c2bf81112c6f07bdb7  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/build.sh
+742ee05545c31732f54de99aab8f355d6847b717c664e5e589a23674f36be9df  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/live.rs
+d21a2e1a93fdd179335d79217e778efab3f92d0bfad7dc5870b59b6e51c79293  personal/offline_real_worker.py
+89aec9509c0a6ff279fd9a2a14e872fb7917750033bbd682a2e7c4bb9fcc1056  personal/compile_chat_plan.py
+b52e0cd9c59510004e3404ebf5d8f82e0c37a89e4892762e3819f0d22009a375  personal/plan_host_compile.py
+
+running 1 test
+INSTALL new=true drafts=0 pid=76133 root_sha256=a069d3249661af0e1888ab712e4e614af68426367a6bed28f43bc898e8def011 not_before=1798658843 not_after=1798662503
+MODEL_PROCESS worker=76275 server=76277 port=63354
+MODEL_READY seconds=4.042
+MODEL_WALL turn=create seconds=48.719
+GENERATED_TSX turn=create seconds=0.060
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff9ed37000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff997e0000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff99710000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff99540000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff9ecf0000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (7.6 KB js, 18.8 KB bytecode, 21ms)
+ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f  /private/tmp/pawko-n01-live.9MIqwBg2/activation/source-create/App.tsx
+d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06  /private/tmp/pawko-n01-live.9MIqwBg2/activation/built-create/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.9MIqwBg2/activation/built-create/build/capabilities.json
+NSH_WALL turn=create seconds=0.436
+GENERATOR turn=create status=exit status: 0 wall_ms=49273
+MODEL_RESULT turn=create requests=2 corrections=1 raw_sha256=3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984 evidence_sha256=730a43933e2e8c6cfab54ad3ab21958655dd93aba614c8070a8874e384eb45ea
+CANDIDATE turn=create build=1 pid=76133 package_sha256=be9e0d2c45425a8083cf26f6e08872a9ff07841f891cc419d0a45066e5e11fb7 source_sha256=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 sign_verify_ms=11
+
+running 1 test
+LIVE_CREATE_PREVIEW pid=78479 package=be9e0d2c45425a8083cf26f6e08872a9ff07841f891cc419d0a45066e5e11fb7
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=live-base-preview wall_ms=19
+
+running 1 test
+LIVE_CREATE_APPROVED pid=78480 enabled=1 repeat=0 package=be9e0d2c45425a8083cf26f6e08872a9ff07841f891cc419d0a45066e5e11fb7
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=live-base-enable wall_ms=30
+
+running 1 test
+PROCESS mode=n02-base pid=78482 sqlite_inode=349480973 writes=0
+VERIFY mode=n02-base build=1 sha=be9e0d2c45425a8083cf26f6e08872a9ff07841f891cc419d0a45066e5e11fb7 source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n02-base child_y=418 adult_y=256 child_first=false
+PAGE event=empty_base method=pawko.split.open callbacks=1 writes=0 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:Total typed=275 field=Some("275")
+PAGE event=keyboard_275 method=pawko.split.update callbacks=4 writes=3 request={"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9167,9167,9166]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 275.00", "成人A 91.67", "成人B 91.67", "儿童 91.66"]
+KEYBOARD selector=label:Total typed=300 field=Some("300")
+PAGE event=keyboard_300 method=pawko.split.update callbacks=7 writes=6 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:车费 typed=0 field=Some("0")
+PAGE event=keyboard_fare_zero method=pawko.split.update callbacks=8 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+N02_BASE_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+PHASE stage=n02-base wall_ms=938
+MODEL_PROCESS worker=78521 server=78524 port=64211
+MODEL_READY seconds=2.021
+test activation_transaction has been running for over 60 seconds
+Traceback (most recent call last):
+  File "/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/generate.py", line 41, in <module>
+    subprocess.run(tool + [profile] + worker, input=json.dumps(model_job), text=True,
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network* (remote ip))(deny process-exec (regex #"/(java|javaw|javac|jar|jpackage|jlink|javap|javadoc|gradle|gradlew|kotlinc|kotlin|mvn|ant)$"))\n(deny network*)\n(allow network-bind (local ip "localhost:64211"))\n(allow network-inbound (local ip "localhost:64211"))\n(allow network-outbound (remote ip "localhost:64211"))\n', '/Applications/Xcode.app/Contents/Developer/usr/bin/python3', '-B', '/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/offline_real_worker.py', '--server', '/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server', '--model', '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf', '--output', '/private/tmp/pawko-n01-live.9MIqwBg2/activation/model-revision.json', '--server-log', '/private/tmp/pawko-n01-live.9MIqwBg2/activation/server-revision.log', '--port', '64211', '--live-layout']' returned non-zero exit status 1.
+GENERATOR turn=revision status=exit status: 1 wall_ms=80921
+
+thread 'activation_transaction' (58862691) panicked at tests/live.rs:368:10:
+called `Result::unwrap()` on an `Err` value: "revision model or offline build failed: exit status: 1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 131.25s
+
+CLEAN temporary=/private/tmp/pawko-n01-live.9MIqwBg2
