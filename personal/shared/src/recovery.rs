@@ -137,7 +137,7 @@ fn require_nonconversation_request(
             .as_deref()
             == Some("personal.conversation.v1");
     let unresolved: bool = db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM requests WHERE user=?1 AND app=?2 AND status IN ('chat_pending','chat_claimed'))",
+        "SELECT EXISTS(SELECT 1 FROM requests WHERE user=?1 AND app=?2 AND status IN ('chat_pending','chat_claimed','chat_handoff'))",
         params![user, app], |r| r.get(0),
     ).map_err(|e| e.to_string())?;
     if conversation || unresolved {

@@ -1,0 +1,105 @@
+{
+  "publishes.log": [
+    {
+      "pid": 85768,
+      "phase": "approved",
+      "kind": "approved",
+      "next_version": 1,
+      "written_digest": "ce54c9a447b6fb084bcc364b1fd5279a7c05ffa09879a36e4014de786323bf0b",
+      "outcome": "provision",
+      "fault": null
+    },
+    {
+      "pid": 85769,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 1,
+      "expected_digest": "ce54c9a447b6fb084bcc364b1fd5279a7c05ffa09879a36e4014de786323bf0b",
+      "next_version": 2,
+      "written_digest": "150f4bbe543d1ad5af6d431e91fb37d90fddd36d7b28e50b41a76cc1130803e2",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85769,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 2,
+      "expected_digest": "150f4bbe543d1ad5af6d431e91fb37d90fddd36d7b28e50b41a76cc1130803e2",
+      "next_version": 3,
+      "written_digest": "b5dd6f9b60f80817249297fd5a76b34b3dcc3113f75dca70afb8527b7458ec50",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "approved",
+      "kind": "other",
+      "expected_version": 3,
+      "expected_digest": "b5dd6f9b60f80817249297fd5a76b34b3dcc3113f75dca70afb8527b7458ec50",
+      "next_version": 4,
+      "written_digest": null,
+      "outcome": "unknown",
+      "fault": "unknown-nowrite"
+    }
+  ],
+  "accepted.log": [
+    {
+      "version": 1,
+      "digest": "ce54c9a447b6fb084bcc364b1fd5279a7c05ffa09879a36e4014de786323bf0b",
+      "phase": "approved",
+      "operation": "02cddcabc0447c8271f597bf7c209d1999827d475066704c1b89d23e9807c76e"
+    },
+    {
+      "version": 2,
+      "digest": "150f4bbe543d1ad5af6d431e91fb37d90fddd36d7b28e50b41a76cc1130803e2",
+      "phase": "activation_pending",
+      "operation": "02cddcabc0447c8271f597bf7c209d1999827d475066704c1b89d23e9807c76e"
+    },
+    {
+      "version": 3,
+      "digest": "b5dd6f9b60f80817249297fd5a76b34b3dcc3113f75dca70afb8527b7458ec50",
+      "phase": "confirmed",
+      "operation": "02cddcabc0447c8271f597bf7c209d1999827d475066704c1b89d23e9807c76e"
+    }
+  ],
+  "head.json": [
+    {
+      "version": 3,
+      "digest": [
+        181,
+        221,
+        111,
+        155,
+        96,
+        248,
+        8,
+        23,
+        36,
+        146,
+        151,
+        253,
+        90,
+        118,
+        179,
+        75,
+        61,
+        204,
+        49,
+        19,
+        247,
+        93,
+        202,
+        112,
+        175,
+        184,
+        82,
+        123,
+        116,
+        88,
+        236,
+        80
+      ]
+    }
+  ]
+}

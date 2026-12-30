@@ -35,14 +35,14 @@ fn request_id(id: &str) -> Result<(), String> {
     }
     Ok(())
 }
-fn check_context(s: &Service, t: &Ticket, action: &str, app: &str, id: &str) -> Result<(), String> {
+pub(crate) fn check_context(s: &Service, t: &Ticket, action: &str, app: &str, id: &str) -> Result<(), String> {
     request_id(id)?;
     if t.scope.task != id {
         return Err("request scope mismatch".into());
     }
     s.check(t, action, app)
 }
-fn same_view(a: &Ticket, b: &Ticket) -> Result<(), String> {
+pub(crate) fn same_view(a: &Ticket, b: &Ticket) -> Result<(), String> {
     if a.scope.user != b.scope.user
         || a.scope.device != b.scope.device
         || a.scope.page != b.scope.page
@@ -80,7 +80,7 @@ fn encodings(r: &Request) -> Result<(String, String), String> {
         format!("{{\"kind\":\"personal.conversation.v1\",\"prompt\":{prompt},\"base\":{base}}}");
     Ok((canonical, legacy))
 }
-fn encode(r: &Request) -> Result<String, String> {
+pub(crate) fn encode(r: &Request) -> Result<String, String> {
     Ok(encodings(r)?.0)
 }
 

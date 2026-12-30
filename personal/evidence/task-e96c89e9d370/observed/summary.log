@@ -1,0 +1,43 @@
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=85012 builder_pid=85011 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+DEFAULT_CONTROLS conversation_preview_prepare_resume=denied marker_reopen_start=denied ordinary_change=denied
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=85084 builder_pid=85083 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+SIGNER_REPORT_UNCHANGED packages_signed=3 no_resign=true public_artifacts_same=true
+EXPERIMENTAL_MATRIX_COMPLETE
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.87s
+SIGNER_ISOLATION packages_signed=4 keys_persisted=false signer_pid=85684 builder_pid=85683 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg,v3.nshpkg
+UPGRADE_PROCESS pid=85629 loaded_text=2 jvm_images=0
+UPGRADE_DENIED offline reason=upgrade not approved old=2 draft=preserved
+UPGRADE_OK reconnect build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_DENIED decline reason=upgrade not approved old=2 draft=preserved
+UPGRADE_DENIED wrong_base reason=protected base mismatch old=2 draft=preserved
+UPGRADE_DENIED capabilities reason=protected candidate mismatch old=2 draft=preserved
+UPGRADE_DENIED corrupt reason=the signature does not verify old=2 draft=preserved
+UPGRADE_DENIED replay reason=upgrade approval version mismatch old=2 draft=preserved
+UPGRADE_DENIED revoked reason=stale or denied old=2 draft=preserved
+UPGRADE_DENIED pending reason=activation outcome unconfirmed old=2 draft=preserved
+UPGRADE_DENIED started reason=activation attempt mismatch old=2 draft=preserved
+UPGRADE_DENIED marker reason=activation evidence unavailable old=2 draft=preserved
+UPGRADE_DENIED floor reason=current trust mismatch old=2 draft=preserved
+UPGRADE_DENIED lost_approval reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_DENIED interrupted reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_REVOKED_AFTER_PREPARE blocked=true old=2
+UPGRADE_OK pending_commit build=3 head=6 attempts=7 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_HISTORY_MISSING_BLOCKED old=2
+UPGRADE_PENDING_LOST blocked=true old=2 no_retry=true
+UPGRADE_OK lost_confirmation build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_LATE_CALLBACK_DENIED stale_start=true
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+SIGNER_REPORT_UNCHANGED packages_signed=4 no_resign=true public_artifacts_same=true
+EXPERIMENTAL_MATRIX_COMPLETE
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.11s
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.48s
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.45s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+ACT_RETEST_OK

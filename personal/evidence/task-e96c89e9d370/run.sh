@@ -1,0 +1,79 @@
+#!/bin/bash
+# Offline synthetic confirmed upgrade handoff retest; no model, network or Java.
+set -euo pipefail
+[ "$#" -eq 1 ] || { echo 'usage: run.sh NEW_ABSOLUTE_OUTPUT_DIRECTORY' >&2; exit 2; }
+case "$1" in /*) ;; *) echo 'absolute output required' >&2; exit 2;; esac
+[ ! -e "$1" ] || { echo 'output already exists' >&2; exit 2; }
+root=$(git rev-parse --show-toplevel)
+mkdir -m 700 "$1"
+out=$(cd "$1" && pwd -P)
+export CARGO_HOME=${PAWKO_CARGO_HOME:-"$root/build/task-f77315418bd4-cargo"}
+export CARGO_TARGET_DIR=${PAWKO_ACT_TARGET:-"$out/target"}
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0
+export RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+export PATH=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin
+unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_RUSTC_WRAPPER CC CXX
+sandbox='(version 1)(allow default)(deny network* (remote ip))(deny process-exec (regex #"/(java|javac|jar|jpackage|jlink|javadoc|javap|javaw|ant|gradle|gradlew|kotlinc|kotlin)$"))'
+fixture=${PAWKO_ACT_FIXTURE:-/tmp/pawko-nsh-v08-exchange.2P0kbKov/model-d4c94dd59161}
+revision="$root/personal/evidence/task-3e584a018c3b/observed/generated-bundle.js"
+check() { [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$2" ] || { echo "digest mismatch: $1" >&2; exit 1; }; }
+check "$fixture/bundle-1.js" 6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+check "$fixture/capabilities.json" 03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+check "$revision" f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5
+manifest="$root/personal/evidence/task-a0b854a2883a/native/Cargo.toml"
+/usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked \
+  --manifest-path "$root/personal/trust/Cargo.toml" --lib 2>&1 | tee "$out/trust.log"
+PAWKO_ACT_JOB="$out/default-job" PAWKO_ACT_FIXTURE="$fixture" \
+  /usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked --manifest-path "$manifest" \
+  --test activation_transaction -- --nocapture 2>&1 | tee "$out/default.log"
+PAWKO_ACT_JOB="$out/prior-job" PAWKO_ACT_FIXTURE="$fixture" \
+  /usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked --manifest-path "$manifest" \
+  --features experimental --test activation_transaction -- --nocapture 2>&1 | tee "$out/prior.log"
+PAWKO_ACT_JOB="$out/experimental-job" PAWKO_ACT_FIXTURE="$fixture" \
+  /usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked --manifest-path "$manifest" \
+  --features upgrade --test activation_transaction -- --nocapture 2>&1 | tee "$out/experimental.log"
+/usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked \
+  --manifest-path "$root/personal/shared/Cargo.toml" --lib 2>&1 | tee "$out/shared.log"
+/usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked \
+  --manifest-path "$root/personal/shared/Cargo.toml" --features experimental-build-activation --lib \
+  2>&1 | tee "$out/shared-experimental.log"
+PAWKO_AFF_JOB="$out/aff-default-job" \
+  /usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked \
+  --manifest-path "$root/personal/evidence/task-aff0e45e482c/native/Cargo.toml" \
+  --test protected_reopen 2>&1 | tee "$out/aff-default.log"
+PAWKO_AFF_JOB="$out/aff-experimental-job" \
+  /usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked \
+  --manifest-path "$root/personal/evidence/task-aff0e45e482c/native/Cargo.toml" \
+  --features experimental --test protected_reopen 2>&1 | tee "$out/aff-experimental.log"
+/usr/bin/sandbox-exec -p "$sandbox" cargo test --offline --locked --manifest-path "$manifest" \
+  --features upgrade --test activation_transaction --no-run --message-format=json > "$out/cargo.jsonl" 2>/dev/null
+python3 - "$out" <<'PY'
+import json, sys
+out = sys.argv[1]
+rows = [json.loads(line) for line in open(out + '/cargo.jsonl')]
+exe = next(r['executable'] for r in rows if r.get('reason') == 'compiler-artifact' and r['target']['name'] == 'activation_transaction' and r.get('executable'))
+open(out + '/executable', 'w').write(exe)
+PY
+exe=$(cat "$out/executable")
+{
+  /usr/bin/file "$exe"
+  /usr/bin/shasum -a 256 "$exe"
+  /usr/bin/otool -L "$exe"
+  /usr/bin/shasum -a 256 "$out/experimental-job/public/"*
+  /usr/bin/shasum -a 256 "$out/experimental-job/unsigned/"*
+} > "$out/binary.txt"
+sha256sum() { shasum -a 256 "$@"; }
+sha256sum "$root/personal/evidence/task-a0b854a2883a/native/Cargo.lock" >> "$out/binary.txt"
+cp "$out/experimental-job/process-images.txt" "$out/process-images.txt"
+/usr/bin/sandbox-exec -p "$sandbox" cargo tree --offline --locked --manifest-path "$manifest" --features upgrade -e normal,build --prefix none | sort -u > "$out/dependencies.txt"
+if grep -Ei '(^|/)(libjvm|java|jni|jvm|gradle|kotlin)([._ -]|$)' "$out/dependencies.txt" "$out/binary.txt" "$out/process-images.txt"; then
+  exit 1
+fi
+grep -F 'UPGRADE_DENIED started' "$out/experimental.log" >/dev/null
+grep -F 'UPGRADE_DENIED floor' "$out/experimental.log" >/dev/null
+grep -F 'UPGRADE_LATE_CALLBACK_DENIED' "$out/experimental.log" >/dev/null
+grep -F 'UPGRADE_OK happy' "$out/experimental.log" >/dev/null
+grep -F 'UPGRADE_OK reconnect' "$out/experimental.log" >/dev/null
+grep -F 'SIGNER_REPORT_UNCHANGED packages_signed=3' "$out/prior.log" >/dev/null
+grep -F 'SIGNER_REPORT_UNCHANGED packages_signed=4' "$out/experimental.log" >/dev/null
+echo "ACT_RETEST_OK"

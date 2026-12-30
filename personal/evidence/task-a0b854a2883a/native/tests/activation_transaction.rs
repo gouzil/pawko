@@ -29,6 +29,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+const SIGNED_COUNT: usize = if cfg!(feature = "upgrade") { 4 } else { 3 };
 const APP: &str = "com.example.n07.healthy";
 const BOOTSTRAP: &str = "com.example.n08.bootstrap";
 const REQ: &str = "offline-revision";
@@ -393,6 +394,34 @@ impl pawko_personal_shared::experimental_activation::ActivationHead for HeadFile
         }
         self.scope_ok(&raw)?;
         Ok(raw)
+    }
+    #[cfg(feature = "upgrade")]
+    fn accepted_at(
+        &self,
+        user: &str,
+        device: &str,
+        install: &str,
+        version: u64,
+    ) -> Result<([u8; 32], Vec<u8>), String> {
+        let log =
+            fs::read_to_string(self.dir.join("accepted.log")).map_err(|_| "missing history")?;
+        let mut found = None;
+        for line in log.lines() {
+            let entry: Value = serde_json::from_str(line).map_err(|_| "invalid history")?;
+            if entry["version"] == version {
+                if found.is_some() {
+                    return Err("ambiguous history".into());
+                }
+                let bytes = self.read_record(
+                    user,
+                    device,
+                    install,
+                    entry["digest"].as_str().ok_or("invalid history")?,
+                )?;
+                found = Some((digest_bytes(&bytes), bytes));
+            }
+        }
+        found.ok_or_else(|| "missing history".into())
     }
     fn prove_no_accepted_publication<'a>(
         &'a self,
@@ -1131,7 +1160,7 @@ fn parent() {
     println!("{}", out.lines().find(|l| l.contains("SIGNER_OK")).unwrap());
     let signer_report_bytes = fs::read(job.join("public/signer-report.json")).unwrap();
     let signer_report: Value = serde_json::from_slice(&signer_report_bytes).unwrap();
-    assert_eq!(signer_report["packages_signed"], 3);
+    assert_eq!(signer_report["packages_signed"], SIGNED_COUNT);
     assert_eq!(signer_report["keys_persisted"], false);
     assert_eq!(signer_report["builder_pid"], builder_report["pid"]);
 
@@ -1153,7 +1182,7 @@ fn parent() {
         "private key material leaked to public artifacts: {public_files:?}"
     );
     println!(
-        "SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid={} builder_pid={} public_files={}",
+        "SIGNER_ISOLATION packages_signed={SIGNED_COUNT} keys_persisted=false signer_pid={} builder_pid={} public_files={}",
         signer_report["pid"],
         builder_report["pid"],
         public_files.join(",")
@@ -1288,6 +1317,8 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
         .collect();
     initial_public_files.sort();
 
+    #[cfg(feature = "upgrade")]
+    upgrade::upgrade_matrix(job, arts);
     // ------------------------------------------ default conversation APIs closed
     let sc = setup_scenario(job, "default-conversation", arts);
     let out = child_ok(
@@ -2891,7 +2922,7 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
         .collect();
     final_files.sort();
     assert_eq!(final_files, initial_public_files);
-    println!("SIGNER_REPORT_UNCHANGED packages_signed=3 no_resign=true public_artifacts_same=true");
+    println!("SIGNER_REPORT_UNCHANGED packages_signed={SIGNED_COUNT} no_resign=true public_artifacts_same=true");
     println!("EXPERIMENTAL_MATRIX_COMPLETE");
 }
 
@@ -3222,6 +3253,8 @@ fn child_signer() {
     };
     let one = make(APP, 1, &source1);
     let two = make(APP, 2, &source2);
+    #[cfg(feature = "upgrade")]
+    let three = make(APP, 3, &format!("{source2}\n// synthetic revision three"));
     let bootstrap = build(
         &Contents::new(
             App {
@@ -3242,13 +3275,15 @@ fn child_signer() {
     fs::write(public.join("root.pub"), &root_b64).unwrap();
     fs::write(public.join("v1.nshpkg"), &one).unwrap();
     fs::write(public.join("v2.nshpkg"), &two).unwrap();
+    #[cfg(feature = "upgrade")]
+    fs::write(public.join("v3.nshpkg"), &three).unwrap();
     fs::write(public.join("bootstrap.nshpkg"), &bootstrap).unwrap();
     fs::write(public.join("bundle-1.js"), &source1).unwrap();
     fs::write(public.join("bundle-2.js"), &source2).unwrap();
     fs::write(public.join("capabilities.json"), caps.to_string()).unwrap();
     let report = json!({
         "pid": std::process::id(),
-        "packages_signed": 3,
+        "packages_signed": SIGNED_COUNT,
         "keys_persisted": false,
         "cert_not_before": now - 60,
         "cert_not_after": now + 3600,
@@ -3261,10 +3296,16 @@ fn child_signer() {
         "capabilities_sha256": hash(caps.to_string().as_bytes()),
         "builder_pid": builder["pid"],
     });
+    #[cfg(feature = "upgrade")]
+    let report = {
+        let mut report = report;
+        report["v3_sha256"] = json!(hash(&three));
+        report
+    };
     fs::write(public.join("signer-report.json"), serde_json::to_vec_pretty(&report).unwrap())
         .unwrap();
     println!(
-        "SIGNER_OK pid={} packages_signed=3 keys_persisted=false v1={} v2={}",
+        "SIGNER_OK pid={} packages_signed={SIGNED_COUNT} keys_persisted=false v1={} v2={}",
         std::process::id(),
         hash(&one),
         hash(&two)
@@ -3993,3 +4034,7 @@ fn child_page() {
         std::process::id()
     );
 }
+
+#[cfg(feature = "upgrade")]
+#[path = "../../../task-e96c89e9d370/upgrade.rs"]
+mod upgrade;
