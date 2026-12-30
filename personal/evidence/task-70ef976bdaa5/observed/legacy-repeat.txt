@@ -1,0 +1,2 @@
+RECEIPT confirmed=true repeat=already_enabled
+LEGACY phase=repeat visible=['network-preview', 'preview-withdrawn'] activations=[('separate-revision', 4)] draft_equal=true

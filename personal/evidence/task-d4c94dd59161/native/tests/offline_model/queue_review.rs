@@ -1,10 +1,13 @@
 //! Ordinary draft queue only. A simulated host withdrawal revokes tickets, not queue rows.
 use super::*;
 
+#[path = "offline_list.rs"]
+mod offline_list;
+
 const HELD: &str = "preview-withdrawn";
 const FRESH: &str = "separate-revision";
 
-fn pending(h: &mut ExclusiveHost, expected: &[&str]) {
+fn pending(h: &mut ExclusiveHost, expected: &[&str]) -> Vec<String> {
     let read = issue(h, CHECK, "draft.read");
     let items = h.execute(|s| s.pending(&read, APP)).unwrap();
     assert_eq!(items.iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), expected);
@@ -13,6 +16,7 @@ fn pending(h: &mut ExclusiveHost, expected: &[&str]) {
         assert_eq!(*hash, digest(source.as_bytes()));
     }
     println!("PENDING ids={expected:?}");
+    items.into_iter().map(|row| row.0).collect()
 }
 
 fn count(db: &Connection, sql: &str) -> i64 {
@@ -174,14 +178,22 @@ pub(crate) fn run(d: &Path, phase: &str) {
     );
     assert_eq!(
         count(&db, "SELECT count(*) FROM activations WHERE build=4"),
-        i64::from(phase == "check")
+        i64::from(matches!(phase, "check" | "repeat"))
     );
+    if phase.starts_with("list_") {
+        offline_list::inspect(d, h, &t, &db, phase);
+        return;
+    }
     if matches!(phase, "review" | "retry") {
         fs::write(d.join("before-revoke.sha256"), digest(raw.as_bytes())).unwrap();
         review(d, h, &t, &db, phase == "retry");
         return;
     }
-    pending(&mut h, &[REVIEW, HELD]);
+    let listed = if phase == "restore" {
+        pending(&mut h, &[REVIEW, HELD, FRESH])
+    } else {
+        pending(&mut h, &[REVIEW, HELD])
+    };
     for id in [REVIEW, HELD] {
         no_approval(&mut h, id);
     }
@@ -199,39 +211,46 @@ pub(crate) fn run(d: &Path, phase: &str) {
     let new = fs::read(d.join("v4.nshpkg")).unwrap();
     let hash = digest(&new);
     assert_ne!(hash, digest(&fs::read(d.join("v3.nshpkg")).unwrap()));
-    if phase == "approve" {
+    if matches!(phase, "approve" | "restore") {
         let old = fs::read(d.join("v1.nshpkg")).unwrap();
         let (page, shared) = open_page(d, h, (1, &old), &t, "after-revoke", &saved);
         cycles::stop(page);
         drop(shared);
         h = host(d);
-        let q = issue(&mut h, FRESH, "draft.enqueue");
-        h.execute(|s| s.enqueue(&q, APP, FRESH)).unwrap();
-        pending(&mut h, &[REVIEW, HELD, FRESH]);
-        let p = issue(&mut h, FRESH, "version.preview");
-        h.execute(|s| s.preview_candidate(&p, APP, FRESH, &new, &hash, &t))
+        let request = if phase == "restore" {
+            let selected = listed.iter().find(|id| *id == FRESH).unwrap().as_str();
+            println!("RESTORE explicit_host_selection={selected} grant_fixture=existing_build4");
+            selected
+        } else {
+            let q = issue(&mut h, FRESH, "draft.enqueue");
+            h.execute(|s| s.enqueue(&q, APP, FRESH)).unwrap();
+            pending(&mut h, &[REVIEW, HELD, FRESH]);
+            FRESH
+        };
+        let p = issue(&mut h, request, "version.preview");
+        h.execute(|s| s.preview_candidate(&p, APP, request, &new, &hash, &t))
             .unwrap();
-        no_approval(&mut h, FRESH);
+        no_approval(&mut h, request);
         assert_eq!(count(&db, "SELECT count(*) FROM activations WHERE build<>1"), 0);
-        let e = issue(&mut h, FRESH, "version.enable");
+        let e = issue(&mut h, request, "version.enable");
         no_approval(&mut h, HELD);
         no_approval(&mut h, REVIEW);
         let previous_hash = digest(&fs::read(d.join("v3.nshpkg")).unwrap());
         assert_eq!(
-            h.execute(|s| Ok(s.prepare_recovery(&e, APP, FRESH, &previous_hash, &t)))
+            h.execute(|s| Ok(s.prepare_recovery(&e, APP, request, &previous_hash, &t)))
                 .unwrap()
                 .unwrap_err(),
             "candidate attestation mismatch"
         );
         assert_eq!(count(&db, "SELECT count(*) FROM recovery_intents"), 0);
-        h.execute(|s| s.prepare_recovery(&e, APP, FRESH, &hash, &t))
+        h.execute(|s| s.prepare_recovery(&e, APP, request, &hash, &t))
             .unwrap();
         assert!(
-            h.execute(|s| s.resume_recovery(&e, APP, FRESH, &hash, &t))
+            h.execute(|s| s.resume_recovery(&e, APP, request, &hash, &t))
                 .unwrap()
         );
         assert!(
-            !h.execute(|s| s.resume_recovery(&e, APP, FRESH, &hash, &t))
+            !h.execute(|s| s.resume_recovery(&e, APP, request, &hash, &t))
                 .unwrap()
         );
         pending(&mut h, &[REVIEW, HELD]);
@@ -239,7 +258,7 @@ pub(crate) fn run(d: &Path, phase: &str) {
             "APPROVE separate_request=true host_simulated=true old_digest=denied build=4 resume=true repeat=false"
         );
     } else {
-        assert_eq!(phase, "check");
+        assert!(matches!(phase, "check" | "repeat"));
         no_approval(&mut h, FRESH);
     }
     assert_eq!(

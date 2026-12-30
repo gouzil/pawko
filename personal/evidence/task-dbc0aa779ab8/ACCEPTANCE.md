@@ -105,10 +105,10 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 | N05 撤权 | 当前失败标记、接管、旧票据、身份切换和撤权拒绝通过；真实 Headless 在途回调与处理器注销见 [task 906](../task-906cc6bff436/RESULTS.md)。 | 真实相册/目录权限、系统提交边界和平台回调未验。 |
 | N06 更新/回退 | 当前有效证书通过，过期证书、错摘要、低信任下限、旧版重开均拒绝，并发恢复仅提交一次；实验确认、未知回执与清除边界见 [a0b](../task-a0b854a2883a/RESULTS.md)、[e96](../task-e96c89e9d370/RESULTS.md)、[0b7](../task-0b7ffcbd7bd7/RESULTS.md)。 | 平台防回滚锚点、可信时钟、真实信任文件中断写入和正式升级入口未验。 |
 | N07 限额/独立任务 | 本轮没有新增限额执行；既有真实 Headless 限额见 [task 195](../task-1950819a40f7/RESULTS.md)，主动退出及接管见 [task e90](../task-e90e46a5eeee/RESULTS.md)。 | OS CPU/内存、真实语音打断、自动停用和平台任务取消未验。 |
-| N08 离线改版 | 当前五项覆盖草稿保留、升级后重开、信任下限先推进、SQLite 提交前退出、并发一次启用；真实模型与构建中断分别见 [7acb](../task-7acb4500b313/RESULTS.md)、[f177](../task-f17736b8fd57/RESULTS.md)、[3e58](../task-3e584a018c3b/RESULTS.md)；受保护实验链见 [806](../task-80615a95d31b/RESULTS.md)、[a0b](../task-a0b854a2883a/RESULTS.md)、[e96](../task-e96c89e9d370/RESULTS.md)、[0b7](../task-0b7ffcbd7bd7/RESULTS.md)。 [离线旧项与独立批准](../task-52b471f4a7ed/RESULTS.md)补测两个旧请求仍在队列时单独激活一次。 | 真实手机断网重连、手机独立生成、正式受保护批准/Head/回执、平台防回滚和真实构建端未验。 |
+| N08 离线改版 | 当前五项覆盖草稿保留、升级后重开、信任下限先推进、SQLite 提交前退出、并发一次启用；真实模型与构建中断分别见 [7acb](../task-7acb4500b313/RESULTS.md)、[f177](../task-f17736b8fd57/RESULTS.md)、[3e58](../task-3e584a018c3b/RESULTS.md)；受保护实验链见 [806](../task-80615a95d31b/RESULTS.md)、[a0b](../task-a0b854a2883a/RESULTS.md)、[e96](../task-e96c89e9d370/RESULTS.md)、[0b7](../task-0b7ffcbd7bd7/RESULTS.md)。 [离线旧项与独立批准](../task-52b471f4a7ed/RESULTS.md)补测两个旧请求仍在队列时单独激活一次。  [混合队列真实入口](../task-70ef976bdaa5/RESULTS.md)补测普通列表、会话按号领取和恢复去重。|普通预览仍需宿主绑定请求与证明，未发现自动调度入口。 真实手机断网重连、手机独立生成、正式受保护批准/Head/回执、平台防回滚和真实构建端未验。 |
 | P05 记忆 | 本轮未修改或重跑；既有隔离失败恢复、偏好、未授权读取与删除不复活见 [task 51a](../task-51a2f6b7c8dd/RESULTS.md)。 | 平台受保护锚点、真实鉴权与生产记忆整合未验。 |
 | P07 人员鉴权 | 本轮只有合成身份和模拟权限；既有四类拒绝、请求号持久化和锚点迁移见 [0d0a](../task-0d0add6e195d/RESULTS.md)、[e5a6](../task-e5a64a8617dd/RESULTS.md)、[bbd8](../task-bbd8f586b029/RESULTS.md)。 | 真实鉴权、系统目录权限及抗回滚存储未验；普通语音并行及跨重启受限操作回读待验。 |
-| P09 生命周期 | [同应用签名候选与保留回读](../task-85badbc87ee3/RESULTS.md)实测 build 2 新增联网声明导致预览策略拒绝。默认许可下继续使用 build 1 需显式恢复并重新授权。停页后两项处理器清空、旧票与真实在途更新零写。次进程获准后核对标题、草稿、构建和待处理请求，一手势一写。 [前轮重复清理](../task-169cef785a94/RESULTS.md) [宿主撤权与队列重开](../task-52b471f4a7ed/RESULTS.md)实测迟到批准失效，独立合规改版只激活一次。 | 联网包止于预览，普通草稿缺少逐条取消入口。事件订阅未接入。真机外发审计、卸载重装、数据保留选择与系统资源清理未验。 |
+| P09 生命周期 | [同应用签名候选与保留回读](../task-85badbc87ee3/RESULTS.md)实测 build 2 新增联网声明导致预览策略拒绝。默认许可下继续使用 build 1 需显式恢复并重新授权。停页后两项处理器清空、旧票与真实在途更新零写。次进程获准后核对标题、草稿、构建和待处理请求，一手势一写。 [前轮重复清理](../task-169cef785a94/RESULTS.md) [宿主撤权与队列重开](../task-52b471f4a7ed/RESULTS.md)实测迟到批准失效，独立合规改版只激活一次。  [离线回读](../task-70ef976bdaa5/observed/readback.json)两旧请求均保留，合规修订启用一次。|策略拦截、撤票均缺少真人意愿证据。 联网包止于预览，普通草稿缺少逐条取消入口。事件订阅未接入。真机外发审计、卸载重装、数据保留选择与系统资源清理未验。 |
 
 当前进程与产物检查使用原生 Rust 1.99.1、离线锁定 Cargo、独立 target 和拒远端 IP/Java 工具执行的 sandbox；默认和实验依赖树一致，Mach-O 直接动态库只有系统 SQLite、iconv 与 libSystem，进程样本未命中 Java/JVM/JNI。该结果是构建和有限运行抽样，不是生产依赖审计。真实凭据、平台身份与系统权限、平台可信时钟/防回滚锚点、物理断电、真机卸载重装、手机独立生成、真实断网重连仍未验；正式加载、跨端个人输入、推送、合并和发布均保持关闭。
 
@@ -137,3 +137,9 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 基线 `4daa1f6`，两套安装、八次按进程执行的定向测试通过。联网包重复预览仍被拦截，旧预览票失效，联网版零启动。普通请求跨重开保持待处理，重复入队只一行，会话领取未派发。另一安装模拟同一来源有了新的合规签名结果，旧摘要不匹配时被拒，新的可信摘要与当次预览授权允许该 ID 再次预览，仍须独立批准。[主安装](../task-52b471f4a7ed/observed/review.txt) · [同 ID 重试](../task-52b471f4a7ed/observed/retry.txt)
 
 合规 build 3 在准备前由宿主程序撤销启用票，迟到的准备和恢复调用均无效。重开旧版可读原草稿及标题。新 ID 独立模拟授权后 build 4 启用一次，第二次提交未重复启用，重开后两条旧记录仍为 pending。撤票保留预览，当前缺少真人选择、普通请求终态取消和队首调度保证。N08 与 P09 继续部分覆盖。[新批准](../task-52b471f4a7ed/observed/approve.txt) · [回读](../task-52b471f4a7ed/observed/install.json) · [范围、对照与复测](../task-52b471f4a7ed/RESULTS.md)
+
+### N08 与 P09　列表与会话领取
+
+基线 `76730a8`。原稿第 21 章 N08 检查保留草稿和恢复一次启用，第 22 章 P09 检查拒绝新增联网权限后停用、卸载、重装。第 5 章 TASK-01 有任务取消，未明确规定逐条取消普通草稿。TASK-04 与第 14 章 NET-02 要求先查回执。联网候选因策略拒绝，另一合法预览经模拟宿主撤票，两条旧记录均保留 pending。没有真人拒绝或取消记录。[原文与入口](../task-70ef976bdaa5/RESULTS.md)
+
+三套合成 Rust 安装分别验证从真实列表选择新 ID、用显式会话 ID 重开和领取、故意错配请求的负对照。普通列表按写入顺序回读，旧记录留在前两位。新草稿复用原版模拟许可夹具，只启用一次。独立会话首次回调 1 次，重复 0 次，启用 0。会话新票带旧 ID 被拒。普通预览收到新任务票、新包和新摘要但配旧 ID 时，旧 ID 保存新候选，零新增启用。普通宿主契约要求调用方绑定证明，底层没有独立校验这一关联，不能确认旧项绝无串用风险。自动领取与队首长期阻塞缺真实消费入口。[会话日志](../task-70ef976bdaa5/observed/chat-list_chat_repeat.txt) · [错配结果](../task-70ef976bdaa5/observed/boundary-list_mix.txt) · [一次启用](../task-70ef976bdaa5/observed/install-restore.txt)
