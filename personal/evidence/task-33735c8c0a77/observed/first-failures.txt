@@ -1,0 +1,29 @@
+Initial matrix, default recovery. Original socket error and result:
+called `Result::unwrap()` on an `Err` value: Error { kind: InvalidInput, message: "path must be shorter than SUN_LEN" }
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s
+
+Initial race command, before fixture build:
+source=62472a113b832f3505740f452db23b872e1b4e2e temporary=/private/tmp/n01.QDvToRa9/race
+2026-12-30T21:43:12Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+sha256:bbf0c3acf77c22871590aa7e904b993b20c780696ecf5aa7c04ca1fc0ed1496d arm64
+Error response from daemon: invalid reference format
+
+Initial actual race execution, lock result and test assertion:
+RACE_EVENT phase=recover-pending event=release pid=69352 wall_ns=1798667137582156000
+RACE_EVENT phase=recover-pending event=ready-a pid=69455 wall_ns=1798667137582094000
+RACE_EVENT phase=recover-pending event=enter-a pid=69455 wall_ns=1798667137582252000
+RACE_RESULT phase=recover-pending lane=a pid=69455 Err(installation already owned)
+RACE_EVENT phase=recover-pending event=busy pid=69455 wall_ns=1798667137582423000
+RACE_ELAPSED phase=recover-pending lane=a us=254
+RACE_EVENT phase=recover-pending event=return-a pid=69455 wall_ns=1798667137582510000
+RACE_EVENT phase=recover-pending event=ready-b pid=69456 wall_ns=1798667137582094000
+RACE_EVENT phase=recover-pending event=enter-b pid=69456 wall_ns=1798667137582252000
+RACE_EVENT phase=recover-pending event=owner-b pid=69456 wall_ns=1798667137583887000
+RACE_EVENT phase=recover-pending event=inside-b pid=69456 wall_ns=1798667137595109000
+RACE_RESULT phase=recover-pending lane=b pid=69456 Ok(PendingConfirmed { version: 3, digest: "9d662d20fd486cafb691f5e02eee42b987241df14aafc2564d173caae750ad61", build: 1, pending_digest: "ecd8ff2c7509496d84a5c374fe87788a96578285ab8f6382ecb057943048027f", changed: true })
+RACE_EVENT phase=recover-pending event=return-b pid=69456 wall_ns=1798667137624170000
+assertion failed: at(&format!("owner-{owner}")) <= at("busy")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
