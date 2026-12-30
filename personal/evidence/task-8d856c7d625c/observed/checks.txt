@@ -1,0 +1,20 @@
+personal/evidence/task-4a9c763eba4c/observed/offline.txt: 17 passed
+absent /private/tmp/pawko-n07-voice.Zgsw9CHt
+personal/evidence/task-8d856c7d625c/observed/control.txt: 17 passed
+absent /private/tmp/pawko-n07-voice.tbSuDykt
+personal/evidence/task-8d856c7d625c/observed/initial.txt: 17 passed
+absent /private/tmp/pawko-emergency.LwXPExzC
+absent /private/tmp/pawko-n07-voice.Oi2bHpkz
+personal/evidence/task-8d856c7d625c/observed/missed.txt: 5 passed
+absent /private/tmp/pawko-emergency.rmhCEFXB
+absent /private/tmp/pawko-n07-voice.kAnXlXOP
+personal/evidence/task-8d856c7d625c/observed/offline.txt: 17 passed
+absent /private/tmp/pawko-emergency.vIBF6pEr
+absent /private/tmp/pawko-n07-voice.LHDtJw35
+matched build/task-d4c94dd59161-live3/output-1/build/bundle.js 6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+matched build/task-d4c94dd59161-live3/output-1/build/capabilities.json 03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+matched host.patch
+matched emergency.rs
+matched run.sh
+offline registry retained
+no remaining emergency or N07 voice jobs
