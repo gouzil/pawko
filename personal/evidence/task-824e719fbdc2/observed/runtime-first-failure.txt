@@ -1,0 +1,54 @@
+First run that reached the missing-receipt control.
+N01_STAGE pid=7420 mode=install-not-written error=activation head outcome unknown
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-not-written wall_ms=35
+
+running 1 test
+N01_APPROVAL_RECEIPT pid=7424 publication=NotAccepted digest=4faf1c1f853e74b14b3c2489f2ab069178618cfae43b4343a200a29dc2e58e98
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-check-not-written wall_ms=27
+
+running 1 test
+N01_ACK pid=7426 accepted upgrade receipt required
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-confirm-not-written wall_ms=31
+
+running 1 test
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+thread 'activation_transaction' (60013656) panicked at tests/install.rs:435:17:
+assertion `left == right` failed
+  left: "receipt material missing"
+ right: "missing final negative receipt"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'activation_transaction' (59992235) panicked at tests/live.rs:39:5:
+install-check-unsettled failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.74s
+
+CLEAN temporary=/private/tmp/pawko-n01-live.HVZRTV6S

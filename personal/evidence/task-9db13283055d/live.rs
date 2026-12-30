@@ -2,7 +2,7 @@ use super::*;
 use std::time::Instant;
 
 pub(super) const CREATE: &str = "创建旅行分账页，默认 300 元。成员依次为 adult1 成人A、adult2 成人B、child 儿童，三个初始权重都是 10，各自可拖动且有金额图。布局从上到下为总额、成人A、成人B、儿童。";
-const REVISE: &str = "改版旅行分账页，保留总额 300 元。members 是数据顺序，必须原样保持 adult1、adult2、child，成人权重仍为 10，child 权重改为 5（成人半份）。只在 layout 数组调整显示顺序：总额、child、adult1、adult2。修改标题，保留每个成员的金额图；总额节点不画图。";
+pub(super) const REVISE: &str = "改版旅行分账页，保留总额 300 元。members 是数据顺序，必须原样保持 adult1、adult2、child，成人权重仍为 10，child 权重改为 5（成人半份）。只在 layout 数组调整显示顺序：总额、child、adult1、adult2。修改标题，保留每个成员的金额图；总额节点不画图。";
 
 pub(super) fn read_revision(path: &Path) -> Vec<u8> {
     match fs::read(path) {

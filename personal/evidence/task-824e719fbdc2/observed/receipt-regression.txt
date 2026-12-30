@@ -1,0 +1,95 @@
+[trust]
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
+
+[default]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+[prior]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.95s
+
+[upgrade]
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.94s
+
+[experimental]
+RECEIPT_OK accepted approved=c72730115d3aae370bccbf36cdfb223fec1b5e4aebf3b8fecce81d77bbe5c6a8 confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK absent readonly=NotAccepted blocked=accepted upgrade receipt required old=2 draft=preserved
+RECEIPT_BLOCK unsettled readonly=unknown(receipt material missing) blocked=receipt material missing old=2 draft=preserved
+RECEIPT_BLOCK missing readonly=unknown(missing history) blocked=missing history old=2 draft=preserved
+RECEIPT_BLOCK conflict readonly=unknown(history discontinuity) blocked=history discontinuity old=2 draft=preserved
+RECEIPT_BLOCK moved readonly=unknown(history does not settle pointer) blocked=history does not settle pointer old=2 draft=preserved
+RECEIPT_BLOCK bad_package readonly=unknown(invalid staged approval) blocked=invalid staged approval old=2 draft=preserved
+RECEIPT_BLOCK wrong_scope readonly=unknown(protected record scope mismatch) blocked=view scope mismatch old=2 draft=preserved
+RECEIPT_BLOCK tampered readonly=unknown(handoff predecessor or receipt mismatch) blocked=handoff predecessor or receipt mismatch old=2 draft=preserved
+RECEIPT_BLOCK expired readonly=Accepted blocked=upgrade approval expired old=2 draft=preserved
+RECEIPT_BLOCK denied readonly=Accepted blocked=upgrade grant denied old=2 draft=preserved
+RECEIPT_BLOCK missing_grant readonly=Accepted blocked=receipt material missing old=2 draft=preserved
+RECEIPT_BLOCK revoked readonly=Accepted blocked=stale or denied old=2 draft=preserved
+RECEIPT_BLOCK wrong_action readonly=Accepted blocked=stale or denied old=2 draft=preserved
+RECEIPT_BLOCK stale_review readonly=Accepted blocked=accepted upgrade receipt required old=2 draft=preserved
+RECEIPT_BLOCK wrong_page readonly=Accepted blocked=view scope mismatch old=2 draft=preserved
+RECEIPT_BLOCK wrong_task readonly=Accepted blocked=request scope mismatch old=2 draft=preserved
+RECEIPT_LATE_DENIED after_activation=true
+RECEIPT_OK late approved=10ef2c06bd88e938ed8b4e37dd8cd9801c2304170553276c2a3c191547d2d1cd confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK rollback readonly=Accepted blocked=interrupted receipt old=2 draft=preserved
+RECEIPT_CHILD interrupted_after_commit=true code=86
+RECEIPT_OK crash approved=8cf1bc39247a60e08ba87a84d6b5ca022a67d84cf8fd9045375c300e1d15907c confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK candidate readonly=unknown(not a valid nsh package: bad magic) blocked=not a valid nsh package: bad magic old=2 draft=preserved
+RECEIPT_BLOCK other_operation readonly=unknown(protected operation mismatch) blocked=protected operation mismatch old=2 draft=preserved
+RECEIPT_BLOCK legacy readonly=unknown(activation evidence unavailable) blocked=activation evidence unavailable old=2 draft=preserved
+RECEIPT_BLOCK deadline_missing readonly=Accepted blocked=upgrade approval expired old=2 draft=preserved
+RECEIPT_CHILD interrupted_after_approval=true code=85
+RECEIPT_OK publish_exit approved=c3f1f65f1b48b41faf151867adc8196964f4ef287085427ae392b4cd895730fe confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK mid_revoke readonly=Accepted blocked=grant withdrawn before commit old=2 draft=preserved
+RECEIPT_BLOCK old_token readonly=Accepted blocked=upgrade grant denied old=2 draft=preserved
+RECEIPT_BLOCK corrupt_status readonly=unknown(protected request mismatch) blocked=protected request mismatch old=2 draft=preserved
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.65s
+
+[shared]
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+[shared-experimental]
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+[aff-default]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+[aff-experimental]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+RECEIPT_CROSSCHECK_OK approved_attempts_per_scenario=1 ledger_sequences=9
+ACT_RETEST_OK
+
+[binaries and direct links]
+/private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/target/debug/deps/activation_transaction-47f62a91141a1053: Mach-O 64-bit executable arm64
+f55359ece6ddcf57d3b42c201b3cd144644cc5c8c90dd1e126d17af06b219c41  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/target/debug/deps/activation_transaction-47f62a91141a1053
+/private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/target/debug/deps/activation_transaction-47f62a91141a1053:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+376bd4588fa2806d3b30992aae854765545b887b012b712f0bb88ebe2cc7aa7c  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/bootstrap.nshpkg
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/bundle-1.js
+f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/bundle-2.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/capabilities.json
+8a7add179a755bb00ff9c56bfb358d1ad0038550494e2a9d16afcad716e21dfa  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/root.pub
+d2c0f8b117cd16b3ace66a9ae07c2e1621e16806c90a2e8fa2fd7a5161de91b6  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/signer-report.json
+d23cff0fa2b9de2bb5dbe5ff8a746035eabcab341eae0a1e180f02f08249eb3a  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/v1.nshpkg
+f542486ba5fbc700cf957858f8c14d3984c3235a81e92452d38e706096e1fe66  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/v2.nshpkg
+61fb2e0b106ed0118262f9ca93ee2d9fe9e13fda67e693b74b7f3c1f2f6d587f  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/public/v3.nshpkg
+644fb58819ef2dcecb989cd8e4eece92db52805ce6e747d69f4f2dff45ab14ac  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/unsigned/builder-report.json
+f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/unsigned/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/experimental-job/unsigned/capabilities.json
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-a0b854a2883a/native/Cargo.lock
+
+[process mappings]
+p94636
+ftxt
+n/private/tmp/pawko-protected-n01.2cJfhkXW/receipt-regression/target/debug/deps/activation_transaction-47f62a91141a1053
+ftxt
+n/usr/lib/dyld

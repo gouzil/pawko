@@ -4,8 +4,8 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(git -C "$here" rev-parse --show-toplevel)
 cd "$root"
 [[ $# -ge 1 && $# -le 2 && "$1" == /* && ! -e "$1" &&
-    ( $# == 1 || "${2:-}" == --first-conversation ) ]] ||
-    { echo "usage: run.sh NEW_ABSOLUTE_EVIDENCE_DIR [--first-conversation]" >&2; exit 2; }
+    ( $# == 1 || "${2:-}" == --first-conversation || "${2:-}" == --protected-first ) ]] ||
+    { echo "usage: run.sh NEW_ABSOLUTE_EVIDENCE_DIR [--first-conversation|--protected-first]" >&2; exit 2; }
 mkdir -m 700 "$1"
 evidence=$(cd "$1" && pwd -P)
 job=$(mktemp -d /private/tmp/pawko-n01-live.XXXXXXXX)
@@ -37,13 +37,22 @@ export PAWKO_LIVE_PERSONAL="$root/personal" PAWKO_LIVE_GENERATOR="$here/generate
 export PAWKO_LIVE_TOOL_SANDBOX='(version 1)(allow default)(deny network* (remote ip))(deny process-exec (regex #"/(java|javaw|javac|jar|jpackage|jlink|javap|javadoc|gradle|gradlew|kotlinc|kotlin|mvn|ant)$"))'
 base=$(git rev-parse 499c5dfc61de^{commit})
 first_fixture="$root/personal/evidence/task-18e56fb133fe/first.rs"
+protected_fixture="$root/personal/evidence/task-824e719fbdc2"
+prior=personal/evidence/task-55f340075e9f
+activation=personal/evidence/task-80615a95d31b/native
+features=experimental
+source_paths=(personal/policy.rs personal/split.rs personal/shared personal/trust)
 result_marker=LIVE_COMPLETE
 if [[ "${2:-}" == --first-conversation ]]; then
     base=$(git rev-parse 0bbc265365e9^{commit})
     result_marker=FIRST_CONVERSATION_COMPLETE
+elif [[ "${2:-}" == --protected-first ]]; then
+    base=$(git rev-parse aeb0afb61bbc^{commit})
+    activation=personal/evidence/task-a0b854a2883a/native
+    source_paths+=(personal/evidence/task-e96c89e9d370/upgrade.rs personal/evidence/task-0b7ffcbd7bd7/receipt.rs)
+    features=receipts
+    result_marker=PROTECTED_FIRST_COMPLETE
 fi
-prior=personal/evidence/task-55f340075e9f
-activation=personal/evidence/task-80615a95d31b/native
 echo "temporary=$job personal=$base"
 date -u +%FT%TZ
 uname -ms
@@ -59,7 +68,7 @@ echo "memory_free_percent=$free"
 printf '%s\n' \
   "fb9b7d10a3fa21ae88c55bce6b160433fdcd9dffeb0289acc13e0a91ccc0ac19  $PAWKO_LIVE_SERVER" \
   "0df3f51f5d6f2342d302f69f0e5426fe6fa3507368c6a847e3163d75d1440947  $PAWKO_LIVE_MODEL" | tee "$evidence/model-inputs.sha256" | shasum -a 256 -c -
-git archive "$base" "$activation" "$prior/n02.rs" personal/policy.rs personal/split.rs personal/shared personal/trust | tar -xf - -C "$job"
+git archive "$base" "$activation" "$prior/n02.rs" "${source_paths[@]}" | tar -xf - -C "$job"
 git show "$base:personal/evidence/task-068da8869f93/run.sh" | sed -n '/^cat .*run_logged.py.*<<.*PY/,$p' | sed '1d;/^PY$/,$d' > "$job/monitor.py"
 git show "$base:personal/evidence/task-121b7c5185e0/run.sh" | sed -n '/^python3 - .*<<.*PY/,$p' | sed '1d;/^PY$/,$d' | sed 's/resource_limit/activation_transaction/g' > "$job/exe.py"
 cp "$job/$prior/n02.rs" "$job/$activation/tests/"
@@ -68,14 +77,22 @@ if [[ "${2:-}" == --first-conversation ]]; then
     cp "$first_fixture" "$job/$activation/tests/first.rs"
     shasum -a 256 "$first_fixture"
 fi
+if [[ "${2:-}" == --protected-first ]]; then
+    cp "$root/personal/shared/src/experimental_activation.rs" "$job/personal/shared/src/"
+    cp "$protected_fixture/install.rs" "$job/$activation/tests/"
+    shasum -a 256 "$protected_fixture"/{install.rs,wire.py} "$job/personal/shared/src/experimental_activation.rs"
+fi
 shasum -a 256 "$job/$activation"/{Cargo.lock,tests/{activation_transaction,n02}.rs} \
     "$here"/{run.sh,wire.py,generate.py,build.sh,live.rs} personal/{offline_real_worker.py,compile_chat_plan.py,plan_host_compile.py}
 python3 -B "$here/wire.py" "$job/$activation/tests"
+if [[ "${2:-}" == --protected-first ]]; then
+    python3 -B "$protected_fixture/wire.py" "$job/$activation/tests"
+fi
 cd "$job/$activation"
 export PAWKO_ACT_JOB="$job/activation"
 export PAWKO_LIVE_PAGE_SANDBOX="$job/sandbox.sb"
 python3 -B "$job/monitor.py" "$job/build.log" "$job/images" build -- \
-    /usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" cargo test --locked --offline --features experimental --test activation_transaction --no-run --message-format=json-render-diagnostics \
+    /usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" cargo test --locked --offline --features "$features" --test activation_transaction --no-run --message-format=json-render-diagnostics \
     || { grep -v '^{' "$job/build.log" | tail -90; exit 1; }
 grep '^{' "$job/build.log" > "$job/cargo.jsonl"
 python3 -B "$job/exe.py" "$job"
@@ -85,7 +102,7 @@ python3 -B "$job/monitor.py" "$job/live.log" "$job/images" live -- \
     "$exe" --exact activation_transaction --nocapture || { cat "$job/live.log"; exit 1; }
 cat "$job/live.log"
 grep "^$result_marker " "$job/live.log"
-/usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" cargo tree --offline --locked --features experimental -e normal,build,dev --prefix none > "$job/tree"
+/usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" cargo tree --offline --locked --features "$features" -e normal,build,dev --prefix none > "$job/tree"
 sed "s|$job|JOB|g" "$job/tree" | sort -u
 file "$exe" "$PAWKO_LIVE_SERVER"
 shasum -a 256 "$exe"
