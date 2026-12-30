@@ -465,7 +465,7 @@ def test_voice():
         for action in ("interrupt", "mute", "emergency"):
             marker = f"NATIVE_P06_MENU_PASS stage={stage} action={action} hidden=1 writes=0"
             require(lines.count(marker) == 1, "P06 menu " + marker)
-    for tag in ("NATIVE_P06_SWITCH_PASS", "NATIVE_P06_REVOKE_PASS", "NATIVE_P06_REVIEW_PASS"):
+    for tag in ("NATIVE_M06_PASS", "NATIVE_P06_SWITCH_PASS", "NATIVE_P06_REVOKE_PASS", "NATIVE_P06_REVIEW_PASS"):
         require(sum(line.startswith(tag) for line in lines) == 1, "P06 marker " + tag)
 
     def records(root=journal):

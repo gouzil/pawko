@@ -160,6 +160,8 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     var testDraft: String { draft.stringValue }
     var testHistory: String { history.stringValue }
     var isShowing: Bool { window.isVisible }
+    var testWindow: NSWindow { window }
+    var hasVoiceLabelForTest: Bool { status.window === window && !status.isHiddenOrHasHiddenAncestor }
     func hasTaskState(_ text: String) -> Bool { result.stringValue == text && draft.stringValue.isEmpty && !draft.isEnabled && !send.isEnabled }
     var hasLockedPresentation: Bool {
         result.stringValue == NativeAvailability.locked && contextId.isEmpty && history.stringValue.isEmpty &&

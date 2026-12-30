@@ -1392,6 +1392,20 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: pollAlbum)
             return
         }
+        func observeSide(_ event: String, _ label: String, main: Bool, shown: Bool) {
+            let c = side.testWindow
+            guard !NSApp.isActive, !window.isKeyWindow, !c.isKeyWindow,
+                  window.isVisible == main, c.isVisible == shown, companion === side,
+                  side.testVoiceStatus == label, side.hasVoiceLabelForTest, interactionMenuItems["status"]?.title == label,
+                  chatGeneration == conversation, contextId == "main", history.isEmpty,
+                  input.stringValue == unfinished, side.testDraft == unfinished
+            else { nativeTestFailure("M06 \(event)") }
+            // Read both controls before querying Rust. voice() would repaint a stale label.
+            guard albumCall("voice:status")["label"] as? String == label else { nativeTestFailure("M06 host \(event)") }
+            print("NATIVE_M06_WINDOW \(event) active=0 key=none B=\(main) C=\(shown)" +
+                  " B_exposed=\(window.occlusionState.contains(.visible)) C_exposed=\(c.occlusionState.contains(.visible))" +
+                  " B_space=\(window.isOnActiveSpace) C_space=\(c.isOnActiveSpace) voice=\(label)")
+        }
         func controls(_ stage: String) {
             for name in ["mute", "interrupt", "emergency"] {
                 expect("start-\(stage)-\(name)", clear)
@@ -1434,6 +1448,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                               interactionMenuItems["resume"]?.isEnabled == true
                         else { nativeTestFailure("M04 hidden mute") }
                         if stage == "during" {
+                            observeSide("muted", muted, main: false, shown: true)
+                            side.closeForTest()
+                            observeSide("muted-hidden", muted, main: false, shown: false)
+                            menu.performActionForItem(at: 1)
+                            observeSide("muted-back", muted, main: false, shown: true)
                             side.pressVoiceForTest()
                             guard side.testVoiceStatus == active else { nativeTestFailure("M04 C resume") }
                         } else {
@@ -1501,6 +1520,22 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         func poll() {
             guard Date() < deadline else { nativeTestFailure("P06 NSH step \(step) " + voice("status")) }
             defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: poll) }
+            if step == 4 {
+                guard let chat = chatContainer, chat.window === window, input.window === window,
+                      chatSeen(chatId), nshControl(chat, "会话 主对话") != nil else { return }
+                observeSide("returned", guided, main: true, shown: false)
+                checkDraft()
+                navigationButtons[0].performClick(nil)
+                window.performClose(nil)
+                controls("during")
+                controls("after")
+                preserved()
+                print("NATIVE_M06_PASS chat=main draft=preserved sent=0 active=guided muted=retained")
+                print("NATIVE_P06_REVIEW_PASS cover=2 draft=verified progress=2 review=1 confirmed=0 writes=0")
+                print("NATIVE_M04_DRAFT_PASS process=switch same_chat=1 sent=0")
+                finish("P06-pending")
+                return
+            }
             guard let root = interactionContainer else { return }
             switch step {
             case 0:
@@ -1521,12 +1556,17 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 window.performClose(nil)
                 guard interactionId == 0, interactionContainer == nil else { nativeTestFailure("P06 page still mounted") }
                 print("NATIVE_P06_SWITCH_PASS clear->guided capture=1 playback=1 late=stale duplicate=refused callback=1")
-                controls("during")
-                controls("after")
-                preserved()
-                print("NATIVE_P06_REVIEW_PASS cover=2 draft=verified progress=2 review=1 confirmed=0 writes=0")
-                print("NATIVE_M04_DRAFT_PASS process=switch same_chat=1 sent=0")
-                finish("P06-pending")
+                menu.performActionForItem(at: 1)
+                observeSide("open", guided, main: false, shown: true)
+                side.closeForTest()
+                observeSide("hidden", guided, main: false, shown: false)
+                menu.performActionForItem(at: 1)
+                observeSide("reopen", guided, main: false, shown: true)
+                side.openMainForTest()
+                observeSide("both", guided, main: true, shown: true)
+                navigationButtons[1].performClick(nil)
+                side.closeForTest()
+                step = 4
             default: nativeTestFailure("P06 stage")
             }
         }
