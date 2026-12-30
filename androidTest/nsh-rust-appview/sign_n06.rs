@@ -101,7 +101,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ids.push(pkg.sha256);
         fs::write(target.join(format!("{name}.nshpkg")), bytes)?;
     }
-    for (name, sequence, packages) in [("next", 2, &ids[1..2]), ("both", 3, &ids[..2])] {
+    for (name, sequence, packages) in [
+        ("next", 2, &ids[1..2]),
+        ("current", 2, &ids[..1]),
+        ("both", 3, &ids[..2]),
+    ] {
         let list = revoke(&root, sequence, &[], packages).to_json();
         fs::write(target.join(format!("revoke-{name}.json")), &list)?;
         println!(

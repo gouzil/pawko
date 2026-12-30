@@ -23,9 +23,18 @@ case "$n03" in
   *) exit 1 ;;
 esac
 n06=${NSH_N06_PROBE:-0}
+n06_hot=${NSH_N06_HOT:-off}
+n06_live=0
 case "$n06" in
   0) ;;
   1) [ "${NSH_CROSS_TEST:-off}" = travel ] && [ "$n04" = 0 ] || exit 1 ;;
+  *) exit 1 ;;
+esac
+case "$n06_hot" in
+  off) ;;
+  before-candidate|before-current|after-candidate|after-current) [ "$n06" = 1 ] || exit 1; n06_live=1 ;;
+  after-n06) [ "$n06" = 1 ] || exit 1 ;;
+  after-travel) [ "${NSH_CROSS_TEST:-off}:$n06:$first:$n03:$n04:$real" = travel:0:0:0:0: ] || exit 1 ;;
   *) exit 1 ;;
 esac
 case "$n04" in
@@ -191,6 +200,15 @@ if [ "$first" = 1 ]; then shared=ca6ab0fa5c629dfb0adc177b17061932a2bb2070; fi
 if [ "$cross" = offline ]; then shared=6c9e73ce710decaf9355f5781c3033a01e7c0af2; fi
 if [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
+if [ "${n06_hot#after-}" != "$n06_hot" ]; then
+  hot_pin=bcdb66c90283beec78816dfdaed79ab579787e4a
+  echo "N06_HOT_OWNER pin=$hot_pin"
+  for source in exclusive.rs page.rs recovery.rs; do
+    target="$out/personal/shared/src/$source"
+    git show "$hot_pin:personal/shared/src/$source" > "$target"
+    echo "N06_HOT_SOURCE name=$source sha256=$(hash "$target")"
+  done
+fi
 cp androidTest/nsh-rust-appview/split.rs "$out/src/lib.rs"
 cp androidTest/nsh-rust-appview/health.rs "$out/src/health.rs"
 cp androidTest/nsh-rust-appview/outer/App.tsx androidTest/nsh-rust-appview/outer/nsh.json "$out/outer/"
@@ -227,6 +245,14 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
   elif [ "$n06" = 1 ]; then
     cp androidTest/nsh-rust-appview/n06.rs "$out/src/"
     cp androidTest/nsh-rust-appview/outer/N06.tsx "$out/outer/App.tsx"
+    if [ "$n06_live" = 1 ]; then
+      cp androidTest/nsh-rust-appview/n06_hot.rs "$out/src/"
+      cp androidTest/nsh-rust-appview/outer/N06Hot.tsx "$out/outer/App.tsx"
+      if [ "${n06_hot#after-}" != "$n06_hot" ]; then
+        git show "$hot_pin:personal/nsh_split_fixture/view_revocation.rs" > "$out/src/view_revocation.rs"
+        echo "N06_HOT_SOURCE name=view_revocation.rs sha256=$(hash "$out/src/view_revocation.rs")"
+      fi
+    fi
   fi
 elif [ "$cross" != off ]; then
   [ "$(hash "$input/v2.nshpkg")" = 0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2 ]
@@ -254,6 +280,8 @@ protected-first = ["travel", "pawko-personal-shared/experimental-build-activatio
 first-recovery = ["protected-first"]
 n04 = ["travel"]
 n06 = ["travel"]
+n06-hot = ["n06"]
+n06-hot-fixed = ["n06-hot"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -296,6 +324,9 @@ if [ "$cross" = travel ]; then
   [ "$first_recovery" = off ] || features=first-recovery
   [ "$n04" = 0 ] || features=n04
   [ "$n06" = 0 ] || features=n06
+  if [ "$n06_live" = 1 ]; then
+    case "$n06_hot" in before-*) features=n06-hot ;; after-*) features=n06-hot-fixed ;; esac
+  fi
 elif [ "$cross" = offline ]; then
   features=offline
   python3 androidTest/nsh-rust-appview/prepare_offline.py "$input" "$out"
@@ -460,6 +491,8 @@ if [ "$cross" = travel ]; then
   if [ "$n03" = 1 ]; then
     export NSH_N03_PROBE=1 PAWKO_N03_PEER_SHA="$(hash "$out/peer/test.apk")"
     python3 -B androidTest/nsh-rust-appview/drive_n03.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+  elif [ "$n06_live" = 1 ]; then
+    NSH_N06_HOT="$n06_hot" python3 -B androidTest/nsh-rust-appview/drive_n06_hot.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   else
     python3 -B androidTest/nsh-rust-appview/drive_travel.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   fi

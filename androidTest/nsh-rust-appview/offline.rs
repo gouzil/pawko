@@ -172,7 +172,10 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     let start = issue(&mut h, "version.start");
     let open = issue(&mut h, "version.open");
     #[cfg(feature = "n06")]
-    let startup_attempt = format!("n06-reopen-{}", n06::audit(&base)["starts"]);
+    let startup_attempt = format!(
+        "n06-reopen-{}",
+        n06::audit_before_reopen(&base, &input)["starts"]
+    );
     #[cfg(not(feature = "n06"))]
     let startup_attempt = attempt;
     #[cfg(feature = "n06")]
@@ -290,6 +293,8 @@ pub fn mount_prepared(
         last_inputs: None,
         build,
         outer: context.clone(),
+        #[cfg(feature = "n06-hot")]
+        hot: n06_hot::Probe::default(),
     };
     MiniApp::mount(context, bundle, Arc::new(Mutex::new(state)))
 }

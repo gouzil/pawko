@@ -28,10 +28,28 @@ pub fn runtime(base: &Path) -> &'static str {
 }
 
 pub fn both_staged(base: &Path) -> bool {
-    case(base) == "both"
+    matches!(case(base).as_str(), "both" | "hot-current")
 }
 
 pub fn audit(base: &Path) -> Value {
+    audit_candidate(base, false)
+}
+
+pub(super) fn audit_before_reopen(base: &Path, input: &TrustInput) -> Value {
+    let hot = case(base) == "hot-next";
+    if hot {
+        assert!(matches!(
+            trust(input).verify(TWO, ""),
+            Err(Error::Revoked(_))
+        ));
+        log::warn!(
+            "N06_HOT_CANDIDATE_COLD revocation_persisted=1 candidate_enabled=0 run={RUN_ID}"
+        );
+    }
+    audit_candidate(base, hot)
+}
+
+pub(super) fn audit_candidate(base: &Path, previewed: bool) -> Value {
     let db =
         Connection::open_with_flags(base.join("state.sqlite"), OpenFlags::SQLITE_OPEN_READ_ONLY)
             .unwrap();
@@ -55,6 +73,7 @@ pub fn audit(base: &Path) -> Value {
         let predicted = match table {
             "recovery_intents" => 0,
             "startup_attempts" => starts,
+            "candidates" => 1 + i64::from(previewed),
             _ => 1,
         };
         let count: i64 = db
@@ -68,13 +87,17 @@ pub fn audit(base: &Path) -> Value {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(candidate_count, 0, "{table}");
+        assert_eq!(
+            candidate_count,
+            i64::from(table == "candidates" && previewed),
+            "{table}"
+        );
     }
     let inputs: Value = serde_json::from_str(&inputs).unwrap();
     json!({"title":title,"inputs":inputs,"writes":writes,"starts":starts})
 }
 
-fn trust(t: &TrustInput) -> TrustStore {
+pub(super) fn trust(t: &TrustInput) -> TrustStore {
     let mut store = open_store(t.directory, StoreAccess::Existing).unwrap();
     store.add_root(t.root.clone());
     assert_eq!(store.accepted_build(APP), Some(1));
@@ -214,9 +237,10 @@ pub fn control(s: &mut State, action: &str) {
 }
 
 pub fn blocked_reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
+    let hot = case(&base) == "hot-current";
     let snapshot: Value =
         serde_json::from_slice(&fs::read(base.join("n06-cold-snapshot")).unwrap()).unwrap();
-    assert_eq!(audit(&base), snapshot);
+    assert_eq!(audit_candidate(&base, hot), snapshot);
     let trust_dir = base.join("trust");
     let root = PublicKey::from_base64(ROOT.trim()).unwrap();
     let approved = approved();
@@ -228,7 +252,11 @@ pub fn blocked_reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     };
     let mut h = ExclusiveHost::acquire(&base, "synthetic", "device").unwrap();
     h.recover().unwrap();
-    apply_revocations(&input, BOTH, 3);
+    if hot {
+        assert_eq!(trust(&input).verify(TWO, "").unwrap().app.build, 2);
+    } else {
+        apply_revocations(&input, BOTH, 3);
+    }
     let error = trust(&input).verify(PACKAGE, "").unwrap_err();
     assert!(matches!(error, Error::Revoked(_)));
     let error = error.to_string();
@@ -253,9 +281,15 @@ pub fn blocked_reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
             .err(),
         Some(error.clone()),
     );
-    assert_eq!(audit(&base), snapshot);
+    assert_eq!(audit_candidate(&base, hot), snapshot);
+    if hot {
+        log::warn!(
+            "N06_HOT_COLD current_revoked=1 candidate_revoked=0 candidate_enabled=0 startup_delta=0 draft_delta=0 snapshot={snapshot} run={RUN_ID}"
+        );
+    }
     log::warn!(
-        "N06_BOTH_DENIED phase=base-reverification error={error:?} candidate=0 enabled=0 old_start_delta=0 callback_delta=0 draft_delta=0 snapshot={snapshot} run={RUN_ID}"
+        "N06_BOTH_DENIED phase=base-reverification error={error:?} candidate={} enabled=0 old_start_delta=0 callback_delta=0 draft_delta=0 snapshot={snapshot} run={RUN_ID}",
+        i64::from(hot)
     );
     let app = context
         .with_env(|env| {

@@ -10,6 +10,10 @@ mod first;
 mod n04;
 #[cfg(feature="n06")]
 mod n06;
+#[cfg(feature="n06-hot")]
+mod n06_hot;
+#[cfg(feature="n06-hot-fixed")]
+mod view_revocation;
 #[cfg(feature="cross")]
 mod cross;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
@@ -38,6 +42,7 @@ struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ti
     #[cfg(any(feature="offline",feature="cross"))] build:u64,
     #[cfg(feature="offline")] outer:ComponentContext,
     #[cfg(feature="cross")] barrier:cross::Barrier,
+    #[cfg(feature="n06-hot")] hot:n06_hot::Probe,
 }
 struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>,
     #[cfg(feature="protected-first")] first_context: Option<ComponentContext>,
@@ -131,6 +136,7 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
         #[cfg(any(feature="offline",feature="cross"))] build:1,
         #[cfg(feature="offline")] outer:context.clone(),
         #[cfg(feature="cross")] barrier:cross::Barrier::new(),
+        #[cfg(feature="n06-hot")] hot:n06_hot::Probe::default(),
     })))
 }
 impl MiniApp {
@@ -189,6 +195,11 @@ impl MiniApp {
             call.reject("unconfirmed");return;
         }
         let update=call.name()=="pawko.split.update";
+        #[cfg(feature="n06-hot")]
+        let call=if update && s.hot.armed {
+            n06_hot::hold_update(&mut s, call);
+            return;
+        } else {call};
         #[cfg(feature="cross")]
         let call=if update && s.build==1 {
             let Some(real)=s.barrier.intercept(call) else{return};
@@ -284,6 +295,8 @@ impl NativeComponent for MiniApp {
             return;
         }
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
+            #[cfg(feature="n06-hot")]
+            if n06_hot::control(&self.app, state, action) { return; }
             #[cfg(not(feature="travel"))]
             offline::control(&mut state.lock().unwrap(),action);
             #[cfg(all(feature="travel", not(any(feature="n04",feature="n06"))))]
