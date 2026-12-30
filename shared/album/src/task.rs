@@ -43,6 +43,11 @@ pub trait AlbumTaskHost {
 pub struct Preview {binding:crate::services::AlbumBinding,digest:String}
 #[derive(Debug,PartialEq,Eq)]
 pub enum TaskError { Invalid, Denied, Stale, CheckpointFailed, Blocked }
+
+/// The executor reports quiescence separately from the user's request.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum TaskControl { RequestPause, ConfirmPause, Resume }
+
 impl AlbumTask {
     pub fn new(policy:&Policy,scope:&Scope,snapshot:Snapshot,lease:Lease,progress:u32,draft:String)->Result<Self,TaskError> {
         let plan=crate::agent::AlbumPlan::original(snapshot.count as usize).ok_or(TaskError::Invalid)?;
@@ -91,7 +96,8 @@ impl AlbumTask {
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version_raw(term,revision)?;
         if self.session_live || view.is_empty() || view.len()>256 || view==self.snapshot.view_id ||
-            !matches!(self.snapshot.status,Status::Review|Status::Running|Status::Verifying|Status::Done) ||
+            !matches!(self.snapshot.status,Status::Review|Status::Running|Status::PausePending|Status::Paused|Status::Verifying|Status::Done) ||
+            (matches!(self.snapshot.status,Status::PausePending|Status::Paused) && !self.confirmed_ready()) ||
             (self.snapshot.status==Status::Done && !matches!(self.lease.write(),crate::handoff::Write::Verified{digest,..} if self.snapshot.receipt.as_ref().is_some_and(|r|&r.digest==digest))) ||
             scope.user!=self.snapshot.owner_id || scope.device!=self.snapshot.executing_device || scope.task!=self.snapshot.task_id ||
             scope.page!="album" || scope.action!="session.rebind" || scope.resource!=self.resource || policy.authorize(scope).is_none() {return Err(TaskError::Denied);}
@@ -122,12 +128,72 @@ impl AlbumTask {
         if URL_SAFE_NO_PAD.encode(Sha256::digest(data.as_slice()))!=*digest || !access.permits_recovery(policy,self) || policy.authorize(scope).is_none() || self.lease.check(token).is_err() || session.recheck(authority,scope).is_err() {return Err(TaskError::Denied);}
         Ok(data)
     }
+    fn confirmed_ready(&self)->bool {
+        self.snapshot.confirmed && self.snapshot.receipt.is_none() && matches!(self.lease.write(),crate::handoff::Write::Ready)
+    }
+
+    /// Hold the task lock through checkpoint. Only the current executor may
+    /// acknowledge the exact pending revision, after all dispatch has stopped.
+    pub fn control<F>(
+        &mut self,
+        policy: &Policy,
+        scope: &Scope,
+        term: u64,
+        revision: u64,
+        token: &Token,
+        command: TaskControl,
+        access: &crate::services::RuntimeAccess<'_>,
+        checkpoint: F,
+    ) -> Result<Token, TaskError>
+    where
+        F: FnOnce(&AlbumTask) -> Result<(), ()>,
+    {
+        self.version(term, revision)?;
+        self.lease.check(token).map_err(|_| TaskError::Stale)?;
+        let (action, expected, target) = match command {
+            TaskControl::RequestPause => ("task.pause", Status::Running, Status::PausePending),
+            TaskControl::ConfirmPause => ("task.pause.ack", Status::PausePending, Status::Paused),
+            TaskControl::Resume => ("task.resume", Status::Paused, Status::Running),
+        };
+        let state = &self.snapshot;
+        if state.status != expected
+            || !self.confirmed_ready()
+            || scope.user != state.owner_id
+            || scope.device != state.executing_device
+            || scope.task != state.task_id
+            || scope.page != "album"
+            || scope.resource != self.resource
+            || scope.action != action
+            || policy.authorize(scope).is_none()
+            || self.plan.as_ref().map_or(true, |p| !p.source_allowed(policy))
+            || !access.permits(policy, self, self.preview.as_ref().map(|p| &p.binding))
+        {
+            return Err(TaskError::Denied);
+        }
+        let mut next = self.clone();
+        next.snapshot.status = target;
+        next.snapshot.revision += 1;
+        if command == TaskControl::Resume {
+            let write = Scope { action: "export.write".into(), ..scope.clone() };
+            authorize_write(policy, &write, &next.snapshot).map_err(|_| TaskError::Denied)?;
+            // Fence queued dispatches even if the same scheduler is retained.
+            next.lease.switch_scheduler(self.lease.scheduler().to_owned()).map_err(|_| TaskError::Invalid)?;
+        }
+        if checkpoint(&next).is_err() {
+            self.blocked = true;
+            self.lease.block();
+            return Err(TaskError::CheckpointFailed);
+        }
+        *self = next;
+        Ok(self.lease.token())
+    }
+
     /// A restored, unsubmitted task must be reviewed and confirmed again.
     pub fn reopen_review<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,token:&Token,access:&crate::services::RuntimeAccess<'_>,checkpoint:F)->Result<(),TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
         self.version(term,revision)?;
         let state=&self.snapshot;
-        if state.status!=Status::Running || !state.confirmed || !matches!(self.lease.write(),crate::handoff::Write::Ready) ||
+        if state.status!=Status::Running || !self.confirmed_ready() ||
             scope.user!=state.owner_id || scope.device!=state.executing_device || scope.task!=state.task_id ||
             scope.page!="album" || scope.action!="export.confirm" || scope.resource!=self.resource || policy.authorize(scope).is_none() ||
             self.plan.as_ref().map_or(true,|p|!p.source_allowed(policy)) || self.lease.check(token).is_err() ||

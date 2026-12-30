@@ -694,6 +694,75 @@ fn control(
 }
 
 #[test]
+fn album_pause_fences_dispatch_until_executor_ack_and_user_resume() {
+    use crate::scheduler::Candidate;
+    use crate::task::TaskControl::*;
+    let (mut task, _photos, preview, mut policy, confirm, _, write, runtime, ticket, token) =
+        album_session("甲", "甲Mac", "pause-album", 2, 2, "画册");
+    let access = RuntimeAccess { runtime: &runtime, ticket: &ticket };
+    let mut host = MemoryHost::new("pause-album", preview.clone());
+    let mut list = Checklist::new("甲", "甲Mac", "independent", "旅行清单", checklist_items(5)).unwrap();
+    let mut playback = Playback::default();
+    let round = playback.begin_round().unwrap();
+    let mut scheduler = crate::scheduler::built_in("round-robin", 1).unwrap();
+    let rev = task.snapshot().revision;
+    task.confirm(&policy, &confirm, 1, rev, &token, &access, |_| Ok(())).unwrap();
+    let expected = task.preview_binding().cloned();
+    let mut current = token.clone();
+    for (command, action, status) in [
+        (RequestPause, "task.pause", Status::PausePending),
+        (ConfirmPause, "task.pause.ack", Status::Paused),
+        (Resume, "task.resume", Status::Running),
+    ] {
+        let grant = Scope { action: action.into(), ..write.clone() };
+        policy.grant(grant.clone());
+        let rev = task.snapshot().revision;
+        current = task
+            .control(&policy, &grant, 1, rev, &current, command, &access, |next| {
+                assert_eq!(next.snapshot().status, status);
+                assert_eq!(next.snapshot().revision, rev + 1);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(task.snapshot().status, status);
+        assert!(task.snapshot().confirmed && task.snapshot().receipt.is_none());
+        assert_eq!(task.preview_binding(), expected.as_ref());
+        assert_eq!((task.snapshot().cover, task.progress(), task.draft()), (2, 2, "合成旅行草稿"));
+        assert_eq!(task.resource(), write.resource);
+        list.step().unwrap();
+        if status == Status::Paused {
+            playback.interrupt().unwrap();
+            assert!(!playback.say(round, "迟到"));
+            let fresh = playback.begin_round().unwrap();
+            assert!(playback.say(fresh, "语音已继续"));
+            assert_eq!(task.snapshot().status, Status::Paused);
+        }
+        let selected = scheduler.choose(&[Candidate { task: &task, priority: 1 }]);
+        assert_eq!(selected, (status == Status::Running).then_some(0));
+        assert_eq!(
+            task.execute(&policy, &write, 1, rev + 1, &token, "late", &digest(&preview), &access, &mut host),
+            WriteOutcome::Denied
+        );
+        assert_eq!(host.writes, 0);
+    }
+    let rev = task.snapshot().revision;
+    assert_ne!(current, token);
+    assert_eq!(
+        task.execute(&policy, &write, 1, rev, &current, "export", &digest(&preview), &access, &mut host),
+        WriteOutcome::Written
+    );
+    assert_eq!(task.snapshot().status, Status::Done);
+    assert_eq!(host.output.as_ref(), Some(&preview));
+    assert_eq!(
+        task.execute(&policy, &write, 1, rev + 1, &current, "again", &digest(&preview), &access, &mut host),
+        WriteOutcome::Denied
+    );
+    assert_eq!(host.writes, 1);
+    assert_eq!(list.progress(), 3);
+    println!("ALBUM_CONTROL pending>paused>running>done paused_writes=0 explicit_writes=1 cover=2 list=3");
+}
+
+#[test]
 fn d04_synthetic_commands_pause_continue_isolated_from_checklist_and_old_audio() {
     let mut album = AlbumProgress::start("甲", "甲Mac", "d04-album", 12, 1);
     let mut list =
