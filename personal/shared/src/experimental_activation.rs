@@ -40,6 +40,14 @@ const RECORD_KEYS: [&str; 18] = [
     "pending_digest",
 ];
 
+/// A guard for the negative proof required before clearing a fence. A trusted
+/// adapter must hold its publication exclusion until this guard is dropped and
+/// `check` must re-verify that no publication beyond the bound approved
+/// predecessor has been accepted or can still complete.
+pub trait ActivationHeadProof {
+    fn check(&self) -> Result<(), String>;
+}
+
 /// A trusted independent Head reader, never a page or builder capability.
 /// It exposes only immutable records published under the exact installation slot.
 pub trait ActivationHead {
@@ -56,6 +64,29 @@ pub trait ActivationHead {
         installation: &str,
         digest: &str,
     ) -> Result<Vec<u8>, String>;
+    /// Prove that no pending/confirmed publication derived from the exact
+    /// approved predecessor/operation was accepted or can still complete.
+    /// Default deny: adapters that cannot hold such a proof must not permit
+    /// fence clearing.
+    fn prove_no_accepted_publication<'a>(
+        &'a self,
+        user: &str,
+        device: &str,
+        installation: &str,
+        approved_version: u64,
+        approved_digest: &[u8; 32],
+        operation: &str,
+    ) -> Result<Box<dyn ActivationHeadProof + 'a>, String> {
+        let _ = (
+            user,
+            device,
+            installation,
+            approved_version,
+            approved_digest,
+            operation,
+        );
+        Err("head proof unsupported".into())
+    }
 }
 
 /// Publish capability, deliberately separate from the read capability used by
@@ -194,6 +225,28 @@ impl Record {
     pub fn package_digest(&self) -> &str {
         &self.package_digest
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecoveryOutcome {
+    /// The Head already held a verified confirmed record and committed
+    /// evidence matched; only a matching started fence may have been advanced.
+    Confirmed {
+        version: u64,
+        digest: String,
+        build: u64,
+        pending_digest: String,
+        fence_changed: bool,
+    },
+    /// A verified committed pending state was reconciled through the existing
+    /// explicit confirmation path, publishing only the adjacent confirmed record.
+    PendingConfirmed {
+        version: u64,
+        digest: String,
+        build: u64,
+        pending_digest: String,
+        changed: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -714,6 +767,77 @@ pub(crate) fn verify_approved(
     check_binding(&record, &binding, package, v)?;
     base_state(db, binding.user, app, request, &record, package, v, t)?;
     confirm_head_unchanged(head, binding.user, binding.device, &install, &record)?;
+    Ok(record)
+}
+
+/// Verify the Head record shape and binding (installation, user, device,
+/// page, app, request, package, output/capabilities, operation) for an expected
+/// phase without judging SQLite commit state. Used by controlled recovery to
+/// classify uncommitted versus committed evidence from one read snapshot.
+pub(crate) fn verify_head_binding(
+    db: &Connection,
+    ticket: &Ticket,
+    app: &str,
+    request: &str,
+    package: &[u8],
+    v: &VerifiedPackage,
+    t: &TrustInput<'_>,
+    head: &dyn ActivationHead,
+    expected_phase: &str,
+) -> Result<Record, String> {
+    if ticket.scope.task != request || ticket.scope.resource != app {
+        return Err("protected request scope mismatch".into());
+    }
+    let install = installation(db, t)?;
+    let record = read_head(head, &ticket.scope.user, &ticket.scope.device, &install)?;
+    check_phase_shape(&record, expected_phase)?;
+    let binding = Binding {
+        installation: &install,
+        user: &ticket.scope.user,
+        device: &ticket.scope.device,
+        page: Some(&ticket.scope.page),
+        app,
+        request,
+    };
+    check_binding(&record, &binding, package, v)?;
+    confirm_head_unchanged(head, &ticket.scope.user, &ticket.scope.device, &install, &record)?;
+    Ok(record)
+}
+
+/// Verify a pending Head record against the uncommitted base state (claimed
+/// request, matching candidate, base version, original trust floor and no
+/// activation/marker evidence).
+pub(crate) fn verify_uncommitted_pending(
+    db: &Connection,
+    ticket: &Ticket,
+    app: &str,
+    request: &str,
+    package: &[u8],
+    v: &VerifiedPackage,
+    t: &TrustInput<'_>,
+    head: &dyn ActivationHead,
+) -> Result<Record, String> {
+    let record = verify_head_binding(
+        db, ticket, app, request, package, v, t, head, PHASE_PENDING,
+    )?;
+    let binding = Binding {
+        installation: &record.installation,
+        user: &record.user,
+        device: &record.device,
+        page: Some(&ticket.scope.page),
+        app,
+        request,
+    };
+    base_state(
+        db,
+        binding.user,
+        app,
+        request,
+        &record,
+        package,
+        v,
+        t,
+    )?;
     Ok(record)
 }
 

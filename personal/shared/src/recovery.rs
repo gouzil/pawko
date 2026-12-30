@@ -58,6 +58,60 @@ fn hash(bytes: &[u8]) -> String {
 fn schema(db: &rusqlite::Connection) -> Result<(), String> {
     db.execute_batch("CREATE TABLE IF NOT EXISTS candidates (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,package BLOB NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,PRIMARY KEY(user,app,request)); CREATE TABLE IF NOT EXISTS current_versions (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,package BLOB NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,PRIMARY KEY(user,app)); CREATE TABLE IF NOT EXISTS activations (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,PRIMARY KEY(user,app,request)); CREATE TABLE IF NOT EXISTS recovery_intents (user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,identity TEXT NOT NULL,build INTEGER NOT NULL,digest TEXT NOT NULL,previous_identity TEXT,previous_build INTEGER,PRIMARY KEY(user,app)); CREATE TABLE IF NOT EXISTS startup_attempts (user TEXT NOT NULL,app TEXT NOT NULL,attempt TEXT NOT NULL,request TEXT NOT NULL,build INTEGER NOT NULL,digest TEXT NOT NULL,outcome TEXT NOT NULL,PRIMARY KEY(user,app,attempt)); CREATE TABLE IF NOT EXISTS startup_owners (user TEXT NOT NULL,app TEXT NOT NULL,attempt TEXT NOT NULL,instance TEXT NOT NULL,session TEXT NOT NULL,generation INTEGER NOT NULL,page TEXT NOT NULL,task TEXT NOT NULL,PRIMARY KEY(user,app,attempt));").map_err(|e|e.to_string())
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ExperimentalEvidence {
+    None,
+    Confirmed,
+    Unconfirmed,
+}
+// Default paths have no independent Head capability. They can distinguish a
+// durable confirmed fence/marker from unconfirmed evidence, but must not trust
+// local SQLite alone as proof of Head confirmation, so both remain blocked
+// with distinct reasons until an explicit protected path is used.
+fn experimental_evidence(
+    db: &rusqlite::Connection,
+    user: &str,
+    app: &str,
+) -> Result<ExperimentalEvidence, String> {
+    let marker = if crate::table_exists(db, "experimental_activations")? {
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2)",
+            params![user, app],
+            |r| r.get::<_, bool>(0),
+        )
+        .map_err(|_| "activation evidence unavailable".to_string())?
+    } else {
+        false
+    };
+    let attempts = crate::table_exists(db, "experimental_attempts")?;
+    let any_attempt = if attempts {
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM experimental_attempts WHERE user=?1 AND app=?2)",
+            params![user, app],
+            |r| r.get::<_, bool>(0),
+        )
+        .map_err(|_| "activation evidence unavailable".to_string())?
+    } else {
+        false
+    };
+    let confirmed = if marker && attempts {
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM experimental_activations m JOIN experimental_attempts a ON a.user=m.user AND a.app=m.app AND a.request=m.request AND a.operation=m.operation AND a.state='confirmed' WHERE m.user=?1 AND m.app=?2) AND NOT EXISTS(SELECT 1 FROM experimental_attempts a WHERE a.user=?1 AND a.app=?2 AND a.state<>'confirmed')",
+            params![user, app],
+            |r| r.get::<_, bool>(0),
+        )
+        .map_err(|_| "activation evidence unavailable".to_string())?
+    } else {
+        false
+    };
+    if confirmed {
+        Ok(ExperimentalEvidence::Confirmed)
+    } else if marker || any_attempt {
+        Ok(ExperimentalEvidence::Unconfirmed)
+    } else {
+        Ok(ExperimentalEvidence::None)
+    }
+}
 // A pending conversation blocks version changes for its app until a trusted
 // build result and explicit approval can be checked at each recovery boundary.
 fn require_nonconversation_request(
@@ -89,19 +143,16 @@ fn require_nonconversation_request(
     if conversation || unresolved {
         return Err("conversation build authority unavailable".into());
     }
-    // Default recovery never consults the independent Head, so any committed
-    // experimental activation evidence must be treated as unconfirmed here.
-    if crate::table_exists(db, "experimental_activations")? {
-        let protected: bool = db
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2)",
-                params![user, app],
-                |r| r.get(0),
-            )
-            .map_err(|_| "activation evidence unavailable")?;
-        if protected {
-            return Err("protected activation requires recovery".into());
+    // Default recovery never consults the independent Head, so even a durable
+    // confirmed fence/marker is not accepted as independent evidence here.
+    match experimental_evidence(db, user, app)? {
+        ExperimentalEvidence::Confirmed => {
+            return Err("confirmed experimental activation requires protected upgrade".into())
         }
+        ExperimentalEvidence::Unconfirmed => {
+            return Err("protected activation requires recovery".into())
+        }
+        ExperimentalEvidence::None => {}
     }
     Ok(())
 }
@@ -311,16 +362,17 @@ impl Service {
             // For versions installed by this recovery path, a start must never be
             // retried while its receipt is missing or its failure is recorded.
             let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,id,build],|r|r.get(0)).map_err(|e|e.to_string())?;
-            if head.is_none() && crate::table_exists(&tx, "experimental_activations")? {
-                let protected: bool = tx
-                    .query_row(
-                        "SELECT EXISTS(SELECT 1 FROM experimental_activations WHERE user=?1 AND app=?2)",
-                        params![self.user, app],
-                        |r| r.get(0),
-                    )
-                    .map_err(|_| "activation evidence unavailable")?;
-                if protected {
-                    return Err("protected reopen required".into());
+            if head.is_none() {
+                match experimental_evidence(&tx, &self.user, app)? {
+                    ExperimentalEvidence::Confirmed => {
+                        return Err(
+                            "confirmed experimental activation requires protected reopen".into(),
+                        )
+                    }
+                    ExperimentalEvidence::Unconfirmed => {
+                        return Err("protected reopen required".into())
+                    }
+                    ExperimentalEvidence::None => {}
                 }
             }
             let source: Option<(String, String)> = tx
@@ -387,9 +439,22 @@ impl Service {
             }
             #[cfg(feature = "experimental-build-activation")]
             if let Some(head) = head {
-                crate::experimental_activation::verify_confirmed(
+                let record = crate::experimental_activation::verify_confirmed(
                     &tx, ticket, app, &request, &bytes, &v, t, head,
                 )?;
+                // The older aff0 fixture predates the attempt fence; all new
+                // transactions require an exact matching fence row.
+                if crate::table_exists(&tx, "experimental_attempts")? {
+                    crate::experimental_activation::check_attempt(
+                        &tx,
+                        &self.user,
+                        app,
+                        &request,
+                        record.operation(),
+                        true,
+                        true,
+                    )?;
+                }
             }
             Some(bytes)
         } else {
@@ -479,9 +544,20 @@ impl Service {
             {
                 return Err("current trust mismatch".into());
             }
-            crate::experimental_activation::verify_confirmed(
+            let record = crate::experimental_activation::verify_confirmed(
                 &tx, open, app, &request, &stored, &v, t, head,
             )?;
+            if crate::table_exists(&tx, "experimental_attempts")? {
+                crate::experimental_activation::check_attempt(
+                    &tx,
+                    &self.user,
+                    app,
+                    &request,
+                    record.operation(),
+                    true,
+                    true,
+                )?;
+            }
         }
         let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,identity,build],|r|r.get(0)).map_err(|e|e.to_string())?;
         if !tracked {
@@ -844,8 +920,42 @@ fn fence_attempt(
     request: &str,
     operation: &str,
 ) -> Result<(), String> {
-    db.execute_batch("CREATE TABLE IF NOT EXISTS experimental_attempts (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, operation TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(user,app,request))").map_err(|e| e.to_string())?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS experimental_attempts (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, operation TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(user,app,request)); CREATE TABLE IF NOT EXISTS experimental_fence_history (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, operation TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY(user,app,request))").map_err(|e| e.to_string())?;
     reject_existing_attempt(db, user, app, request)?;
+    let history: Option<(String, String)> = db
+        .query_row(
+            "SELECT operation,state FROM experimental_fence_history WHERE user=?1 AND app=?2 AND request=?3",
+            params![user, app, request],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    match history {
+        Some((_, state)) if state == "fenced" => {
+            // A fence existed for this request but is gone without the audited
+            // explicit clear transition; never treat that as a fresh attempt.
+            return Err("activation fence missing".into());
+        }
+        Some((_, state)) if state == "cleared" => {
+            let updated = db
+                .execute(
+                    "UPDATE experimental_fence_history SET operation=?4,state='fenced' WHERE user=?1 AND app=?2 AND request=?3 AND state='cleared'",
+                    params![user, app, request, operation],
+                )
+                .map_err(|e| e.to_string())?;
+            if updated != 1 {
+                return Err("activation fence history changed".into());
+            }
+        }
+        Some(_) => return Err("activation fence history mismatch".into()),
+        None => {
+            db.execute(
+                "INSERT INTO experimental_fence_history VALUES (?1,?2,?3,?4,'fenced')",
+                params![user, app, request, operation],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+    }
     db.execute(
         "INSERT INTO experimental_attempts VALUES (?1,?2,?3,?4,'started')",
         params![user, app, request, operation],
@@ -1135,7 +1245,7 @@ impl Service {
             PHASE_CONFIRMED => {
                 let record =
                     ea::verify_confirmed(&tx, ticket, app, request, &bytes, &v, t, head)?;
-                attempt_matches(
+                let state = attempt_matches(
                     &tx,
                     &self.user,
                     app,
@@ -1146,13 +1256,9 @@ impl Service {
                 )?;
                 tx.commit().map_err(|e| e.to_string())?;
                 check_authority(&self.db, ticket)?;
-                mark_attempt_confirmed(
-                    &self.db,
-                    &self.user,
-                    app,
-                    request,
-                    record.operation(),
-                )?;
+                if state != "confirmed" {
+                    return Err("explicit confirmation required".into());
+                }
                 Ok(false)
             }
             PHASE_PENDING => {
@@ -1171,28 +1277,7 @@ impl Service {
                         )?;
                         tx.commit().map_err(|e| e.to_string())?;
                         check_authority(&self.db, ticket)?;
-                        publish_confirmation(
-                            head,
-                            &self.user,
-                            &self.device,
-                            &install,
-                            &pending,
-                        )?;
-                        let snapshot =
-                            self.db.unchecked_transaction().map_err(|e| e.to_string())?;
-                        ea::verify_confirmed(
-                            &snapshot, ticket, app, request, &bytes, &v, t, head,
-                        )?;
-                        snapshot.commit().map_err(|e| e.to_string())?;
-                        check_authority(&self.db, ticket)?;
-                        mark_attempt_confirmed(
-                            &self.db,
-                            &self.user,
-                            app,
-                            request,
-                            pending.operation(),
-                        )?;
-                        Ok(false)
+                        Err("explicit confirmation required".into())
                     }
                     Err(error) => {
                         // Pending Head without a committed enabled request is an
@@ -1463,6 +1548,394 @@ impl Service {
             }
             _ => Err("activation outcome unconfirmed".into()),
         }
+    }
+
+    /// Controlled forward recovery from read-only trusted evidence. A verified
+    /// confirmed Head only advances a matching started fence (no publication);
+    /// a verified committed pending state goes through the existing explicit
+    /// confirmation path; uncommitted or conflicting evidence returns an
+    /// explicit error without accepting, signing, publishing pending or enabling.
+    pub(crate) fn recover_experimental(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+    ) -> Result<crate::experimental_activation::RecoveryOutcome, String> {
+        use crate::experimental_activation::{
+            self as ea, PHASE_APPROVED, PHASE_CONFIRMED, PHASE_PENDING, RecoveryOutcome,
+        };
+        self.check(ticket, "version.enable", app)?;
+        if ticket.scope.task != request || ticket.scope.resource != app {
+            return Err("protected request scope mismatch".into());
+        }
+        enum Classification {
+            Confirmed,
+            Pending(ea::Record),
+        }
+        let classification = {
+            let snapshot = self.db.unchecked_transaction().map_err(|e| e.to_string())?;
+            check_authority(&snapshot, ticket)?;
+            let (bytes, _id, _build, v) = verified_candidate(
+                &snapshot,
+                t,
+                &self.user,
+                app,
+                request,
+                attested_sha256,
+            )?;
+            let install = ea::installation(&snapshot, t)?;
+            let observed =
+                ea::read_head(head, &self.user, &self.device, &install)?;
+            let classification = match observed.phase() {
+                PHASE_CONFIRMED => {
+                    let bound = ea::verify_head_binding(
+                        &snapshot,
+                        ticket,
+                        app,
+                        request,
+                        &bytes,
+                        &v,
+                        t,
+                        head,
+                        PHASE_CONFIRMED,
+                    )?;
+                    ea::check_attempt(
+                        &snapshot,
+                        &self.user,
+                        app,
+                        request,
+                        bound.operation(),
+                        true,
+                        true,
+                    )?;
+                    match ea::verify_confirmed(
+                        &snapshot, ticket, app, request, &bytes, &v, t, head,
+                    ) {
+                        Ok(_) => Classification::Confirmed,
+                        Err(error) => {
+                            return Err(format!("activation evidence conflict: {error}"))
+                        }
+                    }
+                }
+                PHASE_PENDING => {
+                    let bound = ea::verify_head_binding(
+                        &snapshot,
+                        ticket,
+                        app,
+                        request,
+                        &bytes,
+                        &v,
+                        t,
+                        head,
+                        PHASE_PENDING,
+                    )?;
+                    ea::check_attempt(
+                        &snapshot,
+                        &self.user,
+                        app,
+                        request,
+                        bound.operation(),
+                        true,
+                        false,
+                    )?;
+                    match ea::verify_committed_pending(
+                        &snapshot, ticket, app, request, &bytes, &v, t, head,
+                    ) {
+                        Ok(pending) => Classification::Pending(pending),
+                        Err(_) => {
+                            match ea::verify_uncommitted_pending(
+                                &snapshot, ticket, app, request, &bytes, &v, t, head,
+                            ) {
+                                Ok(_) => {
+                                    return Err(
+                                        "activation uncommitted: pending head without committed activation"
+                                            .into(),
+                                    )
+                                }
+                                Err(error) => {
+                                    return Err(format!(
+                                        "activation evidence conflict: {error}"
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                }
+                PHASE_APPROVED => {
+                    let approved = ea::verify_approved(
+                        &snapshot, ticket, app, request, &bytes, &v, t, head,
+                    )?;
+                    let attempt = attempt_row(&snapshot, &self.user, app, request)?;
+                    match attempt {
+                        None => return Err("activation attempt missing".into()),
+                        Some((operation, _)) if operation != approved.operation() => {
+                            return Err("activation attempt mismatch".into())
+                        }
+                        Some((_, state)) if state != "started" => {
+                            return Err("activation attempt mismatch".into())
+                        }
+                        Some(_) => {
+                            return Err(
+                                "activation uncommitted: approved head with started fence"
+                                    .into(),
+                            )
+                        }
+                    }
+                }
+                _ => return Err("activation outcome unconfirmed".into()),
+            };
+            snapshot.commit().map_err(|e| e.to_string())?;
+            classification
+        };
+        match classification {
+            Classification::Confirmed => {
+                let tx = self
+                    .db
+                    .transaction_with_behavior(TransactionBehavior::Immediate)
+                    .map_err(|e| e.to_string())?;
+                check_authority(&tx, ticket)?;
+                let (bytes, _id, _build, v) = verified_candidate(
+                    &tx,
+                    t,
+                    &self.user,
+                    app,
+                    request,
+                    attested_sha256,
+                )?;
+                let confirmed = ea::verify_confirmed(
+                    &tx, ticket, app, request, &bytes, &v, t, head,
+                )?;
+                let state = attempt_matches(
+                    &tx,
+                    &self.user,
+                    app,
+                    request,
+                    confirmed.operation(),
+                    true,
+                    true,
+                )?;
+                let changed = if state == "started" {
+                    let updated = tx
+                        .execute(
+                            "UPDATE experimental_attempts SET state='confirmed' WHERE user=?1 AND app=?2 AND request=?3 AND operation=?4 AND state='started'",
+                            params![
+                                self.user,
+                                app,
+                                request,
+                                confirmed.operation()
+                            ],
+                        )
+                        .map_err(|e| e.to_string())?;
+                    if updated != 1 {
+                        return Err("activation attempt update failed".into());
+                    }
+                    true
+                } else {
+                    false
+                };
+                check_authority(&tx, ticket)?;
+                tx.commit().map_err(|e| e.to_string())?;
+                Ok(RecoveryOutcome::Confirmed {
+                    version: confirmed.version(),
+                    digest: confirmed.digest_hex(),
+                    build: confirmed.target_build(),
+                    pending_digest: confirmed
+                        .pending_digest()
+                        .ok_or("protected record invalid")?
+                        .to_owned(),
+                    fence_changed: changed,
+                })
+            }
+            Classification::Pending(pending) => {
+                let pending_digest = ea::hash(pending.raw());
+                let confirmed_raw = ea::confirmed_record(pending.raw())?;
+                let digest = ea::hash(&confirmed_raw);
+                let version = pending
+                    .version()
+                    .checked_add(1)
+                    .ok_or("protected version overflow")?;
+                let build = pending.target_build();
+                let changed = self.confirm_experimental(
+                    ticket,
+                    app,
+                    request,
+                    attested_sha256,
+                    t,
+                    head,
+                )?;
+                Ok(RecoveryOutcome::PendingConfirmed {
+                    version,
+                    digest,
+                    build,
+                    pending_digest,
+                    changed,
+                })
+            }
+        }
+    }
+
+    /// Explicitly clear a started activation uncertainty fence. Requires a
+    /// dedicated authorization action, a verified approved binding with the
+    /// original base/intent, a matching started fence, and a trusted negative
+    /// Head proof that no pending/confirmed publication was accepted or can
+    /// still complete. The delete and append-only audit row commit atomically;
+    /// trust floor, Head, packages and activation evidence are untouched.
+    pub(crate) fn clear_experimental_fence(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<(), String> {
+        self.clear_experimental_fence_inner(
+            ticket,
+            app,
+            request,
+            attested_sha256,
+            t,
+            head,
+            || {},
+        )
+    }
+
+    #[cfg(feature = "recovery-test-hooks")]
+    pub(crate) fn clear_experimental_fence_hook(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+        before_commit: impl FnOnce(),
+    ) -> Result<(), String> {
+        self.clear_experimental_fence_inner(
+            ticket,
+            app,
+            request,
+            attested_sha256,
+            t,
+            head,
+            before_commit,
+        )
+    }
+
+    fn clear_experimental_fence_inner(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+        before_commit: impl FnOnce(),
+    ) -> Result<(), String> {
+        use crate::experimental_activation as ea;
+        self.check(ticket, "version.clear_activation_fence", app)?;
+        if ticket.scope.task != request || ticket.scope.resource != app {
+            return Err("clear scope mismatch".into());
+        }
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| e.to_string())?;
+        check_authority(&tx, ticket)?;
+        schema(&tx)?;
+        let (bytes, id, build, v) = verified_candidate(
+            &tx,
+            t,
+            &self.user,
+            app,
+            request,
+            attested_sha256,
+        )?;
+        let approved = ea::verify_approved(
+            &tx, ticket, app, request, &bytes, &v, t, head,
+        )?;
+        if !intent_matches(
+            &tx,
+            &self.user,
+            app,
+            request,
+            &id,
+            build,
+            attested_sha256,
+        )? {
+            return Err("intent mismatch".into());
+        }
+        let state = attempt_matches(
+            &tx,
+            &self.user,
+            app,
+            request,
+            approved.operation(),
+            true,
+            false,
+        )?;
+        if state != "started" {
+            return Err("activation attempt mismatch".into());
+        }
+        let install = ea::installation(&tx, t)?;
+        let proof = head.prove_no_accepted_publication(
+            &self.user,
+            &self.device,
+            &install,
+            approved.version(),
+            &approved.digest(),
+            approved.operation(),
+        )?;
+        proof.check()?;
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS experimental_fence_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,user TEXT NOT NULL,app TEXT NOT NULL,request TEXT NOT NULL,operation TEXT NOT NULL,previous_state TEXT NOT NULL,approved_version INTEGER NOT NULL,approved_digest TEXT NOT NULL,authorization_action TEXT NOT NULL,authorization_page TEXT NOT NULL,task TEXT NOT NULL,authority_generation INTEGER NOT NULL); CREATE TRIGGER IF NOT EXISTS experimental_fence_audit_no_update BEFORE UPDATE ON experimental_fence_audit BEGIN SELECT RAISE(ABORT,'audit immutable'); END; CREATE TRIGGER IF NOT EXISTS experimental_fence_audit_no_delete BEFORE DELETE ON experimental_fence_audit BEGIN SELECT RAISE(ABORT,'audit immutable'); END;").map_err(|e| format!("activation audit unavailable: {e}"))?;
+        let deleted = tx
+            .execute(
+                "DELETE FROM experimental_attempts WHERE user=?1 AND app=?2 AND request=?3 AND operation=?4 AND state='started'",
+                params![self.user, app, request, approved.operation()],
+            )
+            .map_err(|e| format!("activation fence clear failed: {e}"))?;
+        if deleted != 1 {
+            return Err("activation attempt changed".into());
+        }
+        let history_updated = tx
+            .execute(
+                "UPDATE experimental_fence_history SET state='cleared' WHERE user=?1 AND app=?2 AND request=?3 AND operation=?4 AND state='fenced'",
+                params![self.user, app, request, approved.operation()],
+            )
+            .map_err(|_| "activation fence history missing".to_string())?;
+        if history_updated != 1 {
+            return Err("activation fence history missing".into());
+        }
+        let inserted = tx
+            .execute(
+                "INSERT INTO experimental_fence_audit (user,app,request,operation,previous_state,approved_version,approved_digest,authorization_action,authorization_page,task,authority_generation) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+                params![
+                    self.user,
+                    app,
+                    request,
+                    approved.operation(),
+                    state,
+                    approved.version(),
+                    approved.digest_hex(),
+                    ticket.scope.action,
+                    ticket.scope.page,
+                    ticket.scope.task,
+                    ticket.generation,
+                ],
+            )
+            .map_err(|e| format!("activation audit failed: {e}"))?;
+        if inserted != 1 {
+            return Err("activation audit failed: no audit row inserted".into());
+        }
+        check_authority(&tx, ticket)?;
+        before_commit();
+        proof.check()?;
+        check_authority(&tx, ticket)?;
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(())
     }
 }
 

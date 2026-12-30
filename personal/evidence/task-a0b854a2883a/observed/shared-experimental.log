@@ -1,0 +1,50 @@
+   Compiling pawko-personal-shared v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[60425]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/pawko-act-wrapper-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `pawko-personal-shared` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 0.92s
+     Running unittests src/lib.rs (/private/tmp/pawko-act-wrapper-target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42)
+
+running 22 tests
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::selected_inputs_between_independent_installations ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test policy::tests::scope_and_revocation_are_checked_on_every_use ... ok
+test delivery::tests::scope_revocation_identity_and_selection_fail_closed ... ok
+test split::tests::half_child_and_drag_preserve_cents ... ok
+test conversation::tests::canonical_request_accepts_only_two_exact_legacy_encodings ... ok
+test exclusive::migration_tests::replaced_lock_is_refused_before_next_request ... ok
+test cross_process::tests::unpersisted_gate_requires_external_stop ... ok
+test exclusive::migration_tests::explicit_exclusive_legacy_migration_preserves_input ... ok
+test page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes ... ok
+test cross_process::tests::failed_authority_transactions_block_local_effects_until_explicit_recovery ... ok
+test cross_process::tests::armed_process_exit_and_explicit_legacy_migration ... ok
+test cross_process::tests::failed_revoke_blocks_other_process_after_exit ... ok
+test cross_process::tests::exit_after_authority_mutation_keeps_barrier ... ok
+test delivery::tests::paired_without_explicit_selection_sends_zero_and_writes_zero ... ok
+test delivery::tests::separate_installation_processes_reject_without_a_real_link ... ok
+test tests::guarded_split_draft_and_queue_survive_reopen ... ok
+
+running 1 test
+test conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+
+
+running 1 test
+test conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity ... test cross_process::tests::revoked_and_switched_requests_never_commit ... ok
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+
+test conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity ... ok
+
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.25s
+

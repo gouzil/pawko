@@ -203,6 +203,60 @@ impl ExclusiveHost {
             service.confirm_experimental(ticket, app, request, attested_sha256, trust, head)
         })
     }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn recover_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHeadStore,
+    ) -> Result<crate::experimental_activation::RecoveryOutcome, String> {
+        self.execute(|service| {
+            service.recover_experimental(ticket, app, request, attested_sha256, trust, head)
+        })
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn clear_experimental_fence(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<(), String> {
+        self.execute(|service| {
+            service.clear_experimental_fence(ticket, app, request, attested_sha256, trust, head)
+        })
+    }
+    #[cfg(all(
+        feature = "experimental-build-activation",
+        feature = "recovery-test-hooks"
+    ))]
+    pub fn clear_experimental_fence_hook(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        request: &str,
+        attested_sha256: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+        before_commit: impl FnOnce(),
+    ) -> Result<(), String> {
+        self.execute(|service| {
+            service.clear_experimental_fence_hook(
+                ticket,
+                app,
+                request,
+                attested_sha256,
+                trust,
+                head,
+                before_commit,
+            )
+        })
+    }
     /// One serialized host request; any error makes this host fail closed.
     /// Caller must stop side effects and explicitly recover after reconciliation.
     pub fn execute<T>(
