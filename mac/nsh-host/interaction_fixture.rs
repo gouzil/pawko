@@ -1,7 +1,7 @@
 //! Synthetic events and AppKit commands for the isolated Mac package only.
 use super::*;
 use pawko_album::voice_service::{
-    test_journal, CaptureTicket, Error, PlaybackTicket, StopAck, StopOutcome, Ticket, Transition,
+    test_journal, CaptureTicket, Error, PlaybackTicket, ResumeTicket, StopAck, StopOutcome, Ticket, Transition,
     VoiceRuntime, CAPTURE_CAPABILITY, INTERFACE_VERSION, PLAYBACK_CAPABILITY,
 };
 use policy::{Policy, Scope};
@@ -23,6 +23,8 @@ struct Session {
     ticket: Ticket,
     capture: CaptureTicket,
     playback: PlaybackTicket,
+    last_resume: Option<ResumeTicket>,
+    partial: String,
 }
 
 impl Session {
@@ -49,35 +51,21 @@ impl Session {
         let prefix = if reopen { "reopen" } else { "old" };
         let capture = runtime.begin_capture(&policy, &ticket, &format!("{prefix}-capture"))?;
         let playback = runtime.begin_playback(&policy, &ticket, &format!("{prefix}-play"))?;
-        if reopen {
+        let partial = if reopen {
             for id in ["old", "new"] {
                 check(runtime.capture_segment(&policy, &ticket, &capture, id, "late") == Err(Error::Duplicate))?;
                 check(runtime.play_segment(&policy, &ticket, &playback, id, "late") == Err(Error::Duplicate))?;
             }
+            String::new()
         } else {
             check(runtime.begin_capture(&policy, &ticket, "busy") == Err(Error::Busy))?;
             check(runtime.begin_playback(&policy, &ticket, "busy") == Err(Error::Busy))?;
-            check(runtime.capture_segment(&policy, &ticket, &capture, "old", "sample")? == "sample")?;
+            let partial = runtime.capture_segment(&policy, &ticket, &capture, "old", "合成半句保留在原会话")?;
             check(runtime.play_segment(&policy, &ticket, &playback, "old", "sample")? == "合成播报：sample")?;
             runtime.listen(&policy, &ticket, "old-listener")?;
-        }
-        Ok(Self { policy, scope, runtime, ticket, capture, playback })
-    }
-
-    fn label(&self) -> Result<String, Error> {
-        Ok(match self.runtime.status(&self.policy)? {
-            Transition::Active(ticket) => format!("{} 已生效", ticket.binding().package),
-            Transition::Waiting { capture, playback, target, .. } => {
-                let pending = match (capture, playback) {
-                    (true, true) => "收音与播报",
-                    (true, false) => "收音",
-                    (false, true) => "播报",
-                    _ => return Err(Error::Invalid),
-                };
-                format!("等待{pending}停止后生效 · {}", target.as_deref().unwrap_or("停止"))
-            }
-            Transition::Stopped => "已停止".into(),
-        })
+            partial
+        };
+        Ok(Self { policy, scope, runtime, ticket, capture, playback, last_resume: None, partial })
     }
 
     fn switch(&mut self) -> Result<(), Error> {
@@ -98,7 +86,8 @@ impl Session {
         check(v.begin_capture(p, t, "late-capture") == Err(expected()))?;
         check(v.begin_playback(p, t, "late-play") == Err(expected()))?;
         let mut delivered = false;
-        let id = if t.generation() == 1 { "old-listener" } else { "new-listener" };
+        let prefix = self.capture.id().strip_suffix("-capture").ok_or(Error::Invalid)?;
+        let id = &format!("{prefix}-listener");
         check(v.dispatch_callback(p, t, id, || delivered = true) == Err(expected()) && !delivered)
     }
 
@@ -119,7 +108,11 @@ impl Session {
                 self.late()?;
                 match transition {
                     Transition::Active(ticket) if target.as_deref() == Some(ticket.binding().package.as_str()) => {
-                        self.activate(ticket)?;
+                        check(ticket.binding().package == GUIDED && ticket.generation() == 2)?;
+                        self.activate(ticket, "new")?;
+                    }
+                    Transition::Muted(token) if target.is_none() => {
+                        self.last_resume = Some(token);
                     }
                     Transition::Stopped if target.is_none() => {}
                     _ => return Err(Error::Invalid),
@@ -129,28 +122,46 @@ impl Session {
         Ok(())
     }
 
-    fn activate(&mut self, ticket: Ticket) -> Result<(), Error> {
+    fn activate(&mut self, ticket: Ticket, prefix: &str) -> Result<(), Error> {
         let (v, p) = (&mut self.runtime, &self.policy);
-        check(ticket.binding().package == GUIDED && ticket.generation() == 2)?;
-        check(v.begin_capture(p, &ticket, "old-capture") == Err(Error::Duplicate))?;
-        check(v.begin_playback(p, &ticket, "old-play") == Err(Error::Duplicate))?;
-        check(v.listen(p, &ticket, "old-listener") == Err(Error::Duplicate))?;
-        let capture = v.begin_capture(p, &ticket, "new-capture")?;
-        let playback = v.begin_playback(p, &ticket, "new-play")?;
-        check(v.capture_segment(p, &ticket, &capture, "new", "sample")? == "引导收音：sample")?;
-        check(v.play_segment(p, &ticket, &playback, "new", "sample")? == "引导播报：sample")?;
-        for id in ["old", "new"] {
+        let old = self.capture.id().strip_suffix("-capture").ok_or(Error::Invalid)?;
+        check(v.begin_capture(p, &ticket, self.capture.id()) == Err(Error::Duplicate))?;
+        check(v.begin_playback(p, &ticket, self.playback.id()) == Err(Error::Duplicate))?;
+        check(v.listen(p, &ticket, &format!("{old}-listener")) == Err(Error::Duplicate))?;
+        let capture = v.begin_capture(p, &ticket, &format!("{prefix}-capture"))?;
+        let playback = v.begin_playback(p, &ticket, &format!("{prefix}-play"))?;
+        check(v.capture_segment(p, &ticket, &self.capture, "late", "late") == Err(Error::Stale))?;
+        check(v.play_segment(p, &ticket, &self.playback, "late", "late") == Err(Error::Stale))?;
+        let guided = ticket.binding().package == GUIDED;
+        check(v.capture_segment(p, &ticket, &capture, prefix, "续问")? ==
+            if guided { "引导收音：续问" } else { "续问" })?;
+        check(v.play_segment(p, &ticket, &playback, prefix, "新答")? ==
+            if guided { "引导播报：新答" } else { "合成播报：新答" })?;
+        for id in [old, prefix] {
             check(v.capture_segment(p, &ticket, &capture, id, "late") == Err(Error::Duplicate))?;
             check(v.play_segment(p, &ticket, &playback, id, "late") == Err(Error::Duplicate))?;
         }
-        v.listen(p, &ticket, "new-listener")?;
+        let listener = format!("{prefix}-listener");
+        v.listen(p, &ticket, &listener)?;
         let mut count = 0;
-        v.dispatch_callback(p, &ticket, "new-listener", || count += 1)?;
-        check(v.dispatch_callback(p, &ticket, "new-listener", || count += 1) == Err(Error::Duplicate) && count == 1)?;
-        self.late()?;
+        v.dispatch_callback(p, &ticket, &listener, || count += 1)?;
+        check(v.dispatch_callback(p, &ticket, &listener, || count += 1) == Err(Error::Duplicate) && count == 1)?;
         self.ticket = ticket;
         self.capture = capture;
         self.playback = playback;
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), Error> {
+        let token = self.last_resume.as_ref().ok_or(Error::Invalid)?;
+        let (v, p) = (&mut self.runtime, &self.policy);
+        check(v.status(p)? == Transition::Muted(token.clone()))?;
+        let current = v.resume(p, token)?;
+        check(current.binding() == self.ticket.binding() && current.generation() > self.ticket.generation())?;
+        check(v.resume(p, token) == Err(Error::Stale))?;
+        check(v.status(p)? == Transition::Active(current.clone()))?;
+        self.late()?;
+        self.ticket = current;
         Ok(())
     }
 
@@ -171,19 +182,47 @@ impl Session {
                 check(v.begin_capture(p, t, "second") == Err(Error::Busy))?;
                 check(v.capture_segment(p, t, &self.capture, "continued", "sample").is_ok())
             }
-            "mute" | "emergency" => {
-                let transition = if op == "mute" { self.runtime.stop() } else { self.runtime.emergency_stop() };
-                check(matches!(transition, Transition::Waiting { target: None, .. }))?;
+            "resume" => self.resume(),
+            "fresh-input" => self.activate(self.ticket.clone(), "fresh"),
+            "switch-muted" => {
+                let v = &mut self.runtime;
+                check(v.switch(&self.policy, &self.ticket, GUIDED, CAPTURE_CAPABILITY,
+                    INTERFACE_VERSION, PLAYBACK_CAPABILITY, INTERFACE_VERSION) == Err(Error::Stale))?;
                 self.late()
             }
-            "revoke" => {
-                let transition = self.runtime.revoke(&mut self.policy);
-                check(matches!(transition, Transition::Waiting { target: None, .. }))?;
+            "mute" | "end" | "emergency" | "revoke" => {
+                let transition = match op {
+                    "mute" => self.runtime.mute(&self.policy, &self.ticket)?,
+                    "end" => self.runtime.stop(),
+                    "revoke" => self.runtime.revoke(&mut self.policy),
+                    _ => self.runtime.emergency_stop(),
+                };
+                check(matches!(transition, Transition::Waiting { target: None, .. } | Transition::Stopped))?;
+                if let Some(token) = &self.last_resume {
+                    let expected = match (op, &transition) {
+                        ("revoke", _) => Error::Denied,
+                        (_, Transition::Waiting { .. }) => Error::Busy,
+                        _ => Error::Stale,
+                    };
+                    check(self.runtime.resume(&self.policy, token) == Err(expected))?;
+                }
                 self.late()
+            }
+            "replace-grant" => {
+                let token = self.last_resume.as_ref().ok_or(Error::Invalid)?;
+                self.policy.revoke(&self.scope);
+                check(self.runtime.resume(&self.policy, token) == Err(Error::Denied))?;
+                self.policy.grant(self.scope.clone());
+                check(self.runtime.resume(&self.policy, token) == Err(Error::Denied))?;
+                check(self.runtime.status(&self.policy) == Err(Error::Denied))?;
+                check(self.runtime.stop() == Transition::Stopped)
             }
             "regrant" => {
                 self.policy.grant(self.scope.clone());
                 check(self.runtime.begin_capture(&self.policy, &self.ticket, "revived") == Err(Error::Denied))?;
+                if let Some(token) = &self.last_resume {
+                    check(self.runtime.resume(&self.policy, token) == Err(Error::Denied))?;
+                }
                 check(self.runtime.status(&self.policy)? == Transition::Stopped)
             }
             "repeat-stop" => check(self.runtime.emergency_stop() == Transition::Stopped),
@@ -195,7 +234,7 @@ impl Session {
 
 static SESSION: OnceLock<Mutex<Option<Session>>> = OnceLock::new();
 
-fn execute(op: &str) -> Result<String, Error> {
+fn execute(op: &str) -> Result<Value, Error> {
     let mut holder = SESSION.get_or_init(|| Mutex::new(None)).lock().map_err(|_| Error::Locked)?;
     if let Some(tag) = op.strip_prefix("start-") {
         check(token(tag))?;
@@ -205,15 +244,35 @@ fn execute(op: &str) -> Result<String, Error> {
     } else {
         holder.as_mut().ok_or(Error::Invalid)?.command(op)?;
     }
-    holder.as_ref().ok_or(Error::Invalid)?.label()
+    let session = holder.as_mut().ok_or(Error::Invalid)?;
+    let (mode, label) = match session.runtime.status(&session.policy)? {
+        Transition::Active(ticket) => ("active", format!("{} 已生效", ticket.binding().package)),
+        Transition::Muted(_) => ("muted", "语音已静音".into()),
+        Transition::Stopped => ("stopped", "已停止".into()),
+        Transition::Waiting { capture, playback, target, .. } => {
+            let pending = match (capture, playback) {
+                (true, true) => "收音与播报",
+                (true, false) => "收音",
+                (false, true) => "播报",
+                _ => return Err(Error::Invalid),
+            };
+            let mode = if target.is_some() { "switching" } else { "stopping" };
+            (mode, format!("等待{pending}停止后生效 · {}", target.as_deref().unwrap_or("停止")))
+        }
+    };
+    let mut result = json!({"label": label, "mode": mode});
+    if mode == "muted" && !session.partial.is_empty() {
+        result["draft"] = json!(std::mem::take(&mut session.partial));
+    }
+    Ok(result)
 }
 
 pub(crate) fn control(op: &str) -> Result<Value, ()> {
-    let label = execute(op).map_err(|error| eprintln!("P06 {op} {error:?}"))?;
+    let result = execute(op).map_err(|error| eprintln!("P06 {op} {error:?}"))?;
     VIEW.with(|view| if let Some(app) = view.borrow().as_ref() {
         let _ = app.host().send("p06.changed", Value::Null);
     });
-    Ok(json!({"label": label}))
+    Ok(result)
 }
 
 thread_local! { static VIEW: RefCell<Option<Rc<AppView>>> = const { RefCell::new(None) }; }
@@ -235,7 +294,7 @@ pub unsafe extern "C" fn pawko_nsh_test_interaction_create(parent: *mut c_void) 
     });
     for (cap, op) in [("p06.status", "status"), ("p06.switch", "switch")] {
         app.host().handle(cap, move |call| match execute(op) {
-            Ok(label) => call.resolve(Value::String(label)),
+            Ok(value) => call.resolve(value["label"].clone()),
             Err(_) => call.reject("拒绝"),
         });
     }

@@ -20,13 +20,20 @@ EMPTY = bytes(41)
 old_callbacks = bytes(16)
 # One serialized, independent test anchor. Never derive it from the encrypted book.
 os.umask(0o077)
-HEAD = sqlite3.connect(str(Path(RUN) / "m03-anchor.sqlite"), isolation_level=None)
-HEAD.execute("CREATE TABLE anchor(slot INTEGER PRIMARY KEY, head BLOB NOT NULL)")
-HEAD.execute("INSERT INTO anchor VALUES(1, ?)", (EMPTY,))
 
 
-def current_head():
-    return HEAD.execute("SELECT head FROM anchor WHERE slot=1").fetchone()[0]
+def anchor(path):
+    database = sqlite3.connect(str(path), isolation_level=None)
+    database.execute("CREATE TABLE anchor(slot INTEGER PRIMARY KEY, head BLOB NOT NULL)")
+    database.execute("INSERT INTO anchor VALUES(1, ?)", (EMPTY,))
+    return database
+
+
+HEAD = anchor(Path(RUN) / "m03-anchor.sqlite")
+
+
+def current_head(database=HEAD):
+    return database.execute("SELECT head FROM anchor WHERE slot=1").fetchone()[0]
 
 
 def require(ok, description):
@@ -65,7 +72,7 @@ def check_process(process):
     sample_children(process)
 
 
-def serve(sock, phase, process):
+def serve(sock, phase, process, database=HEAD):
     global old_callbacks
     deadline = time.monotonic() + 45
     sample = 0
@@ -90,7 +97,7 @@ def serve(sock, phase, process):
                 require(keys and reads, "test missed key or head")
             require(phase not in ("reopen", "verify") or frozen, "missing write fence")
             return advances
-        current = current_head()
+        current = current_head(database)
         if op == b"F":
             require(not frozen and phase in ("reopen", "verify"), "unexpected freeze")
             frozen = True
@@ -110,14 +117,14 @@ def serve(sock, phase, process):
         elif op == b"C":
             expected = receive(sock, 41)
             proposed = receive(sock, 41)
-            require(not frozen and phase in ("create", "reopen", "verify") and expected == current, "unexpected anchor change")
+            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch") and expected == current, "unexpected anchor change")
             version = int.from_bytes(current[1:9], "big")
             if current[:1] == b"P":
                 require(proposed[:1] == b"V" and proposed[1:9] == current[1:9], "invalid publish")
             else:
                 require(proposed[:1] == b"P" and int.from_bytes(proposed[1:9], "big") == version + 1,
                         "invalid pending generation")
-            changed = HEAD.execute("UPDATE anchor SET head=? WHERE slot=1 AND head=?", (proposed, expected))
+            changed = database.execute("UPDATE anchor SET head=? WHERE slot=1 AND head=?", (proposed, expected))
             require(changed.rowcount == 1, "anchor conflict")
             advances += 1
             sock.sendall(b"=")
@@ -131,7 +138,7 @@ def serve(sock, phase, process):
 
 
 def check_private_text():
-    markers = ("拆出合成相册", "合成迟到转写", "第二句合成安排", "子对话追加",
+    markers = ("合成半句保留在原会话", "拆出合成相册", "合成迟到转写", "第二句合成安排", "子对话追加",
                "主草稿一", "旧草稿", "旧消息", "主草稿末次编辑", "第一份子草稿", "第二份子草稿", "test-private-index-draft", "封面 · 第 2 张")
     forbidden = [message.encode(codec) for message in markers for codec in ("utf-8", "utf-16-le")]
     for path in Path(RUN).rglob("*"):
@@ -144,15 +151,15 @@ def check_private_text():
         require(not any(m in data for m in forbidden), "cleartext fixture found in runtime output")
 
 
-def fingerprints():
+def fingerprints(install=ROOT):
     result = {}
-    for path in ROOT.rglob("*"):
+    for path in install.rglob("*"):
         info = path.lstat()
         require(info.st_uid == os.getuid() and info.st_mode & 0o077 == 0, "non-private fixture")
         if stat.S_ISDIR(info.st_mode):
             continue
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "unexpected fixture type")
-        result[path.relative_to(ROOT)] = (info.st_ino, info.st_mtime_ns, path.read_bytes())
+        result[path.relative_to(install)] = (info.st_ino, info.st_mtime_ns, path.read_bytes())
     return result
 
 
@@ -163,7 +170,7 @@ def check_directories(run):
             raise SystemExit("View data directory was not private")
 
 
-def run(phase, marker, album_dir=None):
+def run(phase, marker, album_dir=None, voice_anchor=None):
     env = dict(os.environ, TMPDIR=str(album_dir or RUN))
     env.pop("PAWKO_M03_PHASE", None)
     env.pop("PAWKO_M02_PHASE", None)
@@ -172,6 +179,8 @@ def run(phase, marker, album_dir=None):
         env["PAWKO_M03_PHASE"] = phase
     else:
         env["PAWKO_M02_PHASE"] = phase
+    if voice_anchor is not None:
+        env["PAWKO_M03_PHASE"] = "create" if phase == "voice-switch" else "voice-reopen"
     profile = PROFILE
     if album_dir is not None and phase == "verify":
         # Deny access to both bodies at the OS boundary, including their encrypted outputs.
@@ -188,9 +197,11 @@ def run(phase, marker, album_dir=None):
         channel.close()
         try:
             # Guard each IPC exchange and the complete UI pass.
-            if album_dir is None:
+            if album_dir is None or voice_anchor is not None:
                 broker.settimeout(30)
-                changes = serve(broker, phase, process)
+                changes = serve(broker, phase, process, voice_anchor if voice_anchor is not None else HEAD)
+                if voice_anchor is not None:
+                    require(changes > 0 if phase == "voice-switch" else changes == 0, "P06 draft publication")
             else:
                 changes = 0
                 descendants = set()
@@ -278,7 +289,12 @@ def album_files(root):
 def test_voice():
     folder = Path(RUN) / "p06"
     folder.mkdir(mode=0o700)
-    run("voice-switch", "NATIVE_M02_PASS P06-pending checkpoints=3 other=2 writes=0", folder)
+    install = folder / ROOT.name
+    install.mkdir(mode=0o700)
+    voice_anchor = anchor(folder / "voice-draft.sqlite")
+    run("voice-switch", "NATIVE_M02_PASS P06-pending checkpoints=3 other=2 writes=0", folder, voice_anchor)
+    saved_draft = fingerprints(install)
+    require(len(saved_draft) == 1, "P06 sealed draft")
     before = album_files(folder)
     require(len(before) == 6 and not list(folder.glob("m02-*/body/out_*")), "P06 pending export")
     journal = folder / "pawko-p06-switch"
@@ -290,8 +306,39 @@ def test_voice():
     for tag in ("NATIVE_P06_SWITCH_PASS", "NATIVE_P06_REVOKE_PASS", "NATIVE_P06_REVIEW_PASS"):
         require(sum(line.startswith(tag) for line in lines) == 1, "P06 marker " + tag)
 
-    def records():
-        return [json.loads(line) for line in (journal / "log").read_text().splitlines()]
+    def records(root=journal):
+        return [json.loads(line) for line in (root / "log").read_text().splitlines()]
+
+    for stage in ("before", "during", "after"):
+        require(sum(line.startswith(f"NATIVE_M04_RESUME_PASS stage={stage} ") for line in lines) == 1,
+                "M04 explicit resume " + stage)
+        root = folder / f"pawko-p06-{stage}-mute"
+        rows = records(root)
+        prefixes = ["old", "new", "fresh"] if stage == "after" else ["old", "fresh"]
+        for event, suffix in (("capture_started", "-capture"), ("playback_started", "-play"),
+                              ("captured", "-capture"), ("played", "-play")):
+            require([row["request"] for row in rows if row["event"] == event] ==
+                    [prefix + suffix for prefix in prefixes], "M04 duplicate or missing " + event)
+        stops = [i for i, row in enumerate(rows) if row["event"] == "stopped"]
+        activations = [row for row in rows if row["event"] == "activated"]
+        require(len(activations) == 2 and len(stops) == len(prefixes) and stops[-1] == len(rows) - 1,
+                "M04 stop or activation count " + stage)
+        for index in stops:
+            receipt = rows[index]["receipt"]
+            require(receipt["capture_sequence"] and receipt["playback_sequence"] and
+                    rows[index - 1]["event"] == "stop_acknowledged", "M04 separate receipts")
+        source = rows[stops[-2]]["receipt"]
+        require(activations[-1]["binding"] == source["binding"] and
+                activations[-1]["generation"] > source["stop_generation"] and
+                rows[stops[-2] + 1] == activations[-1], "M04 generation or binding " + stage)
+        require(not list((root / "results").iterdir()), "M04 unexpected delivery")
+    for action in ("end", "emergency", "revoke", "replace-grant"):
+        root = folder / ("pawko-p06-muted-" + action)
+        require(sum(line.startswith(f"NATIVE_M04_CANCEL_PASS action={action} ") for line in lines) == 1 and
+                [row["event"] for row in records(root)] ==
+                ["activated", "capture_started", "playback_started", "captured", "played", "stop_acknowledged", "stopped"],
+                "M04 cancelled resume " + action)
+    print("NATIVE_M04_DISK_PASS same_runtime=3 cancelled=4 fresh_capture=3 fresh_playback=3 exports=0")
 
     events = records()
     for name in ("capture_started", "playback_started", "captured", "played"):
@@ -301,7 +348,9 @@ def test_voice():
     require(not list((journal / "results").iterdir()), "P06 cancelled result")
     claims = {path.name: path.read_bytes() for path in (journal / "claims").iterdir()}
     require(len(claims) == 10, "P06 unique claims")
-    run("voice-reopen", "NATIVE_M02_PASS P06-reopen checkpoints=5 other=2 writes=0", folder)
+    run("voice-reopen", "NATIVE_M02_PASS P06-reopen checkpoints=5 other=2 writes=0", folder, voice_anchor)
+    voice_anchor.close()
+    require(fingerprints(install) == saved_draft, "P06 reopened draft changed")
     after = album_files(folder)
     require(before.keys() == after.keys() and not list(folder.glob("m02-*/body/out_*")), "P06 replay exported")
     changed = {path.parts[0] for path in before if before[path] != after[path]}

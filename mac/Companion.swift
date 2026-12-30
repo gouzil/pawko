@@ -134,6 +134,21 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         mute.isEnabled = false; end.isEnabled = false
     }
     #if PAWKO_NATIVE_TESTING
+    func presentSyntheticVoice(_ text: String, muted: Bool, canMute: Bool, canEnd: Bool) {
+        status.stringValue = text
+        mute.action = muted ? #selector(resumeForTest) : #selector(muteVoice)
+        mute.title = muted ? "继续" : "静音"
+        mute.isEnabled = canMute
+        end.isEnabled = canEnd
+    }
+
+    @objc private func resumeForTest() { emit("mute", "resume") }
+    func pressVoiceForTest() { mute.performClick(nil) }
+    func endVoiceForTest() { end.performClick(nil) }
+    var testVoiceStatus: String { status.stringValue }
+    var canToggleVoice: Bool { mute.isEnabled }
+    var canEndVoice: Bool { end.isEnabled }
+
     func editForTest(_ value: String) {
         guard editable else { return }
         draft.stringValue = value

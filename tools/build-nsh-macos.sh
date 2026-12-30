@@ -40,9 +40,10 @@ if os.getenv("PAWKO_DESKTOP_VIEW_TEST") == "1":
     (work / 'src/interaction_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/interaction_fixture.rs').read_bytes())
     # P06: stage only the voice module and its private, fault-free file journal.
     voice = subprocess.check_output(['git', '-C', os.getenv('PAWKO_MOCK_ROOT', root), 'show',
-        '1d0f9842488b823beba2bb2afdfb3970fc2f5c93:shared/album/src/voice_service.rs']).decode()
+        '34b46f63441823e82b70566f5fb4018c965b3af1:shared/album/src/voice_service.rs']).decode()
     core, fixture = voice.split('#[cfg(test)]\nmod tests {', 1)
     journal, _ = fixture.split('    struct Room(PathBuf);', 1)
+    journal = journal.replace('    mod mute;', '')
     journal = journal.replace('AtomicU64, ', '').replace('io::{Read, Write}', 'io::Write')
     journal = journal.replace('path::{Path, PathBuf}', 'path::PathBuf')
     journal = journal.replace('        process::{Command as ProcessCommand, Stdio},', '').replace('        time::Duration,', '')

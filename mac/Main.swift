@@ -320,7 +320,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let voiceUnavailable = NSMenuItem(title: "语音服务暂不可用", action: nil, keyEquivalent: ""); voiceUnavailable.isEnabled = false; menu.addItem(voiceUnavailable)
         #if PAWKO_NATIVE_TESTING
         if interactionPhase != nil {
-            for (name, title) in [("interrupt", "打断"), ("mute", "静音"), ("emergency", "紧急停止")] {
+            menu.autoenablesItems = false
+            interactionMenuItems["status"] = voiceUnavailable
+            for (name, title) in [("interrupt", "打断"), ("mute", "静音"), ("resume", "继续"), ("end", "结束语音"), ("emergency", "紧急停止")] {
                 let item = NSMenuItem(title: title, action: #selector(interactionControl(_:)), keyEquivalent: "")
                 item.representedObject = name
                 item.target = self
@@ -804,6 +806,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 
     private func sideEvent(_ kind: String, _ data: String) {
         if kind == "open" { showNativeMain(); return }
+        #if PAWKO_NATIVE_TESTING
+        if interactionPhase != nil, kind == "mute" || kind == "end" {
+            let op = kind == "end" ? "end" : (data == "resume" ? "resume" : "mute")
+            guard let item = interactionMenuItems[op], item.isEnabled else { return }
+            interactionControl(item)
+            return
+        }
+        #endif
         guard kind == "draft" || kind == "send" else { return }
         let parts = data.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2, String(parts[0]) == chatGeneration, !chatGeneration.isEmpty else { return }
@@ -1123,28 +1133,50 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 
     @discardableResult
     private func voice(_ op: String) -> String {
-        guard let label = albumCall("voice:" + op)["label"] as? String else { nativeTestFailure("P06 " + op) }
+        let state = albumCall("voice:" + op)
+        guard let label = state["label"] as? String, let mode = state["mode"] as? String
+        else { nativeTestFailure("P06 " + op) }
+        if let partial = state["draft"] as? String, input.stringValue.isEmpty {
+            guard syncChat("draft", partial, ticket: chatGeneration)
+            else { nativeTestFailure("M04 unsent partial") }
+        }
+        let muted = mode == "muted", live = mode == "active" || mode == "switching"
+        interactionMenuItems["status"]?.title = label
+        interactionMenuItems["resume"]?.isEnabled = muted
+        interactionMenuItems["mute"]?.isEnabled = live
+        interactionMenuItems["end"]?.isEnabled = mode != "stopped"
+        interactionMenuItems["interrupt"]?.isEnabled = live
+        companion?.presentSyntheticVoice(label, muted: muted, canMute: muted || live, canEnd: mode != "stopped")
         return label
     }
 
     @objc private func interactionControl(_ sender: NSMenuItem) {
-        guard let action = sender.representedObject as? String, interactionMenuItems[action] === sender else { return }
+        guard let action = sender.representedObject as? String, interactionMenuItems[action] === sender, sender.isEnabled else { return }
         interactionLastMenuAction = voice(action)
     }
 
     private func testInteraction(_ phase: String, _ menu: NSMenu, _ finish: @escaping (String) -> Void) {
+        let unfinished = "合成半句保留在原会话"
+        guard desktopChatTest(0), syncChat(), contextId == "main", history.isEmpty,
+              let side = companion else { nativeTestFailure("M04 chat open") }
+        let conversation = chatGeneration
         let initial = albumCall("version") as NSDictionary
         func preserved() {
+            guard syncChat(), chatGeneration == conversation, contextId == "main",
+                  input.stringValue == unfinished, side.testDraft == unfinished,
+                  history.isEmpty, side.testHistory.isEmpty else { nativeTestFailure("M04 session draft") }
             let value = albumCall("p06-preserved")
             guard value["cover"] as? Int == 2, value["confirmed"] as? Bool == false,
                   value["progress"] as? Int == 2,
                   value["writes"] as? Int == 0, initial.isEqual(to: albumCall("version")),
                   albumCall("auth-empty")["empty"] as? Bool == true else { nativeTestFailure("P06 album changed") }
         }
-        preserved()
         if phase == "voice-reopen" {
+            preserved()
+            guard !side.canToggleVoice, !side.canEndVoice else { nativeTestFailure("M04 auto reopen") }
             guard voice("reopen") == "synthetic-clear 已生效" else { nativeTestFailure("P06 replay") }
             print("NATIVE_P06_REOPEN_PASS duplicate_requests=4 listeners=2 segments=4 replay=0")
+            print("NATIVE_M04_DRAFT_PASS process=reopen draft=sealed sent=0")
             finish("P06-reopen")
             return
         }
@@ -1152,7 +1184,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let clear = "synthetic-clear 已生效", guided = "synthetic-guided 已生效"
         let both = "等待收音与播报停止后生效 · synthetic-guided"
         let remaining = "等待播报停止后生效 · synthetic-guided"
-        let stopped = "已停止"
+        let stopped = "已停止", muted = "语音已静音"
         func expect(_ op: String, _ label: String) {
             let actual = voice(op)
             guard actual == label else { nativeTestFailure("P06 \(op) \(actual) expected \(label)") }
@@ -1162,10 +1194,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             else { nativeTestFailure("P06 hidden window menu") }
             interactionLastMenuAction = ""
             menu.performActionForItem(at: menu.index(of: item))
-            guard interactionLastMenuAction == expected else { nativeTestFailure("P06 menu \(name) \(interactionLastMenuAction)") }
+            guard interactionLastMenuAction == expected, interactionMenuItems["status"]?.title == expected,
+                  side.testVoiceStatus == expected else { nativeTestFailure("P06 menu \(name) \(interactionLastMenuAction)") }
         }
         func controls(_ stage: String) {
-            for name in ["interrupt", "mute", "emergency"] {
+            for name in ["mute", "interrupt", "emergency"] {
                 expect("start-\(stage)-\(name)", clear)
                 if stage != "before" { expect("switch", both) }
                 if stage == "after" {
@@ -1181,9 +1214,54 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                         systemAction(name, active)
                     }
                 } else {
-                    systemAction(name, "等待收音与播报停止后生效 · 停止")
+                    let stopping = "等待收音与播报停止后生效 · 停止"
+                    if stage == "during" && name == "mute" {
+                        guard !window.isVisible, !side.isShowing else { nativeTestFailure("M04 hidden B/C") }
+                        menu.performActionForItem(at: 1)
+                        guard side.isShowing, side.canToggleVoice else { nativeTestFailure("M04 C mute") }
+                        side.pressVoiceForTest()
+                        guard side.testVoiceStatus == stopping else { nativeTestFailure("M04 C waiting") }
+                        side.closeForTest()
+                    } else {
+                        systemAction(name, stopping)
+                    }
+                    guard interactionMenuItems["resume"]?.isEnabled == false, !side.canToggleVoice
+                    else { nativeTestFailure("M04 premature resume") }
                     expect("capture", "等待播报停止后生效 · 停止")
-                    expect("playback", stopped)
+                    guard interactionMenuItems["resume"]?.isEnabled == false else { nativeTestFailure("M04 partial") }
+                    if name == "mute" {
+                        guard !window.isVisible, !side.canToggleVoice else { nativeTestFailure("M04 premature C") }
+                        expect("playback", muted)
+                        expect("switch-muted", muted)
+                        preserved()
+                        menu.performActionForItem(at: 1)
+                        guard side.isShowing, side.canToggleVoice, side.testVoiceStatus == muted,
+                              interactionMenuItems["resume"]?.isEnabled == true
+                        else { nativeTestFailure("M04 hidden mute") }
+                        if stage == "during" {
+                            side.pressVoiceForTest()
+                            guard side.testVoiceStatus == active else { nativeTestFailure("M04 C resume") }
+                        } else {
+                            systemAction("resume", active)
+                        }
+                        guard let item = interactionMenuItems["resume"], !item.isEnabled
+                        else { nativeTestFailure("M04 resume enabled twice") }
+                        interactionControl(item)
+                        expect("status", active)
+                        expect("fresh-input", active)
+                        side.endVoiceForTest()
+                        guard side.testVoiceStatus == stopping else { nativeTestFailure("M04 C end") }
+                        expect("playback", "等待收音停止后生效 · 停止")
+                        expect("capture", stopped)
+                        side.closeForTest()
+                        menu.performActionForItem(at: 0)
+                        window.performClose(nil)
+                        expect("status", stopped)
+                        guard !side.canToggleVoice, !side.canEndVoice else { nativeTestFailure("M04 ended") }
+                        print("NATIVE_M04_RESUME_PASS stage=\(stage) same_session=1 replay=0 sent=0 writes=0")
+                    } else {
+                        expect("playback", stopped)
+                    }
                     expect("repeat-stop", stopped)
                 }
                 preserved()
@@ -1192,6 +1270,27 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         companion?.closeForTest()
         controls("before")
+        for action in ["end", "emergency", "revoke", "replace-grant"] {
+            expect("start-muted-" + action, clear)
+            systemAction("mute", "等待收音与播报停止后生效 · 停止")
+            expect("playback", "等待收音停止后生效 · 停止")
+            expect("capture", muted)
+            if action == "revoke" {
+                expect("revoke", stopped)
+                expect("regrant", stopped)
+            } else if action == "replace-grant" {
+                expect(action, stopped)
+            } else { systemAction(action, stopped) }
+            guard interactionMenuItems["resume"]?.isEnabled == false, !side.canToggleVoice
+            else { nativeTestFailure("M04 cancelled resume") }
+            expect("status", stopped)
+            menu.performActionForItem(at: 1)
+            guard side.isShowing, !side.canToggleVoice, !side.canEndVoice, side.testVoiceStatus == stopped
+            else { nativeTestFailure("M04 automatic restart") }
+            side.closeForTest()
+            preserved()
+            print("NATIVE_M04_CANCEL_PASS action=\(action) resumed=0 writes=0")
+        }
         expect("start-revoked", clear)
         expect("switch", both)
         expect("revoke", "等待收音与播报停止后生效 · 停止")
@@ -1231,6 +1330,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 controls("after")
                 preserved()
                 print("NATIVE_P06_REVIEW_PASS cover=2 draft=verified progress=2 review=1 confirmed=0 writes=0")
+                print("NATIVE_M04_DRAFT_PASS process=switch same_chat=1 sent=0")
                 finish("P06-pending")
             default: nativeTestFailure("P06 stage")
             }
