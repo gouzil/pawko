@@ -35,6 +35,8 @@ if real is not None:
 else:
     target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal", "travel": "travel"}[mode]
     packages = {"com.example.pawkosplitrust" + target}
+    if mode == "travel" and os.environ.get("NSH_N01_FIRST") == "1":
+        packages = {"com.example.pawkosplitrustfirst"}
     if mode == "travel" and os.environ.get("NSH_N03_PROBE") == "1":
         packages = {"com.example.pawkosplitrustn03a", "com.example.pawkosplitrustn03b"}
     if mode == "equal":

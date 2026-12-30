@@ -181,9 +181,22 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         .execute(|s| s.begin_start(&start, &open, APP, hash, startup_attempt, &input))
         .unwrap();
     assert_eq!(prepared.package, bytes);
+    mount_prepared(context, h, start, prepared, trust_dir, build, attempt)
+}
+
+pub fn mount_prepared(
+    context: &ComponentContext,
+    mut h: ExclusiveHost,
+    start: Ticket,
+    prepared: pawko_personal_shared::recovery::PreparedStart,
+    trust_dir: PathBuf,
+    build: u64,
+    attempt: &str,
+) -> MiniApp {
+    let approved = approved();
     let mut tr = nsh_engine::package::TrustStore::new();
     tr.add_root(nsh_engine::package::PublicKey::from_base64(ROOT.trim()).unwrap());
-    let verified = tr.verify(&bytes, "").unwrap();
+    let verified = tr.verify(&prepared.package, "").unwrap();
     #[cfg(not(feature = "travel"))]
     assert_eq!(
         verified.source.as_bytes(),
@@ -218,6 +231,8 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
             Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
         bundle
     };
+    #[cfg(feature = "protected-first")]
+    let issue = |h: &mut ExclusiveHost, action| first::page_ticket(h, build, action);
     let read = issue(&mut h, "draft.read");
     let write = issue(&mut h, "draft.write");
     let calc = issue(&mut h, "split.calculate");
@@ -226,9 +241,10 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         h.execute(|s| s.startup_state(&status, APP)).unwrap(),
         Some(StartupState::Unconfirmed)
     );
-    let draft = h.execute(|s| s.open_draft(&read, APP)).unwrap().unwrap();
+    let draft = h.execute(|s| s.open_draft(&read, APP)).unwrap();
     #[cfg(not(feature = "travel"))]
     {
+        let draft = draft.as_ref().unwrap();
         let weights = serde_json::from_str::<Value>(&draft.2).unwrap()["weights"].clone();
         let (title, expected) = match attempt {
             "cached" => ("Synthetic", json!([6, 10, 10])),
@@ -240,9 +256,16 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         assert_eq!((draft.0.as_str(), weights), (title, expected));
     }
     #[cfg(feature = "travel")]
-    travel::snapshot(&base, attempt, &draft);
+    {
+        #[cfg(not(feature = "protected-first"))]
+        let draft = Some(draft.unwrap());
+        if let Some(draft) = &draft {
+            travel::snapshot(trust_dir.parent().unwrap(), attempt, draft);
+        }
+    }
     #[cfg(feature = "equal")]
     {
+        let draft = draft.as_ref().unwrap();
         let inputs = serde_json::from_str::<Value>(&draft.2).unwrap();
         assert_eq!(inputs["total"], 30000);
         assert_eq!(inputs["ids"], json!(["adult1", "adult2", "child"]));

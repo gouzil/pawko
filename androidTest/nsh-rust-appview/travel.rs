@@ -7,6 +7,21 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::path::Path;
 
 pub fn install_audit(base: &Path) {
+    draft_audit(base);
+    let db = Connection::open(base.join("state.sqlite")).unwrap();
+    // Match the fixed personal fixture's standalone first-install request, with no seeded draft.
+    let source = "isolated signed N02 base fixture";
+    assert_eq!(
+        db.execute(
+            "INSERT INTO requests VALUES (?1,?2,'install',?3,?4,'pending')",
+            ["synthetic", APP, source, digest(source.as_bytes()).as_str()],
+        )
+        .unwrap(),
+        1
+    );
+}
+
+pub fn draft_audit(base: &Path) {
     let db = Connection::open(base.join("state.sqlite")).unwrap();
     db.execute_batch(
         "CREATE TABLE fixture_draft_writes(inputs TEXT NOT NULL);
@@ -18,16 +33,6 @@ pub fn install_audit(base: &Path) {
         BEGIN INSERT INTO fixture_draft_writes VALUES(OLD.inputs); END;",
     )
     .unwrap();
-    // Match the fixed personal fixture's standalone first-install request, with no seeded draft.
-    let source = "isolated signed N02 base fixture";
-    assert_eq!(
-        db.execute(
-            "INSERT INTO requests VALUES (?1,?2,'install',?3,?4,'pending')",
-            ["synthetic", APP, source, digest(source.as_bytes()).as_str()],
-        )
-        .unwrap(),
-        1
-    );
 }
 
 fn writes(base: &Path) -> u64 {

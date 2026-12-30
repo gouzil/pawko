@@ -4,7 +4,13 @@ real=${PAWKO_REAL_DEVICE:-}
 fresh_u=${NSH_FRESH_INFLIGHT:-0}
 n03=${NSH_N03_PROBE:-0}
 n04=${NSH_N04_PROBE:-0}
+first=${NSH_N01_FIRST:-0}
 peer=
+case "$first" in
+  0) ;;
+  1) [ "${NSH_CROSS_TEST:-off}:$n03:$n04:${NSH_N06_PROBE:-0}:$real" = travel:0:0:0: ] || exit 1 ;;
+  *) exit 1 ;;
+esac
 case "$n03" in
   0) ;;
   1) [ "${NSH_CROSS_TEST:-off}" = travel ] && [ "$n04" = 0 ] && [ "${NSH_N06_PROBE:-0}" = 0 ] || exit 1 ;;
@@ -65,6 +71,7 @@ else
   cross=${NSH_CROSS_TEST:-off}
   case "$cross" in
     travel) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrusttravel
+      if [ "$first" = 1 ]; then app=com.example.pawkosplitrustfirst; fi
       if [ "$n03" = 1 ]; then
         app=com.example.pawkosplitrustn03a
         peer=com.example.pawkosplitrustn03b
@@ -174,6 +181,7 @@ trap cleanup EXIT HUP INT TERM
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 shared=2cc404c27de77d43d5e37f5f142570b38fe910d0
 if [ "$cross" = travel ]; then shared=6a87eae56ce4996c3bf22d82186f81567d4ade77; fi
+if [ "$first" = 1 ]; then shared=ca6ab0fa5c629dfb0adc177b17061932a2bb2070; fi
 if [ "$cross" = offline ]; then shared=6c9e73ce710decaf9355f5781c3033a01e7c0af2; fi
 if [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
@@ -199,7 +207,11 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
   cp androidTest/nsh-rust-appview/offline.rs "$out/src/"
   if [ "$cross" = travel ]; then cp androidTest/nsh-rust-appview/travel.rs "$out/src/"; fi
   cp androidTest/nsh-rust-appview/outer/Offline.tsx "$out/outer/App.tsx"
-  if [ "$n04" = 1 ]; then
+  if [ "$first" = 1 ]; then
+    cp androidTest/nsh-rust-appview/first.rs "$out/src/"
+    cp androidTest/nsh-rust-appview/outer/First.tsx "$out/outer/App.tsx"
+    python3 -B androidTest/nsh-rust-appview/prepare_first.py "$out"
+  elif [ "$n04" = 1 ]; then
     cp androidTest/nsh-rust-appview/n04.rs "$out/src/"
     cp androidTest/nsh-rust-appview/outer/N04.tsx "$out/outer/App.tsx"
   elif [ "$n06" = 1 ]; then
@@ -228,6 +240,7 @@ fresh-cross = ["cross"]
 offline = []
 equal = ["offline"]
 travel = ["offline"]
+protected-first = ["travel", "pawko-personal-shared/experimental-build-activation"]
 n04 = ["travel"]
 n06 = ["travel"]
 [dependencies]
@@ -268,6 +281,7 @@ fi
 features=
 if [ "$cross" = travel ]; then
   features=travel
+  [ "$first" = 0 ] || features=protected-first
   [ "$n04" = 0 ] || features=n04
   [ "$n06" = 0 ] || features=n06
 elif [ "$cross" = offline ]; then
@@ -380,6 +394,12 @@ if [ "$cross" != off ]; then
     sleep 0.5
   done
   echo "SIGNED_APPVIEW_FOREGROUND app=$app pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r') keyguard=clear top_resumed=1"
+fi
+if [ "$first" = 1 ]; then
+  export NSH_N01_FIRST=1 PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
+  pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
+  python3 -B androidTest/nsh-rust-appview/drive_first.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+  exit 0
 fi
 i=0
 while :; do

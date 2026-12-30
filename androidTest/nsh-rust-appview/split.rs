@@ -4,6 +4,8 @@ mod health;
 mod offline;
 #[cfg(feature="travel")]
 mod travel;
+#[cfg(feature="protected-first")]
+mod first;
 #[cfg(feature="n04")]
 mod n04;
 #[cfg(feature="n06")]
@@ -38,6 +40,7 @@ struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ti
     #[cfg(feature="cross")] barrier:cross::Barrier,
 }
 struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>,
+    #[cfg(feature="protected-first")] first_context: Option<ComponentContext>,
     #[cfg(feature="n06")] blocked_context: Option<ComponentContext>,
 }
 fn approved()->Option<Value> {Some(json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}))}
@@ -137,6 +140,10 @@ impl MiniApp {
         log::error!("N01_PANIC {} run={RUN_ID}", info.to_string().replace('\n', " "));
     }));
     let base=storage_dir(context);
+    #[cfg(feature="protected-first")]
+    return first::open(context,base);
+    #[cfg(not(feature="protected-first"))]
+    {
     #[cfg(feature="n06")]
     if n06::both_staged(&base) {return n06::blocked_reopen(context,base);}
     #[cfg(feature="offline")]
@@ -163,6 +170,7 @@ impl MiniApp {
     }
     let (bundle,state)=setup(context);
     Self::mount(context,bundle,state)
+    }
  }
  fn mount(context:&ComponentContext,bundle:Bundle,state:Arc<Mutex<State>>)->Self {
     let options=SurfaceOptions::default();
@@ -244,7 +252,11 @@ impl MiniApp {
     log::warn!("N04_APPVIEW_LOAD run={RUN_ID}");
     #[cfg(feature="n06")]
     log::warn!("N06_APPVIEW_LOAD run={RUN_ID}");
-    app.load(bundle);Self{app,state:Some(state),_health:monitor,
+    app.load(bundle);
+    #[cfg(feature="protected-first")]
+    log::warn!("N01_PROTECTED_APPVIEW_LOAD run={RUN_ID}");
+    Self{app,state:Some(state),_health:monitor,
+        #[cfg(feature="protected-first")] first_context:None,
         #[cfg(feature="n06")] blocked_context:None,
     }
  }
@@ -255,6 +267,15 @@ impl NativeComponent for MiniApp {
  fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
     #[cfg(feature="offline")]
     if _name=="action" {
+        #[cfg(feature="protected-first")]
+        if let Some(action)=_value.and_then(JsonValue::as_str).filter(|action|!action.is_empty()) {
+            if let Some(context)=&self.first_context {
+                first::control_uninstalled(context, action);
+            } else if let Some(state)=&self.state {
+                first::control_installed(&mut state.lock().unwrap(), action);
+            }
+            return;
+        }
         #[cfg(feature="n06")]
         if let Some(context)=&self.blocked_context {
             if _value.and_then(JsonValue::as_str)==Some("status") {

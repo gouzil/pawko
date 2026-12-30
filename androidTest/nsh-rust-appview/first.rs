@@ -1,0 +1,493 @@
+//! Isolated Android caller of the fixed personal activation experiment.
+use super::*;
+use nsh_package::{HostProfile, PublicKey, SecretKey};
+use pawko_personal_shared::{
+    conversation::{self, BaseVersion, Request},
+    experimental_activation::{
+        ApprovalPublication, DOMAIN, UpgradeAuthority, confirm_handoff_experimental,
+        handoff_experimental, inspect_handoff_readonly, stage_first_experimental,
+    },
+};
+use pawko_personal_trust::verify;
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use std::{fs, io::Write, os::unix::fs::OpenOptionsExt, path::Path};
+
+const USER: &str = "synthetic";
+const DEVICE: &str = "device";
+const PAGE: &str = "main-conversation";
+const BASE_REQ: &str = "base";
+const REQ: &str = "offline-revision";
+
+include!("first_adapter.rs");
+mod receipt {
+    include!("first_receipt.rs");
+}
+
+fn revision(package: &str) -> Request {
+    Request {
+        prompt: REVISE.into(),
+        base: Some(BaseVersion {
+            build: 1,
+            package_sha256: package.into(),
+        }),
+    }
+}
+
+fn db(base: &Path) -> Connection {
+    Connection::open_with_flags(base.join("state.sqlite"), OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .unwrap()
+}
+
+fn head(base: &Path, root: &PublicKey) -> HeadFiles {
+    HeadFiles::new(
+        base.join("test-head"),
+        USER.into(),
+        DEVICE.into(),
+        installation_slot(base, root),
+    )
+}
+
+fn ticket(h: &mut ExclusiveHost, task: &str, action: &str) -> Ticket {
+    let scope = Scope {
+        page: PAGE.into(),
+        task: task.into(),
+        ..scope(action)
+    };
+    h.execute(|s| {
+        s.grant(scope.clone())?;
+        s.authorize(scope)
+    })
+    .unwrap()
+}
+
+pub(super) fn page_ticket(h: &mut ExclusiveHost, build: u64, action: &str) -> Ticket {
+    ticket(h, if build == 1 { BASE_REQ } else { REQ }, action)
+}
+
+fn reopen_host(base: &Path) -> ExclusiveHost {
+    let mut h = ExclusiveHost::acquire(base, USER, DEVICE).unwrap();
+    h.recover().unwrap();
+    h
+}
+
+fn audits(base: &Path) -> (i64, i64, i64, i64, i64) {
+    db(base)
+        .query_row(
+            "SELECT (SELECT count(*) FROM requests), (SELECT count(*) FROM candidates),
+                (SELECT count(*) FROM activations), (SELECT count(*) FROM startup_attempts),
+                (SELECT count(*) FROM fixture_draft_writes)",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .unwrap()
+}
+
+fn initialize(base: &Path, root: &PublicKey) {
+    assert_eq!(hash(ROOT.as_bytes()), env!("PAWKO_FIXTURE_ROOT"));
+    fs::create_dir(base).unwrap();
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(base.join("authority.lock"))
+        .unwrap();
+    drop(Service::initialize(&base.join("state.sqlite"), USER, DEVICE).unwrap());
+    travel::draft_audit(base);
+    let mut tr = open_store(
+        &base.join("trust"),
+        StoreAccess::AuthorizedFirstInitialization,
+    )
+    .unwrap();
+    tr.add_root(root.clone());
+    // Persist an empty test trust store using an installation-local initialization key.
+    let bootstrap = SecretKey::generate().unwrap();
+    tr.add_root(bootstrap.public());
+    assert_eq!(
+        tr.update_revocations(nsh_package::revoke(&bootstrap, 1, &[], &[]))
+            .unwrap(),
+        1
+    );
+    assert_eq!(tr.accepted_build(APP), None);
+    let head = head(base, root);
+    fs::create_dir(&head.dir).unwrap();
+    head.write_record(
+        &serde_json::to_vec(&json!({
+            "domain":DOMAIN,"version":0,"phase":"initialized",
+            "installation":head.install,"user":USER,"device":DEVICE,
+        }))
+        .unwrap(),
+        0,
+    )
+    .unwrap();
+    let trust_dir = base.join("trust");
+    let input = TrustInput {
+        directory: &trust_dir,
+        root,
+        approved: &approved(),
+        runtime: "0.11.1",
+    };
+    let mut h = reopen_host(base);
+    let open = ticket(&mut h, BASE_REQ, "version.open");
+    assert_eq!(
+        h.reopen_experimental(&open, APP, EXPECTED_PACKAGE, &input, &head)
+            .unwrap(),
+        None
+    );
+    assert_eq!(audits(base), (0, 0, 0, 0, 0));
+    log::warn!(
+        "N01_FIRST_INIT head=0 requests=0 candidates=0 activations=0 starts=0 writes=0 floor=none run={RUN_ID}"
+    );
+}
+
+pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
+    let installed = base
+        .exists()
+        .then(|| {
+            db(&base)
+                .query_row(
+                    "SELECT build FROM current_versions WHERE user=?1 AND app=?2",
+                    [USER, APP],
+                    |r| r.get::<_, u64>(0),
+                )
+                .optional()
+                .unwrap()
+        })
+        .flatten();
+    if let Some(build) = installed {
+        let mut h = reopen_host(&base);
+        let root = PublicKey::from_base64(ROOT.trim()).unwrap();
+        let trust_dir = base.join("trust");
+        let input = TrustInput {
+            directory: &trust_dir,
+            root: &root,
+            approved: &approved(),
+            runtime: "0.11.1",
+        };
+        let head = head(&base, &root);
+        let (req, sha, expected) = match build {
+            1 => (BASE_REQ, EXPECTED_PACKAGE, PACKAGE),
+            2 => (REQ, offline::TWO_HASH, offline::TWO),
+            _ => panic!("unexpected protected build"),
+        };
+        let opened = ticket(&mut h, req, "version.open");
+        let start = ticket(&mut h, req, "version.start");
+        let (_, _, activated, started, writes) = audits(&base);
+        assert_eq!(activated, build as i64);
+        assert_eq!(
+            h.reopen_experimental(&opened, APP, sha, &input, &head)
+                .unwrap()
+                .as_deref(),
+            Some(expected)
+        );
+        let prepared = h
+            .begin_start_experimental(
+                &start,
+                &opened,
+                APP,
+                sha,
+                &format!("android-protected-{started}"),
+                &input,
+                &head,
+            )
+            .unwrap();
+        assert_eq!(prepared.package, expected);
+        log::warn!(
+            "N01_PROTECTED_OPEN build={build} package={sha} activations={activated} starts_before={started} writes={writes} run={RUN_ID}"
+        );
+        return offline::mount_prepared(context, h, start, prepared, trust_dir, build, "protected");
+    }
+    let app = context
+        .with_env(|env| {
+            AppView::new(
+                env,
+                context.android_context().as_obj(),
+                SurfaceOptions::default(),
+            )
+        })
+        .unwrap();
+    MiniApp {
+        app,
+        state: None,
+        _health: None,
+        first_context: Some(context.clone()),
+    }
+}
+
+pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {
+    let base = storage_dir(context);
+    let root = PublicKey::from_base64(ROOT.trim()).unwrap();
+    if action == "init" && !base.exists() {
+        initialize(&base, &root);
+        context.emit("caption", json!("信任已初始化 · 零已安装版本"));
+        return;
+    }
+    if !base.exists() {
+        return;
+    }
+    let head = head(&base, &root);
+    let trust_dir = base.join("trust");
+    let input = TrustInput {
+        directory: &trust_dir,
+        root: &root,
+        approved: &approved(),
+        runtime: "0.11.1",
+    };
+    let reviewed = (action == "confirm").then(|| {
+        inspect_handoff_readonly(
+            &base.join("state.sqlite"),
+            USER,
+            DEVICE,
+            PAGE,
+            APP,
+            BASE_REQ,
+            EXPECTED_PACKAGE,
+            &input,
+            &head,
+        )
+        .unwrap()
+    });
+    let mut h = reopen_host(&base);
+    let queue = ticket(&mut h, BASE_REQ, "conversation.queue");
+    let generate = ticket(&mut h, BASE_REQ, "conversation.generate");
+    let open = ticket(&mut h, BASE_REQ, "version.open");
+    let preview = ticket(&mut h, BASE_REQ, "version.preview");
+    let enable = ticket(&mut h, BASE_REQ, "version.enable");
+    let stage = |h: &mut ExclusiveHost| {
+        let [queue, generate, open, preview, enable] = [
+            "conversation.queue",
+            "conversation.generate",
+            "version.open",
+            "version.preview",
+            "version.enable",
+        ]
+        .map(|action| ticket(h, BASE_REQ, action));
+        stage_first_experimental(
+            h,
+            &queue,
+            &generate,
+            &open,
+            &preview,
+            &enable,
+            APP,
+            BASE_REQ,
+            PACKAGE,
+            EXPECTED_PACKAGE,
+            &input,
+            &head,
+        )
+    };
+    let deny_start = |h: &mut ExclusiveHost, attempt: &str| {
+        // Expected denials close the old host authority. Probe under a fresh grant.
+        h.recover().unwrap();
+        let start = ticket(h, BASE_REQ, "version.start");
+        let open = ticket(h, BASE_REQ, "version.open");
+        assert_eq!(
+            h.begin_start_experimental(
+                &start,
+                &open,
+                APP,
+                EXPECTED_PACKAGE,
+                attempt,
+                &input,
+                &head
+            )
+            .err()
+            .as_deref(),
+            Some("no current version")
+        );
+    };
+    let notice = match action {
+        "claim" => {
+            let request = Request {
+                prompt: CREATE.into(),
+                base: None,
+            };
+            assert!(
+                conversation::enqueue(&mut h, &queue, &open, APP, BASE_REQ, &request, &input)
+                    .unwrap()
+            );
+            assert!(
+                !conversation::enqueue(&mut h, &queue, &open, APP, BASE_REQ, &request, &input)
+                    .unwrap()
+            );
+            assert!(
+                conversation::claim(&mut h, &generate, &open, APP, BASE_REQ, &input, |got| {
+                    assert_eq!(got, &request);
+                    assert_eq!(hash(PACKAGE), EXPECTED_PACKAGE);
+                    Ok(())
+                })
+                .unwrap()
+            );
+            assert!(
+                !conversation::claim(&mut h, &generate, &open, APP, BASE_REQ, &input, |_| panic!(
+                    "duplicate dispatch"
+                ))
+                .unwrap()
+            );
+            let ordinary = h
+                .execute(|s| {
+                    s.preview_candidate(&preview, APP, BASE_REQ, PACKAGE, EXPECTED_PACKAGE, &input)
+                })
+                .unwrap_err();
+            assert_eq!(ordinary, "conversation build authority unavailable");
+            assert_eq!(audits(&base), (1, 0, 0, 0, 0));
+            assert!(publishes(&head.dir).is_empty());
+            h.recover().unwrap();
+            assert_eq!(stage(&mut h).unwrap_err(), "first decision unavailable");
+            assert_eq!(audits(&base), (1, 0, 0, 0, 0));
+            assert!(publishes(&head.dir).is_empty());
+            deny_start(&mut h, "without-approval");
+            assert_eq!(audits(&base), (1, 0, 0, 0, 0));
+            log::warn!(
+                "N01_FIRST_CLAIM req={BASE_REQ} dispatch=1 repeat=0 ordinary_denied=1 no_approval_denied=1 starts=0 run={RUN_ID}"
+            );
+            "已关联构建 · 缺本机批准"
+        }
+        "approve" => {
+            decision(&head, &db(&base), &input, PACKAGE, BASE_REQ, None, true);
+            stage(&mut h).unwrap();
+            let error = h
+                .prepare_experimental(&enable, APP, BASE_REQ, EXPECTED_PACKAGE, &input, &head)
+                .unwrap_err();
+            assert_eq!(error, "upgrade publication unacknowledged");
+            assert_eq!(audits(&base), (1, 1, 0, 0, 0));
+            assert_eq!(publishes(&head.dir).len(), 1);
+            deny_start(&mut h, "without-confirmation");
+            assert_eq!(audits(&base), (1, 1, 0, 0, 0));
+            log::warn!(
+                "N01_FIRST_AWAIT_CONFIRM approvals=1 candidates=1 activations=0 starts=0 run={RUN_ID}"
+            );
+            "手机已模拟批准 · 尚未确认"
+        }
+        "confirm" => {
+            let reviewed = reviewed.unwrap();
+            assert_eq!(reviewed.publication, ApprovalPublication::Accepted);
+            let confirm = ticket(&mut h, BASE_REQ, "version.confirm_first");
+            confirm_handoff_experimental(
+                &mut h, &confirm, &queue, &generate, &open, &preview, &enable, APP, BASE_REQ,
+                &reviewed, &input, &head,
+            )
+            .unwrap();
+            activate(
+                &mut h,
+                &preview,
+                &enable,
+                BASE_REQ,
+                PACKAGE,
+                EXPECTED_PACKAGE,
+                &input,
+                &head,
+            );
+            assert_eq!(audits(&base), (1, 1, 1, 0, 0));
+            assert_eq!(publishes(&head.dir).len(), 3);
+            log::warn!(
+                "N01_FIRST_CONFIRMED approvals=1 confirmations=1 activations=1 repeat=0 starts=0 run={RUN_ID}"
+            );
+            "首版已确认并启用一次"
+        }
+        _ => return,
+    };
+    context.emit("caption", json!(notice));
+}
+
+fn activate(
+    h: &mut ExclusiveHost,
+    preview: &Ticket,
+    enable: &Ticket,
+    req: &str,
+    pkg: &[u8],
+    hash: &str,
+    input: &TrustInput,
+    head: &HeadFiles,
+) {
+    h.preview_experimental(preview, APP, req, pkg, hash, input, head)
+        .unwrap();
+    h.prepare_experimental(enable, APP, req, hash, input, head)
+        .unwrap();
+    assert!(
+        h.activate_experimental(enable, APP, req, hash, input, head)
+            .unwrap()
+    );
+    assert!(
+        !h.activate_experimental(enable, APP, req, hash, input, head)
+            .unwrap()
+    );
+}
+
+pub(super) fn control_installed(state: &mut State, action: &str) {
+    if !state.active || !state.healthy || state.build != 1 {
+        return;
+    }
+    let base = state.trust_dir.parent().unwrap();
+    let root = PublicKey::from_base64(ROOT.trim()).unwrap();
+    let input = TrustInput {
+        directory: &state.trust_dir,
+        root: &root,
+        approved: &approved(),
+        runtime: "0.11.1",
+    };
+    let head = head(base, &root);
+    let (_, _, _, started, writes) = audits(base);
+    let h = &mut state.h;
+    let preview = ticket(h, REQ, "version.preview");
+    let enable = ticket(h, REQ, "version.enable");
+    let notice = match action {
+        "revise" => {
+            decision(
+                &head,
+                &db(base),
+                &input,
+                offline::TWO,
+                REQ,
+                Some(PACKAGE),
+                true,
+            );
+            let queue = ticket(h, REQ, "conversation.queue");
+            let generate = ticket(h, REQ, "conversation.generate");
+            let open = ticket(h, BASE_REQ, "version.open");
+            handoff_experimental(
+                h,
+                &queue,
+                &generate,
+                &open,
+                &preview,
+                &enable,
+                APP,
+                REQ,
+                &revision(EXPECTED_PACKAGE),
+                offline::TWO,
+                offline::TWO_HASH,
+                &input,
+                &head,
+            )
+            .unwrap();
+            assert_eq!(audits(base), (2, 2, 1, started, writes));
+            assert_eq!(publishes(&head.dir).len(), 4);
+            log::warn!(
+                "N01_PROTECTED_REVISION approvals=2 activations=1 writes={writes} run={RUN_ID}"
+            );
+            "改版已模拟批准 · 未启用"
+        }
+        "enable" => {
+            activate(
+                h,
+                &preview,
+                &enable,
+                REQ,
+                offline::TWO,
+                offline::TWO_HASH,
+                &input,
+                &head,
+            );
+            state.active = false;
+            assert_eq!(audits(base), (2, 2, 2, started, writes));
+            assert_eq!(publishes(&head.dir).len(), 6);
+            log::warn!(
+                "N01_PROTECTED_ENABLED approvals=2 activations=2 repeat=0 writes={writes} run={RUN_ID}"
+            );
+            "新版已启用一次"
+        }
+        _ => return,
+    };
+    state.outer.emit("caption", json!(notice));
+}
