@@ -45,6 +45,13 @@ pub struct DurableMemory {
 /// Use a shared mutex for concurrent controls. A plain Policy is synchronous only.
 pub trait CommitPolicy {
     fn with_policy<T>(&self, check: impl FnOnce(&Policy) -> Result<T, Error>) -> Result<T, Error>;
+
+    /// Concurrent hosts must check the original, host-issued request identity
+    /// under the task lock, including after reopening with a fresh permit.
+    /// Synchronous callers rely on their own dispatch fence.
+    fn with_operation<T>(&self, _operation: &str, check: impl FnOnce(&Policy) -> Result<T, Error>) -> Result<T, Error> {
+        self.with_policy(check)
+    }
 }
 
 impl CommitPolicy for Policy {
@@ -56,6 +63,10 @@ impl CommitPolicy for Policy {
 impl<T: CommitPolicy> CommitPolicy for std::sync::Arc<T> {
     fn with_policy<R>(&self, check: impl FnOnce(&Policy) -> Result<R, Error>) -> Result<R, Error> {
         self.as_ref().with_policy(check)
+    }
+
+    fn with_operation<R>(&self, operation: &str, check: impl FnOnce(&Policy) -> Result<R, Error>) -> Result<R, Error> {
+        self.as_ref().with_operation(operation, check)
     }
 }
 
@@ -172,7 +183,7 @@ impl DurableMemory {
             blocked: false,
         };
         let mut anchor = self.anchor.clone();
-        let permit = authority.with_policy(|policy| {
+        let permit = authority.with_operation(operation, |policy| {
             if !self.session_current(policy) {
                 return Err(Error::Denied);
             }
@@ -230,7 +241,7 @@ impl DurableMemory {
             return Err(Error::Unknown);
         }
         let decision = authority
-            .with_policy(|policy| {
+            .with_operation(operation, |policy| {
                 self.recheck(policy, &permit, scope)?;
                 Ok(anchor_store.advance(Some(&self.anchor), &anchor))
             })
@@ -242,7 +253,7 @@ impl DurableMemory {
                 if anchor_store.load().ok().flatten().as_ref() != Some(&anchor) {
                     return Err(Error::Unknown);
                 }
-                authority.with_policy(|policy| {
+                authority.with_operation(operation, |policy| {
                     self.recheck(policy, &permit, scope)?;
                     self.memory = next;
                     self.anchor = anchor;

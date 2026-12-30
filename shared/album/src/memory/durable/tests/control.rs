@@ -1,5 +1,8 @@
 use super::*;
 
+#[cfg(unix)]
+mod process;
+
 const INDEXED: Change<'static> = Change::Switch { package: "memory-indexed" };
 const ORDERED: Change<'static> = Change::Switch { package: "memory-ordered" };
 
@@ -75,6 +78,56 @@ fn independent_task(migrate: &Scope) {
     std::fs::remove_dir_all(other).unwrap();
 }
 
+fn seed(
+    policy: &mut Policy,
+    migrate: &Scope,
+    candidates: &mut impl Candidates,
+    anchors: &mut impl AnchorStore,
+) -> DurableMemory {
+    let mut worker = DurableMemory::create(policy, migrate, candidates, anchors).unwrap();
+    for id in ["preference", "private", "hidden", "deleted", "unapproved"] {
+        let put = scope("memory.write", id);
+        policy.grant(put.clone());
+        worker.commit(policy, &put, id, Change::Put { id, value: "confirmed" }, candidates, anchors).unwrap();
+    }
+    for (grant, change) in [
+        (scope("memory.delete", "deleted"), Change::Delete { id: "deleted" }),
+        (scope("memory.revoke", "hidden"), Change::Revoke { id: "hidden" }),
+    ] {
+        policy.grant(grant.clone());
+        worker.commit(policy, &grant, &grant.action, change, candidates, anchors).unwrap();
+    }
+    worker
+}
+
+fn barriers(
+    mut anchors: CountingAnchor,
+    objects: PathBuf,
+    counts: Arc<Mutex<Counts>>,
+    phase: Phase,
+    gate: &Gate,
+) -> (PausedCandidates<CountingCandidates>, PausedReceipt) {
+    let published = phase != Phase::Prepared;
+    if phase == Phase::LostReceipt {
+        anchors.inner.failure = Failure::After;
+    }
+    let receipt = PausedReceipt {
+        store: anchors,
+        gate: (phase == Phase::LateReceipt).then(|| gate.clone()),
+        published: false,
+    };
+    let prepare_gate = Gate::new();
+    if published {
+        prepare_gate.release();
+    }
+    let paused = PausedCandidates {
+        inner: CountingCandidates { inner: Files(objects), counts },
+        gate: if published { prepare_gate } else { gate.clone() },
+        needle: b"memory-indexed",
+    };
+    (paused, receipt)
+}
+
 fn interrupt(control: Control, phase: Phase) {
     let published = phase != Phase::Prepared;
     let dir = temp_dir("control");
@@ -99,40 +152,13 @@ fn interrupt(control: Control, phase: Phase) {
     for grant in [&migrate, &read, &write, &private, &deleted, &hidden] {
         policy.grant(grant.clone());
     }
-    let mut worker = DurableMemory::create(&policy, &migrate, &mut candidates, &mut anchors).unwrap();
-    for id in ["preference", "private", "hidden", "deleted", "unapproved"] {
-        let put = scope("memory.write", id);
-        policy.grant(put.clone());
-        worker
-            .commit(&policy, &put, id, Change::Put { id, value: "confirmed" }, &mut candidates, &mut anchors)
-            .unwrap();
-    }
-    for (grant, change) in [
-        (scope("memory.delete", "deleted"), Change::Delete { id: "deleted" }),
-        (scope("memory.revoke", "hidden"), Change::Revoke { id: "hidden" }),
-    ] {
-        policy.grant(grant.clone());
-        worker.commit(&policy, &grant, &grant.action, change, &mut candidates, &mut anchors).unwrap();
-    }
+    let mut worker = seed(&mut policy, &migrate, &mut candidates, &mut anchors);
     let mut late = DurableMemory::open(&policy, &migrate, &mut candidates, &mut anchors).unwrap();
     let before = *counts.lock().unwrap();
     let original = anchors.load().unwrap().unwrap();
     let gate = Gate::new();
     let release = ReleaseOnDrop(gate.clone());
-    if phase == Phase::LostReceipt {
-        anchors.inner.failure = Failure::After;
-    }
-    let mut receipt =
-        PausedReceipt { store: anchors, gate: (phase == Phase::LateReceipt).then(|| gate.clone()), published: false };
-    let prepare_gate = Gate::new();
-    if published {
-        prepare_gate.release();
-    }
-    let mut paused = PausedCandidates {
-        inner: CountingCandidates { inner: Files(objects.clone()), counts: counts.clone() },
-        gate: if published { prepare_gate } else { gate.clone() },
-        needle: b"memory-indexed",
-    };
+    let (mut paused, mut receipt) = barriers(anchors, objects.clone(), counts.clone(), phase, &gate);
     let policy = Mutex::new(policy);
     std::thread::scope(|threads| {
         let handle = threads.spawn(|| {
