@@ -25,6 +25,7 @@ esac
 n06=${NSH_N06_PROBE:-0}
 n06_hot=${NSH_N06_HOT:-off}
 n06_live=0
+upgrade_hot=0
 case "$n06" in
   0) ;;
   1) [ "${NSH_CROSS_TEST:-off}" = travel ] && [ "$n04" = 0 ] || exit 1 ;;
@@ -35,6 +36,9 @@ case "$n06_hot" in
   before-candidate|before-current|after-candidate|after-current) [ "$n06" = 1 ] || exit 1; n06_live=1 ;;
   after-n06) [ "$n06" = 1 ] || exit 1 ;;
   after-travel) [ "${NSH_CROSS_TEST:-off}:$n06:$first:$n03:$n04:$real" = travel:0:0:0:0: ] || exit 1 ;;
+  after-upgrade-base|after-upgrade-current)
+    [ "$first:$n06:$first_recovery" = 1:0:off ] || exit 1
+    upgrade_hot=1 ;;
   *) exit 1 ;;
 esac
 case "$n04" in
@@ -202,6 +206,7 @@ if [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then shared=8fbe619d31081
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
 if [ "${n06_hot#after-}" != "$n06_hot" ]; then
   hot_pin=bcdb66c90283beec78816dfdaed79ab579787e4a
+  [ "$upgrade_hot" = 0 ] || hot_pin=$(git rev-parse '7f64e0f65e78^{commit}')
   echo "N06_HOT_OWNER pin=$hot_pin"
   for source in exclusive.rs page.rs recovery.rs; do
     target="$out/personal/shared/src/$source"
@@ -237,6 +242,12 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
     if [ "$first_recovery" != off ]; then
       cp androidTest/nsh-rust-appview/first_recovery.rs "$out/src/"
       sed "s/__RECOVERY_MODE__/$first_recovery/" androidTest/nsh-rust-appview/outer/FirstRecovery.tsx > "$out/outer/App.tsx"
+    fi
+    if [ "$upgrade_hot" = 1 ]; then
+      cp androidTest/nsh-rust-appview/n06.rs androidTest/nsh-rust-appview/n06_hot.rs "$out/src/"
+      sed "s/__UPGRADE_HOT_MODE__/$n06_hot/" androidTest/nsh-rust-appview/outer/FirstHot.tsx > "$out/outer/App.tsx"
+      git show "$hot_pin:personal/nsh_split_fixture/view_revocation.rs" > "$out/src/view_revocation.rs"
+      echo "N06_HOT_SOURCE name=view_revocation.rs sha256=$(hash "$out/src/view_revocation.rs")"
     fi
     python3 -B androidTest/nsh-rust-appview/prepare_first.py "$out"
   elif [ "$n04" = 1 ]; then
@@ -282,6 +293,7 @@ n04 = ["travel"]
 n06 = ["travel"]
 n06-hot = ["n06"]
 n06-hot-fixed = ["n06-hot"]
+protected-hot = ["protected-first", "n06-hot-fixed"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -303,7 +315,7 @@ export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" CC_aarch64_linux_android="$ndk/bin/aarch64-linux-android30-clang" AR_aarch64_linux_android="$ndk/bin/llvm-ar"
 export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android30 --sysroot=$ndk/sysroot"
 sandbox='(version 1)(allow default)(deny network*)'
-if [ "$n06" = 1 ]; then
+if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ]; then
   signer=personal/evidence/task-e5a64a8617dd/android_signer
   git archive "$shared" "$signer/Cargo.toml" "$signer/Cargo.lock" | tar -xf - -C "$out"
   mkdir "$out/$signer/src"
@@ -324,6 +336,7 @@ if [ "$cross" = travel ]; then
   [ "$first_recovery" = off ] || features=first-recovery
   [ "$n04" = 0 ] || features=n04
   [ "$n06" = 0 ] || features=n06
+  [ "$upgrade_hot" = 0 ] || features=protected-hot
   if [ "$n06_live" = 1 ]; then
     case "$n06_hot" in before-*) features=n06-hot ;; after-*) features=n06-hot-fixed ;; esac
   fi
@@ -392,7 +405,7 @@ PYAUDIT
     ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
   esac
   set -- "$out/v1.nshpkg" "$out/v2.nshpkg"
-  if [ "$n06" = 1 ]; then set -- "$@" "$out/expanded.nshpkg"; fi
+  if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ]; then set -- "$@" "$out/expanded.nshpkg"; fi
   python3 -B - "$phone_now" "$@" <<'PYCERT'
 import base64, json, struct, sys, time
 phone_now = int(sys.argv[1])
@@ -439,7 +452,7 @@ if [ "$cross" != off ]; then
   echo "SIGNED_APPVIEW_FOREGROUND app=$app pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r') keyguard=clear top_resumed=1"
 fi
 if [ "$first" = 1 ]; then
-  export NSH_N01_FIRST=1 NSH_N01_RECOVERY="$first_recovery" PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
+  export NSH_N01_FIRST=1 NSH_N01_RECOVERY="$first_recovery" NSH_N06_HOT="$n06_hot" PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
   pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
   python3 -B androidTest/nsh-rust-appview/drive_first.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   exit 0

@@ -159,6 +159,8 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
         .flatten();
     #[cfg(feature = "first-recovery")]
     let installed = installed.filter(|&build| !recovery_probe::blocks_open(&base, build));
+    #[cfg(feature = "protected-hot")]
+    let installed = installed.filter(|_| !hot_start_denied(&base));
     if let Some(build) = installed {
         let mut h = reopen_host(&base);
         let root = PublicKey::from_base64(ROOT.trim()).unwrap();
@@ -216,11 +218,18 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
         state: None,
         _health: None,
         first_context: Some(context.clone()),
+        #[cfg(feature = "n06")]
+        blocked_context: None,
     }
 }
 
 pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {
     let base = storage_dir(context);
+    #[cfg(feature = "protected-hot")]
+    if action == "status" && hot_state(&base).as_deref() == Some("current") {
+        context.emit("caption", json!("分账页已停用，原草稿保留"));
+        return;
+    }
     let root = PublicKey::from_base64(ROOT.trim()).unwrap();
     if action == "init" && !base.exists() {
         initialize(&base, &root);
@@ -406,6 +415,132 @@ pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {
         _ => return,
     };
     context.emit("caption", json!(notice));
+}
+
+#[cfg(feature = "protected-hot")]
+pub(super) fn hot_snapshot(base: &Path) -> Value {
+    let sql = db(base);
+    let current: (u64, String, Vec<u8>) = sql
+        .query_row(
+            "SELECT build,request,package FROM current_versions WHERE user=?1 AND app=?2",
+            [USER, APP],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        (current.0, current.1.as_str(), current.2.as_slice()),
+        (2, REQ, offline::TWO)
+    );
+    let mut query = sql.prepare(
+        "SELECT build,package_digest FROM experimental_activations WHERE user=?1 AND app=?2 ORDER BY build",
+    ).unwrap();
+    let activated: Vec<(u64, String)> = query
+        .query_map([USER, APP], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        activated,
+        [(1, EXPECTED_PACKAGE.into()), (2, offline::TWO_HASH.into())]
+    );
+    let (requests, candidates, changes, starts, writes) = audits(base);
+    assert_eq!((requests, candidates, changes), (2, 2, 2));
+    let (title, inputs): (String, String) = sql
+        .query_row(
+            "SELECT title,inputs FROM drafts WHERE user=?1 AND app=?2",
+            [USER, APP],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    let inputs: Value = serde_json::from_str(&inputs).unwrap();
+    let root = PublicKey::from_base64(ROOT.trim()).unwrap();
+    let head = head(base, &root);
+    assert_eq!(head.pointer().unwrap().0, 6);
+    assert_eq!(publishes(&head.dir).len(), 6);
+    json!({"title":title,"inputs":inputs,"writes":writes,"starts":starts,
+           "current_build":current.0,"activated":activated,
+           "head_sha256":hash(&serde_json::to_vec(&tree_hashes(&head.dir)).unwrap())})
+}
+
+#[cfg(feature = "protected-hot")]
+fn hot_state(base: &Path) -> Option<String> {
+    match fs::read_to_string(base.join("protected-hot-state")) {
+        Ok(state) => Some(state),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+        Err(err) => panic!("read protected hot state: {err}"),
+    }
+}
+
+#[cfg(feature = "protected-hot")]
+fn hot_start_denied(base: &Path) -> bool {
+    let Some(target) = hot_state(base) else {
+        return false;
+    };
+    let snapshot = hot_snapshot(base);
+    let root = PublicKey::from_base64(ROOT.trim()).unwrap();
+    let trust_dir = base.join("trust");
+    let input = TrustInput {
+        directory: &trust_dir,
+        root: &root,
+        approved: &approved(),
+        runtime: "0.11.1",
+    };
+    let trust = n06::trust_for_build(&input, 2);
+    if target == "old" {
+        assert!(matches!(
+            trust.verify(PACKAGE, ""),
+            Err(nsh_package::Error::Revoked(_))
+        ));
+        assert_eq!(trust.verify(offline::TWO, "").unwrap().app.build, 2);
+        log::warn!(
+            "N06_UPGRADE_COLD_OLD_REVOKED floor=2 current_build=2 snapshot={snapshot} run={RUN_ID}"
+        );
+        return false;
+    }
+    assert_eq!(target, "current");
+    let stopped: Value =
+        serde_json::from_slice(&fs::read(base.join("protected-hot-snapshot.json")).unwrap())
+            .unwrap();
+    assert_eq!(snapshot, stopped);
+    let old = trust.verify(PACKAGE, "").unwrap_err();
+    let current = trust.verify(offline::TWO, "").unwrap_err();
+    assert!(matches!(old, nsh_package::Error::Rollback { .. }));
+    assert!(matches!(current, nsh_package::Error::Revoked(_)));
+    log::warn!("N06_UPGRADE_TRUST floor=2 old={old:?} current={current:?} run={RUN_ID}");
+    let head = head(base, &root);
+    let mut h = reopen_host(base);
+    for (build, digest, expected) in [
+        (2, offline::TWO_HASH, current.to_string()),
+        (
+            1,
+            EXPECTED_PACKAGE,
+            "current attestation mismatch".to_owned(),
+        ),
+    ] {
+        let open = ticket(&mut h, REQ, "version.open");
+        assert_eq!(
+            h.reopen_experimental(&open, APP, digest, &input, &head)
+                .unwrap_err(),
+            expected
+        );
+        h.recover().unwrap();
+        let open = ticket(&mut h, REQ, "version.open");
+        let start = ticket(&mut h, REQ, "version.start");
+        let error = h
+            .begin_start_experimental(&start, &open, APP, digest, "hot-denied", &input, &head)
+            .err()
+            .unwrap();
+        assert_eq!(error, expected);
+        log::warn!(
+            "N06_UPGRADE_START_DENIED requested_build={build} reason={error:?} run={RUN_ID}"
+        );
+        h.recover().unwrap();
+    }
+    assert_eq!(hot_snapshot(base), snapshot);
+    log::warn!(
+        "N06_UPGRADE_COLD_STOPPED startup_delta=0 draft_delta=0 current_build=2 snapshot={snapshot} run={RUN_ID}"
+    );
+    true
 }
 
 fn activate(

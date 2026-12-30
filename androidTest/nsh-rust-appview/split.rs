@@ -278,6 +278,10 @@ impl NativeComponent for MiniApp {
  fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
     #[cfg(feature="offline")]
     if _name=="action" {
+        #[cfg(feature="n06-hot")]
+        if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
+            if n06_hot::control(&self.app, state, action) { return; }
+        }
         #[cfg(feature="protected-first")]
         if let Some(action)=_value.and_then(JsonValue::as_str).filter(|action|!action.is_empty()) {
             if let Some(context)=&self.first_context {
@@ -295,8 +299,6 @@ impl NativeComponent for MiniApp {
             return;
         }
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
-            #[cfg(feature="n06-hot")]
-            if n06_hot::control(&self.app, state, action) { return; }
             #[cfg(not(feature="travel"))]
             offline::control(&mut state.lock().unwrap(),action);
             #[cfg(all(feature="travel", not(any(feature="n04",feature="n06"))))]

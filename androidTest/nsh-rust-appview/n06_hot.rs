@@ -24,6 +24,9 @@ fn base(state: &State) -> &Path {
 }
 
 fn audit(state: &State) -> Value {
+    #[cfg(feature = "protected-hot")]
+    return first::hot_snapshot(base(state));
+    #[cfg(not(feature = "protected-hot"))]
     n06::audit_candidate(base(state), true)
 }
 
@@ -82,14 +85,31 @@ fn stopped_bundle() -> Bundle {
 fn receive(app: &AppView, state: &Mutex<State>, current: bool) {
     let channel = app.host();
     let mut s = state.lock().unwrap();
-    assert!(s.active && s.healthy && s.build == 1);
+    assert!(s.active && s.healthy);
+    let build = if cfg!(feature = "protected-hot") {
+        2
+    } else {
+        1
+    };
+    assert_eq!(s.build, build);
+    let hold = build == 1 || current;
     let original = audit(&s);
-    assert_eq!(&original, s.hot.original.as_ref().unwrap());
-    let call = s.hot.held.as_ref().unwrap();
-    assert_eq!(channel.calls_in_flight(), 1);
-    let sender = call.sender();
-    let payload = serde_json::to_vec(call.data()).unwrap();
-    let text = if current { CURRENT } else { NEXT };
+    assert_eq!(channel.calls_in_flight(), usize::from(hold));
+    if hold {
+        assert_eq!(&original, s.hot.original.as_ref().unwrap());
+        let call = s.hot.held.as_ref().unwrap();
+        s.hot.submitted = Some(serde_json::to_vec(call.data()).unwrap());
+        s.hot.sender = s.hot.held.as_ref().map(HostCall::sender);
+    } else {
+        assert!(s.hot.held.is_none());
+        s.hot.original = Some(original.clone());
+    }
+    let revoke_v2 = current == (build == 2);
+    let (text, revoked) = if revoke_v2 {
+        (NEXT, TWO)
+    } else {
+        (CURRENT, PACKAGE)
+    };
     let list = Revocations::from_json(text).unwrap();
     let root = PublicKey::from_base64(ROOT.trim()).unwrap();
     let trust_dir = s.trust_dir.clone();
@@ -99,7 +119,11 @@ fn receive(app: &AppView, state: &Mutex<State>, current: bool) {
         approved: &approved(),
         runtime: "0.11.1",
     };
-    let identity = n06::trust(&input).verify(PACKAGE, "").unwrap().sha256;
+    let active = if build == 2 { TWO } else { PACKAGE };
+    let identity = n06::trust_for_build(&input, build)
+        .verify(active, "")
+        .unwrap()
+        .sha256;
     let begun = std::time::Instant::now();
     #[cfg(feature = "n06-hot-fixed")]
     let accepted = s.h.apply_package_revocations(&input, list).unwrap();
@@ -108,40 +132,38 @@ fn receive(app: &AppView, state: &Mutex<State>, current: bool) {
     #[cfg(feature = "n06-hot-fixed")]
     let sequence = accepted.sequence;
     assert_eq!(sequence, 2);
-    let store = n06::trust(&input);
-    assert_eq!(
-        store
-            .verify(if current { TWO } else { PACKAGE }, "")
-            .unwrap()
-            .app
-            .build,
-        if current { 2 } else { 1 }
-    );
-    let error = store
-        .verify(if current { PACKAGE } else { TWO }, "")
-        .unwrap_err();
+    let store = n06::trust_for_build(&input, build);
+    let old = store.verify(PACKAGE, "").map(|p| p.app.build);
+    let next = store.verify(TWO, "").map(|p| p.app.build);
+    let retained = if revoke_v2 { &old } else { &next };
+    if revoke_v2 && build == 2 {
+        assert!(matches!(retained, Err(Error::Rollback { .. })));
+    } else {
+        assert_eq!(retained.as_ref().ok(), Some(&if revoke_v2 { 1 } else { 2 }));
+    }
+    let error = store.verify(revoked, "").unwrap_err();
     assert!(matches!(error, Error::Revoked(_)));
     let micros = begun.elapsed().as_micros();
     assert_eq!(audit(&s), original);
     log::warn!(
-        "N06_HOT_ACCEPTED fixed={FIXED} current={current} sequence={sequence} list={} identity={identity} result={error:?} pending=1 writes={} verify_us={micros} run={RUN_ID}",
+        "N06_HOT_ACCEPTED fixed={FIXED} current={current} build={build} old={old:?} next={next:?} sequence={sequence} list={} identity={identity} result={error:?} pending={} writes={} verify_us={micros} run={RUN_ID}",
         digest(text.as_bytes()),
+        usize::from(hold),
         original["writes"]
     );
     #[cfg(feature = "n06-hot-fixed")]
     if current {
+        let payload = s.hot.submitted.clone().unwrap();
         assert_eq!(
             dispatch(&mut s, &payload).unwrap_err(),
             "page package revoked"
         );
         assert_eq!(audit(&s), original);
-        assert!(!sender.is_closed());
+        assert!(!s.hot.sender.as_ref().unwrap().is_closed());
         log::warn!("N06_HOT_FENCED before_teardown=1 attempted=1 write_delta=0 run={RUN_ID}");
         s.active = false;
     }
-    s.hot.sender = Some(sender);
     s.hot.current = current;
-    s.hot.submitted = Some(payload);
     s.outer.emit("caption", json!("吊销清单已核验"));
     drop(s);
     // Replacing the AppView guest can stop an engine thread waiting on the host lock.
@@ -216,7 +238,7 @@ pub(super) fn control(app: &AppView, state: &Mutex<State>, action: &str) -> bool
         "hot-audit" => {
             let snapshot = audit(&s);
             let original = s.hot.original.as_ref().unwrap();
-            let closed = s.hot.sender.as_ref().unwrap().is_closed();
+            let closed = s.hot.sender.as_ref().is_some_and(HostSender::is_closed);
             if FIXED && s.hot.current {
                 assert!(closed);
                 assert!(format!("{:?}", app.host()).contains("handlers: []"));
@@ -231,10 +253,25 @@ pub(super) fn control(app: &AppView, state: &Mutex<State>, action: &str) -> bool
                 assert!(!closed);
                 assert_eq!(
                     snapshot["writes"].as_i64(),
-                    original["writes"].as_i64().map(|x| x + 2)
+                    original["writes"]
+                        .as_i64()
+                        .map(|x| x + if s.build == 2 { 1 } else { 2 })
                 );
             }
-            if s.hot.current {
+            if cfg!(feature = "protected-hot") {
+                if s.hot.current {
+                    fs::write(
+                        base(&s).join("protected-hot-snapshot.json"),
+                        snapshot.to_string(),
+                    )
+                    .unwrap();
+                }
+                fs::write(
+                    base(&s).join("protected-hot-state"),
+                    if s.hot.current { "current" } else { "old" },
+                )
+                .unwrap();
+            } else if s.hot.current {
                 fs::write(base(&s).join("n06-cold-snapshot"), snapshot.to_string()).unwrap();
                 fs::write(base(&s).join("n06-case"), "hot-current").unwrap();
             } else {

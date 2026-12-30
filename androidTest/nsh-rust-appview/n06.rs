@@ -98,9 +98,13 @@ pub(super) fn audit_candidate(base: &Path, previewed: bool) -> Value {
 }
 
 pub(super) fn trust(t: &TrustInput) -> TrustStore {
+    trust_for_build(t, 1)
+}
+
+pub(super) fn trust_for_build(t: &TrustInput, build: u64) -> TrustStore {
     let mut store = open_store(t.directory, StoreAccess::Existing).unwrap();
     store.add_root(t.root.clone());
-    assert_eq!(store.accepted_build(APP), Some(1));
+    assert_eq!(store.accepted_build(APP), Some(build));
     store
 }
 
@@ -304,6 +308,8 @@ pub fn blocked_reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         app,
         state: None,
         _health: None,
+        #[cfg(feature = "protected-first")]
+        first_context: None,
         blocked_context: Some(context.clone()),
     }
 }

@@ -39,7 +39,7 @@ adapter = "".join([
 adapter = re.sub(r'^\s*#\[cfg\(feature = "(?:experimental|upgrade|receipts)"\)\]\s*$', "", adapter,
                  flags=re.MULTILINE)
 adapter = edit(adapter, "upgrade::receipt::publication", "receipt::publication")
-adapter += '#[cfg(feature = "first-recovery")]\n'
+adapter += '#[cfg(any(feature = "first-recovery", feature = "protected-hot"))]\n'
 adapter += section(native, "fn tree_hashes(", '#[cfg(feature = "experimental")]\nfn make_tree_readonly')
 
 wire = ast.parse(read(PIN, "task-824e719fbdc2/wire.py"))

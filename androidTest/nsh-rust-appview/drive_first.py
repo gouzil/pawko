@@ -79,6 +79,7 @@ def interrupted_restart(stage):
 
 
 recovery = os.environ.get("NSH_N01_RECOVERY", "off")
+hot = os.environ.get("NSH_N06_HOT", "off")
 assert recovery in ("off", "approval", "activation", "upgrade-approval", "upgrade-activation")
 d.ui("对话首发 · 测试安装" if recovery == "off" else "对话首发 · 恢复测试")
 no_page("initial")
@@ -137,7 +138,7 @@ def upgrade_step(label, stage, notice):
     return fields
 
 
-if recovery.startswith("upgrade-"):
+if recovery.startswith("upgrade-") or hot.startswith("after-upgrade-"):
     x, y = d.region(travel.view(row), "成人A weight")
     assert d.foreground() and x > 135
     d.device("shell", "input", "swipe", str(x), str(y), str(x - 135), str(y), "340")
@@ -189,5 +190,10 @@ d.device("shell", "input", "swipe", str(x), str(y), str(x + 135), str(y), "340")
 row, _, changes = travel.updates("child-swipe", row, total=30000, fixed=0)
 assert all(receipt[3]["inputs"]["weights"][:2] == [10, 10] for receipt in changes)
 assert row[3]["inputs"]["weights"][2] > 5
+if hot.startswith("after-upgrade-"):
+    from drive_n06_hot import run_upgrade
+
+    run_upgrade(row, hot, opened)
+    raise SystemExit(0)
 opened(2, row)
 print(f"N01_PROTECTED_ANDROID_OK builds=2 activations=2 same_install=1 case={recovery}", flush=True)
