@@ -1,0 +1,86 @@
+use nsh::{
+    AppView, ComponentContext, Components, NativeComponent, SurfaceOptions,
+    jni::{JNIEnv, objects::GlobalRef},
+};
+use nsh_core::JsonValue;
+mod entry;
+use serde_json::json;
+use std::{fs, rc::Rc};
+const ROOT: &str = "/data/user/0/com.example.pawkop06voice/files";
+
+mod session;
+use std::sync::{
+    Mutex,
+    atomic::{AtomicUsize, Ordering},
+};
+static REVISION: AtomicUsize = AtomicUsize::new(0);
+
+static SESSION: Mutex<Option<session::Session>> = Mutex::new(None);
+
+fn handle(op: &str, source: &str) -> String {
+    static DIAGNOSTIC: std::sync::Once = std::sync::Once::new();
+    DIAGNOSTIC.call_once(|| {
+        fs::create_dir_all(ROOT).unwrap();
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let _ = fs::write(format!("{ROOT}/fixture-error"), format!("{info}"));
+            previous(info);
+        }));
+    });
+    let mut slot = SESSION.lock().unwrap();
+    if op == "new" && source == "page" && slot.as_ref().is_none_or(|s| s.done()) {
+        *slot = Some(session::Session::new());
+    }
+    let Some(session) = slot.as_mut() else {
+        return "暂无合成会话".into();
+    };
+    let mut state = session.apply(op, source);
+    state["sequence"] = json!(REVISION.fetch_add(1, Ordering::Relaxed) + 1);
+    state["origin"] = json!(source);
+    state["op"] = json!(op);
+    state["pid"] = json!(std::process::id());
+    fs::write(format!("{ROOT}/next"), state.to_string()).unwrap();
+    fs::rename(format!("{ROOT}/next"), format!("{ROOT}/state")).unwrap();
+    state["text"].as_str().unwrap().to_owned()
+}
+
+struct Host {
+    view: AppView,
+    context: ComponentContext,
+}
+
+impl NativeComponent for Host {
+    fn view(&self) -> &GlobalRef {
+        self.view.view()
+    }
+    fn set_prop(&mut self, _: &mut JNIEnv<'_>, key: &str, value: Option<&JsonValue>) {
+        if key != "action" {
+            return;
+        }
+        let Some(command) = value.and_then(JsonValue::as_str) else {
+            return;
+        };
+        let Some((_, action)) = command.split_once('|') else {
+            return;
+        };
+        let value = handle(action, "page");
+        self.context.emit("state", json!(value));
+    }
+}
+nsh::components!(|components: &Components| {
+    components.register(
+        "test.p06",
+        Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {
+            let view = context
+                .with_env(|env| {
+                    AppView::new(
+                        env,
+                        context.android_context().as_obj(),
+                        SurfaceOptions::default(),
+                    )
+                })
+                .unwrap();
+            Box::new(Host { view, context })
+        }),
+    );
+});

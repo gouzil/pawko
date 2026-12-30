@@ -5,7 +5,7 @@ out=$1
 phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
-if [ -n "$real" ] && { [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
+if [ -n "$real" ] && { [ "$4" = window-voice ] || [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
     echo "$4 is an AVD-only fixture" >&2
     exit 1
 fi
@@ -32,12 +32,13 @@ else
     [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
 fi
 app=com.example.pawkop08window
-if [ "$4" = window-catalog ]; then
+if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     [ "$NSH_SERIAL" = emulator-5598 ]
     [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
     [ "$(adb -s "$NSH_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]
     ps -ww -axo args= | awk '/qemu-system-.* -avd pawko_nsh_test -port 5598 / && / -read-only / && / -no-snapshot / && !/awk / {n++} END {exit n != 1}'
     app=com.example.pawkop01catalog
+    if [ "$4" = window-voice ]; then app=com.example.pawkop06voice; fi
 fi
 package_absent() {
     listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app") || return 1
@@ -53,7 +54,11 @@ package_absent || { echo 'test package query failed or already installed' >&2; e
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 if [ "$4" = window-writer ]; then export P034_WRITER_UI=1; else unset P034_WRITER_UI; fi
 if [ "$4" = window-scope ]; then export P08_SCOPE_UI=1; else unset P08_SCOPE_UI; fi
-if [ "$4" = window-catalog ]; then
+if [ "$4" = window-voice ]; then
+    cp androidTest/p06/entry.rs androidTest/p06/session.rs "$out/src/"
+    cp androidTest/p06/voice.rs "$out/src/lib.rs"
+    cp androidTest/p06/App.tsx "$out/outer/"
+elif [ "$4" = window-catalog ]; then
     cp androidTest/p01/catalog.rs "$out/src/lib.rs"
     cp androidTest/p01/App.tsx "$out/outer/"
 else
@@ -74,7 +79,7 @@ nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crat
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
 serde_json = "1"
 MANIFEST
-if [ "$4" = window-catalog ]; then
+if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     echo "pawko-album = { path = \"$out/source/shared/album\" }" >> "$out/Cargo.toml"
 fi
 sdk="$HOME/Library/Android/sdk"
@@ -90,13 +95,13 @@ cargo() {
 cargo metadata --format-version 1 --filter-platform aarch64-linux-android > "$out/metadata.json"
 cargo tree --locked --target aarch64-linux-android -e normal,build --prefix none > "$out/window.tree"
 rg '^(nsh-platform-android|nsh-core|nsh-engine|jni|jni-sys) v' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
-if [ "$4" = window-catalog ]; then
+if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     rg '^pawko-album ' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
     cargo tree --locked --target aarch64-linux-android --invert jni --depth 2 | cut -d' ' -f1-4
 fi
 cargo build --locked --target aarch64-linux-android
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_p08_window.so"
-"$ndk/bin/llvm-strip" --strip-debug -o "$out/libphone.so" "$phone"
+if [ -n "$phone" ]; then "$ndk/bin/llvm-strip" --strip-debug -o "$out/libphone.so" "$phone"; fi
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
 if [ "$4" = window-scope ]; then
     echo "P08_SCOPE_INPUT phone=$(hash "$phone") mac=$(hash "$mac")"
@@ -116,17 +121,22 @@ with zipfile.ZipFile(apk) as z:
         "lib/arm64-v8a/libphone.so": out / "libphone.so",
         "lib/arm64-v8a/libnsh.so": out / "runtime/android/release/lib/arm64-v8a/libnsh.so",
     }
+    if (out / "shortcuts.zip").exists():
+        del expected["lib/arm64-v8a/libphone.so"]
     entries = [n for n in z.namelist() if n.endswith((".dex", ".so", ".jar", ".class"))]
     if sorted(entries) != sorted(expected) or any(z.read(n) != f.read_bytes() for n, f in expected.items()):
         raise SystemExit("unexpected APK executable contents")
+    if len(expected) == 2:
+        print("P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1")
+        sys.exit()
     print("P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=" + hashlib.sha256(apk.read_bytes()).hexdigest())
 PYAPK
 echo "P08_APK_SHA256 sha256=$(hash "$out/test.apk") size=$(stat -f %z "$out/test.apk")"
 echo "P08_APK_PERMISSIONS $(tr '\n' ' ' < "$out/permissions")"
 echo "P08_APK_DEX sha256=$(hash "$out/dex/classes.dex")"
 echo "P08_APK_LIBNSH sha256=$(hash "$out/runtime/android/release/lib/arm64-v8a/libnsh.so")"
-echo "P08_APK_LIBPHONE sha256=$(hash "$out/libphone.so")"
-for lib in "$out/libphone.so" "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"; do
+if [ -n "$phone" ]; then echo "P08_APK_LIBPHONE sha256=$(hash "$out/libphone.so")"; fi
+for lib in ${phone:+"$out/libphone.so"} "$out/runtime/android/release/lib/arm64-v8a/libnsh.so"; do
     echo "P08_ELF $(basename "$lib")"
     "$ndk/bin/llvm-readelf" -d "$lib" | rg 'NEEDED'
 done
@@ -182,10 +192,15 @@ for scenario in "$@"; do
     echo "P08_APK_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
     echo "P08_APK_RUNAS $(adb -s "$NSH_SERIAL" shell run-as "$app" id | tr -d '\r' | tr '\n' ' ')"
     [ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
-    printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
+    if [ "$scenario" = window-voice ]; then
+        echo "P06 APK permissions=0 API=35 arm64=1"
+        python3 -B androidTest/p06/window.py "$NSH_SERIAL" "$app" "$remote"
+    else
+        printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
+    fi
     if [ "$scenario" = window-catalog ]; then
         python3 -B androidTest/p01/window.py "$NSH_SERIAL" "$app" "$remote"
-    else
+    elif [ "$scenario" != window-voice ]; then
         python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$scenario"
     fi
     adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null

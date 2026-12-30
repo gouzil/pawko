@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="interrupt" android:shortcutShortLabel="@string/interrupt">
+    <intent android:action="com.example.pawkop06voice.interrupt" android:targetPackage="com.example.pawkop06voice" android:targetClass="android.app.NativeActivity" />
+  </shortcut>
+  <shortcut android:shortcutId="mute" android:shortcutShortLabel="@string/mute">
+    <intent android:action="com.example.pawkop06voice.mute" android:targetPackage="com.example.pawkop06voice" android:targetClass="android.app.NativeActivity" />
+  </shortcut>
+  <shortcut android:shortcutId="stop" android:shortcutShortLabel="@string/stop">
+    <intent android:action="com.example.pawkop06voice.stop" android:targetPackage="com.example.pawkop06voice" android:targetClass="android.app.NativeActivity" />
+  </shortcut>
+  <shortcut android:shortcutId="revoke" android:shortcutShortLabel="@string/revoke">
+    <intent android:action="com.example.pawkop06voice.revoke" android:targetPackage="com.example.pawkop06voice" android:targetClass="android.app.NativeActivity" />
+  </shortcut>
+</shortcuts>
