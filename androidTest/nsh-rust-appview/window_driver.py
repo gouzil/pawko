@@ -34,7 +34,10 @@ if real is not None:
     SCREEN = (1080, 2400)
 else:
     target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal"}[mode]
-    if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
+    packages = {"com.example.pawkosplitrust" + target}
+    if mode == "equal":
+        packages.add("com.example.pawkosplitrustequalfresh")
+    if serial != "emulator-5598" or app not in packages:
         raise RuntimeError("isolated test package and serial required")
     SCREEN = (1080, 1920)
 if not re.fullmatch(r"/data/local/tmp/pawko-split-window-[a-zA-Z0-9]{8}", remote):
@@ -84,15 +87,12 @@ def foreground():
         for line in device("shell", "dumpsys", "activity", "activities").splitlines())
     if not ready:
         return False
-    if real is not None and not keyguard_clear():
-        return False
-    return True
+    return keyguard_clear()
 
 
 def ui(*values):
     for _ in range(5):
-        if real is not None:
-            assert foreground()
+        assert foreground()
         device("shell", "uiautomator", "dump", remote + "/ui.xml")
         root = ET.fromstring(device("shell", "cat", remote + "/ui.xml"))
         texts = {node.get("text") for node in root.iter("node") if node.get("package") == app}

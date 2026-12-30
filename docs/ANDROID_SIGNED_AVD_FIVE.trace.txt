@@ -1,0 +1,217 @@
+# API 35 arm64-v8a AVD, 1080x1920, -read-only -no-snapshot, serial and instance guards passed
+# Ordered, redacted selections. Unix seconds and SHA-256. NSH CLI valid digest belongs to the signed contents; package1/package2 are complete files.
+base=478338a89f67c67e20bb4e0f4a98d183f40a92c3
+real_adb_preflight=empty real_runs=0
+nsh_source=9b9260cd8ce04e797729e424c6188f79715bce85
+original_signer=6fe21e94cbf886268c6592f1bef251c829545db3
+input nsh 92ede7a7885812d9f72a05cbb8e9a5d8b34c41f95c77c15f8bd6551caea065eb
+input nsh-embed-android.zip 9102f125ad1effbe613f8ba07bb566d066819c179c7f1775907211337ca4e2c8
+input nsh.aar 627bfdf9ad89263e30b08ebba48746d41b2d9ca1fb6eb99761e217f63fa0cbe6
+input verified-1.js 6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+input verified-2.js 4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc
+input capabilities.json 03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+blob tools/nsh-android-signed-appview-test.sh c1063b62bdb6fc44a5bc409bd68cb4689beb5a98
+blob tools/nsh-test-apk.inc.sh c36f534605eb67dc3b4c245c1fd122e77e2bfcbe
+tested_blob androidTest/nsh-rust-appview/prepare_offline.py 06dc5d11137ee5f09b01e97c29d9e92495e609e7
+post_style_blob androidTest/nsh-rust-appview/prepare_offline.py 6c8b4090d357b7612917ef09ab5250f0566a725d
+blob androidTest/nsh-rust-appview/prepare_equal.py dcd9cd6c62876c0ed3e5e0874d94afe780772c16
+blob androidTest/nsh-rust-appview/prepare_equal_fresh.py be9bc982e097abf1483ec2af47ce4c66e5d63cd3
+blob androidTest/nsh-rust-appview/equal_fresh_signer.rs ea8db32ef3308eafca2379a8d3bf36c33399f530
+blob androidTest/nsh-rust-appview/split.rs 6093e3721c7854e0e667ea7463394853c14be857
+blob androidTest/nsh-rust-appview/cross.rs c1e725e5272f3ddbbcf0bbd87e840e793bf76544
+blob androidTest/nsh-rust-appview/drive_cross.py 0d8483958116987f3edb78b3a19a97b000428fc4
+blob androidTest/nsh-rust-appview/drive_offline.py e9c5f0d7f220dc20b113656b43a2ac678e666f8b
+tested_blob androidTest/nsh-rust-appview/window_driver.py 76e5fac46b698755308a581688def1d075044373
+post_style_blob androidTest/nsh-rust-appview/window_driver.py d7bfdbb563ef4358185b8d30cb0933220122ab10
+
+# Fixed negative controls
+U root_sha256=bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306
+U build=1 sha256=1afdea3f03a0cc74d57929d00f9c687b2ae09f0cd6fdaa4f9e4ea625c4d1abb3 not_before=1798511425 not_after=1798597885 host_unix=1798618138 avd_unix=1798618138 expired_both=1 apk_install=0
+U build=2 sha256=0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2 not_before=1798511425 not_after=1798597885 host_unix=1798618138 avd_unix=1798618138 expired_both=1 apk_install=0
+Equal root_sha256=e747cdde2af121e8b30aeaaae98d66fed83ed659e2f3dc8a80616001ef7ef8bd
+Equal build=1 sha256=3c00b24a51b040e88467d0d720b5ec36ce5040870961e4a191f63ed1062a08ec not_before=1798517981 not_after=1798521641 host_unix=1798618138 avd_unix=1798618138 expired_both=1 apk_install=0
+Equal build=2 sha256=d1aaa7ce70968447b1ec94810ca0fd6f23e9f885bffd7c4b69182f0ce5fb1b53 not_before=1798518005 not_after=1798521665 host_unix=1798618138 avd_unix=1798618138 expired_both=1 apk_install=0
+old_U_preinstall_guard=rejected package=v1.nshpkg installation=absent
+valid: com.example.n07.healthy 1 (build 1), release key 05a983d64f82164c, sha256 d08ca34d38dde753cfc5c4bdf76bb0ef32e1c3a33e66bc1742e73d156c6cfa83, 0 assets, bytecode for another runtime (the source runs)
+ValueError: synthetic certificate interval invalid or expired, fresh round required
+mode=equal exit=1 expected_rejection=1 apk_install=0
+
+# offline
+"source1_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
+"source2_sha256": "a6c60f77572f1092973ce5925d038177a46ce82686d883626dfb3d50301543bf"
+FRESH_SIGNED_ROUND root=ef37f20d37a06f62a0691a688669b36c9875a4b1cdd1e59ff6bdaab8ac7498f5 package1=f9d4dc8925ff27d8edb0e1c793df02624ba625d2313eb74374a6bce4140878fe package2=bbe7f6e95ad641f6bca91b2a733de04c712b1f1dba8f64d817e0bbadc8310ba4
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+valid: com.example.chat-split 1 (build 1), release key 01d261806bcf148a, sha256 da034a4d7bc2b2890069062b9887b9e820cac9cbd6d61c7de360d69f30ea0b72, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 01d261806bcf148a, sha256 68d8302fe789ce52c92de9bc9c595a5384024c5024037b7e6f68de3f1d40de9f, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=b9e78f067de366bea98b23a61a37ba05b15e90baa23660456b914e304e8e4c12 size=27566685 permissions=package: com.example.pawkosplitrustoffline
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so 6e030f3cc372332df1b38852ffdacc52b688dc9dd34f1467dd89faf57d9d31a7
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 324d7f0059b194aef43a81da9898fe256a807c6e7fb7a73c5ef4f81667b51b1e
+SIGNED_CERT v1.nshpkg not_before=1798618051 not_after=1798704511 host_unix=1798618180 phone_unix=1798618180 app=com.example.chat-split build=1 interval_utc=2026-12-30T08:07:31Z..2026-12-31T08:08:31Z
+SIGNED_CERT v2.nshpkg not_before=1798618051 not_after=1798704511 host_unix=1798618180 phone_unix=1798618180 app=com.example.chat-split build=2 interval_utc=2026-12-30T08:07:31Z..2026-12-31T08:08:31Z
+SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustoffline pid=3399 keyguard=clear top_resumed=1
+SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN
+N08_SLIDER 成人A weight [6,10,10]
+N08_PROCESS_REOPEN cached no_replay
+N08_RENAMED
+N08_SLIDER 成人A weight [4,10,10]
+N08_PENDING
+N08_PROCESS_REOPEN pending no_replay
+N08_SLIDER 成人A weight [3,10,10]
+N08_MOCK_HANDOFF
+N08_APPROVED
+N08_PROCESS_REOPEN enabled no_replay
+N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+N08_SLIDER Quick adjust [6,10,10]
+N08_WINDOW_CACHED_RENAME_QUEUE_RESUME_ONCE_OK
+exit=0
+
+# equal-fresh
+EQUAL_FRESH_SOURCE bundle-1.js sha256=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+EQUAL_FRESH_SOURCE bundle-2.js sha256=f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5
+EQUAL_FRESH_SOURCE capabilities.json sha256=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+"source1_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
+"source2_sha256": "f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5"
+FRESH_SIGNED_ROUND root=479f3c096e5d20b7f454a9ba970998a5501a61541e066f73b29058ca674e22c7 package1=6cd5d97e354186d0e8544c9271a4a58018dd715f0babc4ad736c29f5ad8e0786 package2=fd21c0837c29f2c4ff3a4bac3560036af3be761f7d14b6ee57114e63360106cd
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+valid: com.example.n07.healthy 1 (build 1), release key cac04280d7203df8, sha256 9d33f765ad21de4d491bfab3bd19dcc081917d2470682b25c2cc0d1b7ee17d33, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.n07.healthy 2 (build 2), release key cac04280d7203df8, sha256 8e8d1fe7cc4205c7ab04e6606f8eb184a488b792f137980a776154f4539e7519, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=6599d7b6da2db4778ca0b00d126840be4f2e491031ff8fcb5c35d1b46113d72f size=27574877 permissions=package: com.example.pawkosplitrustequalfresh
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so c57f17e3315ff2e6a73eb921be401a65c5aabe029da5801acffc3f779ba26dcb
+SIGNED_ARTIFACT assets/nsh/bundle.nshc db7f6a948eeedbcf0a9d7801cedee0d81f3c2ac06eebbd7151d4b83fc7cac777
+SIGNED_CERT v1.nshpkg not_before=1798618182 not_after=1798704642 host_unix=1798618264 phone_unix=1798618264 app=com.example.n07.healthy build=1 interval_utc=2026-12-30T08:09:42Z..2026-12-31T08:10:42Z
+SIGNED_CERT v2.nshpkg not_before=1798618182 not_after=1798704642 host_unix=1798618264 phone_unix=1798618264 app=com.example.n07.healthy build=2 interval_utc=2026-12-30T08:09:42Z..2026-12-31T08:10:42Z
+SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustequalfresh pid=4402 keyguard=clear top_resumed=1
+SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN
+N08_SLIDER 成人A weight [6,10,10]
+N08_MODEL_OPEN build=1 total=30000 weights=[6,10,10] title_ok=1
+N08_PROCESS_REOPEN cached no_replay
+N08_RENAMED
+N08_SLIDER 成人A weight [4,10,10]
+N08_PENDING
+N08_MODEL_OPEN build=1 total=30000 weights=[4,10,10] title_ok=1
+N08_PROCESS_REOPEN pending no_replay
+N08_SLIDER 成人A weight [3,10,10]
+N08_MOCK_HANDOFF
+N08_APPROVED
+N08_MODEL_OPEN build=2 total=30000 weights=[3,10,10] title_ok=1
+N08_PROCESS_REOPEN enabled no_replay
+N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+N08_V1_LAST_AND_V2_OPEN_WIDTHS [95, 319, 319] [95, 319, 319]
+N08_GRAPH_WIDTHS [95, 319, 319] to [245, 245, 245]
+N08_MODEL_ONE_SWIPE_CALLBACKS 3
+ SYNTHETIC_UPDATE_READBACK count=1 weights=[4,4,4] amounts=[10000,10000,10000]
+ SYNTHETIC_UPDATE_READBACK count=2 weights=[5,5,5] amounts=[10000,10000,10000]
+ SYNTHETIC_UPDATE_READBACK count=3 weights=[6,6,6] amounts=[10000,10000,10000]
+N08_MODEL_OPEN build=2 total=30000 weights=[6,6,6] title_ok=1
+N08_PROCESS_REOPEN equal-reopened no_replay
+N08_EQUAL_MODEL_ORIGINAL_SIGNED_TOTAL_30000_REOPEN_OK
+FRESH_SIGNED_EQUAL_ROUND_OK root=479f3c096e5d20b7f454a9ba970998a5501a61541e066f73b29058ca674e22c7 package1=6cd5d97e354186d0e8544c9271a4a58018dd715f0babc4ad736c29f5ad8e0786 package2=fd21c0837c29f2c4ff3a4bac3560036af3be761f7d14b6ee57114e63360106cd
+exit=0
+
+# upgrade
+"source1_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
+"source2_sha256": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
+FRESH_SIGNED_ROUND root=04ffe073224456cabce3ae734a191397c8e160dc06f60fbf2b4ae2342d8bfb4c package1=a6abcf10c81300a549e2927a52e4e95077ae8fe980116b4d88016d6e641c8684 package2=9d6f26a21085aee806a66ed820dce65a83438de84ff0edd6135b6c710d44b05b
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+valid: com.example.chat-split 1 (build 1), release key 7025d8984f064be2, sha256 38370c0c92a2cd1c7b5a9731ea57fc56bafee688131a54b0c57dc1fa199e0c1f, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 7025d8984f064be2, sha256 f38f038d6e121e747cb8513cec7fe21bb09d90b42d84b74f557a70ea1af48838, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=358dfe997f5470f51048453a9915eb5aa71f4f3f00cf50b81b51b17b79bd5e50 size=27558493 permissions=package: com.example.pawkosplitrustinflight
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so 3ff821f1650ec89d1a8c69a6ae3dc519d81f64741a6cb89821637928e41aad4b
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 45b9592dae704ea23fc5d203910204f1702a10bd1f89102a36273f0e748e5de4
+SIGNED_CERT v1.nshpkg not_before=1798618309 not_after=1798704769 host_unix=1798618393 phone_unix=1798618393 app=com.example.chat-split build=1 interval_utc=2026-12-30T08:11:49Z..2026-12-31T08:12:49Z
+SIGNED_CERT v2.nshpkg not_before=1798618309 not_after=1798704769 host_unix=1798618393 phone_unix=1798618393 app=com.example.chat-split build=2 interval_utc=2026-12-30T08:11:49Z..2026-12-31T08:12:49Z
+SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustinflight pid=5504 keyguard=clear top_resumed=1
+SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN
+OLD_PAGE_PENDING_SECOND_THUMB_MOVED
+CROSS_HEALTHY build=1
+ SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538]
+CROSS_1_REAL_UPDATE_HELD weights=[3,10,10]
+CROSS_2_V2_COMMITTED_OLD_CALL_PENDING mode=upgrade
+CROSS_3_REAL_OLD_CALL_DENIED reason=view version changed late_writes=0
+CROSS_4_DUPLICATE_OLD_LEASE_DENIED_V2_ATTEMPTS_ZERO
+CROSS_5_OLD_COMPONENT_DESTROYED_NO_REPLAY
+CROSS_6_NEW_SESSION_PENDING
+ CROSS_7_V2_OPEN_INHERITED
+CROSS_HEALTHY build=2
+ SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500]
+ CROSS_8_V2_UPDATED_ONCE_READBACK
+INFLIGHT_SAME_PROCESS_SIGNED_UPGRADE_OK upgrade
+SIGNED_APPVIEW_RESTART_FOREGROUND app=com.example.pawkosplitrustinflight pid=6147 keyguard=clear top_resumed=1
+SYNTHETIC_RESTART_AUDIT count=1 weights=[4,10,10]
+SIGNED_APPVIEW_CROSS_upgrade_RESTART_NO_REPLAY_OK
+foreground_pid_owned=1
+app_process_children=0
+dalvik_heap_observed=1 native_heap_observed=1
+observed_processes=(Python),(adb),(bash),(build-script-bui),(cc),(clang),(clang-18),(cp),(grep),(keytool),(ld),(lld),(llvm-objcopy),(rg),(rustc),<defunct>,Python,aapt2,adb,bash,build-script-build,cargo,clang,cut,java,keytool,ld.lld,llvm-strip,nsh,pawko-handoff-signer,perl,rustc,sh,sleep
+exit=0
+
+# upgrade-revoke
+"source1_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
+"source2_sha256": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
+FRESH_SIGNED_ROUND root=e6eff3eb27c905977e1589eba97b0d9a0acf10fb4e5759b649363e88ebe3ebc1 package1=2a65a4b228d1f8eb6364ec4853af7489cbb644729eefb31462ba31fe471e3a10 package2=a352c467e8ec7fdca6229d7ceb5368abef312accfa52c120166c8e782ea11bb9
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+valid: com.example.chat-split 1 (build 1), release key c4b0476e9ab7f390, sha256 78a313a504ac773d0a5cae92e3e8db040bdae8558071b1cc7db2b912bcf8cae2, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key c4b0476e9ab7f390, sha256 facd91ba4eb9d6645c75694df65c1996b6caba1aa219e1039e0f5be35241a3b3, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=d82cb651cf4f07c5816287125cf3983a46d71337c9d27672bcbe91f7f943a2a4 size=27558493 permissions=package: com.example.pawkosplitrustinflight
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so caafb946738edc5096d73aea3cfd063a987a8e0f3735f816b5bd2af7ce1de0c1
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 45b9592dae704ea23fc5d203910204f1702a10bd1f89102a36273f0e748e5de4
+SIGNED_CERT v1.nshpkg not_before=1798618416 not_after=1798704876 host_unix=1798618501 phone_unix=1798618501 app=com.example.chat-split build=1 interval_utc=2026-12-30T08:13:36Z..2026-12-31T08:14:36Z
+SIGNED_CERT v2.nshpkg not_before=1798618416 not_after=1798704876 host_unix=1798618501 phone_unix=1798618501 app=com.example.chat-split build=2 interval_utc=2026-12-30T08:13:36Z..2026-12-31T08:14:36Z
+SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustinflight pid=6463 keyguard=clear top_resumed=1
+SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN
+OLD_PAGE_PENDING_SECOND_THUMB_MOVED
+CROSS_HEALTHY build=1
+ SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538]
+CROSS_1_REAL_UPDATE_HELD weights=[3,10,10]
+CROSS_2_V2_COMMITTED_OLD_CALL_PENDING mode=upgrade-revoke
+CROSS_3_REAL_OLD_CALL_DENIED reason=stale or denied late_writes=0
+CROSS_4_DUPLICATE_OLD_LEASE_DENIED_V2_ATTEMPTS_ZERO
+CROSS_5_OLD_COMPONENT_DESTROYED_NO_REPLAY
+CROSS_6_NEW_SESSION_PENDING
+ CROSS_7_V2_OPEN_INHERITED
+CROSS_HEALTHY build=2
+ SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500]
+ CROSS_8_V2_UPDATED_ONCE_READBACK
+INFLIGHT_SAME_PROCESS_SIGNED_UPGRADE_OK upgrade-revoke
+SIGNED_APPVIEW_RESTART_FOREGROUND app=com.example.pawkosplitrustinflight pid=7118 keyguard=clear top_resumed=1
+SYNTHETIC_RESTART_AUDIT count=1 weights=[4,10,10]
+SIGNED_APPVIEW_CROSS_upgrade-revoke_RESTART_NO_REPLAY_OK
+installed_same_sha256=d82cb651cf4f07c5816287125cf3983a46d71337c9d27672bcbe91f7f943a2a4
+foreground_pid_owned=1
+app_process_children=0
+dalvik_heap_observed=1 native_heap_observed=1
+observed_processes=(Python),(adb),(bash),(cargo),(cat),(cc),(clang),(cp),(cut),(java),(ld),(perl),(rm),(rustc),(tr),(xcrun),Python,aapt2,adb,bash,build-script-build,cargo,clang,cut,java,keytool,ld.lld,llvm-strip,nsh,pawko-handoff-signer,perl,rustc,sh,sleep
+exit=0
+
+# Dependency and packaging audit
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-package v0.11.1
+nsh-platform-android v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+negative_checks fresh_on_real_refused=1 unrelated_mode_refused=1 off_refused=1 old_U_expired_refused=1
+post_style_foreground_checks pid_top_lock_positive=1 wrong_pid=denied wrong_top=denied locked=denied
+avd_runs=5 installed=4 refused_before_install=1
+pm_include_uninstalled_absent=1 avd_probe_dirs_absent=1 host_probe_dirs_absent=1 owned_emulator_exit=0

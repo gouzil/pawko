@@ -6,6 +6,10 @@
 
 [本轮输入、操作顺序和边界](ANDROID_P08_PAIRED.md#avd-switch) · [分入口事件和构建摘要](ANDROID_P08_AVD_SWITCH.trace.txt)。`window-pair` 使用同步测试窗，真实 Android 页面显示切换完成后才触发 Mac 旧控件。`window-interrupt` 使用原始窗口，覆盖决定前中断、手机重开、写后丢回执和只读核对。两轮均在 API 35 arm64 专属模拟器运行，沿用下文单列的真机历史。
 
+## 签名 AppView 五轮复核（独立 AVD）
+
+[本轮复测](ANDROID_SIGNED_AVD_FIVE.md) · [脱敏签名、证书、APK 和界面事件](ANDROID_SIGNED_AVD_FIVE.trace.txt)。模拟器实窗四轮通过，原 Equal 按预期在安装前拒绝。U 旧材料已过期，两条在途升级用固定 U 输入和原离线签名器分别开新轮。当前真机入口未运行，历史轮见 [真机记录](ANDROID_REAL_DEVICE.md)。
+
 ## 复测入口
 
 在本树根目录、原专用 AVD 和离线缓存就绪时运行。脚本核对序列号、名称、工作区路径和 ABI；窗口还检查 API、安装冲突并回收本次安装。每行开头注释为下表的命令代号。不同模式串行运行。签名材料须先看下方有效期。
@@ -26,12 +30,13 @@ sh tools/nsh-native-p08-dual.sh window-pair
 sh tools/nsh-native-p08-dual.sh window-interrupt
 # L  独立导入样例，构建端可用性由宿主模拟
 NSH_HEALTH=observe NSH_CROSS_TEST=offline sh tools/nsh-android-signed-appview-test.sh
-# E  模型候选，在原测试证书有效期内
+# E  原 Equal 只作过期拒绝。新轮另用公开源码签名
 NSH_HEALTH=observe NSH_CROSS_TEST=equal sh tools/nsh-android-signed-appview-test.sh
-# U  个人应用两版原签名材料，在该轮有效期内
-NSH_BUILD=2 NSH_HEALTH=observe sh tools/nsh-android-signed-appview-test.sh
-NSH_HEALTH=observe NSH_CROSS_TEST=upgrade sh tools/nsh-android-signed-appview-test.sh
-NSH_HEALTH=observe NSH_CROSS_TEST=upgrade-revoke sh tools/nsh-android-signed-appview-test.sh
+NSH_HEALTH=observe NSH_CROSS_TEST=equal-fresh sh tools/nsh-android-signed-appview-test.sh
+# U  原包已过期，原签名材料的 build=2 只保留历史命令；在途用新轮
+# 原轮历史 NSH_BUILD=2 NSH_HEALTH=observe sh tools/nsh-android-signed-appview-test.sh
+NSH_FRESH_INFLIGHT=1 NSH_HEALTH=observe NSH_CROSS_TEST=upgrade sh tools/nsh-android-signed-appview-test.sh
+NSH_FRESH_INFLIGHT=1 NSH_HEALTH=observe NSH_CROSS_TEST=upgrade-revoke sh tools/nsh-android-signed-appview-test.sh
 NSH_HEALTH=deny sh tools/nsh-android-signed-appview-test.sh
 # 真机（Redmi K30 5G）单列入口，详见 ANDROID_REAL_DEVICE.md
 # 上面导出的 NSH_SERIAL=emulator-5598 会让真机入口拒绝，先清除

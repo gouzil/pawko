@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 real=${PAWKO_REAL_DEVICE:-}
+fresh_u=${NSH_FRESH_INFLIGHT:-0}
+case "$fresh_u" in
+  0) ;;
+  1) [ -z "$real" ] || exit 1
+     case "${NSH_CROSS_TEST:-}" in upgrade|upgrade-revoke) ;; *) exit 1 ;; esac ;;
+  *) exit 1 ;;
+esac
 if [ -n "$real" ]; then
   [ "$real" = adb-a8012cb-mG27u7 ]
   : "${NSH_SERIAL:?pinned physical serial required}"
@@ -28,6 +35,7 @@ if [ -n "$real" ]; then
   esac
 else
   : "${NSH_SERIAL:?isolated emulator required}"
+  [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
   [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
   [ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
   [ "$(adb -s "$NSH_SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')" = arm64-v8a ]
@@ -35,6 +43,7 @@ else
   cross=${NSH_CROSS_TEST:-off}
   case "$cross" in
     equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
+    equal-fresh) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequalfresh ;;
     offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
     off) app=com.example.pawkosplitrustprobe3 ;;
     upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
@@ -48,7 +57,7 @@ keyguard_clear() {
   return 0
 }
 ui_guard() {
-  [ -z "$real" ] && return 0
+  [ -z "$real" ] && [ "$cross" = off ] && return 0
   if ! keyguard_clear; then
     echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_ui' >&2
     exit 70
@@ -142,7 +151,7 @@ elif [ "$cross" = equal-fresh ]; then
   python3 -B androidTest/nsh-rust-appview/prepare_equal_fresh.py "$out"
 else
   cp "$input/root.pub" "$out/root.pub"
-  cp "$input/v$build.nshpkg" "$out/v1.nshpkg"
+  if [ "$fresh_u" = 0 ]; then cp "$input/v$build.nshpkg" "$out/v1.nshpkg"; fi
   cp "$input/verified-$build.js" "$out/verified-1.js"
 fi
 if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then
@@ -151,7 +160,8 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ];
 elif [ "$cross" != off ]; then
   [ "$(hash "$input/v2.nshpkg")" = 0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2 ]
   [ "$(hash "$input/verified-2.js")" = 4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc ]
-  cp "$input/v2.nshpkg" "$input/verified-2.js" "$out/"
+  if [ "$fresh_u" = 0 ]; then cp "$input/v2.nshpkg" "$out/"; fi
+  cp "$input/verified-2.js" "$out/"
   cp androidTest/nsh-rust-appview/cross.rs "$out/src/"
   cp androidTest/nsh-rust-appview/outer/Cross.tsx "$out/outer/App.tsx"
 fi
@@ -165,6 +175,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 [features]
 cross = []
+fresh-cross = ["cross"]
 offline = []
 equal = ["offline"]
 [dependencies]
@@ -193,31 +204,59 @@ features=
 if [ "$cross" = offline ]; then
   features=offline
   python3 androidTest/nsh-rust-appview/prepare_offline.py "$input" "$out"
+elif [ "$fresh_u" = 1 ]; then
+  features=fresh-cross
+  python3 -B androidTest/nsh-rust-appview/prepare_offline.py "$input" "$out" --inflight
 elif [ "$cross" = equal-fresh ]; then
   features=equal
 fi
-if [ "$cross" = offline ] || [ "$cross" = equal-fresh ]; then
+if [ "$cross" = offline ] || [ "$cross" = equal-fresh ] || [ "$fresh_u" = 1 ]; then
   /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --manifest-path "$out/signer/Cargo.toml" --target-dir "$out/host-target"
   /usr/bin/sandbox-exec -p "$sandbox" "$out/host-target/debug/pawko-handoff-signer" "$out" "$out/round"
   chmod u+w "$out/round"
   cp -f "$out/round/"* "$out/"
   export PAWKO_FIXTURE_ROOT="$(hash "$out/root.pub")" PAWKO_FIXTURE_PACKAGE="$(hash "$out/v1.nshpkg")" PAWKO_N08_V2="$(hash "$out/v2.nshpkg")"
+  if [ "$fresh_u" = 1 ]; then
+    export PAWKO_INFLIGHT_V2="$PAWKO_N08_V2"
+    [ "$(hash "$out/verified-1.js")" = "$PAWKO_FIXTURE_SOURCE" ]
+    [ "$(hash "$out/verified-2.js")" = "$(hash "$input/verified-2.js")" ]
+  fi
   echo "FRESH_SIGNED_ROUND root=$PAWKO_FIXTURE_ROOT package1=$PAWKO_FIXTURE_PACKAGE package2=$PAWKO_N08_V2"
 elif [ "$cross" = equal ]; then features=equal
 elif [ "$cross" != off ]; then features=cross; fi
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
 . tools/nsh-test-apk.inc.sh
-if [ -n "$real" ]; then
+if [ "$cross" != off ]; then
+  /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" tree --locked --offline --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml" -e normal,build --prefix none > "$out/selected.tree"
+  rg '^(jni|jni-sys|nsh-platform-android|nsh-core|nsh-engine|nsh-package|pawko-personal-trust|pawko-personal-shared) v' "$out/selected.tree" | cut -d' ' -f1,2 | sort -u
+  "$ndk/bin/llvm-readelf" -d "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" | rg 'NEEDED'
+  for pkg in "$out/v1.nshpkg" "$out/v2.nshpkg"; do
+    /usr/bin/sandbox-exec -p "$sandbox" build/nsh-official/nsh/bin/nsh verify "$pkg" --root "$out/root.pub"
+  done
   echo "SIGNED_APPVIEW_APK sha256=$(hash "$out/test.apk") size=$(stat -f %z "$out/test.apk") permissions=$(tr '\n' ' ' < "$out/permissions")"
+  python3 -B - "$out" <<'PYAUDIT'
+import hashlib, sys, zipfile
+from pathlib import Path
+out = Path(sys.argv[1])
+files = {"classes.dex": out / "dex/classes.dex", "lib/arm64-v8a/libnsh.so": out / "runtime/android/release/lib/arm64-v8a/libnsh.so"}
+with zipfile.ZipFile(out / "test.apk") as apk:
+    code = [n for n in apk.namelist() if n.endswith((".dex", ".so", ".class", ".jar"))]
+    if sorted(code) != sorted(files) or any(apk.read(k) != v.read_bytes() for k, v in files.items()):
+        raise SystemExit("unexpected signed probe executable contents")
+    for name in [*files, "assets/nsh/bundle.nshc"]:
+        print("SIGNED_ARTIFACT", name, hashlib.sha256(apk.read(name)).hexdigest())
+PYAUDIT
   phone_now=$(adb -s "$NSH_SERIAL" shell date +%s 2>/dev/null | tr -d '\r') || { echo 'device time query failed' >&2; exit 1; }
   case "$phone_now" in
     ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
   esac
   python3 -B - "$out/v1.nshpkg" "$out/v2.nshpkg" "$phone_now" <<'PYCERT'
 import base64, json, struct, sys, time
+if len(sys.argv) != 4:
+    raise SystemExit("expected package1, package2 and device time")
 phone_now = int(sys.argv[3])
-for name in sys.argv[1:]:
+for name in sys.argv[1:3]:
     raw = open(name, "rb").read()
     size, = struct.unpack_from("<I", raw, 8)
     header = json.loads(raw[12:12 + size])
@@ -230,10 +269,12 @@ for name in sys.argv[1:]:
         raise SystemExit(f"certificate expired or not yet valid on device: {name} not_before={start} not_after={end} phone_unix={phone_now}")
     print(f"SIGNED_CERT {name.rsplit('/', 1)[-1]} not_before={start} not_after={end} host_unix={host_now} phone_unix={phone_now} app={header['app']['id']} build={header['app']['build']}")
 PYCERT
-  adb -s "$NSH_SERIAL" shell input keyevent 224 >/dev/null 2>&1 || true
-  sleep 1
+  if [ -n "$real" ]; then
+    adb -s "$NSH_SERIAL" shell input keyevent 224 >/dev/null 2>&1 || true
+    sleep 1
+  fi
   if ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_install'; exit 70; fi
-  echo "SIGNED_APPVIEW_KEYGUARD $(adb -s "$NSH_SERIAL" shell 'dumpsys window policy | grep -E "showing=|secure=|screenState=" | head -3' | tr -d '\r' | tr '\n' ' ')"
+  echo "SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1"
 fi
 listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app") || { echo 'test package query failed before install' >&2; exit 1; }
 [ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ] || { echo 'test package appeared before install' >&2; exit 1; }
@@ -241,9 +282,9 @@ adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
 installed=1
 echo "SIGNED_APPVIEW_INSTALL $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
 echo "SIGNED_APPVIEW_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
-if [ -n "$real" ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_start'; exit 70; fi
+if [ "$cross" != off ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_start'; exit 70; fi
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
-if [ -n "$real" ]; then
+if [ "$cross" != off ]; then
   j=0
   while :; do
     j=$((j+1)); [ "$j" -le 30 ] || { echo 'SIGNED_APPVIEW_FOREGROUND_TIMEOUT'; exit 1; }
@@ -464,7 +505,7 @@ PYUPGRADE
   printf '%s\n' 'SYNTHETIC_SAME_INSTALL_UPGRADE_RETAINED_AND_WROTE_ONCE'
 fi
 adb -s "$NSH_SERIAL" shell am force-stop "$app"
-if [ -n "$real" ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_restart'; exit 70; fi
+if [ "$cross" != off ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_restart'; exit 70; fi
 adb -s "$NSH_SERIAL" shell am start -n "$app/com.longbridge.nsh.AppActivity"
 i=0
 while :; do
@@ -473,7 +514,7 @@ while :; do
   if [ -n "$newpid" ] && [ "$newpid" != "$pid" ] && adb -s "$NSH_SERIAL" logcat -d --pid "$newpid" | rg 'SYNTHETIC_EXISTING_INSTALL_START_DENIED' | rg -q "run=$PAWKO_RUN_ID"; then break; fi
   sleep 1
 done
-if [ -n "$real" ]; then
+if [ "$cross" != off ]; then
   j=0
   while :; do
     j=$((j+1)); [ "$j" -le 30 ] || { echo 'SIGNED_APPVIEW_RESTART_FOREGROUND_TIMEOUT'; exit 1; }

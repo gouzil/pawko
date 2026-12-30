@@ -7,6 +7,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 const V2: &[u8] = include_bytes!("../v2.nshpkg");
 const SOURCE: &[u8] = include_bytes!("../verified-2.js");
+#[cfg(feature = "fresh-cross")]
+const HASH: &str = env!("PAWKO_INFLIGHT_V2");
+#[cfg(not(feature = "fresh-cross"))]
 const HASH: &str = "0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2";
 const SOURCE_HASH: &str = "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc";
 const MODE: &str = env!("PAWKO_CROSS_MODE");

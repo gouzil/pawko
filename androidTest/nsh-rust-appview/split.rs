@@ -40,9 +40,9 @@ fn storage_dir(context:&ComponentContext)->PathBuf {
     }).unwrap().join("split-isolated-fixture")
 }
 fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
-    #[cfg(feature="offline")]
+    #[cfg(any(feature="offline", feature="fresh-cross"))]
     assert_eq!(digest(ROOT.as_bytes()),env!("PAWKO_FIXTURE_ROOT"));
-    #[cfg(not(feature="offline"))]
+    #[cfg(not(any(feature="offline", feature="fresh-cross")))]
     assert_eq!(digest(ROOT.as_bytes()),"bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306");
     assert_eq!(digest(VERIFIED),EXPECTED_SOURCE);
     assert_eq!(digest(PACKAGE),EXPECTED_PACKAGE);
