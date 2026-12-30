@@ -2,6 +2,9 @@
 use super::*;
 use pawko_personal_shared::recovery::StartupState;
 
+#[path = "queue_review.rs"]
+pub(crate) mod queue_review;
+
 const CHECK: &str = "host-inspection";
 const TITLE: &str = "合成的本地标题";
 const REVIEW: &str = "network-preview";
@@ -160,14 +163,15 @@ fn audit(d: &Path, old: &[u8], expected_writes: i64) {
     );
 }
 
-fn open_old(
+fn open_page(
     d: &Path,
     mut h: ExclusiveHost,
-    old: &[u8],
+    version: (u64, &[u8]),
     t: &TrustInput,
     phase: &str,
     prior: &Value,
 ) -> (Headless, Arc<Mutex<ViewHost>>) {
+    let (build, old) = version;
     let st = issue(&mut h, "view", "version.start");
     let op = issue(&mut h, "view", "version.open");
     let prepared = h
@@ -185,11 +189,11 @@ fn open_old(
         t.approved,
     )
     .unwrap();
-    assert_eq!(verified.app.build, 1);
-    assert_eq!(tr.accepted_build(APP), Some(1));
+    assert_eq!(verified.app.build, build);
+    assert_eq!(tr.accepted_build(APP), Some(build));
     assert_eq!(
         verified.source.as_bytes(),
-        fs::read(d.join("output-1/build/bundle.js")).unwrap()
+        fs::read(d.join(format!("output-{}/build/bundle.js", build.min(2)))).unwrap()
     );
     let raw = input(d);
     let ids = raw["ids"]
@@ -223,7 +227,7 @@ fn open_old(
         .execute(|s| s.finish_start(&st, &prepared.lease, StartupOutcome::Healthy, t))
         .unwrap();
     drop(state);
-    println!("START phase={phase} build=1 verified=true ready=true stored_input=true");
+    println!("START phase={phase} build={build} verified=true ready=true stored_input=true");
     (page, shared)
 }
 
@@ -339,7 +343,7 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
         CREATE TRIGGER granted AFTER INSERT ON authority_grants BEGIN INSERT INTO grant_audit VALUES (NEW.action); END;").unwrap();
     let q = issue(&mut h, REVIEW, "draft.enqueue");
     h.execute(|s| s.enqueue(&q, APP, REVIEW).map(|_| ())).unwrap();
-    let (current, initial) = open_old(d, h, old, t, "baseline", &input(d));
+    let (current, initial) = open_page(d, h, (1, old), t, "baseline", &input(d));
     audit(d, old, 0);
     cycles::stop(current);
     let mut baseline = initial.lock().unwrap();
@@ -364,7 +368,7 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let mut h = host(d);
     inspector(&mut h, t, old);
     notice(&mut h, t, old, DENIED);
-    let (mut page, shared) = open_old(d, h, old, t, "after-policy", &input(d));
+    let (mut page, shared) = open_page(d, h, (1, old), t, "after-policy", &input(d));
     {
         let mut state = shared.lock().unwrap();
         assert_eq!(inspect(&mut state.h, t, old), Some(true));
@@ -519,7 +523,7 @@ pub(crate) fn reopen(d: &Path) {
     assert_ne!(saved, input(d));
     assert_eq!(inspect(&mut h, &trust, &old), Some(false));
     notice(&mut h, &trust, &old, "已重开，编辑需重新授权");
-    let (mut page, shared) = open_old(d, h, &old, &trust, "reopen", &saved);
+    let (mut page, shared) = open_page(d, h, (1, &old), &trust, "reopen", &saved);
     notice(&mut shared.lock().unwrap().h, &trust, &old, ACTIVE);
     let result = exercise(&mut page, &shared, -30.);
     assert_ne!(result, saved);

@@ -1,0 +1,220 @@
+{
+  "requests": [
+    [
+      "replay-1",
+      "enabled"
+    ],
+    [
+      "network-preview",
+      "pending"
+    ],
+    [
+      "preview-withdrawn",
+      "pending"
+    ],
+    [
+      "separate-revision",
+      "enabled"
+    ]
+  ],
+  "candidates": [
+    [
+      "replay-1",
+      1
+    ],
+    [
+      "preview-withdrawn",
+      3
+    ],
+    [
+      "separate-revision",
+      4
+    ]
+  ],
+  "recovery_intents": [],
+  "activations": [
+    [
+      "replay-1",
+      1
+    ],
+    [
+      "separate-revision",
+      4
+    ]
+  ],
+  "startup_attempts": [
+    [
+      "replay-1",
+      1,
+      "healthy"
+    ],
+    [
+      "replay-1",
+      1,
+      "healthy"
+    ],
+    [
+      "replay-1",
+      1,
+      "healthy"
+    ],
+    [
+      "replay-1",
+      1,
+      "healthy"
+    ],
+    [
+      "separate-revision",
+      4,
+      "healthy"
+    ],
+    [
+      "separate-revision",
+      4,
+      "healthy"
+    ]
+  ],
+  "current_versions": [
+    [
+      "separate-revision",
+      4
+    ]
+  ],
+  "draft_updates": 2,
+  "packages": {
+    "1": {
+      "app": {
+        "id": "com.example.chat-split",
+        "name": "synthetic",
+        "version": "1",
+        "build": 1
+      },
+      "caps": {
+        "network": {
+          "hosts": [],
+          "http": []
+        },
+        "process": {
+          "execute": [],
+          "exit": false,
+          "env": []
+        },
+        "fs": {
+          "read": [],
+          "write": []
+        },
+        "statusBar": false,
+        "clipboard": false,
+        "picker": false,
+        "host": [
+          "pawko.split.open",
+          "pawko.split.update"
+        ],
+        "openUrl": false
+      },
+      "sha256": "f030850131416fb70e3065161a29da8145273f1c578b34753a21072c291cb31b",
+      "source": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9"
+    },
+    "2": {
+      "app": {
+        "id": "com.example.chat-split",
+        "name": "synthetic",
+        "version": "1",
+        "build": 2
+      },
+      "caps": {
+        "network": {
+          "hosts": [
+            "example.invalid"
+          ],
+          "http": []
+        },
+        "process": {
+          "execute": [],
+          "exit": false,
+          "env": []
+        },
+        "fs": {
+          "read": [],
+          "write": []
+        },
+        "statusBar": false,
+        "clipboard": false,
+        "picker": false,
+        "host": [
+          "pawko.split.open",
+          "pawko.split.update"
+        ],
+        "openUrl": false
+      },
+      "sha256": "ca1b2755e7bc3e7897a214283d028e14dce4324ec97b5446582777579c76e06a",
+      "source": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
+    },
+    "3": {
+      "app": {
+        "id": "com.example.chat-split",
+        "name": "synthetic",
+        "version": "1",
+        "build": 3
+      },
+      "caps": {
+        "network": {
+          "hosts": [],
+          "http": []
+        },
+        "process": {
+          "execute": [],
+          "exit": false,
+          "env": []
+        },
+        "fs": {
+          "read": [],
+          "write": []
+        },
+        "statusBar": false,
+        "clipboard": false,
+        "picker": false,
+        "host": [
+          "pawko.split.open",
+          "pawko.split.update"
+        ],
+        "openUrl": false
+      },
+      "sha256": "de8a577a30a9629b08351f166ad9ca068d1bf3ed3be4fdd8bd49850d30d74f06",
+      "source": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
+    },
+    "4": {
+      "app": {
+        "id": "com.example.chat-split",
+        "name": "synthetic",
+        "version": "1",
+        "build": 4
+      },
+      "caps": {
+        "network": {
+          "hosts": [],
+          "http": []
+        },
+        "process": {
+          "execute": [],
+          "exit": false,
+          "env": []
+        },
+        "fs": {
+          "read": [],
+          "write": []
+        },
+        "statusBar": false,
+        "clipboard": false,
+        "picker": false,
+        "host": [
+          "pawko.split.open",
+          "pawko.split.update"
+        ],
+        "openUrl": false
+      },
+      "sha256": "b9d6967961f99e3d19be4dabb64a72cbbeb2b8eb6b7b7aa69e79f1491805e988",
+      "source": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc"
+    }
+  }
+}

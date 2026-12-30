@@ -749,6 +749,10 @@ fn offline_generation_recovery() {
 fn signed_pages_without_model() {
     let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
     let retention = env::var("PAWKO_RETENTION_PHASE").ok();
+    if let Ok(phase) = env::var("PAWKO_QUEUE_PHASE") {
+        view::retention::queue_review::run(&d, &phase);
+        return;
+    }
     if retention.as_deref() == Some("reopen") {
         view::retention::reopen(&d);
         return;
@@ -829,9 +833,12 @@ fn signed_pages_without_model() {
         "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc",
     ];
     let mut packages = Vec::new();
-    for n in 1..=2 {
-        let source = fs::read(d.join(format!("output-{n}/build/bundle.js"))).unwrap();
-        assert_eq!(digest(&source), expected[n - 1]);
+    let queue = env::var("PAWKO_QUEUE_FIXTURE").as_deref() == Ok("1") && retention.as_deref() == Some("deny");
+    let builds = if queue { 4 } else { 2 };
+    for n in 1..=builds {
+        let fixture = n.min(2);
+        let source = fs::read(d.join(format!("output-{fixture}/build/bundle.js"))).unwrap();
+        assert_eq!(digest(&source), expected[fixture - 1]);
         let mut declared = approved.clone().unwrap();
         if retention.as_deref() == Some("deny") && n == 2 {
             declared["network"]["hosts"] = json!(["example.invalid"]);
