@@ -260,11 +260,15 @@ fn execute(op: &str) -> Result<Value, Error> {
             (mode, format!("等待{pending}停止后生效 · {}", target.as_deref().unwrap_or("停止")))
         }
     };
-    let mut result = json!({"label": label, "mode": mode});
+    let mut result = json!({"label": label, "mode": mode, "generation": session.ticket.generation()});
     if mode == "muted" && !session.partial.is_empty() {
         result["draft"] = json!(std::mem::take(&mut session.partial));
     }
     Ok(result)
+}
+
+pub(crate) fn status() -> Result<Value, ()> {
+    execute("status").map_err(|_| ())
 }
 
 pub(crate) fn control(op: &str) -> Result<Value, ()> {
@@ -278,10 +282,12 @@ pub(crate) fn control(op: &str) -> Result<Value, ()> {
 thread_local! { static VIEW: RefCell<Option<Rc<AppView>>> = const { RefCell::new(None) }; }
 
 #[no_mangle]
-pub unsafe extern "C" fn pawko_nsh_test_interaction_create(parent: *mut c_void) -> u64 {
+pub unsafe extern "C" fn pawko_nsh_test_interaction_create(
+    parent: *mut c_void, callback: extern "C" fn(u64, u32),
+) -> u64 {
     if parent.is_null() { return 0; }
     let Some(mtm) = MainThreadMarker::new() else { return 0; };
-    let Ok(caps) = nsh_engine::parse_capabilities(r#"{"host":["p06.status","p06.switch"]}"#) else { return 0; };
+    let Ok(caps) = nsh_engine::parse_capabilities(r#"{"host":["p06.status","p06.switch","p06.album","p06.pause-album","p06.resume-album"]}"#) else { return 0; };
     let mut bundle = Bundle::source(include_str!(env!("PAWKO_NSH_INTERACTION_JS")).into());
     bundle.policy.declared = Some(caps.clone());
     bundle.policy.granted = Some(caps);
@@ -298,6 +304,12 @@ pub unsafe extern "C" fn pawko_nsh_test_interaction_create(parent: *mut c_void) 
             Err(_) => call.reject("拒绝"),
         });
     }
+    for (cap, op) in [("p06.album", 0), ("p06.pause-album", 1), ("p06.resume-album", 2)] {
+        app.host().handle(cap, move |call| {
+            callback(id, op);
+            call.resolve(Value::Null);
+        });
+    }
     let parent = unsafe { &*(parent as *const NSView) };
     let child = app.view();
     child.setFrame(parent.bounds());
@@ -306,6 +318,13 @@ pub unsafe extern "C" fn pawko_nsh_test_interaction_create(parent: *mut c_void) 
     app.load(bundle.into());
     VIEW.with(|view| *view.borrow_mut() = Some(app));
     id
+}
+
+#[no_mangle]
+pub extern "C" fn pawko_nsh_test_interaction_album(state: u32) {
+    VIEW.with(|view| if let Some(app) = view.borrow().as_ref() {
+        let _ = app.host().send("p06.album-changed", json!(state));
+    });
 }
 
 #[no_mangle]

@@ -38,6 +38,12 @@ if os.getenv("PAWKO_DESKTOP_VIEW_TEST") == "1":
     subprocess.run(['tar', 'xf', '-', '-C', work], input=archive, check=True)
     album = work / 'shared/album'
     (work / 'src/interaction_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/interaction_fixture.rs').read_bytes())
+    # Only the isolated host stages shared pause control and the independent executor.
+    for module in ('task', 'checklist'):
+        source_file = 'shared/album/src/' + module + '.rs'
+        (album / 'src' / (module + '.rs')).write_bytes(subprocess.check_output(
+            ['git', '-C', os.getenv('PAWKO_MOCK_ROOT', root), 'show', '023bf6d5f7fb21a6cf46738145be2a1f23364a6a:' + source_file]))
+    (work / 'src/album_control_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/album_control_fixture.rs').read_bytes())
     # P06: stage only the voice module and its private, fault-free file journal.
     voice = subprocess.check_output(['git', '-C', os.getenv('PAWKO_MOCK_ROOT', root), 'show',
         '34b46f63441823e82b70566f5fb4018c965b3af1:shared/album/src/voice_service.rs']).decode()
@@ -55,7 +61,7 @@ if os.getenv("PAWKO_DESKTOP_VIEW_TEST") == "1":
     pub fn test_journal(root: std::path::PathBuf) -> Box<dyn Journal> { isolated::open(root) }
     """)
     with (album / 'src/lib.rs').open('a') as out:
-        out.write('\npub mod voice_service;\n')
+        out.write('\npub mod voice_service;\npub mod checklist;\n')
     (work / 'src/upgrade_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/upgrade_fixture.rs').read_bytes())
     for name, guards in (('services', 3), ('render', 1)):
         path = album / 'src' / (name + '.rs')

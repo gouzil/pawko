@@ -4,6 +4,8 @@
 use super::*;
 #[path = "upgrade_fixture.rs"]
 mod upgrade;
+#[path = "album_control_fixture.rs"]
+mod album_control;
 use upgrade::Provider;
 #[path = "mock_auth.rs"]
 mod mock_auth;
@@ -619,7 +621,8 @@ impl Album {
         } else {
             let mut t = vault.restore(id).map_err(|_| ())?;
             let pending = upgrade::phase() == "reconcile";
-            if t.snapshot().cover != 2 || (!pending && t.snapshot().status != Status::Review) {
+            let expected = if upgrade::phase() == "voice-cold" { Status::Paused } else { Status::Review };
+            if t.snapshot().cover != 2 || (!pending && t.snapshot().status != expected) {
                 return Err(());
             }
             t.rebind_view(
@@ -641,6 +644,9 @@ impl Album {
             preview: vec![],
             writes: 0,
         };
+        if id == ID && upgrade::phase() == "voice-cold" {
+            return Ok(a);
+        }
         if id == ID && upgrade::phase() == "reconcile" {
             a.reconcile_pending()?;
         } else if id == ID && upgrade::phase() == "rollback" {
@@ -728,6 +734,14 @@ impl Album {
             Err(_) => return Err(()),
             Ok(()) => {}
         }
+        // This test holds the real confirmed dispatch at the executor boundary.
+        if matches!(upgrade::phase().as_str(), "voice-cross" | "voice-cold") {
+            return Ok(true);
+        }
+        self.export(&review.token)
+    }
+    fn export(&mut self, token: &pawko_album::handoff::Token) -> Result<bool, ()> {
+        let write = scope(ID, "export.write");
         let inner = NativeAlbumHost::new(
             &self.vault,
             &self.policy,
@@ -744,7 +758,7 @@ impl Album {
             &write,
             1,
             self.task.snapshot().revision,
-            &review.token,
+            token,
             OP,
             &digest,
             &self.provider.access()?,
@@ -833,6 +847,7 @@ struct Trial {
     delay: bool,
     pending: Option<(u64, Grant)>,
     reviews: std::collections::HashMap<u64, Review>,
+    controls: Option<album_control::Run>,
     auth: Auth,
     initialized: bool,
 }
@@ -989,6 +1004,10 @@ impl Trial {
                     "discovery": discovery,
                     "reads": READS.load(Ordering::Relaxed),
                 }));
+            }
+            op if op.starts_with("live:") => {
+                let album = self.album.as_mut().ok_or(())?;
+                return album_control::drive(album, &mut self.controls, &op[5..]);
             }
             op if op.starts_with("voice:") => return crate::interaction_fixture::control(&op[6..]),
             "p06-preserved" => {

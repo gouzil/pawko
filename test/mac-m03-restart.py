@@ -117,7 +117,7 @@ def serve(sock, phase, process, database=HEAD):
         elif op == b"C":
             expected = receive(sock, 41)
             proposed = receive(sock, 41)
-            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch") and expected == current, "unexpected anchor change")
+            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch", "voice-cross") and expected == current, "unexpected anchor change")
             version = int.from_bytes(current[1:9], "big")
             if current[:1] == b"P":
                 require(proposed[:1] == b"V" and proposed[1:9] == current[1:9], "invalid publish")
@@ -180,7 +180,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
     else:
         env["PAWKO_M02_PHASE"] = phase
     if voice_anchor is not None:
-        env["PAWKO_M03_PHASE"] = "create" if phase == "voice-switch" else "voice-reopen"
+        env["PAWKO_M03_PHASE"] = "create" if phase in ("voice-switch", "voice-cross") else "voice-reopen"
     profile = PROFILE
     if album_dir is not None and phase == "verify":
         # Deny access to both bodies at the OS boundary, including their encrypted outputs.
@@ -201,7 +201,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
                 broker.settimeout(30)
                 changes = serve(broker, phase, process, voice_anchor if voice_anchor is not None else HEAD)
                 if voice_anchor is not None:
-                    require(changes > 0 if phase == "voice-switch" else changes == 0, "P06 draft publication")
+                    require(changes > 0 if phase in ("voice-switch", "voice-cross") else changes == 0, "P06 draft publication")
             else:
                 changes = 0
                 descendants = set()
@@ -284,6 +284,83 @@ def album_files(root):
         require(stat.S_ISREG(details.st_mode) and details.st_nlink == 1, "unexpected album file")
         files[path.relative_to(root)] = (details.st_ino, details.st_mtime_ns, path.read_bytes())
     return files
+
+
+def test_album_control():
+    folder = Path(RUN) / "live"
+    folder.mkdir(mode=0o700)
+    install = folder / ROOT.name
+    install.mkdir(mode=0o700)
+    chat = anchor(folder / "cross.sqlite")
+    journal = folder / "pawko-p06-cross"
+
+    def dispatches(phase, signal):
+        run(phase, signal, folder, chat)
+        lines = (folder.parent / (phase + ".log")).read_text().splitlines()
+        prefix = "NATIVE_M04_DISPATCH "
+        return [json.loads(line[len(prefix):]) for line in lines if line.startswith(prefix)]
+
+    rows = dispatches("voice-cross", "NATIVE_M02_PASS M04-paused checkpoints=6 other=2 writes=0")
+    drafts = fingerprints(install)
+    before = album_files(folder)
+    require(len(drafts) == 1 and len(before) == 6 and not list(folder.glob("m02-*/body/out_*")),
+            "M04 paused export or missing draft")
+    require([r["op"] for r in rows] == ["tick", "pause", "tick", "ack"] + ["tick"] * 5 + ["hold"],
+            "M04 pause command and execution acknowledgement order")
+    require([r["voice"] for r in rows] == ["active"] * 5 + ["stopping", "muted", "active", "active", "stopped"],
+            "M04 menu interleaving")
+    require([r["generation"] for r in rows] == [1] * 7 + [3] * 3, "M04 unexpected voice epoch")
+    require([r["status"] for r in rows] == ["running", "pause_pending", "pause_pending"] + ["paused"] * 7,
+            "M04 missing executor pause")
+    require([r["peer"] for r in rows] == [1, 1, 2, 2, 3, 4, 5, 6, 7, 7], "M04 peer progress")
+    require([r["head"] for r in rows] == [4, 5, 5] + [6] * 7 and
+            [r["revision"] for r in rows] == [5, 6, 6] + [7] * 7, "M04 album advanced")
+    require([r["selected"] for r in rows] == [0] + [None] * 9 and
+            [r["denied"] for r in rows] == [False] + [True] * 9, "M04 scheduler or direct write")
+    require(all(r["writes"] == 0 and r["confirmed"] for r in rows), "M04 review or write")
+    receipts = [r["step"] for r in rows if r["step"]]
+    require(len(receipts) == len(list(journal.glob("peer-*"))) == 7, "M04 peer duplicates")
+    for n, receipt in enumerate(receipts, 1):
+        path = journal / f"peer-{n}"
+        peer = receipt["task"]
+        require(peer["task_id"] == "peer" and peer["progress"] == n and peer["revision"] == n + 1 and
+                peer["state"] == ("done" if n == 7 else "running") and
+                receipt["step"] == {"number": n, "item": path.name, "done": n == 7} and
+                json.loads(path.read_bytes()) == receipt, "M04 peer receipt mismatch")
+
+    # Compare each scheduler sample against the voice journal prefix that existed at dispatch.
+    raw = (journal / "log").read_bytes().splitlines(keepends=True)
+    events = [json.loads(line) for line in raw]
+    cycle = ["activated", "capture_started", "playback_started", "captured", "played", "stop_acknowledged", "stopped"]
+    require([r["event"] for r in events] == cycle * 2 and
+            [r["offset"] for r in rows] == [sum(map(len, raw[:n])) for n in [5]*5 + [6, 7, 8, 12, 14]],
+            "M04 playback, mute or activation crossed a dispatch")
+    for kind in ("captured", "played"):
+        require([(r["request"], r["segment"]) for r in events if r["event"] == kind] ==
+                [(tag + ("-capture" if kind == "captured" else "-play"), tag) for tag in ("old", "fresh")],
+                "M04 old segment replay")
+    require(not any((journal / "results").iterdir()), "M04 unexpected audio delivery")
+    frozen = fingerprints(journal)
+    cold = dispatches("voice-cold", "NATIVE_M02_PASS M04-explicit checkpoints=13 other=2 writes=1")
+    chat.close()
+    require(fingerprints(install) == drafts and fingerprints(journal) == frozen, "M04 auto-send or replay")
+    require([r["op"] for r in cold] == ["restore", "resume", "tick", "review", "dispatch", "verify"] and
+            [r["status"] for r in cold] == ["paused", "running", "running", "review", "done", "done"] and
+            [r["head"] for r in cold] == [7, 8, 8, 10, 13, 13] and
+            [r["selected"] for r in cold] == [None, 0, 0, None, None, None] and
+            [r["writes"] for r in cold] == [0, 0, 0, 0, 1, 1] and
+            all(r["peer"] == 7 and r["step"] is None for r in cold), "M04 explicit restart or replay")
+    require(len({r["task"] for r in rows + cold}) == 1 and
+            all(r["cover"] == r["progress"] == 2 for r in rows + cold), "M04 target changed")
+    after = album_files(folder)
+    added = set(after) - set(before)
+    require(len(added) == 1 and before.keys() <= after.keys(), "M04 output count")
+    output = added.pop()
+    require(output.name == "out_" + rows[0]["task"] and output.parts[1] == "body" and after[output][2] and
+            output.parts[0] == "m02-" + rows[0]["task"] and
+            all(before[path] == after[path] for path in before if path.parts[0] != output.parts[0]),
+            "M04 output identity or unrelated album changed")
+    print("NATIVE_M04_ALBUM_DISK_PASS initial=1 blocked=9 peer=7 queued=denied resumed=explicit exports=1")
 
 
 def test_voice():
@@ -539,6 +616,7 @@ def test_services():
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
     test_voice()
+    test_album_control()
     test_upgrade()
     test_services()
 check_private_text()

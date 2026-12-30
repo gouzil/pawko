@@ -21,7 +21,13 @@ import UniformTypeIdentifiers
 @_silgen_name("pawko_services_read") func servicesReadJSON(_ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
 @_silgen_name("pawko_services_test") func servicesTestCall(_ op: UnsafePointer<CChar>, _ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
 @_silgen_name("pawko_services_invalidate") func servicesInvalidate()
-@_silgen_name("pawko_nsh_test_interaction_create") func interactionCreate(_ parent: UnsafeMutableRawPointer) -> UInt64
+@_silgen_name("pawko_nsh_test_interaction_create") func interactionCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UInt64, UInt32) -> Void) -> UInt64
+@_silgen_name("pawko_nsh_test_interaction_album") func interactionAlbum(_ state: UInt32)
+private func interactionAlbumAction(_ view: UInt64, _ command: UInt32) {
+    DispatchQueue.main.async {
+        (NSApp.delegate as? MainWindow)?.albumControl(view, command)
+    }
+}
 @_silgen_name("pawko_nsh_test_interaction_destroy") func interactionDestroy()
 #endif
 #endif
@@ -588,7 +594,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let host = NSView(); detail.addArrangedSubview(host)
             host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
             host.heightAnchor.constraint(equalToConstant: 360).isActive = true
-            interactionId = interactionCreate(Unmanaged.passUnretained(host).toOpaque())
+            interactionId = interactionCreate(Unmanaged.passUnretained(host).toOpaque(), interactionAlbumAction)
             guard interactionId != 0 else {
                 host.removeFromSuperview(); interactionContainer = nil; nativeTestFailure("P06 NSH create")
             }
@@ -1039,7 +1045,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         taskMenuItem?.title = card.body
         companion?.showTaskState(card.body)
         guard page == 0, card.id == albumReviewID, card.kind == "相册",
-              albumSelected || albumPhase == "resume" || albumPhase == "rollback" || albumPhase == "voice-reopen" else { return }
+              albumSelected || albumPhase == "resume" || albumPhase == "rollback" || albumPhase == "voice-reopen" || albumPhase == "voice-cold" else { return }
         let item = NSMenuItem(title: "确认导出 · " + card.body, action: #selector(approveAlbum(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = albumCall("bind")["ticket"]
@@ -1155,16 +1161,33 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         interactionLastMenuAction = voice(action)
     }
 
+    func albumControl(_ view: UInt64, _ command: UInt32) {
+        guard view != 0, interactionId == view, page == interactionPage,
+              let phase = interactionPhase, ["voice-cross", "voice-cold"].contains(phase) else { return }
+        let operations = ["status", "pause", "resume"]
+        guard Int(command) < operations.count else { return }
+        let state = albumCall("live:" + operations[Int(command)])
+        switch state["status"] as? String {
+        case "running": interactionAlbum(1)
+        case "pause_pending": interactionAlbum(2)
+        case "paused": interactionAlbum(3)
+        default: nativeTestFailure("M04 album controls")
+        }
+    }
+
     private func testInteraction(_ phase: String, _ menu: NSMenu, _ finish: @escaping (String) -> Void) {
         let unfinished = "合成半句保留在原会话"
         guard desktopChatTest(0), syncChat(), contextId == "main", history.isEmpty,
               let side = companion else { nativeTestFailure("M04 chat open") }
         let conversation = chatGeneration
-        let initial = albumCall("version") as NSDictionary
-        func preserved() {
+        func checkDraft() {
             guard syncChat(), chatGeneration == conversation, contextId == "main",
                   input.stringValue == unfinished, side.testDraft == unfinished,
                   history.isEmpty, side.testHistory.isEmpty else { nativeTestFailure("M04 session draft") }
+        }
+        let initial = albumCall("version") as NSDictionary
+        func preserved() {
+            checkDraft()
             let value = albumCall("p06-preserved")
             guard value["cover"] as? Int == 2, value["confirmed"] as? Bool == false,
                   value["progress"] as? Int == 2,
@@ -1196,6 +1219,111 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             menu.performActionForItem(at: menu.index(of: item))
             guard interactionLastMenuAction == expected, interactionMenuItems["status"]?.title == expected,
                   side.testVoiceStatus == expected else { nativeTestFailure("P06 menu \(name) \(interactionLastMenuAction)") }
+        }
+        if phase == "voice-cross" || phase == "voice-cold" {
+            let cold = phase == "voice-cold"
+            let deadline = Date().addingTimeInterval(15)
+            func record(_ op: String, _ expected: String) {
+                let result = albumCall("live:" + op)
+                guard result["status"] as? String == expected, result["writes"] as? Int == 0,
+                      albumCall("auth-empty")["empty"] as? Bool == true else { nativeTestFailure("M04 album " + op) }
+            }
+            func openPage() {
+                menu.performActionForItem(at: 0)
+                navigationButtons[interactionPage].performClick(nil)
+            }
+            func closePage() {
+                navigationButtons[0].performClick(nil)
+                window.performClose(nil)
+                guard !window.isVisible, interactionId == 0, interactionContainer == nil, !side.isShowing
+                else { nativeTestFailure("M04 controls still present") }
+            }
+            side.closeForTest()
+            if cold {
+                checkDraft()
+                guard !side.canToggleVoice, !side.canEndVoice else { nativeTestFailure("M04 cold voice") }
+                record("restore", "paused")
+            } else {
+                expect("start-cross", clear)
+                record("tick", "running")
+            }
+            openPage()
+            var stage = cold ? 3 : 0
+            func pollAlbum() {
+                guard Date() < deadline else { nativeTestFailure("M04 album stage \(stage)") }
+                defer {
+                    if stage < 7 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: pollAlbum) }
+                }
+                switch stage {
+                case 0:
+                    guard let root = interactionContainer, containsCaption(root, "相册执行端 进行中"),
+                          let pause = nshControl(root, "暂停相册") else { return }
+                    stage = 1
+                    guard pause.accessibilityPerformPress() else { nativeTestFailure("M04 request") }
+                case 1:
+                    guard let root = interactionContainer, containsCaption(root, "相册执行端 暂停中") else { return }
+                    record("tick", "pause_pending")
+                    closePage()
+                    record("ack", "paused")
+                    record("tick", "paused")
+                    systemAction("mute", "等待收音与播报停止后生效 · 停止")
+                    expect("playback", "等待收音停止后生效 · 停止")
+                    record("tick", "paused")
+                    expect("capture", muted)
+                    record("tick", "paused")
+                    checkDraft()
+                    systemAction("resume", clear)
+                    record("tick", "paused")
+                    expect("fresh-input", clear)
+                    record("tick", "paused")
+                    checkDraft()
+                    systemAction("end", "等待收音与播报停止后生效 · 停止")
+                    expect("capture", "等待播报停止后生效 · 停止")
+                    expect("playback", stopped)
+                    record("hold", "paused")
+                    checkDraft()
+                    openPage()
+                    stage = 2
+                case 2:
+                    guard let root = interactionContainer, containsCaption(root, "相册执行端 已暂停") else { return }
+                    stage = 7
+                    print("NATIVE_M04_ALBUM_PASS same_process=1 hidden=1 peer=7 draft=unsent exports=0")
+                    finish("M04-paused")
+                case 3:
+                    guard let root = interactionContainer, containsCaption(root, "相册执行端 已暂停"),
+                          let button = nshControl(root, "继续相册") else { return }
+                    stage = 4
+                    guard button.accessibilityPerformPress() else { nativeTestFailure("M04 explicit album resume") }
+                case 4:
+                    guard let root = interactionContainer, containsCaption(root, "相册执行端 进行中") else { return }
+                    record("tick", "running")
+                    checkDraft()
+                    record("review", "review")
+                    navigationButtons[0].performClick(nil)
+                    projectAlbums(0, bind: true)
+                    stage = 5
+                case 5:
+                    guard let listView = tasksContainer, let review = nshControl(listView, "任务 待确认") else { return }
+                    stage = 6
+                    guard review.accessibilityPerformPress() else { nativeTestFailure("M04 review again") }
+                case 6:
+                    guard let root = nshContainer, containsCaption(root, "当前封面：第 2 张"),
+                          let current = approvalItem, current.isEnabled, menu.index(of: current) >= 0 else { return }
+                    window.performClose(nil)
+                    menu.performActionForItem(at: menu.index(of: current))
+                    guard approvalResults == [true], let ticket = current.representedObject as? UInt64,
+                          albumCall("approve:\(ticket)")["accepted"] as? Bool == false,
+                          albumCall("live:dispatch")["writes"] as? Int == 1,
+                          albumCall("live:verify")["writes"] as? Int == 1 else { nativeTestFailure("M04 unique result") }
+                    checkDraft()
+                    stage = 7
+                    print("NATIVE_M04_ALBUM_COLD_PASS paused=1 explicit=1 reconfirmed=1 stale=denied cover=2 writes=1")
+                    finish("M04-explicit")
+                default: nativeTestFailure("M04 cross stage")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: pollAlbum)
+            return
         }
         func controls(_ stage: String) {
             for name in ["mute", "interrupt", "emergency"] {
@@ -1339,11 +1467,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
 
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["voice-switch", "voice-reopen", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
+        guard let menu = statusItem?.menu, ["voice-switch", "voice-reopen", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
         let reopened = phase == "resume" || phase == "rollback" || phase == "voice-reopen"
-        if reopened || phase == "reconcile" {
+        if reopened || phase == "reconcile" || phase == "voice-cold" {
             albumCall("init-existing")
             albumCall("resume")
             if phase == "rollback" {
@@ -1353,6 +1481,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             albumCall("init-existing")
         } else {
             albumCall("setup")
+        }
+        if phase == "voice-cold" {
+            testInteraction(phase, menu, finish)
+            return
         }
         if phase == "multi" { testMultiTaskDiscovery(menu); return }
         projectAlbums(0, bind: true)
@@ -1456,6 +1588,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
                 if interactionPhase != nil {
                     albumStage = 9
+                    if phase == "voice-cross" {
+                        menu.performActionForItem(at: menu.index(of: current))
+                        guard approvalResults == [false, true] else { nativeTestFailure("M04 confirm before enqueue") }
+                    }
                     testInteraction(phase, menu, finish)
                     return
                 }
