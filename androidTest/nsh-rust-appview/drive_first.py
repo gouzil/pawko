@@ -1,5 +1,7 @@
 """System touches and current process receipts for the protected travel installation."""
 
+import os
+import re
 import time
 
 import drive_travel as travel
@@ -53,16 +55,64 @@ def opened(build, before=None):
     return row, root
 
 
-d.ui("对话首发 · 测试安装")
+def durable(stage):
+    marker = f"N01_RECOVERY_PHASE stage={stage} "
+    row, = (line for line in d.events() if marker in line)
+    state = re.search(r" state=([0-9a-f]{64}) ", row)
+    assert state
+    return state[1]
+
+
+def interrupted_restart(stage):
+    old = travel.restart()
+    d.ui("对话首发 · 恢复测试")
+    no_page(stage)
+    print(f"N01_RECOVERY_RESTART stage={stage} pid={old}->{d.pid} "
+          "force_stop_old_absent=1 same_apk=1", flush=True)
+
+
+recovery = os.environ.get("NSH_N01_RECOVERY", "off")
+assert recovery in ("off", "approval", "activation")
+d.ui("对话首发 · 测试安装" if recovery == "off" else "对话首发 · 恢复测试")
 no_page("initial")
 control("初始化测试信任", "N01_FIRST_INIT", "信任已初始化 · 零已安装版本")
 control("领取对话构建", "N01_FIRST_CLAIM", "已关联构建 · 缺本机批准")
 no_page("not_approved")
 control("批准首版", "N01_FIRST_AWAIT_CONFIRM", "手机已模拟批准 · 尚未确认")
 no_page("not_confirmed")
-control("确认并启用首版", "N01_FIRST_CONFIRMED", "首版已确认并启用一次")
+if recovery == "approval":
+    notice = "已有批准回执 · 等待显式确认"
+    check = "N01_RECOVERY_PHASE stage=approval_accepted "
+    control("核对批准回执", check, notice)
+    before = durable("approval_accepted")
+    interrupted_restart("approval_pending")
+    control("核对批准回执", check, notice)
+    assert durable("approval_accepted") == before
+    no_page("approval_receipt_only")
+    control("确认并启用首版", "N01_FIRST_CONFIRMED", "首版已确认并启用一次")
+elif recovery == "activation":
+    control("启用并模拟丢回执", "N01_RECOVERY_PHASE stage=activation_reply_lost ", "启用结果待核实")
+    before = durable("activation_reply_lost")
+    no_page("activation_reply_missing")
+    interrupted_restart("activation_reply_missing")
+    d.wait_for(f"N01_RECOVERY_BOOT_BLOCK state={before} fence=started")
+    control("模拟回执暂不可查", "N01_RECOVERY_PHASE stage=activation_unknown ", "启用结果待核实")
+    assert durable("activation_unknown") == before
+    no_page("activation_unknown_after_restart")
+    control("核对原启用回执", "N01_RECOVERY_PHASE stage=activation_confirmed_readonly ",
+            "已核对原启用回执 · 等待恢复")
+    assert durable("activation_confirmed_readonly") == before
+    no_page("activation_receipt_only")
+    control("恢复原首版", "N01_RECOVERY_PHASE stage=activation_fence_recovered ", "已恢复原首版 · 可以重开")
+else:
+    control("确认并启用首版", "N01_FIRST_CONFIRMED", "首版已确认并启用一次")
 no_page("enabled_before_open")
 row, _ = opened(1)
+if recovery != "off":
+    d.wait_for("activations=1 starts_before=0 writes=0")
+    print(f"N01_FIRST_RECOVERY_OK case={recovery} approvals=1 activations=1 "
+          "starts=1 draft_writes=0 same_install=1", flush=True)
+    raise SystemExit(0)
 for label, digits, total, fixed in (
     ("Total", "275", 27500, 0), ("Total", "300", 30000, 0),
     ("车费", "1", 30000, 100), ("车费", "0", 30000, 0),

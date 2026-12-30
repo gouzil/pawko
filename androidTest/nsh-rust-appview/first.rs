@@ -12,6 +12,10 @@ use pawko_personal_trust::verify;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::{fs, io::Write, os::unix::fs::OpenOptionsExt, path::Path};
 
+#[cfg(feature = "first-recovery")]
+#[path = "first_recovery.rs"]
+mod recovery_probe;
+
 const USER: &str = "synthetic";
 const DEVICE: &str = "device";
 const PAGE: &str = "main-conversation";
@@ -153,6 +157,8 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
                 .unwrap()
         })
         .flatten();
+    #[cfg(feature = "first-recovery")]
+    let installed = installed.filter(|_| !recovery_probe::blocks_open(&base));
     if let Some(build) = installed {
         let mut h = reopen_host(&base);
         let root = PublicKey::from_base64(ROOT.trim()).unwrap();
@@ -232,7 +238,13 @@ pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {
         approved: &approved(),
         runtime: "0.11.1",
     };
-    let reviewed = (action == "confirm").then(|| {
+    #[cfg(feature = "first-recovery")]
+    if let Some(notice) = recovery_probe::control(&base, action, &input, &head) {
+        context.emit("caption", json!(notice));
+        return;
+    }
+    let interrupt = cfg!(feature = "first-recovery") && action == "confirm-interrupt";
+    let reviewed = (action == "confirm" || interrupt).then(|| {
         inspect_handoff_readonly(
             &base.join("state.sqlite"),
             USER,
@@ -359,7 +371,7 @@ pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {
             );
             "手机已模拟批准 · 尚未确认"
         }
-        "confirm" => {
+        "confirm" | "confirm-interrupt" if action == "confirm" || interrupt => {
             let reviewed = reviewed.unwrap();
             assert_eq!(reviewed.publication, ApprovalPublication::Accepted);
             let confirm = ticket(&mut h, BASE_REQ, "version.confirm_first");
@@ -368,6 +380,12 @@ pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {
                 &reviewed, &input, &head,
             )
             .unwrap();
+            #[cfg(feature = "first-recovery")]
+            if interrupt {
+                recovery_probe::interrupt(&mut h, &preview, &enable, &base, &input, &head);
+                context.emit("caption", json!("启用结果待核实"));
+                return;
+            }
             activate(
                 &mut h,
                 &preview,

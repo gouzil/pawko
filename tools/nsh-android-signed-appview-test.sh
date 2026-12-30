@@ -5,10 +5,16 @@ fresh_u=${NSH_FRESH_INFLIGHT:-0}
 n03=${NSH_N03_PROBE:-0}
 n04=${NSH_N04_PROBE:-0}
 first=${NSH_N01_FIRST:-0}
+first_recovery=${NSH_N01_RECOVERY:-off}
 peer=
 case "$first" in
   0) ;;
   1) [ "${NSH_CROSS_TEST:-off}:$n03:$n04:${NSH_N06_PROBE:-0}:$real" = travel:0:0:0: ] || exit 1 ;;
+  *) exit 1 ;;
+esac
+case "$first_recovery" in
+  off) ;;
+  approval|activation) [ "$first" = 1 ] || exit 1 ;;
   *) exit 1 ;;
 esac
 case "$n03" in
@@ -210,6 +216,10 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
   if [ "$first" = 1 ]; then
     cp androidTest/nsh-rust-appview/first.rs "$out/src/"
     cp androidTest/nsh-rust-appview/outer/First.tsx "$out/outer/App.tsx"
+    if [ "$first_recovery" != off ]; then
+      cp androidTest/nsh-rust-appview/first_recovery.rs "$out/src/"
+      cp androidTest/nsh-rust-appview/outer/FirstRecovery.tsx "$out/outer/App.tsx"
+    fi
     python3 -B androidTest/nsh-rust-appview/prepare_first.py "$out"
   elif [ "$n04" = 1 ]; then
     cp androidTest/nsh-rust-appview/n04.rs "$out/src/"
@@ -241,6 +251,7 @@ offline = []
 equal = ["offline"]
 travel = ["offline"]
 protected-first = ["travel", "pawko-personal-shared/experimental-build-activation"]
+first-recovery = ["protected-first"]
 n04 = ["travel"]
 n06 = ["travel"]
 [dependencies]
@@ -282,6 +293,7 @@ features=
 if [ "$cross" = travel ]; then
   features=travel
   [ "$first" = 0 ] || features=protected-first
+  [ "$first_recovery" = off ] || features=first-recovery
   [ "$n04" = 0 ] || features=n04
   [ "$n06" = 0 ] || features=n06
 elif [ "$cross" = offline ]; then
@@ -396,7 +408,7 @@ if [ "$cross" != off ]; then
   echo "SIGNED_APPVIEW_FOREGROUND app=$app pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r') keyguard=clear top_resumed=1"
 fi
 if [ "$first" = 1 ]; then
-  export NSH_N01_FIRST=1 PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
+  export NSH_N01_FIRST=1 NSH_N01_RECOVERY="$first_recovery" PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
   pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
   python3 -B androidTest/nsh-rust-appview/drive_first.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   exit 0

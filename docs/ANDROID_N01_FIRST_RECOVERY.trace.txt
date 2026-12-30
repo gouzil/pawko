@@ -1,0 +1,274 @@
+N01 Android protected first recovery
+baseline=9ff2bad2342c
+AVD pawko_nsh_test emulator-5598 API=35 ABI=arm64-v8a read-only no-snapshot
+input=same_source_new_signing model_inference=0
+command: NSH_SERIAL=emulator-5598 NSH_HEALTH=observe NSH_CROSS_TEST=travel NSH_N01_FIRST=1 NSH_N01_RECOVERY=<mode> NSH_TRAVEL_HANDOFF="$work/public" sh tools/nsh-android-signed-appview-test.sh
+
+[Offline handoff, package bytes and validity]
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+nsh 0.11.1 (9b9260c)
+nsh 0.11.1 (9b9260c)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+v1.nshpkg: OK
+v2.nshpkg: OK
+root.pub: OK
+capabilities.json: OK
+manifest.json: OK
+rust-objcopy: @rpath/libLLVM.dylib unavailable (signer host debug stripping)
+N01_HANDOFF profile=same_source_new_signing producer=6a87eae56ce4996c3bf22d82186f81567d4ade77
+N01_SIGNED build=1 tsx=ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 file=3c93c2b4b1b289b0aa1e0d2b84e6b01c4d89adebef89d4432fbec1fea9f90565 root=97aa341d626573554ff068892e1c26e11f715a74204af6c4951175cc92095d0b caps=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc signed_at=1798667290 not_before=1798667230 not_after=1798670890 now=1798667547
+N01_SIGNED build=2 tsx=0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 file=2c86a7d71e246f7a210b2291f1b92b26845e200723a84732f3936d23618e772a root=97aa341d626573554ff068892e1c26e11f715a74204af6c4951175cc92095d0b caps=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc signed_at=1798667290 not_before=1798667230 not_after=1798670890 now=1798667547
+N01_PROTECTED_INPUT core=ca6ab0fa5c629dfb0adc177b17061932a2bb2070 file_adapter=aeb0afb61bbc971e105d432c851e0ee6fb720fc2
+signed_at_utc=2026-12-30T21:48:10+00:00
+not_before_utc=2026-12-30T21:47:10+00:00
+not_after_utc=2026-12-30T22:48:10+00:00
+
+[Initial activation build failure]
+START 2026-12-30T21:51:26Z
+AssertionError:     install: String,
+EXIT 1 END 2026-12-30T21:51:27Z
+prepare_first.py: original adapter textual anchor missing
+install=0; fix: use an unavailable-read adapter for the read-only probe
+
+[activation-2]
+START 2026-12-30T21:52:26Z
+warning: constant `EXPECTED_BUILD` is never used
+warning: function `setup` is never used
+warning: function `db` is never used
+warning: function `cache` is never used
+warning: function `reopen` is never used
+warning: function `install_audit` is never used
+warning: `pawko-official-appview-probe` (lib) generated 6 warnings
+warn app id `com.example.pawkosplitrustfirst` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+isolated_apk_installs=1
+valid: com.example.chat-split 1 (build 1), release key cca49e52d1395df4, sha256 3771f79bd791c105687760bcd942af821272ff7993c69baf20b4d951a0a0e7d9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key cca49e52d1395df4, sha256 dd56dd286c581afe843bd4ea76923dc9e9c4745af75415cc7b3cfb987af4276c, 0 assets, bytecode for another runtime (the source runs)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+valid: com.example.chat-split 1 (build 1), release key cca49e52d1395df4, sha256 3771f79bd791c105687760bcd942af821272ff7993c69baf20b4d951a0a0e7d9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key cca49e52d1395df4, sha256 dd56dd286c581afe843bd4ea76923dc9e9c4745af75415cc7b3cfb987af4276c, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=af5b2d9a7fa58562f70a8b6f1952d2777a53cf6eb542af09de56ebd6757226ae size=27611741 permissions=package: com.example.pawkosplitrustfirst
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so a6803b9269618efedc5ca929e9734526eb41d96ee09c3f939cd50e7d1959a96f
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 94ed9f62e3e1d25ca52ea1e51beec69c15a231f9f66f26face43b5e28cdab34a
+SIGNED_CERT v1.nshpkg not_before=1798667230 not_after=1798670890 host_unix=1798667575 phone_unix=1798667576 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798667230 not_after=1798670890 host_unix=1798667575 phone_unix=1798667576 app=com.example.chat-split build=2
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustfirst pid=3877 keyguard=clear top_resumed=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-package v0.11.1
+nsh-platform-android v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+APK Signer #1 certificate SHA-256 digest: 8f3250ee6443e547434322670b65eef46eb1ad2b5fc1866af259571eed859fe3
+BUILD_PROCESSES Python adb bash cargo clang head java keytool ld.lld llvm-strip nsh rustc sh sleep tr
+N01_PROTECTED_INPUT core=ca6ab0fa5c629dfb0adc177b17061932a2bb2070 file_adapter=aeb0afb61bbc971e105d432c851e0ee6fb720fc2
+N01_FIRST_NO_LOAD stage=initial pid=3877 inner_page=0 receipts=0
+N01_FIRST_INIT head=0 requests=0 candidates=0 activations=0 starts=0 writes=0 floor=none
+N01_ANDROID_TIME action=N01_FIRST_INIT ui_checked_ms=4532
+N01_FIRST_CLAIM req=base dispatch=1 repeat=0 ordinary_denied=1 no_approval_denied=1 starts=0
+N01_ANDROID_TIME action=N01_FIRST_CLAIM ui_checked_ms=4538
+N01_FIRST_NO_LOAD stage=not_approved pid=3877 inner_page=0 receipts=0
+N01_FIRST_AWAIT_CONFIRM approvals=1 candidates=1 activations=0 starts=0
+N01_ANDROID_TIME action=N01_FIRST_AWAIT_CONFIRM ui_checked_ms=4504
+N01_FIRST_NO_LOAD stage=not_confirmed pid=3877 inner_page=0 receipts=0
+N01_RECOVERY_PHASE stage=activation_reply_lost approvals=1 acknowledged=1 activations=1 publications=3 starts=0 writes=0 state=c5f9b759f7e0e523e35be1989df683391693fa85b5aba9687cd4cffe8ea092e4
+N01_ANDROID_TIME action=N01_RECOVERY_PHASE stage=activation_reply_lost  ui_checked_ms=4497
+N01_FIRST_NO_LOAD stage=activation_reply_missing pid=3877 inner_page=0 receipts=0
+N01_FIRST_NO_LOAD stage=activation_reply_missing pid=4509 inner_page=0 receipts=0
+N01_RECOVERY_RESTART stage=activation_reply_missing pid=3877->4509 force_stop_old_absent=1 same_apk=1
+N01_RECOVERY_PHASE stage=activation_unknown approvals=1 acknowledged=1 activations=1 publications=3 starts=0 writes=0 state=c5f9b759f7e0e523e35be1989df683391693fa85b5aba9687cd4cffe8ea092e4
+N01_ANDROID_TIME action=N01_RECOVERY_PHASE stage=activation_unknown  ui_checked_ms=4233
+N01_FIRST_NO_LOAD stage=activation_unknown_after_restart pid=4509 inner_page=0 receipts=0
+N01_RECOVERY_PHASE stage=activation_confirmed_readonly approvals=1 acknowledged=1 activations=1 publications=3 starts=0 writes=0 state=c5f9b759f7e0e523e35be1989df683391693fa85b5aba9687cd4cffe8ea092e4
+N01_ANDROID_TIME action=N01_RECOVERY_PHASE stage=activation_confirmed_readonly  ui_checked_ms=4516
+N01_FIRST_NO_LOAD stage=activation_receipt_only pid=4509 inner_page=0 receipts=0
+N01_RECOVERY_PHASE stage=activation_fence_recovered approvals=1 acknowledged=1 activations=1 publications=3 starts=0 writes=0 state=dfe502be8bf7bb95a932d0b9bd075417188c50d809f7416f6e9d9254e11d344c
+N01_ANDROID_TIME action=N01_RECOVERY_PHASE stage=activation_fence_recovered  ui_checked_ms=4481
+N01_FIRST_NO_LOAD stage=enabled_before_open pid=4509 inner_page=0 receipts=0
+N01_PROTECTED_OPEN build=1 package=3c93c2b4b1b289b0aa1e0d2b84e6b01c4d89adebef89d4432fbec1fea9f90565 activations=1 starts_before=0 writes=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_PROTECTED_APPVIEW_LOAD
+N01_FIRST_REOPEN build=1 pid=4509->4952 same_apk=1 only_open=1 draft_writes=0 value={'amounts': [10000, 10000, 10000], 'inputs': {'fixed': 0, 'ids': ['adult1', 'adult2', 'child'], 'total': 30000, 'weights': [10, 10, 10]}}
+N01_ANDROID_TIME action=cold_open build=1 healthy_ui_checked_ms=3096
+N01_FIRST_RECOVERY_OK case=activation approvals=1 activations=1 starts=1 draft_writes=0 same_install=1
+EXIT 0 END 2026-12-30T21:53:53Z
+
+[approval-1]
+START 2026-12-30T21:54:30Z
+warning: constant `EXPECTED_BUILD` is never used
+warning: function `setup` is never used
+warning: function `db` is never used
+warning: function `cache` is never used
+warning: function `reopen` is never used
+warning: function `install_audit` is never used
+warning: `pawko-official-appview-probe` (lib) generated 6 warnings
+warn app id `com.example.pawkosplitrustfirst` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+isolated_apk_installs=1
+valid: com.example.chat-split 1 (build 1), release key cca49e52d1395df4, sha256 3771f79bd791c105687760bcd942af821272ff7993c69baf20b4d951a0a0e7d9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key cca49e52d1395df4, sha256 dd56dd286c581afe843bd4ea76923dc9e9c4745af75415cc7b3cfb987af4276c, 0 assets, bytecode for another runtime (the source runs)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+valid: com.example.chat-split 1 (build 1), release key cca49e52d1395df4, sha256 3771f79bd791c105687760bcd942af821272ff7993c69baf20b4d951a0a0e7d9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key cca49e52d1395df4, sha256 dd56dd286c581afe843bd4ea76923dc9e9c4745af75415cc7b3cfb987af4276c, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=c1d0e9ed5f93942a4c9df2563365f934d49016d6f2f194e1ad87448e07b4e092 size=27611741 permissions=package: com.example.pawkosplitrustfirst
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so 2fea883d0d9c12d1d28835b9547bcee89465136500a52eb7625767b163b8c148
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 94ed9f62e3e1d25ca52ea1e51beec69c15a231f9f66f26face43b5e28cdab34a
+SIGNED_CERT v1.nshpkg not_before=1798667230 not_after=1798670890 host_unix=1798667700 phone_unix=1798667701 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798667230 not_after=1798670890 host_unix=1798667700 phone_unix=1798667701 app=com.example.chat-split build=2
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustfirst pid=5272 keyguard=clear top_resumed=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-package v0.11.1
+nsh-platform-android v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+APK Signer #1 certificate SHA-256 digest: ff636a04866b78416348be3b1f6498709d76fa1b951728fecfcc584fe1b53808
+BUILD_PROCESSES Python adb bash cargo clang head java keytool ld.lld llvm-strip nsh rustc sh sleep tr
+N01_PROTECTED_INPUT core=ca6ab0fa5c629dfb0adc177b17061932a2bb2070 file_adapter=aeb0afb61bbc971e105d432c851e0ee6fb720fc2
+N01_FIRST_NO_LOAD stage=initial pid=5272 inner_page=0 receipts=0
+N01_FIRST_INIT head=0 requests=0 candidates=0 activations=0 starts=0 writes=0 floor=none
+N01_ANDROID_TIME action=N01_FIRST_INIT ui_checked_ms=4453
+N01_FIRST_CLAIM req=base dispatch=1 repeat=0 ordinary_denied=1 no_approval_denied=1 starts=0
+N01_ANDROID_TIME action=N01_FIRST_CLAIM ui_checked_ms=4466
+N01_FIRST_NO_LOAD stage=not_approved pid=5272 inner_page=0 receipts=0
+N01_FIRST_AWAIT_CONFIRM approvals=1 candidates=1 activations=0 starts=0
+N01_ANDROID_TIME action=N01_FIRST_AWAIT_CONFIRM ui_checked_ms=4466
+N01_FIRST_NO_LOAD stage=not_confirmed pid=5272 inner_page=0 receipts=0
+N01_RECOVERY_PHASE stage=approval_accepted approvals=1 acknowledged=0 activations=0 publications=1 starts=0 writes=0 state=69ea01dbe908202c2e637c9d87024177163ecbf614e30f533e22738c020c61ca
+N01_ANDROID_TIME action=N01_RECOVERY_PHASE stage=approval_accepted  ui_checked_ms=4182
+N01_FIRST_NO_LOAD stage=approval_pending pid=5808 inner_page=0 receipts=0
+N01_RECOVERY_RESTART stage=approval_pending pid=5272->5808 force_stop_old_absent=1 same_apk=1
+N01_RECOVERY_PHASE stage=approval_accepted approvals=1 acknowledged=0 activations=0 publications=1 starts=0 writes=0 state=69ea01dbe908202c2e637c9d87024177163ecbf614e30f533e22738c020c61ca
+N01_ANDROID_TIME action=N01_RECOVERY_PHASE stage=approval_accepted  ui_checked_ms=4180
+N01_FIRST_NO_LOAD stage=approval_receipt_only pid=5808 inner_page=0 receipts=0
+N01_FIRST_CONFIRMED approvals=1 confirmations=1 activations=1 repeat=0 starts=0
+N01_ANDROID_TIME action=N01_FIRST_CONFIRMED ui_checked_ms=4466
+N01_FIRST_NO_LOAD stage=enabled_before_open pid=5808 inner_page=0 receipts=0
+N01_PROTECTED_OPEN build=1 package=3c93c2b4b1b289b0aa1e0d2b84e6b01c4d89adebef89d4432fbec1fea9f90565 activations=1 starts_before=0 writes=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_PROTECTED_APPVIEW_LOAD
+N01_FIRST_REOPEN build=1 pid=5808->6161 same_apk=1 only_open=1 draft_writes=0 value={'amounts': [10000, 10000, 10000], 'inputs': {'fixed': 0, 'ids': ['adult1', 'adult2', 'child'], 'total': 30000, 'weights': [10, 10, 10]}}
+N01_ANDROID_TIME action=cold_open build=1 healthy_ui_checked_ms=3070
+N01_FIRST_RECOVERY_OK case=approval approvals=1 activations=1 starts=1 draft_writes=0 same_install=1
+EXIT 0 END 2026-12-30T21:55:49Z
+
+[normal]
+START 2026-12-30T21:55:52Z
+warning: constant `EXPECTED_BUILD` is never used
+warning: function `setup` is never used
+warning: function `db` is never used
+warning: function `cache` is never used
+warning: function `reopen` is never used
+warning: function `install_audit` is never used
+warning: `pawko-official-appview-probe` (lib) generated 6 warnings
+warn app id `com.example.pawkosplitrustfirst` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+isolated_apk_installs=1
+valid: com.example.chat-split 1 (build 1), release key cca49e52d1395df4, sha256 3771f79bd791c105687760bcd942af821272ff7993c69baf20b4d951a0a0e7d9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key cca49e52d1395df4, sha256 dd56dd286c581afe843bd4ea76923dc9e9c4745af75415cc7b3cfb987af4276c, 0 assets, bytecode for another runtime (the source runs)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+valid: com.example.chat-split 1 (build 1), release key cca49e52d1395df4, sha256 3771f79bd791c105687760bcd942af821272ff7993c69baf20b4d951a0a0e7d9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key cca49e52d1395df4, sha256 dd56dd286c581afe843bd4ea76923dc9e9c4745af75415cc7b3cfb987af4276c, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=736bc6d74466db2be581f5b0ae8d79b827255998f01898aeaf7c7cb1fedc8963 size=27562589 permissions=package: com.example.pawkosplitrustfirst
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so 55a5cd400106a05d53a404a2a7224645d13175829972a6c7377a97c6225e24fe
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 977fb75cfb5acd69e3295dd9c2abed7175f84a672a4299a8c91400a6183e2478
+SIGNED_CERT v1.nshpkg not_before=1798667230 not_after=1798670890 host_unix=1798667777 phone_unix=1798667777 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798667230 not_after=1798670890 host_unix=1798667777 phone_unix=1798667777 app=com.example.chat-split build=2
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustfirst pid=6449 keyguard=clear top_resumed=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-package v0.11.1
+nsh-platform-android v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+APK Signer #1 certificate SHA-256 digest: 3a74a4626c2518d05545c8dde37bf2a310e2f586066983cb2e5ec71a7266fe99
+BUILD_PROCESSES Python adb bash cargo clang cut head java keytool ld.lld llvm-strip nsh perl rustc sh tr
+N01_PROTECTED_INPUT core=ca6ab0fa5c629dfb0adc177b17061932a2bb2070 file_adapter=aeb0afb61bbc971e105d432c851e0ee6fb720fc2
+N01_FIRST_NO_LOAD stage=initial pid=6449 inner_page=0 receipts=0
+N01_FIRST_INIT head=0 requests=0 candidates=0 activations=0 starts=0 writes=0 floor=none
+N01_ANDROID_TIME action=N01_FIRST_INIT ui_checked_ms=4527
+N01_FIRST_CLAIM req=base dispatch=1 repeat=0 ordinary_denied=1 no_approval_denied=1 starts=0
+N01_ANDROID_TIME action=N01_FIRST_CLAIM ui_checked_ms=4534
+N01_FIRST_NO_LOAD stage=not_approved pid=6449 inner_page=0 receipts=0
+N01_FIRST_AWAIT_CONFIRM approvals=1 candidates=1 activations=0 starts=0
+N01_ANDROID_TIME action=N01_FIRST_AWAIT_CONFIRM ui_checked_ms=4450
+N01_FIRST_NO_LOAD stage=not_confirmed pid=6449 inner_page=0 receipts=0
+N01_FIRST_CONFIRMED approvals=1 confirmations=1 activations=1 repeat=0 starts=0
+N01_ANDROID_TIME action=N01_FIRST_CONFIRMED ui_checked_ms=4437
+N01_FIRST_NO_LOAD stage=enabled_before_open pid=6449 inner_page=0 receipts=0
+N01_PROTECTED_OPEN build=1 package=3c93c2b4b1b289b0aa1e0d2b84e6b01c4d89adebef89d4432fbec1fea9f90565 activations=1 starts_before=0 writes=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_PROTECTED_APPVIEW_LOAD
+N01_FIRST_REOPEN build=1 pid=6449->6974 same_apk=1 only_open=1 draft_writes=0 value={'amounts': [10000, 10000, 10000], 'inputs': {'fixed': 0, 'ids': ['adult1', 'adult2', 'child'], 'total': 30000, 'weights': [10, 10, 10]}}
+N01_ANDROID_TIME action=cold_open build=1 healthy_ui_checked_ms=3272
+N01_INPUT action=type-Total-275 build=1 op=update rows=1 value={"amounts":[67,67,66],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":200,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-275 build=1 op=update rows=2 value={"amounts":[900,900,900],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":2700,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-275 build=1 op=update rows=3 value={"amounts":[9167,9167,9166],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":27500,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=4 value={"amounts":[100,100,100],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":300,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=5 value={"amounts":[1000,1000,1000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":3000,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=6 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=type-车费-1 build=1 op=update rows=7 value={"amounts":[9967,9967,9966],"inputs":{"fixed":100,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=type-车费-0 build=1 op=update rows=8 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_PROTECTED_OPEN build=1 package=3c93c2b4b1b289b0aa1e0d2b84e6b01c4d89adebef89d4432fbec1fea9f90565 activations=1 starts_before=1 writes=8
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_PROTECTED_APPVIEW_LOAD
+N01_FIRST_REOPEN build=1 pid=6974->7566 same_apk=1 only_open=1 draft_writes=8 value={'amounts': [10000, 10000, 10000], 'inputs': {'fixed': 0, 'ids': ['adult1', 'adult2', 'child'], 'total': 30000, 'weights': [10, 10, 10]}}
+N01_ANDROID_TIME action=cold_open build=1 healthy_ui_checked_ms=3304
+N01_PROTECTED_REVISION approvals=2 activations=1 writes=8
+N01_ANDROID_TIME action=N01_PROTECTED_REVISION ui_checked_ms=4466
+N01_PROTECTED_ENABLED approvals=2 activations=2 repeat=0 writes=8
+N01_ANDROID_TIME action=N01_PROTECTED_ENABLED ui_checked_ms=4473
+N01_PROTECTED_OPEN build=2 package=2c86a7d71e246f7a210b2291f1b92b26845e200723a84732f3936d23618e772a activations=2 starts_before=2 writes=8
+N01_VERIFIED_BUNDLE build=2 code=verified-source source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+N01_PROTECTED_APPVIEW_LOAD
+N01_FIRST_REOPEN build=2 pid=7566->7836 same_apk=1 only_open=1 draft_writes=8 value={'amounts': [10000, 10000, 10000], 'inputs': {'fixed': 0, 'ids': ['adult1', 'adult2', 'child'], 'total': 30000, 'weights': [10, 10, 10]}}
+N01_ANDROID_TIME action=cold_open build=2 healthy_ui_checked_ms=3294
+N01_INPUT action=apply build=2 op=update rows=9 value={"amounts":[12000,12000,6000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,5]}}
+N01_INPUT action=child-swipe build=2 op=update rows=10 value={"amounts":[11539,11538,6923],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,6]}}
+N01_INPUT action=child-swipe build=2 op=update rows=11 value={"amounts":[11111,11111,7778],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,7]}}
+N01_PROTECTED_OPEN build=2 package=2c86a7d71e246f7a210b2291f1b92b26845e200723a84732f3936d23618e772a activations=2 starts_before=3 writes=11
+N01_VERIFIED_BUNDLE build=2 code=verified-source source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+N01_PROTECTED_APPVIEW_LOAD
+N01_FIRST_REOPEN build=2 pid=7836->8045 same_apk=1 only_open=1 draft_writes=11 value={'amounts': [11111, 11111, 7778], 'inputs': {'fixed': 0, 'ids': ['adult1', 'adult2', 'child'], 'total': 30000, 'weights': [10, 10, 7]}}
+N01_ANDROID_TIME action=cold_open build=2 healthy_ui_checked_ms=3298
+N01_PROTECTED_ANDROID_OK builds=2 activations=2 same_install=1
+EXIT 0 END 2026-12-30T21:57:33Z
+
+[Cleanup and static checks]
+APK package absent, own host and AVD scratch absent
+Owned AVD process exited after name, path, port and read-only checks
+rustfmt, ruff, sh -n, git diff --check and mode guards passed
