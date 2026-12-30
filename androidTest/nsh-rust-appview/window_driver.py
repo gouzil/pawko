@@ -35,6 +35,8 @@ if real is not None:
 else:
     target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal", "travel": "travel"}[mode]
     packages = {"com.example.pawkosplitrust" + target}
+    if mode == "travel" and os.environ.get("NSH_N03_PROBE") == "1":
+        packages = {"com.example.pawkosplitrustn03a", "com.example.pawkosplitrustn03b"}
     if mode == "equal":
         packages.add("com.example.pawkosplitrustequalfresh")
     if serial != "emulator-5598" or app not in packages:
@@ -93,7 +95,14 @@ def foreground():
 def ui(*values):
     for _ in range(5):
         assert foreground()
-        device("shell", "uiautomator", "dump", remote + "/ui.xml")
+        try:
+            device("shell", "uiautomator", "dump", remote + "/ui.xml")
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 255:
+                raise
+            # Retry the observation only, and never read the prior XML on failure.
+            print("SIGNED_UI_DUMP_REOBSERVE status=255", flush=True)
+            continue
         root = ET.fromstring(device("shell", "cat", remote + "/ui.xml"))
         texts = {node.get("text") for node in root.iter("node") if node.get("package") == app}
         if all(value in texts for value in values):

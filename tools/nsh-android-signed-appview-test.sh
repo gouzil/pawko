@@ -2,7 +2,14 @@
 set -eu
 real=${PAWKO_REAL_DEVICE:-}
 fresh_u=${NSH_FRESH_INFLIGHT:-0}
+n03=${NSH_N03_PROBE:-0}
 n04=${NSH_N04_PROBE:-0}
+peer=
+case "$n03" in
+  0) ;;
+  1) [ "${NSH_CROSS_TEST:-off}" = travel ] && [ "$n04" = 0 ] && [ "${NSH_N06_PROBE:-0}" = 0 ] || exit 1 ;;
+  *) exit 1 ;;
+esac
 n06=${NSH_N06_PROBE:-0}
 case "$n06" in
   0) ;;
@@ -58,6 +65,10 @@ else
   cross=${NSH_CROSS_TEST:-off}
   case "$cross" in
     travel) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrusttravel
+      if [ "$n03" = 1 ]; then
+        app=com.example.pawkosplitrustn03a
+        peer=com.example.pawkosplitrustn03b
+      fi
       [ "$(adb -s "$NSH_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]
       ps -ww -axo args= | awk '/qemu-system-.* -avd pawko_nsh_test -port 5598 / && / -read-only / && / -no-snapshot / && !/awk / {n++} END {exit n != 1}'
       ;;
@@ -86,8 +97,13 @@ ui_guard() {
     exit 1
   }
 }
-listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app") || { echo 'test package query failed' >&2; exit 1; }
-[ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ] || { echo 'test package already installed' >&2; exit 1; }
+package_absent() {
+  listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$1") || return 1
+  [ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ]
+}
+for package in "$app" ${peer:+"$peer"}; do
+  package_absent "$package" || { echo 'test package already installed or query failed' >&2; exit 1; }
+done
 input=/tmp/pawko-android-split-handoff-e5a64a
 build=${NSH_BUILD:-1}
 case "$build" in
@@ -128,23 +144,22 @@ out=$(mktemp -d "$PWD/build/nsh-split-window.XXXXXXXX")
 remote=$(adb -s "$NSH_SERIAL" shell mktemp -d /data/local/tmp/pawko-split-window-XXXXXXXX | tr -d '\r')
 case "$remote" in /data/local/tmp/pawko-split-window-????????) ;; *) exit 1;; esac
 installed=0
+peer_installed=0
+remove_install() {
+  if ! adb -s "$NSH_SERIAL" uninstall "$1" >/dev/null 2>&1; then
+    echo 'test uninstall failed' >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+  if ! package_absent "$1"; then
+    echo 'test package remained after uninstall or query failed' >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+}
 cleanup() {
   status=$?
   trap - EXIT HUP INT TERM
-  if [ "$installed" = 1 ]; then
-    if ! adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null 2>&1; then
-      echo 'test uninstall failed' >&2
-      [ "$status" -ne 0 ] || status=1
-    fi
-    listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app" 2>/dev/null) || {
-      echo 'post-uninstall package query failed' >&2
-      [ "$status" -ne 0 ] || status=1
-    }
-    case "$(printf '%s' "$listed_raw" | tr -d '\r')" in
-      '') ;;
-      *) echo 'test package remained after uninstall' >&2; [ "$status" -ne 0 ] || status=1 ;;
-    esac
-  fi
+  if [ "$peer_installed" = 1 ]; then remove_install "$peer"; fi
+  if [ "$installed" = 1 ]; then remove_install "$app"; fi
   if ! adb -s "$NSH_SERIAL" shell rm -r "$remote" >/dev/null 2>&1; then
     echo 'remote scratch cleanup failed' >&2
     [ "$status" -ne 0 ] || status=1
@@ -281,6 +296,11 @@ elif [ "$cross" != off ] && [ "$cross" != travel ]; then features=cross; fi
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
 . tools/nsh-test-apk.inc.sh
+if [ "$n03" = 1 ]; then
+  mkdir -p "$out/peer/dex"
+  cp -R "$out/outer" "$out/runtime" "$out/peer/"
+  (out="$out/peer"; app="$peer"; . tools/nsh-test-apk.inc.sh)
+fi
 if [ "$cross" != off ]; then
   /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" tree --locked --offline --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml" -e normal,build --prefix none > "$out/selected.tree"
   rg '^(jni|jni-sys|nsh-platform-android|nsh-core|nsh-engine|nsh-package|pawko-personal-trust|pawko-personal-shared) v' "$out/selected.tree" | cut -d' ' -f1,2 | sort -u
@@ -289,7 +309,8 @@ if [ "$cross" != off ]; then
     /usr/bin/sandbox-exec -p "$sandbox" build/nsh-official/nsh/bin/nsh verify "$pkg" --root "$out/root.pub"
   done
   echo "SIGNED_APPVIEW_APK sha256=$(hash "$out/test.apk") size=$(stat -f %z "$out/test.apk") permissions=$(tr '\n' ' ' < "$out/permissions")"
-  python3 -B - "$out" <<'PYAUDIT'
+  audit_apk() {
+    python3 -B - "$1" <<'PYAUDIT'
 import hashlib, sys, zipfile
 from pathlib import Path
 out = Path(sys.argv[1])
@@ -301,6 +322,14 @@ with zipfile.ZipFile(out / "test.apk") as apk:
     for name in [*files, "assets/nsh/bundle.nshc"]:
         print("SIGNED_ARTIFACT", name, hashlib.sha256(apk.read(name)).hexdigest())
 PYAUDIT
+  }
+  audit_apk "$out"
+  if [ "$n03" = 1 ]; then
+    audit_apk "$out/peer"
+    cmp "$out/dex/classes.dex" "$out/peer/dex/classes.dex"
+    cmp "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$out/peer/runtime/android/release/lib/arm64-v8a/libnsh.so"
+    echo "N03_APKS DEX_equal=1 native_host_equal=1 A=$(hash "$out/test.apk") B=$(hash "$out/peer/test.apk")"
+  fi
   phone_now=$(adb -s "$NSH_SERIAL" shell date +%s 2>/dev/null | tr -d '\r') || { echo 'device time query failed' >&2; exit 1; }
   case "$phone_now" in
     ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
@@ -330,10 +359,15 @@ PYCERT
   if ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_install'; exit 70; fi
   echo "SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1"
 fi
-listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app") || { echo 'test package query failed before install' >&2; exit 1; }
-[ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ] || { echo 'test package appeared before install' >&2; exit 1; }
+for package in "$app" ${peer:+"$peer"}; do
+  package_absent "$package" || { echo 'test package appeared before install or query failed' >&2; exit 1; }
+done
 adb -s "$NSH_SERIAL" install --no-incremental "$out/test.apk"
 installed=1
+if [ "$n03" = 1 ]; then
+  adb -s "$NSH_SERIAL" install --no-incremental "$out/peer/test.apk"
+  peer_installed=1
+fi
 echo "SIGNED_APPVIEW_INSTALL $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'versionName=|versionCode=|minSdk=|targetSdk=|userId=|codePath=' | head -8 | tr -d '\r' | tr '\n' ' ')"
 echo "SIGNED_APPVIEW_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
 if [ "$cross" != off ] && ! keyguard_clear; then echo 'SIGNED_APPVIEW_FLOW skipped keyguard_showing_before_start'; exit 70; fi
@@ -391,7 +425,12 @@ if [ "$cross" = travel ]; then
   apk_sha=$(hash "$out/test.apk")
   export PAWKO_TRAVEL_APK_SHA="$apk_sha"
   echo "N01_INSTALLED_APK sha256=$apk_sha"
-  python3 -B androidTest/nsh-rust-appview/drive_travel.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+  if [ "$n03" = 1 ]; then
+    export NSH_N03_PROBE=1 PAWKO_N03_PEER_SHA="$(hash "$out/peer/test.apk")"
+    python3 -B androidTest/nsh-rust-appview/drive_n03.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+  else
+    python3 -B androidTest/nsh-rust-appview/drive_travel.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
+  fi
   exit 0
 elif [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then
   driver_mode=equal

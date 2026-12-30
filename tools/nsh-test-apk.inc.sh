@@ -12,6 +12,8 @@ if [ "$app" = com.example.pawkop06voice ]; then
   cp androidTest/p06/AndroidManifest.xml "$out/manifest.xml"
   "$sdk/build-tools/35.0.0/aapt2" compile --dir androidTest/p06/res -o "$out/shortcuts.zip"
   p06_resources="$out/shortcuts.zip"
+elif [ "$app" = com.example.pawkosplitrustn03a ] || [ "$app" = com.example.pawkosplitrustn03b ]; then
+  sed "s/com.example.pawkosplitrustprobe2/$app/; s/Pawko Split Isolated Test/Pawko N03 Isolated/; s/<application /<application android:debuggable=\"true\" android:allowBackup=\"false\" /" androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest.xml"
 elif [ "$app" = com.example.pawkom05map ] || [ "$app" = com.example.pawkop08window ] || [ "$app" = com.example.pawkop01catalog ]; then
   sed "s/com.example.pawkosplitrustprobe2/$app/; s/Pawko Split Isolated Test/Pawko P08 Isolated/; s/<application /<application android:debuggable=\"true\" android:allowBackup=\"false\" /" androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest.xml"
 else
