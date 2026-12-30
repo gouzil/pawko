@@ -26,6 +26,7 @@ mount(() => (
     {button("模拟执行端确认暂停", "ack")}
     {button("继续相册并复核封面", "album-resume")}
     {button("执行相册导出", "export")}
+    {button("模拟重新授权相册", "authorize")}
     <Text>关闭本页后，长按启动器中的 Pawko06 图标</Text>
     <Text>系统快捷方式可打断、静音、急停或撤权</Text>
     <Control action={action()} onState={raw => state.set(raw)} style={{height:1}}/>

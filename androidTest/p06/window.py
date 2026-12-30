@@ -53,6 +53,7 @@ PAGE = {
     "ack": "模拟执行端确认暂停",
     "album-resume": "继续相册并复核封面",
     "export": "执行相册导出",
+    "authorize": "模拟重新授权相册",
 }
 NATIVE = {
     "interrupt": "Interrupt",
@@ -199,7 +200,7 @@ def read(op, origin):
     assert snap["pid"] == int(pid) and snap["run"] == "run-" + str(number)
     assert snap["draft"] == "相册先换到"
     album = snap["album"]
-    if number == 22:
+    if number >= 22:
         assert album == snap["proof"]["snapshot"] and album["cover"] == 2
         return snap
     assert (
@@ -412,8 +413,41 @@ def launch():
     assert all(label in labels for label in PAGE.values())
 
 
+def exit_process(mode, op, state):
+    global pid, sequence
+    back()
+    old = pid
+    shell("am", mode, "--user", "0", app)
+    for _ in range(40):
+        if not shell("pidof " + app + " || true"):
+            break
+        time.sleep(0.15)
+    pid = ""
+    closed()
+    flags = shell("dumpsys", "package", app)
+    assert ("stopped=true" if mode == "force-stop" else "stopped=false") in flags
+    saved = json.loads(private("cat", "files/state"))
+    assert saved["pid"] == int(old) and saved["run"] == state["run"]
+    assert saved["phase"] == state["phase"]
+    closed()
+    print(
+        "P06_EXIT",
+        number,
+        mode,
+        op,
+        "old",
+        old,
+        "absent=1",
+        "stopped",
+        int(mode == "force-stop"),
+        flush=True,
+    )
+    sequence = 0
+    return old
+
+
 def restart(mode, op):
-    global number, pid, sequence, current_op, current_stage
+    global number, pid, current_op, current_stage
     current_op = op
     current_stage = "during" if op == "switch" else "before"
     assert click("new")["playing"]
@@ -449,34 +483,7 @@ def restart(mode, op):
         "partial=1 settled=" + str(counts["stopped"]),
         flush=True,
     )
-    back()
-    old = pid
-    shell("am", mode, "--user", "0", app)
-    for _ in range(40):
-        if not shell("pidof " + app + " || true"):
-            break
-        time.sleep(0.15)
-    pid = ""
-    closed()
-    flags = shell("dumpsys", "package", app)
-    assert ("stopped=true" if mode == "force-stop" else "stopped=false") in flags
-    saved = json.loads(private("cat", "files/state"))
-    assert saved["pid"] == int(old) and saved["run"] == state["run"]
-    assert saved["phase"] == state["phase"]
-    closed()
-    print(
-        "P06_EXIT",
-        number,
-        mode,
-        op,
-        "old",
-        old,
-        "absent=1",
-        "stopped",
-        int(mode == "force-stop"),
-        flush=True,
-    )
-    sequence = 0
+    old = exit_process(mode, op, state)
     # Exercise a cold shortcut and a cold icon separately.
     menu = shortcuts()
     print("P06_MENU", number, mode, ",".join(sorted(NATIVE)), flush=True)
@@ -594,7 +601,7 @@ def album_check(s, expected, revision, confirmations, writes=0):
         s["origin"],
         s["op"],
         s["phase"],
-        s["generation"],
+        s.get("generation", "-"),
         expected,
         revision,
         "confirms",
@@ -609,6 +616,28 @@ def album_check(s, expected, revision, confirmations, writes=0):
         flush=True,
     )
     return len(played)
+
+
+def file_check(root, done):
+    preview = done["proof"]["digest"]
+    html = base64.b64decode(private("base64", root + "/album.html"), validate=False)
+    digest = (
+        base64.urlsafe_b64encode(hashlib.sha256(html).digest()).decode().rstrip("=")
+    )
+    assert digest == preview == done["album"]["receipt"]["digest"]
+    assert b"<header>" in html and "封面 · 第 2 张" in html.decode()
+    assert re.findall(rb'data:image/png;base64,([^"]+)', html) == [BLUE, RED]
+    print(
+        "P06_READBACK",
+        number,
+        "sha256",
+        digest,
+        "bytes",
+        len(html),
+        "blue_first=1 red_second=1",
+        flush=True,
+    )
+    return html
 
 
 def album_voice():
@@ -667,13 +696,8 @@ def album_voice():
     assert album_check(done, "done", 11, 2, 1) == 4
     assert "已完成" in done["text"] and "导出 1" in done["text"]
     original = private("cat", root + "/task")
-    html = base64.b64decode(private("base64", root + "/album.html"), validate=False)
-    digest = (
-        base64.urlsafe_b64encode(hashlib.sha256(html).digest()).decode().rstrip("=")
-    )
-    assert digest == preview == done["album"]["receipt"]["digest"]
-    assert b"<header>" in html and "封面 · 第 2 张" in html.decode()
-    assert re.findall(rb'data:image/png;base64,([^"]+)', html) == [BLUE, RED]
+    html = file_check(root, done)
+    digest = preview
     for command in ("approve", "export", "album-resume", "export"):
         after = click(command)
         assert album_check(after, "done", 11, 2, 1) == 4
@@ -688,6 +712,162 @@ def album_voice():
         len(html),
         flush=True,
     )
+
+
+def confirmed_restart(mode, status):
+    global number
+    initial = click("new")
+    root = "files/" + initial["run"]
+    progress = initial["proof"]["digest"]
+    album_check(initial, "review", 3, 0)
+    album_check(click("approve"), "running", 4, 1)
+    current = click("pause")
+    if status != "pause_pending":
+        current = click("ack")
+    if status == "done":
+        album_check(click("album-resume"), "review", 9, 1)
+        album_check(click("approve"), "running", 10, 2)
+        current = click("export")
+    versions = {"pause_pending": 5, "paused": 6, "done": 11}
+    rev = versions[status]
+    calls = int(status == "done")
+    album_check(current, status, rev, 1 + calls, calls)
+    events = private("cat", root + "/log")
+    log = Counter(json.loads(row)["event"] for row in events.splitlines())
+    assert log["capture_started"] == log["playback_started"] == 1
+    assert log["captured"] == log["played"] == 1 and log["stop_acknowledged"] == 0
+    assert [
+        json.loads(line).get("segment")
+        for line in events.splitlines()
+        if json.loads(line)["event"] == "captured"
+    ] == ["half"]
+    original = private("cat", root + "/task")
+    first = json.loads(original)
+    signature = file_check(root, current) if calls else "-"
+    old = exit_process(mode, status, current)
+    launch()
+    assert pid != old
+    assert all(
+        n in private("cat", "/proc/" + pid + "/maps")
+        for n in ("libart.so", "libnsh.so")
+    )
+    assert "合成会话 · 未启动" in labels
+    assert private("cat", root + "/task") == original
+    assert private("cat", root + "/log") == events
+    assert json.loads(private("cat", "files/state")) == current
+    print(
+        "P06_COLD",
+        number,
+        mode,
+        status,
+        "old",
+        old,
+        "new",
+        pid,
+        "task",
+        current["album"]["task_id"],
+        "draft_sha256",
+        hashlib.sha256(current["draft"].encode()).hexdigest(),
+        "album_draft_sha256",
+        hashlib.sha256(first["draft"].encode()).hexdigest(),
+        "log_sha256",
+        hashlib.sha256(events.encode()).hexdigest(),
+        "preview",
+        progress,
+        "before_bytes",
+        len(signature) if calls else 0,
+        flush=True,
+    )
+
+    def step(
+        op, stage=status, version=rev, confirms=1 + calls, writes=calls, live=False
+    ):
+        result = click(op)
+        assert result["phase"] == "detached" and result["prior"] == current["phase"]
+        assert not result["playing"] and not result["continued"]
+        assert result["rebound"] == live and result["draft"] == current["draft"]
+        assert result["draft"] in result["text"] and "无新停止回执" in result["text"]
+        assert ("已单独授权" if live else "只读记录") in result["text"]
+        album_check(result, stage, version, confirms, writes)
+        snapshot = result["album"]
+        disk = json.loads(private("cat", root + "/task"))
+        assert result["proof"]["digest"] == progress
+        assert disk["draft"] == first["draft"] and disk["plan"] == first["plan"]
+        assert disk["lease"]["write"]["state"] == ("verified" if writes else "ready")
+        assert snapshot["task_id"] == current["album"]["task_id"]
+        assert (snapshot["view_id"] != current["album"]["view_id"]) == live
+        assert private("cat", root + "/log") == events
+        if version == rev:
+            assert (
+                snapshot == current["album"]
+                and private("cat", root + "/task") == original
+            )
+        if writes:
+            assert snapshot["receipt"]["digest"] == progress
+        print(
+            "P06_COLD_STEP",
+            number,
+            op,
+            "bound",
+            int(live),
+            stage,
+            version,
+            "confirms",
+            confirms,
+            "calls",
+            writes,
+            "receipt",
+            int(bool(snapshot["receipt"])),
+            "denied",
+            result["proof"]["denied"],
+            "voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2",
+            flush=True,
+        )
+        return result
+
+    for op in (
+        "show",
+        "resume",
+        "capture",
+        "playback",
+        "ack",
+        "album-resume",
+        "approve",
+        "export",
+    ):
+        step(op)
+    if status == "done":
+        assert file_check(root, step("authorize")) == signature
+    else:
+        for op in ("authorize", "ack", "resume", "export"):
+            step(op, version=rev + 1, live=True)
+        if status == "pause_pending":
+            step("album-resume", version=rev + 1, live=True)
+        else:
+            step("album-resume", "review", 10, 1, 0, True)
+            for op in ("resume", "export"):
+                step(op, "review", 10, 1, 0, True)
+            step("approve", "running", 11, 2, 0, True)
+            step("resume", "running", 11, 2, 0, True)
+            done = step("export", "done", 12, 2, 1, True)
+            signature = file_check(root, done)
+            sealed = private("cat", root + "/task")
+            for op in ("approve", "export", "album-resume", "export"):
+                step(op, "done", 12, 2, 1, True)
+                assert private("cat", root + "/task") == sealed
+            assert file_check(root, done) == signature
+    print(
+        "P06_COLD_PASS",
+        number,
+        status,
+        mode,
+        "digest",
+        progress,
+        "output",
+        len(signature) if isinstance(signature, bytes) else 0,
+        flush=True,
+    )
+    number += 1
 
 
 shell("am", "start", "-W", "-n", app + "/" + ACTIVITY)
@@ -714,3 +894,11 @@ assert number == 22
 album_voice()
 assert evidence(prior) == journal
 print("P06_RESTART_OK cases=8 explicit_new_separate=1")
+
+open_page()
+number += 1
+for mode in ("kill", "force-stop"):
+    for status in ("pause_pending", "paused", "done"):
+        confirmed_restart(mode, status)
+assert number == 29
+print("P06_COLD_OK cases=6")

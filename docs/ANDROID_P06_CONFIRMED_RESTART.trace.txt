@@ -1,0 +1,263 @@
+# P06 | one audited APK, Android 15 / arm64. Original regression and confirmed cases use separate installs. PIDs are transient emulator IDs.
+# Private paths, installed UID, local key details, drafts and image contents removed.
+nsh_source=9b9260cd8ce04e797729e424c6188f79715bce85
+base=9ec6d2f0c5148bc7d6da0a777eea3662fe7f40aa
+album_host=f1bbaa16e15c5eb96122903aeceb44f2e9af2887
+restart_driver=87ee7abfb6f5466d6ad6548709ce58a2f70dc8f9
+PRD e1279 sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+baseline PROBE 3986 4254 disk_rev 5 host_pid 3986 ui_empty True no_new_state True
+baseline driver first draft rejected confirmed status before relaunch; excluded.
+development: authorized restored task reached review r10, state loader rejected next command; fixed binding check.
+development: comparison read historical r6 after explicit bind wrote r7; moved comparison before bind.
+development: cold history deliberately has no voice generation; assertion logger updated to report absence.
+full attempt 1: existing zero-based case 5 after mute and stop, adb input tap rc=255, no action retry, guard uninstalled package. Excluded.
+full attempt 2: original 14+8 and same-process album passed; next stage stopped at launcher after native stop with no Activity. Restored open_page at phase boundary.
+new confirmed-state cases: all six in one new install, exact APK SHA-256 from full attempt 2. Same host code and isolated device; run index normalized in the private driver.
+Log below combines the completed original cases and the independent new installation. PID pairs never span installations.
+p06_fixture_inputs:
+sha256 71fba804c4ab40dc23af910635996c0681a272bf68310dda41acc0c883e9edc0 androidTest/p06/AndroidManifest.xml
+sha256 29ea07e77e6bdefafa515db44284e74b6b71e01771bd0b04297221084ae2359c androidTest/p06/App.tsx
+sha256 8f379b27e0fc970b0932568e186d129dd860edfd367851e9eb4fb7999701acf6 androidTest/p06/album.rs
+sha256 d9e6445610027df1e3bb83009eaf8716b306241c00c8f909e1fabdc80d23683b androidTest/p06/entry.rs
+sha256 8184df2d8819ce29107ad5f549001a976b5c11886407e194c47c4479cfd064ee androidTest/p06/fixture.py
+sha256 86ea26b37285bf53a3d164ebc27ca169aa37dc65f02b3181041e675321092cec androidTest/p06/session.rs
+sha256 7ee77986dfb742bce7d43094cca87eba16bce83bf975cb0810fc08e6398f4fd0 androidTest/p06/voice.rs
+sha256 de55f15c276df9a455dbdca66299acb7a4549a6f2c2258740de172ea76323cd7 androidTest/p06/window.py
+observed build and runner descendants: (Python) (adb) (bash) (build-script-bui) (clang) (clang-18) (java) (ld) (rustc) <defunct> Python aapt2 adb bash build-script-build cargo clang cut java keytool ld ld.lld llvm-strip nsh perl rm rustc sh xcodebuild
+build + package NSH and Cargo offline; short-lived processes may be absent from sample.
+rust-objcopy libLLVM.dylib warnings=2
+JNI reverse dependency: jni <- nsh-platform-android <- isolated Rust host.
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+jni v0.21.1
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=2bd261d66365cd97e6c0d45a4b8647b562b1bc5080ce06aaa319c22662164388 size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=9eed6f9f377bbd81bdadd043a16dc2edb6c441468f9b5356bae683fee4b625cb
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+P06_HOST art=1 libnsh=1 warm_pid=10320
+P06_LOG 0 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 0 after revoke
+P06_LOG 1 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_LOG 1 active= 3 played= 3 heard= 3 stored= 0 routes= 2
+P06_LOG 1 active= 3 played= 3 heard= 3 stored= 0 routes= 3
+P06_DONE 1 after mute
+P06_LOG 2 active= 2 played= 2 heard= 3 stored= 1 routes= 1
+P06_LOG 2 active= 2 played= 2 heard= 3 stored= 1 routes= 1
+P06_DONE 2 after interrupt
+P06_LOG 3 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 3 after stop
+P06_LOG 4 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 4 during revoke
+P06_LOG 5 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_LOG 5 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LOG 5 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 5 during mute
+P06_LOG 6 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LOG 6 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 6 during interrupt
+P06_LOG 7 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 7 during stop
+P06_LOG 8 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 8 before revoke
+P06_LOG 9 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_LOG 9 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LOG 9 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 9 before mute
+P06_LOG 10 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_LOG 10 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_DONE 10 before interrupt
+P06_LOG 11 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 11 before stop
+P06_LOG 12 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_LOG 12 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 12 muted stop
+P06_LOG 13 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_LOG 13 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 13 muted revoke
+P06_OK 14 snapshots 100
+P06_LOG 14 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 14 partial=1 settled=1
+P06_EXIT 14 kill mute old 10320 absent=1 stopped 0
+P06_OPEN 14 kill mute old 10320 new 16811 icon=1
+P06_UNCHANGED 14 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 15 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 15 partial=1 settled=0
+P06_EXIT 15 kill switch old 16811 absent=1 stopped 0
+P06_OPEN 15 kill switch old 16811 new 17505 icon=1
+P06_UNCHANGED 15 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 16 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 16 partial=1 settled=1
+P06_EXIT 16 kill stop old 17505 absent=1 stopped 0
+P06_OPEN 16 kill stop old 17505 new 18335 icon=1
+P06_UNCHANGED 16 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 17 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 17 partial=1 settled=1
+P06_EXIT 17 kill revoke old 18335 absent=1 stopped 0
+P06_OPEN 17 kill revoke old 18335 new 19169 icon=1
+P06_UNCHANGED 17 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 18 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 18 partial=1 settled=1
+P06_EXIT 18 force-stop mute old 19169 absent=1 stopped 1
+P06_OPEN 18 force-stop mute old 19169 new 20130 icon=1
+P06_UNCHANGED 18 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 19 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 19 partial=1 settled=0
+P06_EXIT 19 force-stop switch old 20130 absent=1 stopped 1
+P06_OPEN 19 force-stop switch old 20130 new 20751 icon=1
+P06_UNCHANGED 19 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 20 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 20 partial=1 settled=1
+P06_EXIT 20 force-stop stop old 20751 absent=1 stopped 1
+P06_OPEN 20 force-stop stop old 20751 new 21642 icon=1
+P06_UNCHANGED 20 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_LOG 21 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 21 partial=1 settled=1
+P06_EXIT 21 force-stop revoke old 21642 absent=1 stopped 1
+P06_OPEN 21 force-stop revoke old 21642 new 22478 icon=1
+P06_UNCHANGED 21 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_READBACK 22 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947
+P06_RESTART_OK cases=8 explicit_new_separate=1
+COLD_REINSTALL same_apk_sha256=verified old_cases_exit_before_cold=1
+P06_HOST art=1 libnsh=1 warm_pid=24989
+P06_EXIT 23 kill pause_pending old 24989 absent=1 stopped 0
+P06_COLD 23 kill pause_pending old 24989 new 25292 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_COLD_STEP 23 show bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 resume bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 capture bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 playback bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 ack bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 album-resume bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 approve bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 export bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 authorize bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 ack bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 resume bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 4 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 export bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 5 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 23 album-resume bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_PASS 23 pause_pending kill digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 0
+P06_EXIT 24 kill paused old 25292 absent=1 stopped 0
+P06_COLD 24 kill paused old 25292 new 26212 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_COLD_STEP 24 show bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 resume bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 capture bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 playback bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 ack bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 album-resume bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 approve bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 export bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 authorize bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 ack bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 resume bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 4 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 export bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 5 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 album-resume bound 1 review 10 confirms 1 calls 0 receipt 0 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 resume bound 1 review 10 confirms 1 calls 0 receipt 0 denied 7 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 export bound 1 review 10 confirms 1 calls 0 receipt 0 denied 8 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 approve bound 1 running 11 confirms 2 calls 0 receipt 0 denied 8 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 resume bound 1 running 11 confirms 2 calls 0 receipt 0 denied 8 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 export bound 1 done 12 confirms 2 calls 1 receipt 1 denied 10 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_READBACK 24 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_STEP 24 approve bound 1 done 12 confirms 2 calls 1 receipt 1 denied 11 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 export bound 1 done 12 confirms 2 calls 1 receipt 1 denied 12 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 album-resume bound 1 done 12 confirms 2 calls 1 receipt 1 denied 13 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 24 export bound 1 done 12 confirms 2 calls 1 receipt 1 denied 14 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_READBACK 24 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 24 paused kill digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+P06_READBACK 25 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_EXIT 25 kill done old 26212 absent=1 stopped 0
+P06_COLD 25 kill done old 26212 new 27675 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 947
+P06_COLD_STEP 25 show bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 resume bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 capture bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 playback bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 ack bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 album-resume bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 approve bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 export bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 25 authorize bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_READBACK 25 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 25 done kill digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+P06_EXIT 26 force-stop pause_pending old 27675 absent=1 stopped 1
+P06_COLD 26 force-stop pause_pending old 27675 new 28386 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_COLD_STEP 26 show bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 resume bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 capture bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 playback bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 ack bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 album-resume bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 approve bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 export bound 0 pause_pending 5 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 authorize bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 ack bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 resume bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 4 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 export bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 5 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 26 album-resume bound 1 pause_pending 6 confirms 1 calls 0 receipt 0 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_PASS 26 pause_pending force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 0
+P06_EXIT 27 force-stop paused old 28386 absent=1 stopped 1
+P06_COLD 27 force-stop paused old 28386 new 29309 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_COLD_STEP 27 show bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 resume bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 capture bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 playback bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 ack bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 album-resume bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 approve bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 export bound 0 paused 6 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 authorize bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 2 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 ack bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 3 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 resume bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 4 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 export bound 1 paused 7 confirms 1 calls 0 receipt 0 denied 5 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 album-resume bound 1 review 10 confirms 1 calls 0 receipt 0 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 resume bound 1 review 10 confirms 1 calls 0 receipt 0 denied 7 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 export bound 1 review 10 confirms 1 calls 0 receipt 0 denied 8 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 approve bound 1 running 11 confirms 2 calls 0 receipt 0 denied 8 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 resume bound 1 running 11 confirms 2 calls 0 receipt 0 denied 8 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 export bound 1 done 12 confirms 2 calls 1 receipt 1 denied 10 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_READBACK 27 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_STEP 27 approve bound 1 done 12 confirms 2 calls 1 receipt 1 denied 11 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 export bound 1 done 12 confirms 2 calls 1 receipt 1 denied 12 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 album-resume bound 1 done 12 confirms 2 calls 1 receipt 1 denied 13 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 27 export bound 1 done 12 confirms 2 calls 1 receipt 1 denied 14 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_READBACK 27 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 27 paused force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+P06_READBACK 28 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_EXIT 28 force-stop done old 29309 absent=1 stopped 1
+P06_COLD 28 force-stop done old 29309 new 30801 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 947
+P06_COLD_STEP 28 show bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 resume bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 capture bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 playback bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 ack bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 album-resume bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 approve bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 export bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_COLD_STEP 28 authorize bound 0 done 11 confirms 2 calls 1 receipt 1 denied 6 voice_log_equal=1 draft_equal=1 sent=0 progress=2 cover=2
+P06_READBACK 28 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 28 done force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+P06_COLD_OK cases=6
+older assertions: warm_state_rows=124 detached_view_rows=61 album_check_rows=144
+boundary probe on same APK in a fresh install:
+P06_READBACK 22 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_READBACK 23 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_BOUNDARY_OK closed_to_open_page=1 same_pid=1 old_done_task_equal=1 new_review=1
+confirmed_matrix_exit=0 package_absent=1 ui_scratch_absent=1 owned_emulator_exit=0

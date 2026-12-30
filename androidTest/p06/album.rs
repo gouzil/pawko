@@ -92,10 +92,48 @@ pub struct Album {
     queued: Token,
     denied: u32,
     confirmations: u32,
+    restored: bool,
+}
+
+fn checkpoint_digest(task: &AlbumTask) -> Option<String> {
+    serde_json::to_value(task.preview_binding()?).ok()?["digest"]
+        .as_str()
+        .map(str::to_owned)
+}
+
+pub fn matches_disk(task: &AlbumTask, root: &std::path::Path, proof: &serde_json::Value) -> bool {
+    let Some(hash) = checkpoint_digest(task) else {
+        return false;
+    };
+    let snap = task.snapshot();
+    let path = root.join("album.html");
+    if proof["digest"] != hash || proof["progress"] != 2 || task.resource() != "private-album" {
+        return false;
+    }
+    match (snap.status.clone(), task.lease().write()) {
+        (
+            Status::Done,
+            Write::Verified {
+                operation,
+                digest: sealed,
+                ..
+            },
+        ) => {
+            proof["calls"] == 1
+                && operation == OP
+                && sealed == &hash
+                && snap.receipt.as_ref().is_some_and(|r| r.digest == hash)
+                && fs::read(path).is_ok_and(|bytes| digest(&bytes) == hash)
+        }
+        (Status::PausePending | Status::Paused, Write::Ready) => {
+            proof["calls"] == 0 && snap.receipt.is_none() && matches!(path.try_exists(), Ok(false))
+        }
+        _ => false,
+    }
 }
 
 impl Album {
-    pub fn new(p: &mut Policy, root: PathBuf) -> Self {
+    fn activate(p: &mut Policy) -> (AlbumRuntime, AlbumTicket) {
         for action in [
             "album.read",
             "cover.select",
@@ -110,6 +148,12 @@ impl Album {
         let read = scope_for("album.read");
         let mut runtime = AlbumRuntime::new().unwrap();
         let ticket = runtime.activate("画册", p, &read).unwrap();
+        (runtime, ticket)
+    }
+
+    pub fn new(p: &mut Policy, root: PathBuf) -> Self {
+        let (runtime, ticket) = Self::activate(p);
+        let read = scope_for("album.read");
         let state = Snapshot {
             task_id: read.task.clone(),
             owner_id: read.user.clone(),
@@ -171,6 +215,7 @@ impl Album {
             queued,
             denied: 0,
             confirmations: 0,
+            restored: false,
         };
         album.preview(p);
         fs::write(
@@ -179,6 +224,75 @@ impl Album {
         )
         .unwrap();
         album
+    }
+
+    // Called only by the isolated authorization control. No capture or playback runtime.
+    pub fn bind(root: PathBuf, mut task: AlbumTask, proof: &serde_json::Value) -> (Self, Policy) {
+        let mut p = Policy::default();
+        let queued = task.lease().token();
+        let revision = task.snapshot().revision;
+        let view = format!("restored-{revision}");
+        let bind = scope_for("session.rebind");
+        assert!(matches!(
+            task.rebind_view(&p, &bind, 1, revision, view.clone(), |_| panic!("no grant")),
+            Err(TaskError::Denied)
+        ));
+        assert!(p.grant(bind.clone()));
+        let (runtime, ticket) = Self::activate(&mut p);
+        let mut output = Output {
+            root,
+            preview: vec![],
+            calls: proof["calls"].as_u64().unwrap().try_into().unwrap(),
+        };
+        let current = task
+            .rebind_view(&p, &bind, 1, revision, view, |t| output.checkpoint(t))
+            .unwrap();
+        assert_ne!(current, queued);
+        assert_eq!(
+            task.lease().check(&queued),
+            Err(pawko_album::handoff::Error::Stale)
+        );
+        let access = RuntimeAccess {
+            runtime: &runtime,
+            ticket: &ticket,
+        };
+        // Exercise the old confirmation with real permissions in the new view.
+        assert!(matches!(
+            task.confirm(
+                &p,
+                &scope_for("export.confirm"),
+                1,
+                revision,
+                &queued,
+                &access,
+                |_| panic!("old confirm")
+            ),
+            Err(TaskError::Stale)
+        ));
+        assert!(matches!(
+            task.confirm(
+                &p,
+                &scope_for("export.confirm"),
+                1,
+                revision + 1,
+                &current,
+                &access,
+                |_| panic!("unreviewed")
+            ),
+            Err(TaskError::Denied)
+        ));
+        let mut album = Self {
+            task,
+            runtime,
+            ticket,
+            output,
+            queued,
+            denied: 0,
+            confirmations: proof["confirms"].as_u64().unwrap().try_into().unwrap(),
+            restored: true,
+        };
+        album.execute(&p, &album.queued.clone(), WriteOutcome::Denied);
+        (album, p)
     }
 
     fn preview(&mut self, p: &Policy) {
@@ -206,9 +320,17 @@ impl Album {
         self.output.preview = bytes;
     }
 
+    pub(super) fn snapshot(&self) -> &Snapshot {
+        self.task.snapshot()
+    }
+
+    fn bound_digest(&self) -> String {
+        checkpoint_digest(&self.task).unwrap()
+    }
+
     fn execute(&mut self, p: &Policy, token: &Token, expected: WriteOutcome) {
         let state = self.task.snapshot().clone();
-        let sha = digest(&self.output.preview);
+        let sha = self.bound_digest();
         let before = self.output.calls;
         let actual = self.task.execute(
             p,
@@ -263,6 +385,22 @@ impl Album {
                 )
                 .unwrap();
             }
+            ("page", "ack", _) if self.restored => {
+                // Only a delayed command is available. No new executor observed the old request.
+                assert!(matches!(
+                    task.control(
+                        p,
+                        &scope_for("task.pause.ack"),
+                        1,
+                        rev,
+                        &self.queued,
+                        TaskControl::ConfirmPause,
+                        &access,
+                        |_| panic!("late ack")
+                    ),
+                    Err(TaskError::Stale)
+                ));
+            }
             ("page", "ack", Status::PausePending) => {
                 // No outstanding host call can coexist with this executor acknowledgement.
                 assert_eq!(output.calls, 0);
@@ -309,6 +447,7 @@ impl Album {
                 ));
             }
             ("page", "album-resume", Status::Paused) => {
+                let original = checkpoint_digest(task).unwrap();
                 let fresh = task
                     .control(
                         p,
@@ -327,6 +466,7 @@ impl Album {
                 })
                 .unwrap();
                 self.preview(p);
+                assert_eq!(self.bound_digest(), original);
             }
             ("page", "export", Status::Running) => {
                 if self.queued != token {
@@ -393,6 +533,10 @@ impl Album {
             assert!(matches!(self.task.lease().write(), Write::Ready));
             assert!(s.receipt.is_none() && !path.exists() && self.output.calls == 0);
         }
-        serde_json::json!({"snapshot":s,"calls":self.output.calls,"denied":self.denied,"confirms":self.confirmations,"progress":self.task.progress(),"digest":digest(&self.output.preview)})
+        let sha = self.bound_digest();
+        if !self.output.preview.is_empty() {
+            assert_eq!(sha, digest(&self.output.preview));
+        }
+        serde_json::json!({"snapshot":s,"calls":self.output.calls,"denied":self.denied,"confirms":self.confirmations,"progress":self.task.progress(),"digest":sha})
     }
 }

@@ -2,6 +2,7 @@
 use pawko_album::{
     Snapshot, Status, interaction as i,
     policy::{Policy, Scope},
+    task::AlbumTask,
     voice_service as v,
 };
 use serde_json::{Value, json};
@@ -49,21 +50,60 @@ pub struct Session {
     rejected: usize,
 }
 
+fn album_stage(album: &Value) -> &'static str {
+    match album["status"].as_str().unwrap() {
+        "review" => "待确认",
+        "running" => "已确认待执行",
+        "pause_pending" => "等待执行端确认暂停",
+        "paused" => "已暂停",
+        "done" => "已完成",
+        _ => unreachable!(),
+    }
+}
+
 impl Session {
     // A cold shortcut can report absence, never acknowledge resources or recreate a ticket.
-    pub fn history() -> Option<Value> {
+    pub fn history(
+        bound: &mut Option<(super::album::Album, Policy)>,
+        op: &str,
+        source: &str,
+    ) -> Option<Value> {
         let root = PathBuf::from(super::ROOT);
         let saved: Value = serde_json::from_slice(&fs::read(root.join("state")).ok()?).ok()?;
         let run = saved["run"].as_str()?;
         let id = run.strip_prefix("run-")?.parse::<usize>().ok()?;
-        let album: Snapshot =
-            serde_json::from_slice(&fs::read(root.join(format!("run-{id}/review"))).ok()?).ok()?;
+        let dir = root.join(format!("run-{id}"));
+        let task: AlbumTask = serde_json::from_slice(&fs::read(dir.join("task")).ok()?).ok()?;
+        let album = task.snapshot();
+        let checked: Snapshot = serde_json::from_slice(&fs::read(dir.join("review")).ok()?).ok()?;
         if saved["album"] != json!(album)
-            || album.status != Status::Review
+            || saved["proof"]["snapshot"] != saved["album"]
             || album.cover != 2
-            || album.confirmed
-            || album.receipt.is_some()
+            || album.count != 2
             || saved["draft"] != HALF
+            || task.progress() != 2
+            || task.draft() != "synthetic album"
+            || task.lease().task() != album.task_id
+            || task.session_live()
+            || album.task_id != checked.task_id
+            || album.term != checked.term
+            || album.owner_id != checked.owner_id
+            || album.executing_device != checked.executing_device
+            || checked.status != Status::Review
+            || checked.revision != 3
+            || checked.cover != 2
+            || checked.confirmed
+            || checked.receipt.is_some()
+        {
+            return None;
+        }
+        if bound.is_none()
+            && *album != checked
+            && (!matches!(
+                album.status,
+                Status::PausePending | Status::Paused | Status::Done
+            ) || !album.confirmed
+                || !super::album::matches_disk(&task, &dir, &saved["proof"]))
         {
             return None;
         }
@@ -78,12 +118,34 @@ impl Session {
             "active" => "上次会话已断开",
             _ => return None,
         };
+        let mut proof = saved["proof"].clone();
+        if let Some((album, _)) = bound.as_ref() {
+            assert_eq!(proof["snapshot"], serde_json::json!(album.snapshot()));
+        }
+        if op == "authorize"
+            && source == "page"
+            && matches!(album.status, Status::Paused | Status::PausePending)
+            && bound.is_none()
+        {
+            *bound = Some(super::album::Album::bind(dir, task, &proof));
+        }
+        if let Some((album, policy)) = bound {
+            proof = album.observe(policy, op, source);
+        }
+        let album = &proof["snapshot"];
+        let stage = album_stage(album);
+        let authority = if bound.is_some() {
+            "已单独授权"
+        } else {
+            "只读记录"
+        };
         let text = format!(
-            "{last} · 原会话不可继续 · 无新停止回执\n未发草稿：{HALF}\n相册待确认 · 封面二"
+            "{last} · 原会话不可继续 · 无新停止回执\n未发草稿：{HALF}\n相册{stage} · 封面二 · 导出 {} · {authority}",
+            proof["calls"]
         );
         Some(
-            json!({"text": text, "phase":"detached", "prior":prior, "playing":false,
-                    "continued":false, "album":album, "draft":HALF, "run":run}),
+            json!({"text":text,"phase":"detached","prior":prior,"playing":false,"continued":false,
+                        "album":album,"draft":HALF,"run":run,"proof":proof,"rebound":bound.is_some()}),
         )
     }
 
@@ -534,14 +596,7 @@ impl Session {
         assert_eq!(self.draft, HALF);
         let proof = self.album.observe(&self.policy, op, origin);
         let album = &proof["snapshot"];
-        let stage = match album["status"].as_str().unwrap() {
-            "review" => "待确认",
-            "running" => "已确认待执行",
-            "pause_pending" => "等待执行端确认暂停",
-            "paused" => "已暂停",
-            "done" => "已完成",
-            _ => unreachable!(),
-        };
+        let stage = album_stage(album);
         let state = match self.phase {
             "switching" if self.playing => "等待收音和播报均停止",
             "switching" => "等待收音停止",

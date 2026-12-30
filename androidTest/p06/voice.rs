@@ -16,7 +16,15 @@ use std::sync::{
 };
 static REVISION: AtomicUsize = AtomicUsize::new(0);
 
-static SESSION: Mutex<Option<session::Session>> = Mutex::new(None);
+struct HostState {
+    live: Option<session::Session>,
+    // Deliberately no voice tickets, journal or runtime for a restored album.
+    bound: Option<(album::Album, pawko_album::policy::Policy)>,
+}
+static SESSION: Mutex<HostState> = Mutex::new(HostState {
+    live: None,
+    bound: None,
+});
 
 fn handle(op: &str, source: &str) -> String {
     static DIAGNOSTIC: std::sync::Once = std::sync::Once::new();
@@ -28,13 +36,15 @@ fn handle(op: &str, source: &str) -> String {
             previous(info);
         }));
     });
-    let mut slot = SESSION.lock().unwrap();
+    let mut host = SESSION.lock().unwrap();
+    let HostState { live: slot, bound } = &mut *host;
     if op == "new" && source == "page" && slot.as_ref().is_none_or(|s| s.done()) {
+        *bound = None;
         *slot = Some(session::Session::new());
     }
     let mut state = match slot.as_mut() {
         Some(session) => session.apply(op, source),
-        None => match session::Session::history() {
+        None => match session::Session::history(bound, op, source) {
             Some(history) => history,
             None => return "暂无合成会话".into(),
         },
