@@ -1289,8 +1289,16 @@ impl VoiceRuntime {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     mod mute;
+
+    pub(crate) fn continue_synthetic_voice() {
+        let room = Room::new("album-paused");
+        let (policy, mut voice, old, _, _) = setup(&room, "synthetic-clear");
+        let Transition::Muted(ticket) = voice.mute(&policy, &old).unwrap() else { panic!() };
+        let current = voice.resume(&policy, &ticket).unwrap();
+        voice.begin_capture(&policy, &current, "fresh-capture").unwrap();
+    }
     use super::*;
     use std::{
         fs::{self, DirBuilder, File, OpenOptions},
