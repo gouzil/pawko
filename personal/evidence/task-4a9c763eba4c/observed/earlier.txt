@@ -1,0 +1,115 @@
+baseline — Owner, recovery and verification without voice dispatch. Temporary synthetic pages, two modes.
+OWNER pid=21445 case=restart-success audit=1 queued_saved=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.54s
+RECOVERY pid=21554 failure=false blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.41s
+VERIFY pid=21570 old/new task claims once each, activation once, no extra draft writes
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
+OWNER pid=21571 case=restart-failure audit=0 queued_saved=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.50s
+RECOVERY pid=21637 failure=true blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.42s
+VERIFY pid=21647 old/new task claims once each, activation once, no extra draft writes
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
+
+first — JSON-only build log hid compiler details.
+   Compiling nsh-testing v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing)
+   Compiling nsh-personal-offline-model v0.1.0 (/private/tmp/pawko-n07-voice.9sr5cq3T/personal/evidence/task-d4c94dd59161/native)
+error: could not compile `nsh-personal-offline-model` (test "resource_limit") due to 1 previous error; 2 warnings emitted
+
+dev — Fixture linkage error on diagnostic build.
+error[E0425]: cannot find function `digest` in this scope
+   --> tests/fixture.inc:269:41
+    |
+269 |         fs::read(path).ok().map(|bytes| digest(&bytes))
+    |                                         ^^^^^^ not found in this scope
+    |
+help: consider importing this function
+   --> tests/overlap.rs:2:1
+    |
+  2 + use crate::digest;
+    |
+
+warning: unused import: `ExclusiveHost`
+ --> tests/overlap.rs:2:29
+  |
+2 | use super::{Arc as HostArc, ExclusiveHost, Shared, TaskTickets, TrustInput, conversation, TASK_APP};
+  |                             ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Command as ProcessCommand` and `Stdio`
+ --> tests/fixture.inc:7:19
+  |
+7 |         process::{Command as ProcessCommand, Stdio},
+  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^
+
+For more information about this error, try `rustc --explain E0425`.
+warning: `nsh-personal-offline-model` (test "resource_limit") generated 2 warnings
+error: could not compile `nsh-personal-offline-model` (test "resource_limit") due to 1 previous error; 2 warnings emitted
+
+second — 50 ms failed temporal assertion.
+RUN case=success test=restart_owner_after_timeout
+
+running 1 test
+LIST t_us=14988 id=checklist-first step=1 item=one done=false
+PAIR t_us=98679 id=before generation=1 capture=c-before playback=p-before duplicate_segments=denied
+RESULT t_us=131788 request=c-before sequence=1 hash=bbfYA-dPH_p9j1rcC_lbPhW_TINz__rfVGInzGxnQss
+RESULT t_us=131841 request=p-before sequence=2 hash=yNJQnPQJd8q3tAmChcH81gTekIAuFXq9906eYwVGXjk
+PAIR t_us=232627 id=interrupt generation=1 capture=c-interrupt playback=p-interrupt duplicate_segments=denied
+ACK t_us=2526688 kind=mute capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2564811 kind=mute receipt=StopReceipt { binding: VoiceBinding { package: "synthetic-clear", package_version: "1.0.0", capture_capability: "voice.capture", capture_interface_version: 1, playback_capability: "voice.playback", playback_interface_version: 1 }, generation: 1, stop_generation: 2, capture_sequence: Some(3), playback_sequence: Some(4) } late=denied
+LIST t_us=2586143 id=checklist-first step=2 item=two done=false
+PAIR t_us=2671098 id=inside generation=3 capture=c-inside playback=p-inside duplicate_segments=denied
+RESULT t_us=2705112 request=c-inside sequence=5 hash=EGsIYiSk2UXq4l9744BakxqHMnAybdhosOQfce6f_3I
+RESULT t_us=2705153 request=p-inside sequence=6 hash=oq0GI8wdsyalzTfH7WHZSQkDlUeBP4lYOjhA9fgDHh4
+PAIR t_us=2804015 id=cancel generation=3 capture=c-cancel playback=p-cancel duplicate_segments=denied
+ACK t_us=2836105 kind=stop capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2874798 kind=stop receipt=StopReceipt { binding: VoiceBinding { package: "synthetic-clear", package_version: "1.0.0", capture_capability: "voice.capture", capture_interface_version: 1, playback_capability: "voice.playback", playback_interface_version: 1 }, generation: 3, stop_generation: 4, capture_sequence: Some(7), playback_sequence: Some(8) } late=denied
+WINDOW start=2359811 first_js=2485534 inside=2485558 done=2874816 last_js=2535384 returned=2536279 pulses=121 budget_ms=50 unit=us
+
+thread 'restart_owner_after_timeout' (57311411) panicked at tests/overlap.rs:180:13:
+assertion failed: start <= first && first <= inside && done < last && last <= returned
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test restart_owner_after_timeout ... FAILED
+
+failures:
+
+failures:
+    restart_owner_after_timeout
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.96s
+
+
+third — Discarded engine panics in the exit-only control.
+RUN case=exit test=trusted_exit_fences_timed_out_page
+
+running 1 test
+
+thread 'nsh-engine' (57332056) panicked at tests/overlap.rs:23:17:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+... repeated diagnostics omitted ...
+TRUSTED_EXIT actual held and synthetic queued calls denied, writes=0
+TRUSTED_EXIT reopened page, old request denied, no replay
+N07_LIMIT mode=exit other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test trusted_exit_fences_timed_out_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.90s
+
+
+full — 17 tests passed, post-run raw metadata scan exited 1.
+SCAN tree rows=    1775 java_hits=0
+SCAN images rows=    9498 java_hits=0
+SCAN symbols rows=  501154 java_hits=0
+gradle
+Java Server Page (JSP)
+Java
+java
+Javadoc
+javadoc_block_tag_terminator
+Java Properties
+Kotlin
+java
+`name` (Swift `NshAppView.register(component:)`, Java

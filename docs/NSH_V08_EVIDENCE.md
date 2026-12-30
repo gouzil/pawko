@@ -1280,6 +1280,10 @@ Personal verification now rejects certificates outside their current validity wi
 
 [The personal operation evidence](../personal/evidence/task-121b7c5185e0/RESULTS.md) retries existing task and activation IDs across three processes without duplicate claim or activation, and a distinct task ID with the same prompt is claimed once. A new real split-page gesture with the same content as an old in-flight update writes once; the page has no durable update ID or old-operation replay entry, so rebinding old payloads to fresh authority remains outside the established boundary.
 
+### N07: synthetic voice and checklist during a live JS interruption
+
+[Personal host replay](../personal/evidence/task-4a9c763eba4c/RESULTS.md) uses the archived N07 and P05 rows and tests 17 offline phases. Four JS loops bracket both route acknowledgements for mute and stop and the second checklist step. The engine still ran a fresh gesture before explicit revocation and exit. The held update and a queued copy wrote nothing. A successful local fence let the other page write once, completed the checklist and stored a new pair of synthetic results. A failed authority write blocked all work through that owner, including the four synthetic control probes. Test-only voice wiring, simulated receipts and text markers leave real audio, automatic shutdown and platform controls open.
+
 ### N08: offline local title and simulated revision recovery
 
 [The N08 personal evidence and Android handoff](../personal/evidence/task-143a74a0d736/RESULTS.md) verify a signed cached page in one isolated installation, preserve host-owned local title and input through real Headless callbacks and reopen, and queue a revision while IP networking is denied. A simulated builder-available phase claims and enables a separately approved hand-prepared signed candidate once; this is not a device reconnect, model run, phone build, native title display or direct package AppView test.
