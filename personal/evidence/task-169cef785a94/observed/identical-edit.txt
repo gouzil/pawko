@@ -1,0 +1,6 @@
+update=1 audited_delta=1 saved_input=true HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+
+thread 'signed_pages_without_model' (53359761) panicked at tests/offline_model/cycles.rs:181:13:
+assertion `left != right` failed
+  left: Object {"total": Number(30000), "ids": Array [String("adult1"), String("adult2"), String("child")], "weights": Array [Number(6), Number(6), Number(7)]}
+ right: Object {"total": Number(30000), "ids": Array [String("adult1"), String("adult2"), String("child")], "weights": Array [Number(6), Number(6), Number(7)]}

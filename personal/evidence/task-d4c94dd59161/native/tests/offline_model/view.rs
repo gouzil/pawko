@@ -10,6 +10,9 @@ use std::sync::{
 };
 use std::thread;
 
+#[path = "cycles.rs"]
+mod cycles;
+
 struct ViewHost {
     h: ExclusiveHost,
     read: Ticket,
@@ -1470,7 +1473,7 @@ pub(super) fn cross_process_phase(d: &Path, phase: &str) {
         calls: vec![],
     }));
     let mut cfg = EngineConfig::new(
-        Bundle::source(source)
+        Bundle::source(source.clone())
             .with_capabilities_json(Some(&approved.as_ref().unwrap().to_string()))
             .unwrap(),
     );
@@ -1604,6 +1607,11 @@ pub(super) fn cross_process_phase(d: &Path, phase: &str) {
         println!(
             "CROSS_REOPEN actual page opened once; no replay; floor=3; old grants denied; title/input retained"
         );
+        if env::var("PAWKO_CLEANUP_CYCLES").as_deref() == Ok("1") {
+            cycles::stop(page);
+            cycles::repeat(d, &t, &packages[2], &source, shared, &mut other_page, other_tickets);
+            cycles::stop(other_page);
+        }
     }
 }
 
