@@ -437,6 +437,14 @@ fn write_json_new<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     fs::File::open(parent).and_then(|dir| dir.sync_all())
 }
 
+pub(super) fn current_grant() -> (bool, Option<u64>) {
+    let current = std::env::var("P034_HOST_AUTH_CURRENT").ok().as_deref() == Some("1");
+    let epoch = std::env::var("P034_HOST_REVOCATION_EPOCH")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok());
+    (current, epoch)
+}
+
 /// Read the fixture's trusted-host inputs. Missing files are represented as absent,
 /// never synthesized; malformed or improperly protected files fail closed.
 pub(crate) fn read_host_input(v: &NativeVault) -> io::Result<HandoffHostInput> {
@@ -448,10 +456,7 @@ pub(crate) fn read_host_input(v: &NativeVault) -> io::Result<HandoffHostInput> {
     let interview = read_json::<InterviewOwnership>(&record_path(&base, "interview", install))?;
     let authorization = match &commit {
         Some(commit) => {
-            let current = std::env::var("P034_HOST_AUTH_CURRENT").ok().as_deref() == Some("1");
-            let epoch = std::env::var("P034_HOST_REVOCATION_EPOCH")
-                .ok()
-                .and_then(|value| value.parse::<u64>().ok());
+            let (current, epoch) = current_grant();
             match (current, epoch) {
                 (true, Some(epoch)) if epoch > 0 => Some(CurrentAuthorization {
                     binding: HandoffBinding {

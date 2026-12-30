@@ -13,6 +13,7 @@ use crate::{
 #[serde(rename_all = "lowercase")]
 pub(super) enum Change {
     Agent,
+    Recovery,
     Scheduler,
 }
 
@@ -36,6 +37,8 @@ struct Counts {
     checkpoints: u64,
     exports: u64,
     original: Option<Token>,
+    #[serde(default)]
+    recovery_agent: bool,
 }
 
 fn counts(v: &NativeVault) -> io::Result<Counts> {
@@ -159,6 +162,12 @@ pub(in crate::vault) fn after_checkpoint(
         _ => None,
     };
     c.checkpoints = c.checkpoints.checked_add(1).ok_or_else(invalid)?;
+    if previous.is_some_and(|t| {
+        matches!(t.lease().write(), Write::Submitted { .. })
+            && t.lease().agent() != task.lease().agent()
+    }) {
+        c.recovery_agent = true;
+    }
     match task.lease().write() {
         Write::Submitted { .. } if c.original.is_none() => c.original = Some(task.lease().token()),
         _ => {}
@@ -345,8 +354,38 @@ fn reopen(v: &NativeVault, t: &mut AlbumTask, policy: &mut Policy) -> io::Result
     .map_err(|_| invalid())
 }
 
+// Only this simulated host supplies the current grant. Neither frame nor retired
+// review supplies authority. The locked vault and the sealed task bind the operation.
+pub(super) fn recovery_allowed(v: &NativeVault, task: &AlbumTask) -> bool {
+    let state = task.snapshot();
+    let read = scope(MAC, "album.read", "received-selection");
+    let (current, epoch) = host::current_grant();
+    let install = std::env::var("P034_HOST_INSTALL").ok();
+    current
+        && epoch == Some(host::HANDOFF_EPOCH)
+        && install.is_some()
+        && install == v.isolated_run
+        && state.owner_id == v.owner
+        && state.executing_device == MAC
+        && state.task_id == ID
+        && state.confirmed
+        && task.resource() == "private-album"
+        && task
+            .plan()
+            .is_some_and(|p| p.bound() && p.scope_matches(&read))
+        && task.bound_preview_digest() == Some(EXPECTED)
+        && matches!(task.lease().write(), Write::Submitted { operation, digest, .. }
+            | Write::Verified { operation, digest } if operation == OP && digest == EXPECTED)
+}
+
+pub(super) fn needs_recovery_grant(v: &NativeVault) -> io::Result<bool> {
+    Ok(counts(v)?.recovery_agent)
+}
+
 pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Result<Value> {
-    if task.snapshot().status != Status::Review
+    let submitted = matches!(task.lease().write(), Write::Submitted { .. });
+    if (submitted && (!recovery_allowed(v, &task) || counts(v)?.original.is_none()))
+        || (!submitted && task.snapshot().status != Status::Review)
         || task.lease().agent() != "original-first"
         || task.bound_preview_digest() != Some(EXPECTED)
     {
@@ -355,55 +394,70 @@ pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Resu
     let mut policy = Policy::default();
     let confirm = scope(MAC, "export.confirm", "private-album");
     let read = scope(MAC, "album.read", "received-selection");
-    policy.grant(confirm.clone());
-    policy.grant(read.clone());
+    let recovery = scope(MAC, "export.reconcile", "private-album");
+    if submitted {
+        policy.grant(recovery.clone());
+    } else {
+        policy.grant(read.clone());
+        policy.grant(confirm.clone());
+    }
+    let pending = task.lease().write().clone();
     let old = reopen(v, &mut task, &mut policy)?;
     interrupt(v, "agent-rebind");
     let first = crate::agent::built_in(task.lease().agent(), 1).unwrap();
-    let before = first
-        .respond(&task, &policy, &confirm, &old, "草稿和确认步骤？")
-        .map_err(|_| invalid())?;
+    let before = if submitted {
+        None
+    } else {
+        Some(
+            first
+                .respond(&task, &policy, &confirm, &old, "草稿和确认步骤？")
+                .map_err(|_| invalid())?,
+        )
+    };
     let (ip, session, ir) = interview(v)?;
     if session.append(&ip, "a1", "a", 1, "换手前").is_err() {
         return Err(invalid());
     }
     let revision = task.snapshot().revision;
-    let new = task
-        .switch_agent(
-            &policy,
-            &confirm,
-            1,
-            revision,
-            "date-first".into(),
-            1,
-            |next| {
-                std::thread::scope(|threads| {
-                    let during = threads.spawn(|| session.append(&ip, "b1", "b", 1, "换手中"));
-                    // Reopening the replacement requires both records. Publish the task last.
-                    save(v, "original-agent", &serde_json::to_vec(&old).map_err(|_| ())?)
-                        .map_err(|_| ())?;
-                    assert_eq!(
-                        during.join().map_err(|_| ())?.map_err(|_| ())?,
-                        Append::Committed(2)
-                    );
-                    let saved = session.transcript(&ip, &ir).map_err(|_| ())?;
-                    save(
-                        v,
-                        "transcript",
-                        &serde_json::to_vec(&saved).map_err(|_| ())?,
-                    )
-                    .map_err(|_| ())?;
-                    // The trusted host records its unique handoff commit and interview
-                    // ownership proof before publishing the task checkpoint.
-                    host::write_host_handoff(v, &old, &saved).map_err(|_| ())?;
-                    interrupt(v, "agent-staged");
-                    v.checkpoint(next).map_err(|_| ())?;
-                    interrupt(v, "agent-checkpoint");
-                    Ok(())
-                })
-            },
-        )
-        .map_err(|_| invalid())?;
+    let checkpoint = |next: &AlbumTask| {
+        std::thread::scope(|threads| {
+            let during = threads.spawn(|| session.append(&ip, "b1", "b", 1, "换手中"));
+            // Reopening the replacement requires both records. Publish the task last.
+            save(
+                v,
+                "original-agent",
+                &serde_json::to_vec(&old).map_err(|_| ())?,
+            )
+            .map_err(|_| ())?;
+            assert_eq!(
+                during.join().map_err(|_| ())?.map_err(|_| ())?,
+                Append::Committed(2)
+            );
+            let saved = session.transcript(&ip, &ir).map_err(|_| ())?;
+            save(
+                v,
+                "transcript",
+                &serde_json::to_vec(&saved).map_err(|_| ())?,
+            )
+            .map_err(|_| ())?;
+            // The trusted host records its unique handoff commit and interview
+            // ownership proof before publishing the task checkpoint.
+            if !submitted {
+                host::write_host_handoff(v, &old, &saved).map_err(|_| ())?;
+            }
+            interrupt(v, "agent-staged");
+            v.checkpoint(next).map_err(|_| ())?;
+            interrupt(v, "agent-checkpoint");
+            Ok(())
+        })
+    };
+    let name = "date-first".into();
+    let new = if submitted {
+        task.switch_submitted_agent(&policy, &recovery, 1, revision, name, 1, checkpoint)
+    } else {
+        task.switch_agent(&policy, &confirm, 1, revision, name, 1, checkpoint)
+    }
+    .map_err(|_| invalid())?;
     assert!(first
         .respond(&task, &policy, &confirm, &old, "确认导出")
         .is_err());
@@ -412,10 +466,49 @@ pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Resu
         .is_err());
     assert_eq!(task.lease().check(&old), Err(Error::Stale));
     let current = crate::agent::built_in(task.lease().agent(), 1).unwrap();
+    if submitted {
+        assert_eq!(task.lease().write(), &pending);
+        let original = counts(v)?.original.ok_or_else(invalid)?;
+        assert_eq!(
+            task.lease().check_dispatch(&original, OP),
+            Err(Error::Stale)
+        );
+        assert_eq!(
+            task.lease()
+                .clone()
+                .verified(&original, OP.into(), EXPECTED.into()),
+            Err(Error::Stale)
+        );
+        assert!(policy
+            .authorize(&scope(MAC, "export.write", "private-album"))
+            .is_none());
+        assert!(policy.authorize(&read).is_none());
+        assert!(policy.authorize(&confirm).is_none());
+        assert_eq!(task.lease().check_dispatch(&new, OP), Err(Error::Stale));
+        assert_eq!(
+            task.lease()
+                .clone()
+                .submit(&new, OP.into(), EXPECTED.into()),
+            Err(Error::Pending)
+        );
+        assert_eq!(
+            task.lease()
+                .clone()
+                .submit(&new, "another-export".into(), EXPECTED.into()),
+            Err(Error::Pending)
+        );
+        assert!(current
+            .respond(&task, &policy, &confirm, &new, "确认导出")
+            .is_err());
+        let mut result = stats(v)?;
+        result["status"] = json!("pending");
+        result["dispatch"] = json!("blocked");
+        return Ok(result);
+    }
     let after = current
         .respond(&task, &policy, &confirm, &new, "草稿和确认步骤？")
         .map_err(|_| invalid())?;
-    assert_ne!(before, after);
+    assert_ne!(before.as_ref(), Some(&after));
     let denied = ["export.write", "export.copy", "transcript.write"]
         .iter()
         .all(|a| policy.authorize(&scope(MAC, a, "private-album")).is_none());

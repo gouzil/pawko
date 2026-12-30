@@ -18,6 +18,7 @@ enum Action {
     Interview,
     Request { change: handoff::Change },
     SwitchAgent { review: String, frame: Value },
+    RecoverAgent { frame: Value },
     SwitchScheduler { frame: Value },
     Late { frame: Value },
     Inspect,
@@ -182,15 +183,6 @@ fn wire(frame: Value, run: &str) -> io::Result<Vec<u8>> {
 }
 
 fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
-    if matches!(action, Action::Interview) {
-        return handoff::continue_interview(v);
-    }
-    if matches!(action, Action::Stats) {
-        return handoff::stats(v);
-    }
-    if matches!(action, Action::VerifyHandoff) {
-        return handoff::verify(v, run);
-    }
     let unknown = json!({"status":"unknown","write_calls":0});
     if let Action::Query { frame } = action {
         if wire(frame, run)? != query_bytes() {
@@ -201,7 +193,9 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(unknown),
             Err(e) => return Err(e),
         };
-        if handoff::anchor_verify(v, &task).is_err() {
+        if handoff::anchor_verify(v, &task).is_err()
+            || (handoff::needs_recovery_grant(v)? && !handoff::recovery_allowed(v, &task))
+        {
             return Ok(unknown);
         }
         if matches!(task.lease().write(), Write::Ready) {
@@ -219,6 +213,20 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
     };
+    if let Some(task) = &current {
+        if handoff::needs_recovery_grant(v)? && !handoff::recovery_allowed(v, task) {
+            return Err(invalid());
+        }
+    }
+    if matches!(action, Action::Interview) {
+        return handoff::continue_interview(v);
+    }
+    if matches!(action, Action::Stats) {
+        return handoff::stats(v);
+    }
+    if matches!(action, Action::VerifyHandoff) {
+        return handoff::verify(v, run);
+    }
     let review = handoff::review(
         run,
         current
@@ -245,11 +253,23 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
     }
     let late = matches!(action, Action::Late { .. });
     match action {
+        Action::RecoverAgent { frame } => {
+            let task = current.ok_or_else(invalid)?;
+            if wire(frame, run)? != handoff::Change::Recovery.bytes()
+                || !matches!(task.lease().write(), Write::Submitted { .. })
+            {
+                return Err(invalid());
+            }
+            return handoff::agent(v, run, task);
+        }
         Action::SwitchAgent {
             frame,
             review: previous,
         } => {
-            if previous != review || wire(frame, run)? != handoff::Change::Agent.bytes() {
+            if ready.is_none()
+                || previous != review
+                || wire(frame, run)? != handoff::Change::Agent.bytes()
+            {
                 return Err(invalid());
             }
             return handoff::agent(v, run, current.ok_or_else(invalid)?);

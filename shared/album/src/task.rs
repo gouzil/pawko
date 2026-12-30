@@ -140,7 +140,23 @@ impl AlbumTask {
     /// Caller holds its task lock; no new token is returned before checkpoint succeeds.
     pub fn switch_agent<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
     where F:FnOnce(&AlbumTask)->Result<(),()> {
-        self.version(term,revision)?;self.authorize_review(policy,scope)?;
+        self.version(term,revision)?;
+        self.authorize_review(policy,scope)?;
+        self.publish_agent(name,interface_version,checkpoint)
+    }
+    /// The locked host may transfer reconciliation, never the original dispatch.
+    #[cfg(all(debug_assertions, feature = "experimental-p08-fixture"))]
+    pub(crate) fn switch_submitted_agent<F>(&mut self,policy:&Policy,scope:&Scope,term:u64,revision:u64,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
+        self.version(term,revision)?;
+        if !matches!(self.lease.write(),crate::handoff::Write::Submitted{digest,..} if self.bound_preview_digest()==Some(digest.as_str())) ||
+            !matches!(self.snapshot.status,Status::Running|Status::Verifying) || !self.snapshot.confirmed || self.snapshot.receipt.is_some() ||
+            scope.user!=self.snapshot.owner_id || scope.device!=self.snapshot.executing_device || scope.task!=self.snapshot.task_id ||
+            scope.page!="album" || scope.action!="export.reconcile" || scope.resource!=self.resource || policy.authorize(scope).is_none() {return Err(TaskError::Denied);}
+        self.publish_agent(name,interface_version,checkpoint)
+    }
+    fn publish_agent<F>(&mut self,name:String,interface_version:u32,checkpoint:F)->Result<Token,TaskError>
+    where F:FnOnce(&AlbumTask)->Result<(),()> {
         if crate::agent::built_in(&name,interface_version).is_none() {return Err(TaskError::Denied);}
         let mut next=self.clone();next.lease.switch_agent(name).map_err(|_|TaskError::Invalid)?;next.agent_version=Some(interface_version);next.snapshot.revision+=1;
         if checkpoint(&next).is_err() {self.blocked=true;self.lease.block();return Err(TaskError::CheckpointFailed);}
