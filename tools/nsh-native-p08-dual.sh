@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal|window-writer|window-scope|window-catalog|window-voice) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt, window-refusal, window-writer, window-scope, window-catalog or window-voice' >&2; exit 1;;
+    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal|window-writer|window-scope|window-catalog|window-map|window-voice) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt, window-refusal, window-writer, window-scope, window-catalog, window-map or window-voice' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -14,10 +14,16 @@ out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
-if [ "$mode" = window-voice ]; then
+if [ "$mode" = window-map ] || [ "$mode" = window-voice ]; then
     [ -z "${PAWKO_REAL_DEVICE:-}" ]
     shared=023bf6d5f7fb21a6cf46738145be2a1f23364a6a
-    echo "P06_CORE $shared"
+    if [ "$mode" = window-map ]; then
+        : "${PAWKO_M05_BASE:?prepare the private Mac fixture first}"
+        [ -d "$PAWKO_M05_BASE/mac-source" ] && [ -d "$PAWKO_M05_BASE/runs" ] || exit 1
+        echo "M05_ARCHIVE $shared"
+    else
+        echo "P06_CORE $shared"
+    fi
 elif [ "$mode" = window-catalog ]; then
     [ -z "${PAWKO_REAL_DEVICE:-}" ]
     shared=6d8991e6627706b19ecbe181d4f4f166d59130f0
@@ -108,6 +114,10 @@ if [ "$mode" = native-index ]; then
         tests::verifies_and_preserves_monotonic_floor_and_revocation
     run_exact pawko_personal_shared "$out/source/personal/shared/Cargo.toml" \
         page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes
+    exit 0
+fi
+if [ "$mode" = window-map ]; then
+    sh tools/nsh-p08-window.sh "$out" "" "" "$mode"
     exit 0
 fi
 if [ "$mode" = window-voice ]; then

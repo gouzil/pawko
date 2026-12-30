@@ -5,7 +5,7 @@ out=$1
 phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
-if [ -n "$real" ] && { [ "$4" = window-voice ] || [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
+if [ -n "$real" ] && { [ "$4" = window-map ] || [ "$4" = window-voice ] || [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
     echo "$4 is an AVD-only fixture" >&2
     exit 1
 fi
@@ -32,12 +32,13 @@ else
     [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
 fi
 app=com.example.pawkop08window
-if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
+if [ "$4" = window-catalog ] || [ "$4" = window-voice ] || [ "$4" = window-map ]; then
     [ "$NSH_SERIAL" = emulator-5598 ]
     [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
     [ "$(adb -s "$NSH_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]
     ps -ww -axo args= | awk '/qemu-system-.* -avd pawko_nsh_test -port 5598 / && / -read-only / && / -no-snapshot / && !/awk / {n++} END {exit n != 1}'
     app=com.example.pawkop01catalog
+    if [ "$4" = window-map ]; then app=com.example.pawkom05map; fi
     if [ "$4" = window-voice ]; then app=com.example.pawkop06voice; fi
 fi
 package_absent() {
@@ -54,7 +55,10 @@ package_absent || { echo 'test package query failed or already installed' >&2; e
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 if [ "$4" = window-writer ]; then export P034_WRITER_UI=1; else unset P034_WRITER_UI; fi
 if [ "$4" = window-scope ]; then export P08_SCOPE_UI=1; else unset P08_SCOPE_UI; fi
-if [ "$4" = window-voice ]; then
+if [ "$4" = window-map ]; then
+    cp androidTest/m05/map.rs "$out/src/lib.rs"
+    cp androidTest/m05/App.tsx "$out/outer/"
+elif [ "$4" = window-voice ]; then
     cp androidTest/p06/entry.rs androidTest/p06/album.rs androidTest/p06/session.rs "$out/src/"
     cp androidTest/p06/voice.rs "$out/src/lib.rs"
     cp androidTest/p06/App.tsx "$out/outer/"
@@ -82,9 +86,9 @@ MANIFEST
 if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     echo "pawko-album = { path = \"$out/source/shared/album\" }" >> "$out/Cargo.toml"
 fi
-if [ "$4" = window-voice ]; then
+if [ "$4" = window-voice ] || [ "$4" = window-map ]; then
     echo 'sha2 = "0.10.9"' >> "$out/Cargo.toml"
-    echo 'base64 = "0.22.1"' >> "$out/Cargo.toml"
+    if [ "$4" = window-voice ]; then echo 'base64 = "0.22.1"' >> "$out/Cargo.toml"; fi
 fi
 sdk="$HOME/Library/Android/sdk"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
@@ -101,6 +105,8 @@ cargo tree --locked --target aarch64-linux-android -e normal,build --prefix none
 rg '^(nsh-platform-android|nsh-core|nsh-engine|jni|jni-sys) v' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
 if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     rg '^pawko-album ' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
+fi
+if [ "$4" = window-map ] || [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     cargo tree --locked --target aarch64-linux-android --invert jni --depth 2 | cut -d' ' -f1-4
 fi
 cargo build --locked --target aarch64-linux-android
@@ -114,7 +120,7 @@ elif [ "$4" = window-writer ]; then
 fi
 . tools/nsh-test-apk.inc.sh
 # Account for executable content before the disposable test APK is installed.
-python3 -B - "$out" <<'PYAPK'
+python3 -B - "$out" "$4" <<'PYAPK'
 import hashlib, sys, zipfile
 from pathlib import Path
 out = Path(sys.argv[1])
@@ -125,13 +131,13 @@ with zipfile.ZipFile(apk) as z:
         "lib/arm64-v8a/libphone.so": out / "libphone.so",
         "lib/arm64-v8a/libnsh.so": out / "runtime/android/release/lib/arm64-v8a/libnsh.so",
     }
-    if (out / "shortcuts.zip").exists():
+    if (out / "shortcuts.zip").exists() or sys.argv[2] == "window-map":
         del expected["lib/arm64-v8a/libphone.so"]
     entries = [n for n in z.namelist() if n.endswith((".dex", ".so", ".jar", ".class"))]
     if sorted(entries) != sorted(expected) or any(z.read(n) != f.read_bytes() for n, f in expected.items()):
         raise SystemExit("unexpected APK executable contents")
     if len(expected) == 2:
-        print("P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1")
+        print(("M05" if sys.argv[2]=="window-map" else "P06")+"_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1")
         sys.exit()
     print("P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=" + hashlib.sha256(apk.read_bytes()).hexdigest())
 PYAPK
@@ -196,7 +202,10 @@ for scenario in "$@"; do
     echo "P08_APK_GRANTS $(adb -s "$NSH_SERIAL" shell dumpsys package "$app" | grep -E 'android.permission|grantedPermissions' | head -8 | tr -d '\r' | tr '\n' ' ')"
     echo "P08_APK_RUNAS $(adb -s "$NSH_SERIAL" shell run-as "$app" id | tr -d '\r' | tr '\n' ' ')"
     [ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
-    if [ "$scenario" = window-voice ]; then
+    if [ "$scenario" = window-map ]; then
+        echo "M05 APK permissions=0 API=35 arm64=1"
+        python3 -B androidTest/m05/relay.py "$NSH_SERIAL" "$app" "$remote"
+    elif [ "$scenario" = window-voice ]; then
         echo "P06 APK permissions=0 API=35 arm64=1"
         python3 -B androidTest/p06/window.py "$NSH_SERIAL" "$app" "$remote"
     else
@@ -204,7 +213,7 @@ for scenario in "$@"; do
     fi
     if [ "$scenario" = window-catalog ]; then
         python3 -B androidTest/p01/window.py "$NSH_SERIAL" "$app" "$remote"
-    elif [ "$scenario" != window-voice ]; then
+    elif [ "$scenario" != window-voice ] && [ "$scenario" != window-map ]; then
         python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$scenario"
     fi
     adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null

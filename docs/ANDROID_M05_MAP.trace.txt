@@ -1,0 +1,103 @@
+M05 offline fixture | Android base f1bbaa16e15c5eb96122903aeceb44f2e9af2887
+Mac base 81f171b392f67a6bcc0032c1254064003ccb9162
+PRD sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+AVD private read-only no-snapshot API35 arm64. Official runtime. No real pairing.
+earlier: locked skrifa 0.50.0 unavailable in first cache (only 0.42.1); local cache overlay then success
+earlier: accessory disabled, first relay 7/56 then barrier timed out; private Mac diagnostic M02 controls 2
+guard: old emulator offline after teardown; verified empty before new read-only boot. Mac busy at first install; no controller started. Reused identical audited APK after exit.
+earlier: APK staged before Mac bundle existed, rejected before start
+earlier: full controller passed, final dump rc=255 after progress tap, acceptance withheld
+Mac offline recompile in same private directory after fixture change. Test app only launched.
+    Finished `release` profile [optimized] target(s) in 2m 23s
+    Finished `release` profile [optimized] target(s) in 1m 35s
+M05_MAC_SIGN Pawko adhoc=verified linked= 33
+M05_MAC_SIGN PawkoTest adhoc=verified linked= 34
+M05_MAC_TREE desktop-view unique_names= 251 jni=0 offline=1
+M05_MAC_TREE desktop-view-test unique_names= 263 jni=0 offline=1
+test Mach-O sha256=6b1ed466cf175243c14cdde4eb2297757f266cea4d02457d8bf97293914d2b13
+process sample: Android build plus blocked launch, sampled descendants (comm, defunct entries may be truncated): (awk) (bash) (build-script-bui) (cc) (clang) (clang-18) (cut) (java) (ld) (perl) (ps) (rustc) (rustfmt) (xcrun) <defunct> Python aapt2 adb bash build-script-build cargo clang cut java keytool ld.lld llvm-strip nsh perl rm rustc sh xcodebuild
+Mac executable sample M > E matches the controller spawn and reap records. AVD Rust app = D, synthetic job = J.
+PIDs, random job token, absolute times, paths and local signing details redacted. unix/device ms relative to spawn clock; need/relay us relative to relay origin.
+JNI reverse tree cut at SDK: jni -> nsh-platform-android -> pawko-p08-window (test crate).
+M05_ARCHIVE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+M05_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=0d75ab362485bcf9675baaa627d96e0613f9aca35b3a3bcd8d7efd2ecfa3facc size=24617565
+P08_APK_PERMISSIONS package: com.example.pawkom05map
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=fe68b18af884dec358943003416ed363b7f399fcfcfb61cf7853ebac2dd1d64c
+arm64 ELF NEEDED liblog.so libjnigraphics.so libandroid.so libdl.so libm.so libc.so
+Android host rust-objcopy strip failures: 2; NDK llvm-strip and package audit completed
+Runtime evidence (relay log, then controller log; join by event)
+TAP 下载本地样例 [429,361][651,404]
+M05_PROCESS rust_nsh=1 system_art=1
+M05_CLOCK emulator_minus_host_ms -143 -122
+M05_PHONE started task=J pid=D synthetic_data_sha256=131fc3a96dec7a8fe510d6f9d641133dbad7de3d74d1e01a17d884e69f096989
+M05_SYNC 0 event=begin request=sub-1,1,1,进行中,1 phone=J block=5750db5ab76aef38ce5d26d95257f5d7bd596457fdabec51cbea027dd46736c7 stored=7 digest=5750db5ab76aef38ce5d26d95257f5d7bd596457fdabec51cbea027dd46736c7 device_ms=78 need_us=1556265 relay_us=1742442
+M05_SYNC 1 event=barge request=sub-1,2,2,进行中,1 phone=J block=aa9b0ee42bc98c2045ea3c085f29d7204b8ecf3f32affe7be00af20109fc1f06 stored=14 digest=659e4dc28cf3c3936b37e9e02737639b9d09afa322432a0b76013cb68f31ede7 device_ms=1097 need_us=2574862 relay_us=2769034
+M05_SYNC 2 event=target request=sub-1,2,2,暂停中,1 phone=J block=c003068bea5c6b11c7f6f6d9d4ee6abe454ecf4e14c18d8fab6b5c801bc85725 stored=21 digest=525a8c37cf07c8799cc6303735fb86839f838cfe5b5f04e8f887ed67c66c6837 device_ms=1492 need_us=2966786 relay_us=3161445
+M05_SYNC 3 event=wrong request=sub-1,3,2,暂停中,1 phone=J block=1f07085b9327af9608d7c3885575e13b9189d2fdeba4029ca321f22291939f8e stored=28 digest=b24fa2fdff0a573afa965e29447abdc498d9580ffc28088afd0499a14db2c7f4 device_ms=2241 need_us=3707648 relay_us=3915016
+M05_SYNC 4 event=stale request=sub-1,3,2,暂停中,1 phone=J block=762c19bfef30b4f46326fe34670d5fed6d31cba61ef2ea5f24943befb25285df stored=35 digest=9b29c56e04b1136d7d4faa7f3f827b3e63f6501eea4a3be13376d504a08e2dac device_ms=2504 need_us=3972639 relay_us=4178136
+M05_SYNC 5 event=deliver request=sub-1,3,2,已暂停,1 phone=J block=8c0ab4a1a306766e0853de9abcb1236dbf1aaf86ef18af3161c2bc949511ef05 stored=42 digest=2921338bae5ad55fa5281fea295989e335f42ffc0c736633a9dd58c77f6a0579 device_ms=2878 need_us=4350349 relay_us=4544726
+M05_SYNC 6 event=repeat request=sub-1,3,2,已暂停,1 phone=J block=f648e2157e0d227bc7f3f9703da7c05642fa66a3d1fb0b8ee2f7ab3e124494b3 stored=49 digest=665402c9a9ee1efb453eece043e28a669c62044221e2d405b0736bbcec4ba2b9 device_ms=3381 need_us=4856411 relay_us=5051189
+M05_SYNC 7 event=late request=sub-1,3,2,已暂停,1 phone=J block=38efeec9c00e17c3e8a8636c85cf41ac729473d3dd8fdee1787439c3df9f6e9d stored=56 digest=131fc3a96dec7a8fe510d6f9d641133dbad7de3d74d1e01a17d884e69f096989 device_ms=3849 need_us=5311189 relay_us=5524667
+NATIVE_M05_CHILD_PASS parent=M child=E accepted=2 executor_denied=1 host_denied=1 exit=0
+NATIVE_M05_SPAWN parent=M child=E unix_ms=0
+NATIVE_M05_WORKER {"base":0,"blocked":0,"input_closed":false,"op":"segment","parent":"M","pid":"E","result":[1,1,false],"task":"sub-1","unix_ms":78}
+NATIVE_M05_STEP {"bytes":7,"elapsed_us":285442,"event":"begin","generation":1,"label":"正在回答 · 访谈转写 进行中 · 地图 7/56","phase":"进行中","revision":1,"segments":1,"target":"sub-1"}
+NATIVE_M02_BEFORE: review=1 confirmed=0 summary_cover=2 writes=0
+NATIVE_M05_UI status unix_ms=954 A=正在回答 · 访谈转写 进行中 · 地图 7/56 B=正在回答 · 访谈转写 进行中 · 地图 7/56 C=正在回答 · 访谈转写 进行中 · 地图 7/56
+NATIVE_M05_WORKER {"base":1,"blocked":0,"input_closed":false,"op":"segment","parent":"M","pid":"E","result":[2,2,false],"task":"sub-1","unix_ms":1103}
+NATIVE_M05_STEP {"bytes":14,"elapsed_us":1308982,"event":"barge","generation":1,"label":"继续听 · 访谈转写 进行中 · 地图 14/56","phase":"进行中","revision":2,"segments":2,"target":"sub-1"}
+NATIVE_M05_UI m05-barge unix_ms=1466 A=继续听 · 访谈转写 进行中 · 地图 14/56 B=继续听 · 访谈转写 进行中 · 地图 14/56 C=继续听 · 访谈转写 进行中 · 地图 14/56
+NATIVE_M05_STEP {"bytes":21,"elapsed_us":1699564,"event":"target","generation":1,"label":"继续听 · 访谈转写 暂停中 · 地图 21/56","phase":"暂停中","revision":2,"segments":2,"target":"sub-1"}
+NATIVE_M05_UI m05-target unix_ms=1854 A=继续听 · 访谈转写 暂停中 · 地图 21/56 B=继续听 · 访谈转写 暂停中 · 地图 21/56 C=继续听 · 访谈转写 暂停中 · 地图 21/56
+NATIVE_M05_WORKER {"base":2,"blocked":1,"input_closed":true,"op":"pause","parent":"M","pid":"E","result":[3,2,true],"task":"sub-1","unix_ms":2235}
+NATIVE_M05_REAP child=E status=0 unix_ms=2236
+NATIVE_M05_RECEIPT event=wrong child=E task=map prior=2 accepted=false
+NATIVE_M05_STEP {"bytes":28,"elapsed_us":2456270,"event":"wrong","generation":1,"label":"继续听 · 访谈转写 暂停中 · 地图 28/56","phase":"暂停中","revision":3,"segments":2,"target":"sub-1"}
+NATIVE_M05_CONFIRM head=4 writes=0 stale=refused current=approved
+NATIVE_M05_UI m05-wrong unix_ms=2495 A=继续听 · 访谈转写 暂停中 · 地图 28/56 B=继续听 · 访谈转写 暂停中 · 地图 28/56 C=继续听 · 访谈转写 暂停中 · 地图 28/56
+NATIVE_M05_RECEIPT event=stale child=E task=sub-1 prior=1 accepted=false
+NATIVE_M05_STEP {"bytes":35,"elapsed_us":2720178,"event":"stale","generation":1,"label":"继续听 · 访谈转写 暂停中 · 地图 35/56","phase":"暂停中","revision":3,"segments":2,"target":"sub-1"}
+NATIVE_M05_UI m05-stale unix_ms=2877 A=继续听 · 访谈转写 暂停中 · 地图 35/56 B=继续听 · 访谈转写 暂停中 · 地图 35/56 C=继续听 · 访谈转写 暂停中 · 地图 35/56
+NATIVE_M05_RECEIPT event=deliver child=E task=sub-1 prior=2 accepted=true
+NATIVE_M05_STEP {"bytes":42,"elapsed_us":3087971,"event":"deliver","generation":1,"label":"继续听 · 访谈转写 已暂停 · 地图 42/56","phase":"已暂停","revision":3,"segments":2,"target":"sub-1"}
+NATIVE_M05_UI m05-deliver unix_ms=3248 A=继续听 · 访谈转写 已暂停 · 地图 42/56 B=继续听 · 访谈转写 已暂停 · 地图 42/56 C=继续听 · 访谈转写 已暂停 · 地图 42/56
+NATIVE_M05_RECEIPT event=repeat child=E task=sub-1 prior=2 accepted=false
+NATIVE_M05_STEP {"bytes":49,"elapsed_us":3591459,"event":"repeat","generation":1,"label":"继续听 · 访谈转写 已暂停 · 地图 49/56","phase":"已暂停","revision":3,"segments":2,"target":"sub-1"}
+NATIVE_M05_EXPORT head=6 cover=2 writes=1 readback=verified
+NATIVE_M05_UI m05-repeat unix_ms=3751 A=继续听 · 访谈转写 已暂停 · 地图 49/56 B=继续听 · 访谈转写 已暂停 · 地图 49/56 C=继续听 · 访谈转写 已暂停 · 地图 49/56
+NATIVE_M05_DENY input=closed transcript=denied source_order=3
+NATIVE_M05_STEP {"bytes":56,"elapsed_us":4067331,"event":"late","generation":1,"label":"继续听 · 访谈转写 已暂停 · 地图 56/56","phase":"已暂停","revision":3,"segments":2,"target":"sub-1"}
+NATIVE_M05_UI m05-late unix_ms=4221 A=继续听 · 访谈转写 已暂停 · 地图 56/56 B=继续听 · 访谈转写 已暂停 · 地图 56/56 C=继续听 · 访谈转写 已暂停 · 地图 56/56
+NATIVE_M05_PASS entries=3 receipt=child cover=2 writes=1
+NATIVE_M02_PASS M05-interview checkpoints=6 other=2 writes=1
+NATIVE_M05_DISK_PASS segments=2 late_denied=1 offline_bytes=56 outputs=1
+NATIVE_M05_ONLY_PASS
+M05_MAP_READBACK bytes=56 partial_removed=1 phone_sha256=131fc3a96dec7a8fe510d6f9d641133dbad7de3d74d1e01a17d884e69f096989
+TAP 回读下载进度 [429,474][651,517]
+M05_AVD_UI 地图 56/56 · 本机回读通过
+M05_PAIRED_TEST job=J same_pid=1 real_pair=0 transport=p08_run_as digest=131fc3a96dec7a8fe510d6f9d641133dbad7de3d74d1e01a17d884e69f096989 phone=56 executor=sub-1 file_count=1 sealed_sha256=49829c770bf584192d00f334723a799946bfc91c20352ab9435dfe180bcd984e
+voice ledger (ordered subsequence, capture/playback only)
+captured old old-capture
+played old old-play
+played answer old-play
+captured barge old-capture
+result_stored old-play
+captured continued old-capture
+captured target old-capture
+captured after old-capture
+sealed_output_count=1 bytes=979 album=m02-...cdef sealed_sha256=49829c770bf584192d00f334723a799946bfc91c20352ab9435dfe180bcd984e
+exit=0 package_absent=1 ui_scratch_absent=1 own_avd_exit=0
