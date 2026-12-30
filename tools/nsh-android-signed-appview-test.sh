@@ -3,6 +3,12 @@ set -eu
 real=${PAWKO_REAL_DEVICE:-}
 fresh_u=${NSH_FRESH_INFLIGHT:-0}
 n04=${NSH_N04_PROBE:-0}
+n06=${NSH_N06_PROBE:-0}
+case "$n06" in
+  0) ;;
+  1) [ "${NSH_CROSS_TEST:-off}" = travel ] && [ "$n04" = 0 ] || exit 1 ;;
+  *) exit 1 ;;
+esac
 case "$n04" in
   0) ;;
   1) [ "${NSH_CROSS_TEST:-off}" = travel ] || exit 1 ;;
@@ -181,6 +187,9 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
   if [ "$n04" = 1 ]; then
     cp androidTest/nsh-rust-appview/n04.rs "$out/src/"
     cp androidTest/nsh-rust-appview/outer/N04.tsx "$out/outer/App.tsx"
+  elif [ "$n06" = 1 ]; then
+    cp androidTest/nsh-rust-appview/n06.rs "$out/src/"
+    cp androidTest/nsh-rust-appview/outer/N06.tsx "$out/outer/App.tsx"
   fi
 elif [ "$cross" != off ]; then
   [ "$(hash "$input/v2.nshpkg")" = 0641842e9c794cdbdf2426fd5733efa22a2c7436b813f0d6279e4d2494166cf2 ]
@@ -205,6 +214,7 @@ offline = []
 equal = ["offline"]
 travel = ["offline"]
 n04 = ["travel"]
+n06 = ["travel"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -226,11 +236,25 @@ export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" CC_aarch64_linux_android="$ndk/bin/aarch64-linux-android30-clang" AR_aarch64_linux_android="$ndk/bin/llvm-ar"
 export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android30 --sysroot=$ndk/sysroot"
 sandbox='(version 1)(allow default)(deny network*)'
+if [ "$n06" = 1 ]; then
+  signer=personal/evidence/task-e5a64a8617dd/android_signer
+  git archive "$shared" "$signer/Cargo.toml" "$signer/Cargo.lock" | tar -xf - -C "$out"
+  mkdir "$out/$signer/src"
+  cp androidTest/nsh-rust-appview/sign_n06.rs "$out/$signer/src/main.rs"
+  /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked \
+    --manifest-path "$out/$signer/Cargo.toml" --target-dir "$out/host-target"
+  /usr/bin/sandbox-exec -p "$sandbox" "$out/host-target/debug/pawko-handoff-signer" "$out" "$out/n06"
+  cp "$out/n06/"* "$out/"
+  export PAWKO_FIXTURE_ROOT="$(hash "$out/root.pub")" PAWKO_FIXTURE_PACKAGE="$(hash "$out/v1.nshpkg")"
+  export PAWKO_N08_V2="$(hash "$out/v2.nshpkg")" PAWKO_N06_EXPANDED="$(hash "$out/expanded.nshpkg")"
+  /usr/bin/sandbox-exec -p "$sandbox" build/nsh-official/nsh/bin/nsh verify "$out/expanded.nshpkg" --offline --root "$out/root.pub"
+fi
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" metadata --offline --format-version 1 --filter-platform aarch64-linux-android --manifest-path "$out/Cargo.toml" > "$out/metadata.json"
 features=
 if [ "$cross" = travel ]; then
   features=travel
   [ "$n04" = 0 ] || features=n04
+  [ "$n06" = 0 ] || features=n06
 elif [ "$cross" = offline ]; then
   features=offline
   python3 androidTest/nsh-rust-appview/prepare_offline.py "$input" "$out"
@@ -281,12 +305,12 @@ PYAUDIT
   case "$phone_now" in
     ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
   esac
-  python3 -B - "$out/v1.nshpkg" "$out/v2.nshpkg" "$phone_now" <<'PYCERT'
+  set -- "$out/v1.nshpkg" "$out/v2.nshpkg"
+  if [ "$n06" = 1 ]; then set -- "$@" "$out/expanded.nshpkg"; fi
+  python3 -B - "$phone_now" "$@" <<'PYCERT'
 import base64, json, struct, sys, time
-if len(sys.argv) != 4:
-    raise SystemExit("expected package1, package2 and device time")
-phone_now = int(sys.argv[3])
-for name in sys.argv[1:3]:
+phone_now = int(sys.argv[1])
+for name in sys.argv[2:]:
     raw = open(name, "rb").read()
     size, = struct.unpack_from("<I", raw, 8)
     header = json.loads(raw[12:12 + size])

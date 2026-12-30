@@ -6,6 +6,8 @@ mod offline;
 mod travel;
 #[cfg(feature="n04")]
 mod n04;
+#[cfg(feature="n06")]
+mod n06;
 #[cfg(feature="cross")]
 mod cross;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
@@ -35,7 +37,9 @@ struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ti
     #[cfg(feature="offline")] outer:ComponentContext,
     #[cfg(feature="cross")] barrier:cross::Barrier,
 }
-struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>}
+struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>,
+    #[cfg(feature="n06")] blocked_context: Option<ComponentContext>,
+}
 fn approved()->Option<Value> {Some(json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}))}
 fn storage_dir(context:&ComponentContext)->PathBuf {
     context.with_env(|env| {
@@ -133,6 +137,8 @@ impl MiniApp {
         log::error!("N01_PANIC {} run={RUN_ID}", info.to_string().replace('\n', " "));
     }));
     let base=storage_dir(context);
+    #[cfg(feature="n06")]
+    if n06::both_staged(&base) {return n06::blocked_reopen(context,base);}
     #[cfg(feature="offline")]
     if base.exists() {return offline::reopen(context,base);}
     let can_upgrade=option_env!("PAWKO_UPGRADE_TEST")==Some("1") && EXPECTED_BUILD=="2" && base.exists() && {
@@ -151,7 +157,9 @@ impl MiniApp {
         log::warn!("SYNTHETIC_RESTART_AUDIT count={count} weights={weights} run={RUN_ID}");
         log::warn!("SYNTHETIC_EXISTING_INSTALL_START_DENIED run={RUN_ID}");
         let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),SurfaceOptions::default())).unwrap();
-        return Self{app,state:None,_health:None};
+        return Self{app,state:None,_health:None,
+            #[cfg(feature="n06")] blocked_context:None,
+        };
     }
     let (bundle,state)=setup(context);
     Self::mount(context,bundle,state)
@@ -234,7 +242,11 @@ impl MiniApp {
     } else {None};
     #[cfg(feature="n04")]
     log::warn!("N04_APPVIEW_LOAD run={RUN_ID}");
-    app.load(bundle);Self{app,state:Some(state),_health:monitor}
+    #[cfg(feature="n06")]
+    log::warn!("N06_APPVIEW_LOAD run={RUN_ID}");
+    app.load(bundle);Self{app,state:Some(state),_health:monitor,
+        #[cfg(feature="n06")] blocked_context:None,
+    }
  }
 }
 impl Drop for MiniApp {fn drop(&mut self){if let Some(state)=&self.state {if let Ok(mut s)=state.lock(){s.active=false;}}}}
@@ -243,13 +255,22 @@ impl NativeComponent for MiniApp {
  fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
     #[cfg(feature="offline")]
     if _name=="action" {
+        #[cfg(feature="n06")]
+        if let Some(context)=&self.blocked_context {
+            if _value.and_then(JsonValue::as_str)==Some("status") {
+                context.emit("caption",json!("旧版已吊销，分账页保持停用，原草稿保留"));
+            }
+            return;
+        }
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
             #[cfg(not(feature="travel"))]
             offline::control(&mut state.lock().unwrap(),action);
-            #[cfg(all(feature="travel", not(feature="n04")))]
+            #[cfg(all(feature="travel", not(any(feature="n04",feature="n06"))))]
             travel::control(&mut state.lock().unwrap(),action);
             #[cfg(feature="n04")]
             n04::control(&mut state.lock().unwrap(),action);
+            #[cfg(feature="n06")]
+            n06::control(&mut state.lock().unwrap(),action);
         }
     }
     #[cfg(feature="cross")]

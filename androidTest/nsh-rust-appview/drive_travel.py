@@ -84,7 +84,7 @@ def control(label, marker):
     print(marker, flush=True)
 
 
-def reopen(stage, build, before):
+def restart():
     old = d.pid
     assert d.foreground()
     d.device("shell", "am", "force-stop", d.app)
@@ -93,6 +93,11 @@ def reopen(stage, build, before):
     d.pid = d.device("shell", "pidof", d.app)
     assert d.pid.isdigit() and d.pid != old and d.foreground()
     same_install()
+    return old
+
+
+def reopen(stage, build, before):
+    old = restart()
     d.wait_for(f"N08_CACHE stage={stage} build={build}")
     d.wait_for("SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY")
     after = (build, "open", *before[2:])
@@ -124,6 +129,60 @@ for label, digits, total, fixed in (
 ):
     system_text(row, label, digits)
     row, _, _ = updates(f"type-{label}-{digits}", row, total=total, fixed=fixed, weights=[10, 10, 10])
+
+if os.environ.get("NSH_N06_PROBE") == "1":
+    def n06_events(*markers):
+        for event in d.events():
+            if any(marker in event for marker in markers):
+                print(event.strip().split(" run=")[0], flush=True)
+
+    def drag(before):
+        root = view(before)
+        prior = before[3]["inputs"]["weights"]
+        x, y = d.region(root, "成人A weight")
+        end = x - 70 if prior[0] == 10 else x + 70
+        assert d.foreground() and 0 <= end < d.SCREEN[0]
+        d.device("shell", "input", "swipe", str(x), str(y), str(end), str(y), "340")
+        after, _, changes = updates("adultA-swipe", before, total=30000, fixed=0)
+        assert all(r[3]["inputs"]["weights"][1:] == prior[1:] for r in changes)
+        assert after[3]["inputs"]["weights"][0] != prior[0]
+        return after
+
+    row = drag(row)
+    for case, label, notice in (
+        ("content", "内容不符", "候选内容与构建记录不符，更新已拒绝"),
+        ("version", "版本不兼容", "候选需要 NSH 0.11.1，目标配置为 0.11.0"),
+        ("expanded", "新增权限", "候选新增联网权限未经批准，更新已拒绝"),
+        ("next", "仅候选吊销", "候选已吊销，更新已拒绝"),
+    ):
+        count = len(receipts())
+        d.control(label)
+        d.wait_for(f"N06_REFUSAL case={case}")
+        d.ui(notice)
+        assert receipts()[-1] == row and len(receipts()) == count
+        assert sum("N06_APPVIEW_LOAD" in event for event in d.events()) == 1
+        print(f"N06_UI case={case} visible=1 text={notice} draft_writes={row[2]}", flush=True)
+        n06_events("N06_REFUSAL", "N06_TAMPER_VERIFY", "N06_REVOCATIONS")
+        row, _ = reopen("cached", 1, row)
+        assert sum("N06_APPVIEW_LOAD" in event for event in d.events()) == 1
+        row = drag(row)
+
+    d.control("安排双吊销")
+    d.wait_for("N06_BOTH_STAGED")
+    d.ui("双吊销待冷启动核对")
+    assert receipts()[-1] == row
+    n06_events("N06_BOTH_STAGED")
+    old = restart()
+    d.wait_for("N06_BOTH_DENIED")
+    assert not receipts() and not any("N06_APPVIEW_LOAD" in event for event in d.events())
+    d.control("查看重开状态")
+    notice = "旧版已吊销，分账页保持停用，原草稿保留"
+    denied = d.ui(notice)
+    assert all(titles[1] not in (n.get("text"), n.get("content-desc")) for n in denied.iter("node"))
+    n06_events("N06_REVOCATIONS", "N06_BOTH_DENIED")
+    print(f"N06_BOTH_UI pid={old}->{d.pid} same_apk=1 visible=1 text={notice}", flush=True)
+    print("N06_SIGNED_APPVIEW_WINDOW_OK", flush=True)
+    raise SystemExit(0)
 
 if os.environ.get("NSH_N04_PROBE") == "1":
     root = view(row)

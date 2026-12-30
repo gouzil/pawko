@@ -1,7 +1,7 @@
 //! Durable write and verified load observations for the isolated travel fixture.
 use super::*;
 use offline::REV;
-#[cfg(not(feature = "n04"))]
+#[cfg(not(any(feature = "n04", feature = "n06")))]
 use offline::{TWO, TWO_HASH};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::path::Path;
@@ -116,7 +116,7 @@ pub fn revision_audit(base: &Path, candidates: i64, activations: i64) {
     );
 }
 
-#[cfg(not(feature = "n04"))]
+#[cfg(not(any(feature = "n04", feature = "n06")))]
 pub fn control(s: &mut State, action: &str) {
     if action.is_empty() || !s.healthy || !s.active || s.build != 1 {
         return;

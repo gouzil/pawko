@@ -61,7 +61,12 @@ fn finish(state:&Arc<Mutex<State>>)->std::result::Result<(),String> {
     let mut s=state.lock().map_err(|_|"state lock")?;
     if !s.active || s.healthy{return Err("stale view".into())}
     let root=nsh_package::PublicKey::from_base64(ROOT.trim()).map_err(|e|e.to_string())?;
-    let approved=approved();let trust_dir=s.trust_dir.clone();let input=TrustInput{directory:&trust_dir,root:&root,approved:&approved,runtime:"0.11.1"};
+    let approved=approved();let trust_dir=s.trust_dir.clone();
+    #[cfg(feature="n06")]
+    let runtime=crate::n06::runtime(trust_dir.parent().unwrap());
+    #[cfg(not(feature="n06"))]
+    let runtime="0.11.1";
+    let input=TrustInput{directory:&trust_dir,root:&root,approved:&approved,runtime};
     let State{h,start,lease,status,healthy,..}=&mut *s;
     h.execute(|service|service.finish_start(start,lease,StartupOutcome::Healthy,&input))?;
     let duplicate=h.execute(|service|Ok(service.finish_start(start,lease,StartupOutcome::Healthy,&input)))?;

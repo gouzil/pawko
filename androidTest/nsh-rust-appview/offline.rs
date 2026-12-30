@@ -103,7 +103,10 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         directory: &trust_dir,
         root: &root,
         approved: &approved,
+        #[cfg(not(feature = "n06"))]
         runtime: "0.11.1",
+        #[cfg(feature = "n06")]
+        runtime: n06::runtime(&base),
     };
     #[cfg(not(feature = "travel"))]
     let status = {
@@ -168,8 +171,14 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     }
     let start = issue(&mut h, "version.start");
     let open = issue(&mut h, "version.open");
+    #[cfg(feature = "n06")]
+    let startup_attempt = format!("n06-reopen-{}", n06::audit(&base)["starts"]);
+    #[cfg(not(feature = "n06"))]
+    let startup_attempt = attempt;
+    #[cfg(feature = "n06")]
+    let startup_attempt = startup_attempt.as_str();
     let prepared = h
-        .execute(|s| s.begin_start(&start, &open, APP, hash, attempt, &input))
+        .execute(|s| s.begin_start(&start, &open, APP, hash, startup_attempt, &input))
         .unwrap();
     assert_eq!(prepared.package, bytes);
     let mut tr = nsh_engine::package::TrustStore::new();
