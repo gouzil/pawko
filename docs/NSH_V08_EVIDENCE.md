@@ -1400,3 +1400,7 @@ The [wrong-request control](../personal/evidence/task-70ef976bdaa5/observed/boun
 ### Shared test coverage and ordinary draft callers
 
 [Offline replay and call sites](../personal/evidence/task-914e5052f3d6/RESULTS.md) account for the five library skips and the separate version fence integration test. All six passed by exact name in both configurations. The isolated host rejected mismatched deliveries and activated the selected build once after simulated approval. The review found one ordinary selection flow using the host check. Production integration remains open.
+
+### N03 同一签名包的个人隔离双安装
+
+[个人 Headless 复测](../personal/evidence/task-c27104ec9971/RESULTS.md)使用同一份现签固定分账页，四个页面进程各自核权。A 先保存重命名的草稿，B 空安装首屏仍显示包内默认规则且零写入。两边相同拖动的回执一致，不同输入在各自新进程重开后分别保留标题与分账金额。每次拖动一次写入，每次重开零补写，对侧库和许可快照相同。首次夹具拒绝及无 Java 离线过程单列。真实配对换机、跨端数据与家庭成员访问待验。正式加载及跨端输入保持关闭。[验收索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md#n03-同包双安装补验)
