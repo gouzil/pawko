@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-refusal) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair or window-refusal' >&2; exit 1;;
+    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt or window-refusal' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -100,7 +100,7 @@ if [ "$mode" = native-index ]; then
 fi
 fixture --target aarch64-linux-android
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
-if [ "$mode" = window-pair ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ]; then
+if [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ]; then
     sh tools/nsh-p08-review-build.sh "$out" "$shared" "$mode"
     mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
     export P08_REVIEW_WINDOW="$out/mac-window/PawkoReview.app/Contents/MacOS/PawkoReview"

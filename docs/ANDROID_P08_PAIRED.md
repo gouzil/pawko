@@ -8,7 +8,36 @@ NSH_SERIAL=emulator-5598 sh tools/nsh-native-p08-dual.sh window-pair
 
 [脱敏运行记录](ANDROID_P08_PAIRED.trace.txt)只含实验状态、前台同包控件的输入坐标、窗口允许的事件、导出数和核验结论。原有 window-handoff 模式保留为单手机窗口和独立 Mac 进程对照。独立进程旧轮与本轮计数分别核对。
 
-## 实测结果
+<a id="avd-switch"></a>
+
+## 同步测试窗与原窗的 AVD 复核
+
+[本轮脱敏事件](ANDROID_P08_AVD_SWITCH.trace.txt)按控制器接收顺序保留。下文原 0.5 秒窗口的历史轮单列。[旧真机失败](ANDROID_REAL_DEVICE.trace.txt)保留了切换子进程退出 2、空 stdout、50 字节 stderr。[上轮隔离复现](ANDROID_REAL_DEVICE.md)用 Rust 手机进程区分了两种顺序。本轮使用 Android 系统触摸和实际 NSH 测试 APK，历史失败的按键时间仍未知。
+
+在本工作区专用 `pawko_nsh_test` 空闲、端口无监听、AVD 目录无打开文件、无同名 Mac 窗口进程时，以 `-port 5598 -read-only -no-snapshot -no-snapshot-save -no-window -no-audio -no-boot-anim -no-metrics` 启动。核实控制台返回的名称、工作区绝对路径、ARM64、API 35、1080×1920 和隔离包缺席。三个命令在同一个专用模拟器上串行执行。
+
+```sh
+export NSH_SERIAL=emulator-5598
+sh tools/nsh-native-p08-dual.sh window-pair
+sh tools/nsh-native-p08-dual.sh window-interrupt
+sh tools/nsh-native-p08-dual.sh window-refusal
+```
+
+| 本轮输入 | 验证范围 |
+| --- | --- |
+| 同步测试窗 `window-pair` | 先运行 Mac 拒绝，再独立安装切换 Agent 场景。挂载旧票的同步测试窗口发出 READY 后，手机系统点击切换，Mac 收到同轮请求，版本升至 4，旧票失效，导出 0。手机 Rust 接收去掉审批票据的更新，校验授权范围、草稿、进度和预览。前台 UI 出现日期优先、旧凭据已失效，旧操作消失，才允许点击 Mac 旧控件。 |
+| 原窗 `window-interrupt` | AVD 入口本次补列已有窗口模式及原实窗构建分支。READY 后只结束本轮手动测试窗，未按批准，导出 0。移开手机源文件，第一次核对和手机进程重开后的第二次核对都为 unknown，原派发表摘要相同。随后原票重开，批准写一次并丢回执。 |
+| 原窗 `window-refusal` | 手机拒绝时素材 0 字节、提交 0、派发记录缺席，Mac 接收调用和导出均为 0。允许一次后再由 Mac 拒绝或扣留决定，各有一次已发生的提交，旧票批准失败；直接关窗仍可查看。三种等待分支都不补传、不补写。成功对照批准一次，丢回执后仅核对。 |
+
+三条入口各执行一次，全部退出 0。共八次独立安装，测试 UID 和安装号摘要逐轮分开。每例卸载后复查，最后核对专用包（含已卸载记录）和本轮 UI 临时目录均缺席，再关闭本轮模拟器。原构建缓存及 AVD 数据、快照保留。
+
+**批准与恢复。** [同步补丁](../androidTest/p08/Review.gated.patch)只应用于 `window-pair` 的 Mac 测试宿主。READY 代表两控件已挂载。控制器在回调中完成手机实际界面核验，再写入私管道单字节。同步窗在原 14 秒期限内收到信号后触发原 NSH 辅助功能按键，Rust 对旧票返回拒绝。事件顺序见 `P08_SWITCH_UI → P08_WINDOW_GATE_RELEASE → PRESS approve → REFUSED`，拒绝后状态仍与切换后相等，导出数为零。新票只有在独立窗口实际按下后才写一份。交接轮切换调度后，旧派发和旧执行失效，重开手机只发 109 字节查询。换手和中断两条恢复路径都验证第二张封面、固定摘要、唯一导出的 inode、修改时间、字节摘要和手机验收页面，查询本身零写。
+
+**两端身份。** 每次安装只接受新生成的 0700 私有目录，记录安装号 SHA-256 前 16 位。控制器比对手机安装号与帧内安装号，核实素材任务、操作和执行方；查询与回执再校验这些字段。Mac 实窗从同轮私管取得原始帧，校验本地暂存票据、同一安装号与任务。票据保留在 Mac。手机每次触摸前检查进程、前台包、屏幕点亮和锁屏状态，坐标取同包 UI 树控件范围，使用系统 `input tap`。Mac 的按钮由测试宿主内置辅助功能驱动。素材、授权、配对、回执丢失都是合成条件，传输经私有信箱和本机进程管道。
+
+**构建边界。** [逐轮输入](ANDROID_P08_AVD_SWITCH.trace.txt)列出 Swift 原始与补丁后 Git blob、构建脚本、共享核心、NSH 和实际 APK、DEX、两份 Android 原生库、Mac 程序及助手摘要。Android 由本工作区 `App.tsx`、`window.rs` 和固定共享核心生成。Mac 使用同一核心及固定任务窗口，原窗两轮直接编译固定 Swift。签名只用各轮临时测试材料。各轮构建出现两处主机辅助构件剥离调试信息的警告，`rust-objcopy` 因缺少 `libLLVM.dylib` 退出。打包脚本另用 NDK 的 `llvm-strip` 处理两份 Android 库，逐字节比对 APK 内的 DEX 和两库，并核验隔离签名。官方工具提示样例包名，安装只使用该专用包名。本轮只验证 API 35 AVD 与本机测试窗，未复跑真机、签名 AppView 五轮、实际设备网络、物理掉电或正式授权。
+
+## 历史原窗实测结果
 
 两份临时安装逐次执行，每份安装各自触发一次手机素材提交。各自只允许第二张蓝色合成图为封面，传入两张 PNG 共 138 字节。第一份安装由 Mac 拒绝，第二份安装完成换手、批准、丢回执和恢复。下表的检查点和累计导出来自同轮 Mac 状态，写次数来自窗口动作回执，这三种数不能相加。
 

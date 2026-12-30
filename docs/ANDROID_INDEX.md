@@ -2,6 +2,10 @@
 
 基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机单列见 [Redmi K30 5G 真机隔离验收](ANDROID_REAL_DEVICE.md)；该轮不改写本页原有模拟器/主机各行的范围。正式包、受保护身份和真实录放尚无证据。
 
+## P08 专属 AVD 复核
+
+[本轮输入、操作顺序和边界](ANDROID_P08_PAIRED.md#avd-switch) · [分入口事件和构建摘要](ANDROID_P08_AVD_SWITCH.trace.txt)。`window-pair` 使用同步测试窗，真实 Android 页面显示切换完成后才触发 Mac 旧控件。`window-interrupt` 使用原始窗口，覆盖决定前中断、手机重开、写后丢回执和只读核对。两轮均在 API 35 arm64 专属模拟器运行，沿用下文单列的真机历史。
+
 ## 复测入口
 
 在本树根目录、原专用 AVD 和离线缓存就绪时运行。脚本核对序列号、名称、工作区路径和 ABI；窗口还检查 API、安装冲突并回收本次安装。每行开头注释为下表的命令代号。不同模式串行运行。签名材料须先看下方有效期。
@@ -18,6 +22,8 @@ sh tools/nsh-native-p08-dual.sh window-refusal
 sh tools/nsh-native-p08-dual.sh handoff
 # B  两个实际窗口，待确认换 Agent、写后换调度和回查
 sh tools/nsh-native-p08-dual.sh window-pair
+# 同一 AVD，原始 Mac 测试窗在 READY 后中断
+sh tools/nsh-native-p08-dual.sh window-interrupt
 # L  独立导入样例，构建端可用性由宿主模拟
 NSH_HEALTH=observe NSH_CROSS_TEST=offline sh tools/nsh-android-signed-appview-test.sh
 # E  模型候选，在原测试证书有效期内

@@ -81,7 +81,7 @@ def ready():
                 "topResumedActivity=" in line and app + "/" in line
                 for line in device("shell", "dumpsys", "activity", "activities").splitlines()
             )
-            if top and (real is None or keyguard_clear()):
+            if top and keyguard_clear():
                 return True
         time.sleep(0.2)
     return False
@@ -146,7 +146,7 @@ def reply(step, result):
 
 
 def start_app():
-    if real is not None and not keyguard_clear():
+    if not keyguard_clear():
         raise RuntimeError("keyguard showing before test activity start")
     return device(
         "shell", "am", "start", "-W", "-n", app + "/com.longbridge.nsh.AppActivity"
@@ -185,6 +185,11 @@ def run(case, root, other=None):
     assert not vault.exists() and not private("ls", home)
     assert not {"submitted", "pending", "blocked"}.intersection(
         private("ls", folder).splitlines()
+    )
+    print(
+        "P08_UI foreground=1 keyguard_clear=1 mailbox=700 install_hash="
+        + hashlib.sha256(install.encode()).hexdigest()[:16],
+        flush=True,
     )
     print("NSH", details, scope, "local_exporter=absent uid=app", flush=True)
     if case in ("deny", "revoked"):
@@ -271,6 +276,10 @@ def run(case, root, other=None):
         review[k] == offer[k] for k in ("task", "operation", "executor", "cover")
     )
     prior = stats("ready", 0)
+    print(
+        "P08_FRAME phone_mac_install_match=1 preview=" + golden,
+        flush=True,
+    )
     # Never send a Mac approval credential back to Android.
     reply(
         "submitted",
@@ -781,6 +790,7 @@ def run(case, root, other=None):
         gated = mode == "window-pair"
         point = locate(*agent_ui, absent=choices) if paired and not gated else None
         agent = after = None
+        original_details = details
 
         def replace_agent():
             nonlocal agent, review, after
@@ -796,6 +806,29 @@ def run(case, root, other=None):
             after = stats("ready", 0)
             assert all(review[k] == after[k] for k in after if k != "status")
             assert after["checkpoints"] == 3 and after["revision"] == 4
+            if gated:
+                observe_switch()
+
+        def observe_switch():
+            nonlocal details, waiting
+            mac_review(review["review"], after)
+            reply("agent", {k: v for k, v in review.items() if k != "review"})
+            details = "日期优先 · " + prior["draft"] + " · 进度 2/2 · 封面第 2 张"
+            waiting = "等待 Mac 重新确认，旧凭据已失效"
+            screen(
+                details,
+                waiting,
+                scheduler_button,
+                original_details,
+                absent=(*choices, verify, agent_button),
+            )
+            print(
+                "NSH date-first draft_same=1 progress=2 cover=2 scope_same=1 preview_same=1 extra_permissions=0"
+            )
+            print(
+                "P08_SWITCH_UI foreground=1 revision=4 old_token=stale exports=0",
+                flush=True,
+            )
 
         if paired:
             if not __debug__:
@@ -812,21 +845,8 @@ def run(case, root, other=None):
             assert stats("ready", 0) == after
         else:
             replace_agent()
-        mac_review(review["review"], after)
-        reply("agent", {k: v for k, v in review.items() if k != "review"})
-        original_details = details
-        details = "日期优先 · " + prior["draft"] + " · 进度 2/2 · 封面第 2 张"
-        waiting = "等待 Mac 重新确认，旧凭据已失效"
-        screen(
-            details,
-            waiting,
-            scheduler_button,
-            original_details,
-            absent=(*choices, verify, agent_button),
-        )
-        print(
-            "NSH date-first draft_same=1 progress=2 cover=2 scope_same=1 preview_same=1 extra_permissions=0"
-        )
+        if not gated:
+            observe_switch()
         if paired:
             window("approve", old, after, 2, ["REFUSED"])
             window(
