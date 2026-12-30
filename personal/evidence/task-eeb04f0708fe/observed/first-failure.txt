@@ -1,0 +1,14 @@
+RECOVERY_CONTROL_DONE pid=68187 host_recover=ok grants_cleared=0 local_draft_read=ok experimental_recover="revoked: package 6e37deb428e5e705c4c1b15652ab4e5dcb616e0e31635e55517a8bab48db586f" head=6 floor=2
+Traceback (most recent call last):
+  File "/private/tmp/pwrec.pjJRFp6s/run/personal/compile_chat_plan.py", line 19, in <module>
+    if a.app!='com.example.chat-split' or a.build not in (1,2): raise ValueError('synthetic test app or build')
+ValueError: synthetic test app or build
+Traceback (most recent call last):
+  File "/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-eeb04f0708fe/candidate.py", line 25, in <module>
+    subprocess.run(
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/Applications/Xcode.app/Contents/Developer/usr/bin/python3', '-B', '/private/tmp/pwrec.pjJRFp6s/run/personal/compile_chat_plan.py', '--output', '/private/tmp/pwrec.pjJRFp6s/run/activation-current/source-successor', '--app', 'com.example.chat-split', '--build', '3', '--travel']' returned non-zero exit status 1.
+thread 'activation_transaction' (60767950) panicked at tests/successor.rs:42:5:
+assertion failed: output.success()
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.13s
