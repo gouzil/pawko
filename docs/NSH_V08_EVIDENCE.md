@@ -1314,7 +1314,7 @@ Personal verification now rejects certificates outside their current validity wi
 
 ### 事项 100：最新逐项证据索引
 
-[个人侧、Mac 隔离实窗与 Android 模拟器逐项索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md) 固定个人基线 `9e709d9`，只读核对 Mac `7264055` 与 Android `bed84ef`，区分同包独立安装、真实模型、人工转译、模拟授权及未验的真机/跨端事项。
+[事项 100 当前逐项验收](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md#current-acceptance)从个人 `7f5ae6f` 核对 N01–N08 与个人侧 P05、P07、P09。固定 Mac 实窗、Android AVD 和历史真机记录分别归位，其中 Android N07 来自 `ca7d3c0f` 已完成的同 PID 合成控制与实际 SDK 超限记录。双端同场、首败与未验项按用例列明。
 
 ### P09: real Headless call-handler teardown (not event subscriptions)
 
