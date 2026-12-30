@@ -178,6 +178,15 @@ impl Ticket {
     }
 }
 
+/// Process-local authority to explicitly resume one muted generation.
+/// The host retains it inside the original conversation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResumeTicket {
+    instance: [u8; 16],
+    generation: u64,
+    binding: VoiceBinding,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CaptureTicket {
     instance: [u8; 16],
@@ -266,6 +275,7 @@ pub struct Completed {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Transition {
     Active(Ticket),
+    Muted(ResumeTicket),
     Waiting { stop: StopTicket, capture: bool, playback: bool, target: Option<String> },
     Stopped,
 }
@@ -412,6 +422,7 @@ pub struct VoiceRuntime {
     scope: Scope,
     permit: Permit,
     active: Option<VoiceBinding>,
+    muted: Option<ResumeTicket>,
     waiting: Option<WaitingStop>,
     capture: Option<CaptureSession>,
     playback: Option<PlaybackSession>,
@@ -491,6 +502,7 @@ impl VoiceRuntime {
                 scope,
                 permit,
                 active: Some(binding),
+                muted: None,
                 waiting: None,
                 capture: None,
                 playback: None,
@@ -532,6 +544,8 @@ impl VoiceRuntime {
                 playback: waiting.stop.playback_sequence.is_some() && !waiting.playback_acked,
                 target: waiting.target.as_ref().map(|b| b.package.clone()),
             }
+        } else if let Some(resume) = &self.muted {
+            Transition::Muted(resume.clone())
         } else if let Some(ticket) = self.ticket() {
             Transition::Active(ticket)
         } else {
@@ -561,7 +575,7 @@ impl VoiceRuntime {
         if self.blocked {
             return Err(Error::Blocked);
         }
-        if self.active.is_some() && !policy.current(&self.permit, &self.scope) {
+        if (self.active.is_some() || self.muted.is_some()) && !policy.current(&self.permit, &self.scope) {
             return Err(Error::Denied);
         }
         Ok(self.transition())
@@ -959,6 +973,10 @@ impl VoiceRuntime {
                     waiting.target.as_ref().map(|b| b.package.clone()),
                 )
             };
+            // Mute requires a distinct trusted acknowledgement per live route.
+            if this.muted.is_some() && ack.capture && ack.playback {
+                return Err(Error::Invalid);
+            }
             if ack.capture {
                 if !has_capture {
                     return Err(Error::Invalid);
@@ -1031,10 +1049,10 @@ impl VoiceRuntime {
             this.playback = None;
             this.callbacks.clear();
             this.active = None;
-            if let Some(binding) = target_binding {
-                if !this.blocked && policy.current(&this.permit, &this.scope) {
-                    this.active = Some(binding);
-                }
+            if !policy.current(&this.permit, &this.scope) {
+                this.muted = None;
+            } else if !this.blocked {
+                this.active = target_binding;
             }
             let transition = this.transition();
             Ok(StopOutcome::Settled { receipt, transition })
@@ -1103,8 +1121,67 @@ impl VoiceRuntime {
             }
             this.unknown = None;
             this.reconciled = None;
-            this.blocked = false;
+            this.blocked = this.stop_uncertain;
             Ok(Completed { receipt, output })
+        })
+    }
+
+    /// Immediately fence the current voice generation without waiting on the journal.
+    /// During handoff the source ticket cancels the pending replacement and keeps
+    /// any already acknowledged stops. Only the trusted host can attest device stops.
+    pub fn mute(&mut self, policy: &Policy, ticket: &Ticket) -> Result<Transition, Error> {
+        if !policy.current(&self.permit, &self.scope) {
+            return Err(Error::Denied);
+        }
+        if self.stop_uncertain || (self.blocked && self.unknown.is_none()) {
+            return Err(Error::Blocked);
+        }
+        let source = match &self.waiting {
+            Some(waiting) if waiting.target.is_some() => {
+                ticket.generation == waiting.old_generation && ticket.binding == waiting.old_binding
+            }
+            Some(_) => false,
+            None => self.ticket().as_ref() == Some(ticket),
+        };
+        if !source || ticket.instance != self.instance {
+            return Err(Error::Stale);
+        }
+        self.halt();
+        self.muted = Some(ResumeTicket {
+            instance: self.instance,
+            generation: self.generation,
+            binding: ticket.binding.clone(),
+        });
+        Ok(self.transition())
+    }
+
+    /// Called only for an explicit user action. Activation starts no work.
+    /// Keep all ID claims, never replay buffered capture, playback or callbacks.
+    pub fn resume(&mut self, policy: &Policy, resume: &ResumeTicket) -> Result<Ticket, Error> {
+        self.with_lock(|this| {
+            if !policy.current(&this.permit, &this.scope) {
+                return Err(Error::Denied);
+            }
+            if this.blocked || this.stop_uncertain {
+                return Err(Error::Blocked);
+            }
+            if this.waiting.is_some() {
+                return Err(Error::Busy);
+            }
+            if this.muted.as_ref() != Some(resume) {
+                return Err(Error::Stale);
+            }
+            let generation = this.generation.checked_add(1).ok_or(Error::Invalid)?;
+            let binding = resume.binding.clone();
+            if this.journal.record(&this.scope, &Event::Activated { generation, binding: binding.clone() }).is_err() {
+                this.blocked = true;
+                this.muted = None;
+                return Err(Error::Journal);
+            }
+            this.muted = None;
+            this.generation = generation;
+            this.active = Some(binding);
+            this.ticket().ok_or(Error::Stale)
         })
     }
 
@@ -1129,6 +1206,7 @@ impl VoiceRuntime {
     }
 
     fn halt(&mut self) -> Transition {
+        self.muted = None;
         self.callbacks.clear();
         if let Some(waiting) = self.waiting.as_mut() {
             waiting.target = None;
@@ -1212,6 +1290,7 @@ impl VoiceRuntime {
 
 #[cfg(test)]
 mod tests {
+    mod mute;
     use super::*;
     use std::{
         fs::{self, DirBuilder, File, OpenOptions},
