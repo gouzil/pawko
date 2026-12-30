@@ -21,6 +21,8 @@ import UniformTypeIdentifiers
 @_silgen_name("pawko_services_read") func servicesReadJSON(_ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
 @_silgen_name("pawko_services_test") func servicesTestCall(_ op: UnsafePointer<CChar>, _ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
 @_silgen_name("pawko_services_invalidate") func servicesInvalidate()
+@_silgen_name("pawko_nsh_test_interaction_create") func interactionCreate(_ parent: UnsafeMutableRawPointer) -> UInt64
+@_silgen_name("pawko_nsh_test_interaction_destroy") func interactionDestroy()
 #endif
 #endif
 
@@ -251,17 +253,23 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private let basePages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
     private var pages: [String] {
         #if PAWKO_NATIVE_TESTING
-        basePages + ["服务"]
+        basePages + ["服务"] + (interactionPhase == nil ? [] : ["交互"])
         #else
         basePages
         #endif
     }
     #if PAWKO_NATIVE_TESTING
-    private var servicesPage: Int { pages.count - 1 }
+    private var interactionPhase: String? { albumPhase?.hasPrefix("voice-") == true ? albumPhase : nil }
+    private var servicesPage: Int { basePages.count }
+    private var interactionPage: Int { basePages.count + 1 }
     private var servicesId: UInt64 = 0
     private weak var servicesContainer: NSView?
     private var servicesPayload = ""
     private var servicesState = "unavailable"
+    private var interactionId: UInt64 = 0
+    private weak var interactionContainer: NSView?
+    private var interactionMenuItems: [String: NSMenuItem] = [:]
+    private var interactionLastMenuAction = ""
     #endif
     #if PAWKO_NATIVE_STANDALONE
     private var statusItem: NSStatusItem?
@@ -310,6 +318,17 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         menu.addItem(NSMenuItem.separator())
         let unavailable = NSMenuItem(title: NativeAvailability.locked, action: nil, keyEquivalent: ""); unavailable.isEnabled = false; menu.addItem(unavailable); taskMenuItem = unavailable
         let voiceUnavailable = NSMenuItem(title: "语音服务暂不可用", action: nil, keyEquivalent: ""); voiceUnavailable.isEnabled = false; menu.addItem(voiceUnavailable)
+        #if PAWKO_NATIVE_TESTING
+        if interactionPhase != nil {
+            for (name, title) in [("interrupt", "打断"), ("mute", "静音"), ("emergency", "紧急停止")] {
+                let item = NSMenuItem(title: title, action: #selector(interactionControl(_:)), keyEquivalent: "")
+                item.representedObject = name
+                item.target = self
+                menu.addItem(item)
+                interactionMenuItems[name] = item
+            }
+        }
+        #endif
         menu.addItem(NSMenuItem(title: "退出 Pawko", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
         for entry in menu.items where entry.action == #selector(showNativeMain) || entry.action == #selector(openCompanion) { entry.target = self }
         item.menu = menu; statusItem = item
@@ -534,6 +553,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #endif
         #if PAWKO_NATIVE_TESTING
         if servicesId != 0 { servicesDestroy(servicesId); servicesId = 0 }; servicesContainer = nil
+        if interactionId != 0 { interactionDestroy(); interactionId = 0 }; interactionContainer = nil
         #endif
         clear(list)
         #if PAWKO_NSH_CHAT
@@ -560,6 +580,17 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                 if self.servicesId == view && !servicesSeen(view) { self.servicesState = "unavailable"; self.render() }
             }
+            return
+        }
+        if interactionPhase != nil, page == interactionPage {
+            let host = NSView(); detail.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: 360).isActive = true
+            interactionId = interactionCreate(Unmanaged.passUnretained(host).toOpaque())
+            guard interactionId != 0 else {
+                host.removeFromSuperview(); interactionContainer = nil; nativeTestFailure("P06 NSH create")
+            }
+            interactionContainer = host
             return
         }
         #endif
@@ -998,7 +1029,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         taskMenuItem?.title = card.body
         companion?.showTaskState(card.body)
         guard page == 0, card.id == albumReviewID, card.kind == "相册",
-              albumSelected || albumPhase == "resume" || albumPhase == "rollback" else { return }
+              albumSelected || albumPhase == "resume" || albumPhase == "rollback" || albumPhase == "voice-reopen" else { return }
         let item = NSMenuItem(title: "确认导出 · " + card.body, action: #selector(approveAlbum(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = albumCall("bind")["ticket"]
@@ -1090,11 +1121,128 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         menu.removeItem(item)
     }
 
+    @discardableResult
+    private func voice(_ op: String) -> String {
+        guard let label = albumCall("voice:" + op)["label"] as? String else { nativeTestFailure("P06 " + op) }
+        return label
+    }
+
+    @objc private func interactionControl(_ sender: NSMenuItem) {
+        guard let action = sender.representedObject as? String, interactionMenuItems[action] === sender else { return }
+        interactionLastMenuAction = voice(action)
+    }
+
+    private func testInteraction(_ phase: String, _ menu: NSMenu, _ finish: @escaping (String) -> Void) {
+        let initial = albumCall("version") as NSDictionary
+        func preserved() {
+            let value = albumCall("p06-preserved")
+            guard value["cover"] as? Int == 2, value["confirmed"] as? Bool == false,
+                  value["progress"] as? Int == 2,
+                  value["writes"] as? Int == 0, initial.isEqual(to: albumCall("version")),
+                  albumCall("auth-empty")["empty"] as? Bool == true else { nativeTestFailure("P06 album changed") }
+        }
+        preserved()
+        if phase == "voice-reopen" {
+            guard voice("reopen") == "synthetic-clear 已生效" else { nativeTestFailure("P06 replay") }
+            print("NATIVE_P06_REOPEN_PASS duplicate_requests=4 listeners=2 segments=4 replay=0")
+            finish("P06-reopen")
+            return
+        }
+
+        let clear = "synthetic-clear 已生效", guided = "synthetic-guided 已生效"
+        let both = "等待收音与播报停止后生效 · synthetic-guided"
+        let remaining = "等待播报停止后生效 · synthetic-guided"
+        let stopped = "已停止"
+        func expect(_ op: String, _ label: String) {
+            let actual = voice(op)
+            guard actual == label else { nativeTestFailure("P06 \(op) \(actual) expected \(label)") }
+        }
+        func systemAction(_ name: String, _ expected: String) {
+            guard !window.isVisible, let item = interactionMenuItems[name], item.isEnabled, item.menu === menu
+            else { nativeTestFailure("P06 hidden window menu") }
+            interactionLastMenuAction = ""
+            menu.performActionForItem(at: menu.index(of: item))
+            guard interactionLastMenuAction == expected else { nativeTestFailure("P06 menu \(name) \(interactionLastMenuAction)") }
+        }
+        func controls(_ stage: String) {
+            for name in ["interrupt", "mute", "emergency"] {
+                expect("start-\(stage)-\(name)", clear)
+                if stage != "before" { expect("switch", both) }
+                if stage == "after" {
+                    expect("playback", "等待收音停止后生效 · synthetic-guided")
+                    expect("capture", guided)
+                }
+                let active = stage == "after" ? guided : clear
+                if name == "interrupt" {
+                    if stage == "during" {
+                        systemAction(name, "等待收音停止后生效 · synthetic-guided")
+                        expect("capture", guided)
+                    } else {
+                        systemAction(name, active)
+                    }
+                } else {
+                    systemAction(name, "等待收音与播报停止后生效 · 停止")
+                    expect("capture", "等待播报停止后生效 · 停止")
+                    expect("playback", stopped)
+                    expect("repeat-stop", stopped)
+                }
+                preserved()
+                print("NATIVE_P06_MENU_PASS stage=\(stage) action=\(name) hidden=1 writes=0")
+            }
+        }
+        companion?.closeForTest()
+        controls("before")
+        expect("start-revoked", clear)
+        expect("switch", both)
+        expect("revoke", "等待收音与播报停止后生效 · 停止")
+        expect("playback", "等待收音停止后生效 · 停止")
+        expect("capture", stopped)
+        expect("regrant", stopped)
+        print("NATIVE_P06_REVOKE_PASS waiting=cancelled regrant=stopped late=denied")
+        expect("start-switch", clear)
+        menu.performActionForItem(at: 0)
+        navigationButtons[interactionPage].performClick(nil)
+        let deadline = Date().addingTimeInterval(12)
+        var step = 0
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("P06 NSH step \(step) " + voice("status")) }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: poll) }
+            guard let root = interactionContainer else { return }
+            switch step {
+            case 0:
+                guard containsCaption(root, clear), let button = nshControl(root, "切换交互方式") else { return }
+                step = 1
+                guard button.accessibilityPerformPress() else { nativeTestFailure("P06 switch button") }
+            case 1:
+                guard containsCaption(root, both) else { return }
+                expect("capture", remaining)
+                step = 2
+            case 2:
+                guard containsCaption(root, remaining) else { return }
+                expect("playback", guided)
+                step = 3
+            case 3:
+                guard containsCaption(root, guided) else { return }
+                navigationButtons[0].performClick(nil)
+                window.performClose(nil)
+                guard interactionId == 0, interactionContainer == nil else { nativeTestFailure("P06 page still mounted") }
+                print("NATIVE_P06_SWITCH_PASS clear->guided capture=1 playback=1 late=stale duplicate=refused callback=1")
+                controls("during")
+                controls("after")
+                preserved()
+                print("NATIVE_P06_REVIEW_PASS cover=2 draft=verified progress=2 review=1 confirmed=0 writes=0")
+                finish("P06-pending")
+            default: nativeTestFailure("P06 stage")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: poll)
+    }
+
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
+        guard let menu = statusItem?.menu, ["voice-switch", "voice-reopen", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
-        let reopened = phase == "resume" || phase == "rollback"
+        let reopened = phase == "resume" || phase == "rollback" || phase == "voice-reopen"
         if reopened || phase == "reconcile" {
             albumCall("init-existing")
             albumCall("resume")
@@ -1131,6 +1279,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         func poll() {
             guard Date() < deadline else { nativeTestFailure("M02 controls \(albumStage)") }
             defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            if albumStage == 9 { return }
             if albumStage >= 6 {
                 guard page == 3, cards.count == 1, cards[0].id == selectedTasks[0],
                       cards[0].id == selectedTasks[3], let root = tasksContainer,
@@ -1205,6 +1354,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard let action = retired.action, NSApp.sendAction(action, to: retired.target, from: retired)
                 else { nativeTestFailure("retired callback not dispatched") }
                 guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
+                if interactionPhase != nil {
+                    albumStage = 9
+                    testInteraction(phase, menu, finish)
+                    return
+                }
                 if phase == "create" { finish("cover-2-pending"); return }
                 if phase == "upgrade" {
                     let proposal = albumCall("upgrade-preview")

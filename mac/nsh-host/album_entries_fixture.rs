@@ -990,6 +990,18 @@ impl Trial {
                     "reads": READS.load(Ordering::Relaxed),
                 }));
             }
+            op if op.starts_with("voice:") => return crate::interaction_fixture::control(&op[6..]),
+            "p06-preserved" => {
+                let album = self.album.as_ref().ok_or(())?;
+                album.check_preserved()?;
+                let snapshot = album.task.snapshot();
+                return Ok(json!({
+                    "cover": snapshot.cover,
+                    "confirmed": snapshot.confirmed,
+                    "progress": album.task.progress(),
+                    "writes": album.writes,
+                }));
+            }
             _ => {
                 let album = self.album.as_mut().ok_or(())?;
                 match op {

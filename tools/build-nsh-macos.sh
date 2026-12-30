@@ -10,6 +10,9 @@ case "$("$NSH_BIN" --version)" in 'nsh 0.11.1 (9b9260c)'*) ;; *) exit 1;; esac
 "$NSH_BIN" build --offline "$root/shared/task-ui/App.tsx" --release --out "$root/build/nsh-tasks"
 "$NSH_BIN" build --offline "$root/shared/conversation-ui/App.tsx" --release --out "$root/build/nsh-chat"
 "$NSH_BIN" build --offline "$root/shared/services-ui/App.tsx" --release --out "$root/build/nsh-services"
+if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then
+  "$NSH_BIN" build --offline "$root/test/mac-interaction/App.tsx" --release --out "$root/build/nsh-interaction"
+fi
 work="$root/build/nsh-host-source"
 if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then work="$work-test"; fi
 mkdir -p "$work/src"
@@ -34,6 +37,24 @@ if os.getenv("PAWKO_DESKTOP_VIEW_TEST") == "1":
         "999296587d54a0d8e816d330476d03c7fc400027", "shared/album"])
     subprocess.run(['tar', 'xf', '-', '-C', work], input=archive, check=True)
     album = work / 'shared/album'
+    (work / 'src/interaction_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/interaction_fixture.rs').read_bytes())
+    # P06: stage only the voice module and its private, fault-free file journal.
+    voice = subprocess.check_output(['git', '-C', os.getenv('PAWKO_MOCK_ROOT', root), 'show',
+        '1d0f9842488b823beba2bb2afdfb3970fc2f5c93:shared/album/src/voice_service.rs']).decode()
+    core, fixture = voice.split('#[cfg(test)]\nmod tests {', 1)
+    journal, _ = fixture.split('    struct Room(PathBuf);', 1)
+    journal = journal.replace('AtomicU64, ', '').replace('io::{Read, Write}', 'io::Write')
+    journal = journal.replace('path::{Path, PathBuf}', 'path::PathBuf')
+    journal = journal.replace('        process::{Command as ProcessCommand, Stdio},', '').replace('        time::Duration,', '')
+    (album / 'src/voice_service.rs').write_text(core + 'mod isolated {' + journal + """
+        pub(super) fn open(root: PathBuf) -> Box<dyn Journal> {
+            Box::new(FileJournal::new(root, Arc::new(AtomicU8::new(FAULT_NONE)), Arc::default()))
+        }
+    }
+    pub fn test_journal(root: std::path::PathBuf) -> Box<dyn Journal> { isolated::open(root) }
+    """)
+    with (album / 'src/lib.rs').open('a') as out:
+        out.write('\npub mod voice_service;\n')
     (work / 'src/upgrade_fixture.rs').write_bytes((Path(root) / 'mac/nsh-host/upgrade_fixture.rs').read_bytes())
     for name, guards in (('services', 3), ('render', 1)):
         path = album / 'src' / (name + '.rs')
@@ -78,7 +99,7 @@ if [ "${PAWKO_NSH_TRUST_TEST:-}" = 1 ]; then
   if [ "${PAWKO_DESKTOP_VIEW_TEST:-}" = 1 ]; then set -- --features task-list,chat-ui,desktop-view-test,trust-audit
   else set -- --features task-list,chat-ui,desktop-view,trust-audit; fi
 fi
-PAWKO_NSH_CHAT_JS="$root/build/nsh-chat/bundle.js" PAWKO_NSH_TASKS_JS="$root/build/nsh-tasks/bundle.js" PAWKO_NSH_POLICY_JS="$root/build/nsh-policy-test/bundle.js" PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" PAWKO_NSH_SERVICES_JS="$root/build/nsh-services/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
+PAWKO_NSH_CHAT_JS="$root/build/nsh-chat/bundle.js" PAWKO_NSH_TASKS_JS="$root/build/nsh-tasks/bundle.js" PAWKO_NSH_POLICY_JS="$root/build/nsh-policy-test/bundle.js" PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" PAWKO_NSH_SERVICES_JS="$root/build/nsh-services/bundle.js" PAWKO_NSH_INTERACTION_JS="$root/build/nsh-interaction/bundle.js" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-host-target}" \
   MACOSX_DEPLOYMENT_TARGET=15.2 cargo build --offline --locked --manifest-path "$work/Cargo.toml" --release "$@"
 
 cp "${CARGO_TARGET_DIR:-$root/build/nsh-host-target}/release/libpawko_nsh_macos_host.a" "${PAWKO_NSH_OUTPUT:-$root/build/libpawko_nsh_macos_host.a}"

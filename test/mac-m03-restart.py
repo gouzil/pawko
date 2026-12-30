@@ -275,6 +275,44 @@ def album_files(root):
     return files
 
 
+def test_voice():
+    folder = Path(RUN) / "p06"
+    folder.mkdir(mode=0o700)
+    run("voice-switch", "NATIVE_M02_PASS P06-pending checkpoints=3 other=2 writes=0", folder)
+    before = album_files(folder)
+    require(len(before) == 6 and not list(folder.glob("m02-*/body/out_*")), "P06 pending export")
+    journal = folder / "pawko-p06-switch"
+    lines = (folder.parent / "voice-switch.log").read_text().splitlines()
+    for stage in ("before", "during", "after"):
+        for action in ("interrupt", "mute", "emergency"):
+            marker = f"NATIVE_P06_MENU_PASS stage={stage} action={action} hidden=1 writes=0"
+            require(lines.count(marker) == 1, "P06 menu " + marker)
+    for tag in ("NATIVE_P06_SWITCH_PASS", "NATIVE_P06_REVOKE_PASS", "NATIVE_P06_REVIEW_PASS"):
+        require(sum(line.startswith(tag) for line in lines) == 1, "P06 marker " + tag)
+
+    def records():
+        return [json.loads(line) for line in (journal / "log").read_text().splitlines()]
+
+    events = records()
+    for name in ("capture_started", "playback_started", "captured", "played"):
+        require(sum(row["event"] == name for row in events) == 2, "P06 count " + name)
+    require([x["event"] for x in events if x["event"].startswith("stop")] == ["stop_acknowledged", "stopped"],
+            "P06 missing separate receipts")
+    require(not list((journal / "results").iterdir()), "P06 cancelled result")
+    claims = {path.name: path.read_bytes() for path in (journal / "claims").iterdir()}
+    require(len(claims) == 10, "P06 unique claims")
+    run("voice-reopen", "NATIVE_M02_PASS P06-reopen checkpoints=5 other=2 writes=0", folder)
+    after = album_files(folder)
+    require(before.keys() == after.keys() and not list(folder.glob("m02-*/body/out_*")), "P06 replay exported")
+    changed = {path.parts[0] for path in before if before[path] != after[path]}
+    require(len(changed) == 1 and len({path.parts[0] for path in before}) == 2, "P06 peer changed")
+    require(records()[:len(events)] == events, "P06 journal changed")
+    require([x["event"] for x in records()[len(events):]] == ["activated", "capture_started", "playback_started"],
+            "P06 unexpected replay")
+    require(all((journal / "claims" / name).read_bytes() == data for name, data in claims.items()), "P06 claim lost")
+    print("NATIVE_P06_DISK_PASS pending=1 cover=2 claims=10 replay_segments=0 exports=0")
+
+
 def test_upgrade():
     folder = Path(RUN) / "p09"
     folder.mkdir(mode=0o700)
@@ -451,6 +489,7 @@ def test_services():
 
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
+    test_voice()
     test_upgrade()
     test_services()
 check_private_text()
