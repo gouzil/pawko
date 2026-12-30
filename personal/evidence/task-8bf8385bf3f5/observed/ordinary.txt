@@ -1,0 +1,265 @@
+Extracted from offline run stdout and stderr. Building and testing commands are in RESULTS.md.
+base=cf56c9adb10e36307484cfbd1f02e6d6186beaf5
+Wed Dec 30 23:51:08 UTC 2026
+Darwin 27.3.0 arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+9866ccd3a0fb4215f8c3018ce8c5779cd7c5e3cfeaf09941026e8c198171cb7e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-f932b7730a5a/run.sh
+2aa224a4d280123a4cf09dd58eabf466c9ba5841ff80cda5df33f80d1da3b65c  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-f932b7730a5a/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+b6ec65c0c8ca94c5394d8e12ce87e5d7a1e04883ca47eaed2da7924c4c451719  personal/shared/src/app_lifecycle.rs
+0b02ea512b9d29d89916e6d65a1e34d8150a03ae86ea8ff2e6a383ced7376b26  personal/shared/src/lib.rs
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  personal/shared/src/exclusive.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  personal/shared/src/recovery.rs
+30e5c5b3c43bd89e5d55b77d056aa398eb0f7ca24b04e96de5c08f42305b36a6  personal/nsh_split_fixture/app_management.rs
+b773337e0a8b0d8f6f286bfe7337f321e85b2924c8da45a1f6e455698e0d5621  personal/nsh_split_fixture/management_view.js
+6e0c22e5dfeb5bd0756719f23e9db7997686b4dad32e58f6ea0cc5ad06fc6646  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_lifecycle_case.rs
+ae4887c96cdd7f8e30e233e0f4c39cc6c96c874c2d397210ada7846d72f4f9b2  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_uninstall_case.rs
+P09_CERT not_before=1798674717 not_after=1798678377
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLED pid=80445 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+REENABLED pid=80752 install_reused=true auto_start=0 auto_grants=0
+REOPEN_PID 80752
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+REOPEN_PID 80824
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.33s
+P09_CERT not_before=1798674721 not_after=1798678381
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLE_WRITE_FAILURE pid=80848 success=false fence_rolled_back=true handlers_retained=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.69s
+P09_CERT not_before=1798674723 not_after=1798678383
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLED pid=81013 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REENABLE_REVOKED refused=true starts=2 disabled=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.74s
+P09_CERT not_before=1798674726 not_after=1798678386
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REENABLE_STARTUP_FAILED refused=true verify=ok disabled=true engine="the app threw: the app created more than 1 nodes and was stopped"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.56s
+P09_CERT not_before=1798674727 not_after=1798678387
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 此页已停用，分账编辑已停止 | 还有一项调整待核对，请勿重复提交 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 此页已停用，最后一项调整未写入 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+REOPEN_PID 81396
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+REOPEN_PID 81430
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.31s
+P09_CERT not_before=1798674731 not_after=1798678391
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=81455 removal_receipts=0 install_present=1 writes=1
+UNINSTALLED pid=81455 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.70s
+REINSTALL_UNAPPROVED pid=81545 stopped_before_registration=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REINSTALLED pid=81545 registrations=1 receipts=1 repeat_no_change=1 automatic_starts=0 automatic_grants=0
+REOPEN_PID 81545
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.71s
+REOPEN_PID 81584
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.32s
+P09_CERT not_before=1798674735 not_after=1798678395
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=81607 removal_receipts=0 install_present=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_WRITE_FAILURE success=false install_present=1 receipt=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.70s
+P09_CERT not_before=1798674738 not_after=1798678398
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=81706 removal_receipts=0 install_present=1 writes=1
+UNINSTALLED pid=81706 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.68s
+REINSTALL_UNAPPROVED pid=81810 stopped_before_registration=1
+REINSTALL_REJECTED pid=81810 case=install-failure registrations=0 receipt_restored=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+P09_CERT not_before=1798674741 not_after=1798678401
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=81829 removal_receipts=0 install_present=1 writes=1
+UNINSTALLED pid=81829 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.71s
+REINSTALL_UNAPPROVED pid=81917 stopped_before_registration=1
+REINSTALL_REJECTED pid=81917 case=wrong-package registrations=0 receipt_restored=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+VERIFY_INSTALL case=main
+valid: com.example.chat-split 1 (build 1), release key a551545bf85606aa, sha256 960f199a737e7d586523ee3aff362dba9fb02c9b557d64ae4fcb70ffa3d46bc9, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key a551545bf85606aa, sha256 3a5b43e92219f46cf67d6ee5848c6335edfe288e728a841fb6cef8fcbc46439f, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=write-failure
+valid: com.example.chat-split 1 (build 1), release key d26ce94419291dc2, sha256 4c6c57bf1c622ead787c1f76550e81ae5efec821b9f02e0e443b1f035f7ee891, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key d26ce94419291dc2, sha256 e0f7a8e41c3978494b6b82407b3a7bba8ac8d52e05c65012831a3c82da66254d, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=revoked
+valid: com.example.chat-split 1 (build 1), release key b8418e69201b17f2, sha256 9839249ea3277aa6534398098629387e404d329c6784757b59015fc7e62ab8c1, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key b8418e69201b17f2, sha256 280c8c78a37c0c41f4562af7fa6521dd2f61c83edb0aa70f0edee94115e94e9a, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=failed
+valid: com.example.chat-split 1 (build 1), release key f845b225df92e42d, sha256 fe33b871bd70b4052de2c24df78cd146a7ddab412a818748f2b7b0e51406941f, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key f845b225df92e42d, sha256 5f60ceba98d6d6f806eea92bcb07e64d18757052ef6c48a207e729d0369c1a24, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=control
+valid: com.example.chat-split 1 (build 1), release key d3ec62d9ab2f7f0d, sha256 7d50d4219713007690022f84ec2b7079eee2a83b18301a6b37164cd71aec12c2, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key d3ec62d9ab2f7f0d, sha256 c4b0bedf089197b12845d97bfdbaaf13f2578ef4752be3a3e2c040afc6eb0a59, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=uninstall
+valid: com.example.chat-split 1 (build 1), release key 1b15e4ea99d8b51e, sha256 e746b6d6f38704ae3bb3e31cd735fd89215499d22e5de6c725e325700ef69e65, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 1b15e4ea99d8b51e, sha256 d1c417acf7c7a407eb4fbf4866f57beed9f3b85fecdb4c07124ebc737ea40030, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=uninstall-failure
+valid: com.example.chat-split 1 (build 1), release key 8099a705de2123a1, sha256 cc0f84fdaa7d5d9d4028f302f0a078685247a6528e382cce935ac648bcbd8284, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 8099a705de2123a1, sha256 681f09da67083a7abda8e2e49bd9b1af16a9d59d9ae6e5427bd65f0e8ca5eabe, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=reinstall-failure
+valid: com.example.chat-split 1 (build 1), release key c2432fd38c411f73, sha256 5aeb3a225f7f4177756c7df34636ddd3a5c481ef9cf6fecf3216891f781b78a2, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key c2432fd38c411f73, sha256 96aebdae82c49e0bb0c16692daaa821a4da53ea897d8fc1d87910685bb6ea887, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=mismatch
+valid: com.example.chat-split 1 (build 1), release key 452b881b30508b06, sha256 0f471f50a655ce27fb60a0da0454cb6e6352708c0c24c0962240b07bb8332ac4, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 452b881b30508b06, sha256 e78950da910828b011f5c69426abeaa0fdb88243383f2c3e167eaae327ea6be8, 0 assets, bytecode for another runtime (the source runs)
+/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/ordinary-final/target/debug/deps/offline_model-86fb40c9c6669172: Mach-O 64-bit executable arm64
+42bbb109af096b346f88f901ad5697e8b9eb66a91e77e01ab75ff27750260987  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/ordinary-final/target/debug/deps/offline_model-86fb40c9c6669172
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN images rows=    9679 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN symbols rows=  502151 java_runtime_hits=0
+SCAN strings rows=   72816 java_runtime_hits=0
+SCAN tree rows=    1768 java_runtime_hits=0
+APP_UNINSTALL_OFFLINE_NO_JAVA_OK

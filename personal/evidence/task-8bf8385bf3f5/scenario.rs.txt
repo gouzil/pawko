@@ -1,0 +1,81 @@
+    let mode = env::var("PAWKO_REMOVAL_MODE").unwrap();
+    let before = (tree_hashes(&sc.head), tree_hashes(&sc.install.join("trust")));
+    let writable = Connection::open(&db).unwrap();
+    writable.execute_batch(
+        "CREATE TABLE registration_audit(action TEXT);
+         CREATE TRIGGER saved_registration AFTER INSERT ON current_versions BEGIN
+            INSERT INTO registration_audit VALUES('insert'); END;
+         CREATE TRIGGER retired_registration AFTER DELETE ON current_versions BEGIN
+            INSERT INTO registration_audit VALUES('delete'); END;",
+    ).unwrap();
+    if mode == "check" {
+        writable.execute_batch(
+            "CREATE TRIGGER fail_remove BEFORE DELETE ON current_versions BEGIN
+                SELECT RAISE(ABORT,'synthetic uninstall write failure'); END;",
+        ).unwrap();
+        live::phase("p09-remove-failure", &sc, "P09_REMOVAL_REJECTED");
+        assert_eq!(count(&db, "current_versions"), 1);
+        assert_eq!(count(&db, "app_removals"), 0);
+        assert_eq!(count(&db, "protected_app_removals"), 0);
+        writable.execute_batch("DROP TRIGGER fail_remove").unwrap();
+    }
+    live::phase("p09-remove", &sc, "P09_REMOVAL");
+    if mode == "check" {
+        assert_eq!(count(&db, "current_versions"), 0);
+        assert_eq!(count(&db, "registration_audit"), 1);
+        let startup_count = count(&db, "startup_attempts");
+        for case in ["p09-unapproved", "p09-wrong-package", "p09-wrong-scope"] {
+            live::phase(case, &sc, "P09_REINSTALL_REJECTED");
+        }
+        let head = HeadFiles::new(sc.head.clone(), USER.into(), DEVICE.into(),
+            installation_slot(&sc.install, &root.public()));
+        let (version, digest) = head.pointer().unwrap();
+        assert_eq!(version, 6);
+        let digest = hex_bytes(&digest);
+        let record = head.record_file(&digest);
+        let hidden = record.with_extension("temporarily-withheld");
+        fs::rename(&record, &hidden).unwrap();
+        live::phase("p09-head-missing", &sc, "P09_REINSTALL_REJECTED");
+        fs::rename(&hidden, &record).unwrap();
+        let receipt = |digest: &str| {
+            assert_eq!(writable.execute(
+                "INSERT INTO protected_app_removals VALUES (?1,?2,1,?3)",
+                params![USER, APP, digest],
+            ).unwrap(), 1);
+        };
+        assert_eq!(writable.execute("DELETE FROM protected_app_removals", []).unwrap(), 1);
+        live::phase("p09-receipt-missing", &sc, "P09_REINSTALL_REJECTED");
+        receipt(&"0".repeat(64));
+        live::phase("p09-receipt-mismatch", &sc, "P09_REINSTALL_REJECTED");
+        assert_eq!(writable.execute("DELETE FROM protected_app_removals", []).unwrap(), 1);
+        receipt(&digest);
+        writable.execute_batch(
+            "CREATE TRIGGER fail_restore BEFORE UPDATE ON app_removals BEGIN
+                SELECT RAISE(ABORT,'synthetic reinstall write failure'); END;",
+        ).unwrap();
+        live::phase("p09-install-failure", &sc, "P09_REINSTALL_REJECTED");
+        writable.execute_batch("DROP TRIGGER fail_restore").unwrap();
+        live::phase("p09-verify-removed", &sc, "P09_STATUS_ONLY");
+        assert_eq!(count(&db, "current_versions"), 0);
+        assert_eq!(count(&db, "startup_attempts"), startup_count);
+        assert_eq!(count(&db, "registration_audit"), 1);
+        live::phase("p09-install", &sc, "P09_REINSTALLED");
+        assert_eq!(count(&db, "startup_attempts"), startup_count);
+        assert_eq!(count(&db, "current_versions"), 1);
+        assert_eq!(count(&db, "registration_audit"), 2);
+        let actual: Vec<u8> = readonly.query_row("SELECT package FROM current_versions", [], |r| r.get(0)).unwrap();
+        assert_eq!(actual, fs::read(public_dir.join("v2.nshpkg")).unwrap());
+        assert_eq!(count(&db, "draft_audit"), 10);
+        live::phase("p09-reopen", &sc, "P09_REOPEN");
+        live::phase("p09-final", &sc, "P09_REOPEN");
+        assert_eq!(count(&db, "startup_attempts"), startup_count + 2);
+        assert_eq!(count(&db, "draft_audit"), 11);
+        assert_eq!(count(&db, "registration_audit"), 2);
+        assert_eq!(count(&db, "app_removals"), 1);
+        assert_eq!(count(&db, "protected_app_removals"), 1);
+        println!("P09_PROOF head_version={version} head_digest={digest} floor=2 removals=1 registration_delete=1 registration_insert=1");
+    }
+    assert_eq!(count(&db, "activations"), 2);
+    assert_eq!(publishes(&sc.head), initial_head);
+    assert_eq!((tree_hashes(&sc.head), tree_hashes(&sc.install.join("trust"))), before);
+    println!("PROTECTED_REMOVAL_DONE mode={mode} head_publications_unchanged=7 activations_unchanged=2 trust_unchanged=true");

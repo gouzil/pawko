@@ -162,7 +162,7 @@ impl ExclusiveHost {
     pub fn uninstall_retaining_data(
         &mut self, ticket: &crate::Ticket, app: &str, expected_digest: &str,
     ) -> Result<InstalledApp, String> {
-        self.execute(|service| service.uninstall_retaining_data(ticket, app, expected_digest))
+        self.execute(|service| service.uninstall_retaining_data(ticket, app, expected_digest, None))
     }
 
     /// Restore the exact package named by the durable removal receipt.
@@ -172,7 +172,35 @@ impl ExclusiveHost {
         &mut self, ticket: &crate::Ticket, app: &str, package: &[u8],
         trust: &crate::recovery::TrustInput<'_>,
     ) -> Result<InstalledApp, String> {
-        self.execute(|service| service.reinstall_retained_app(ticket, app, package, trust))
+        self.execute(|service| service.reinstall_retained_app(ticket, app, package, trust, None))
+    }
+
+    /// Remove a protected registration only after verifying its original confirmed Head.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn uninstall_retaining_data_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        expected_digest: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| {
+            service.uninstall_retaining_data(ticket, app, expected_digest, Some((trust, head)))
+        })
+    }
+
+    /// Restore the exact protected registration without publishing a new activation.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reinstall_retained_app_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        package: &[u8],
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| service.reinstall_retained_app(ticket, app, package, trust, Some(head)))
     }
 
     /// Recheck the installed package and its original activation evidence.

@@ -41,10 +41,11 @@ pub(crate) mod manage {
     use super::{Connection, OptionalExtension, params, state};
     use crate::{
         Service, Ticket, check_authority,
+        experimental_activation::{ActivationHead, check_attempt, verify_confirmed},
         recovery::{TrustInput, hash, require_nonconversation_request, trust},
         table_exists,
     };
-    use nsh_package::HostProfile;
+    use nsh_package::{HostProfile, VerifiedPackage};
     use rusqlite::TransactionBehavior;
 
     #[derive(Clone, Debug, PartialEq, Eq)]
@@ -163,8 +164,7 @@ pub(crate) mod manage {
         Ok(())
     }
 
-    // Only an ordinary committed activation can serve as the exact reinstall proof.
-    // The existing request fence also refuses an independent Head or unresolved chat handoff.
+    // Ordinary management cannot substitute local records for a protected Head.
     fn check_install_receipt(
         db: &Connection,
         user: &str,
@@ -189,6 +189,29 @@ pub(crate) mod manage {
             return Err("installation receipt missing or unresolved".into());
         }
         Ok(())
+    }
+
+    fn confirmed_digest(
+        db: &Connection,
+        ticket: &Ticket,
+        app: &str,
+        request: &str,
+        package: &[u8],
+        verified: &VerifiedPackage,
+        t: &TrustInput<'_>,
+        head: &dyn ActivationHead,
+    ) -> Result<String, String> {
+        let record = verify_confirmed(db, ticket, app, request, package, verified, t, head)?;
+        check_attempt(
+            db,
+            &ticket.scope.user,
+            app,
+            request,
+            record.operation(),
+            false,
+            true,
+        )?;
+        Ok(record.digest_hex())
     }
 
     impl Service {
@@ -232,6 +255,7 @@ pub(crate) mod manage {
             ticket: &Ticket,
             app: &str,
             expected_digest: &str,
+            protected: Option<(&TrustInput<'_>, &dyn ActivationHead)>,
         ) -> Result<InstalledApp, String> {
             self.check(ticket, "app.uninstall", app)?;
             let tx = self
@@ -249,7 +273,22 @@ pub(crate) mod manage {
                 if hash(&package) != expected_digest {
                     return Err("uninstall selection changed".into());
                 }
-                check_install_receipt(&tx, &self.user, app, &request, &identity, build)?;
+                let head_digest = if let Some((t, head)) = protected {
+                    let verified = pawko_personal_trust::verify(
+                        &trust(t)?,
+                        &package,
+                        "",
+                        app,
+                        &HostProfile::new(t.runtime),
+                        t.approved,
+                    )?;
+                    Some(confirmed_digest(
+                        &tx, ticket, app, &request, &package, &verified, t, head,
+                    )?)
+                } else {
+                    check_install_receipt(&tx, &self.user, app, &request, &identity, build)?;
+                    None
+                };
                 let generation = advance(&tx, &self.user, app, true)?;
                 tx.execute_batch(
                     "CREATE TABLE IF NOT EXISTS app_removals (
@@ -272,6 +311,19 @@ pub(crate) mod manage {
                     ],
                 )
                 .map_err(|e| e.to_string())?;
+                if let Some(digest) = head_digest {
+                    tx.execute_batch(
+                        "CREATE TABLE IF NOT EXISTS protected_app_removals (
+                            user TEXT NOT NULL, app TEXT NOT NULL, generation INTEGER NOT NULL,
+                            head_digest TEXT NOT NULL, PRIMARY KEY(user,app,generation))",
+                    )
+                    .map_err(|e| e.to_string())?;
+                    tx.execute(
+                        "INSERT INTO protected_app_removals VALUES (?1,?2,?3,?4)",
+                        params![self.user, app, generation, digest],
+                    )
+                    .map_err(|e| e.to_string())?;
+                }
                 if tx
                     .execute(
                         "DELETE FROM current_versions WHERE user=?1 AND app=?2",
@@ -298,6 +350,7 @@ pub(crate) mod manage {
             app: &str,
             package: &[u8],
             t: &TrustInput<'_>,
+            head: Option<&dyn ActivationHead>,
         ) -> Result<InstalledApp, String> {
             self.check(ticket, "app.reinstall", app)?;
             let tx = self
@@ -325,14 +378,16 @@ pub(crate) mod manage {
             {
                 return Err("reinstall trust or version mismatch".into());
             }
-            check_install_receipt(
-                &tx,
-                &self.user,
-                app,
-                &receipt.request,
-                &receipt.identity,
-                receipt.build,
-            )?;
+            if head.is_none() {
+                check_install_receipt(
+                    &tx,
+                    &self.user,
+                    app,
+                    &receipt.request,
+                    &receipt.identity,
+                    receipt.build,
+                )?;
+            }
             if status.installed {
                 let stored: (String, Vec<u8>) = tx
                     .query_row(
@@ -357,6 +412,36 @@ pub(crate) mod manage {
                     ],
                 )
                 .map_err(|e| e.to_string())?;
+            }
+            if let Some(head) = head {
+                if !table_exists(&tx, "protected_app_removals")? {
+                    return Err("protected uninstall receipt missing".into());
+                }
+                let digest: String = tx
+                    .query_row(
+                        "SELECT head_digest FROM protected_app_removals WHERE user=?1 AND app=?2 AND generation=?3",
+                        params![self.user, app, receipt.generation],
+                        |row| row.get(0),
+                    )
+                    .optional()
+                    .map_err(|e| e.to_string())?
+                    .ok_or("protected uninstall receipt missing")?;
+                // The existing verifier sees the provisional registration only inside this transaction.
+                let actual = confirmed_digest(
+                    &tx,
+                    ticket,
+                    app,
+                    &receipt.request,
+                    package,
+                    &verified,
+                    t,
+                    head,
+                )?;
+                if actual != digest {
+                    return Err("protected uninstall receipt mismatch".into());
+                }
+            }
+            if !status.installed {
                 if tx.execute(
                     "UPDATE app_removals SET restored=1 WHERE user=?1 AND app=?2 AND generation=?3 AND restored=0",
                     params![self.user, app, receipt.generation],

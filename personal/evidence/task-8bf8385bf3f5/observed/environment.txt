@@ -1,0 +1,6 @@
+/private/tmp/pawko-8bf8385-baseline.tLSml9VF live_native_processes=0 java_artifacts=0
+/private/tmp/pawko-8bf8385-baseline.WrlTKLE1 live_native_processes=0 java_artifacts=0
+/private/tmp/pawko-8bf8385-check.aJta53wb live_native_processes=0 java_artifacts=0
+/private/tmp/pawko-8bf8385-final.fwKprmCW live_native_processes=0 java_artifacts=0
+/private/tmp/pawko-8bf8385-reg.uUyE0Tw7 live_native_processes=0 java_artifacts=0
+Removed the five task-owned directories after the checks.

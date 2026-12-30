@@ -118,6 +118,10 @@ fn perform(
         approved: &selected.approved,
         runtime: &selected.runtime,
     };
+    let head = selected
+        .head
+        .as_deref()
+        .map(|head| head as &dyn ActivationHead);
     let status = match method {
         "pawko.app.uninstall.preview" => {
             let status_ticket = authorize(host, "app.status")?;
@@ -142,7 +146,16 @@ fn perform(
                 .map_err(|_| "uninstall preview unavailable")?
                 .take()
                 .ok_or("uninstall preview required")?;
-            let status = host.uninstall_retaining_data(&ticket, app, &selected.package_digest)?;
+            let status = match head {
+                Some(head) => host.uninstall_retaining_data_experimental(
+                    &ticket,
+                    app,
+                    &selected.package_digest,
+                    &trust,
+                    head,
+                )?,
+                None => host.uninstall_retaining_data(&ticket, app, &selected.package_digest)?,
+            };
             in_flight = retire_views(selected, app);
             status
         }
@@ -152,7 +165,18 @@ fn perform(
                 .as_ref()
                 .ok_or("reinstall selection unavailable")?;
             let ticket = host.execute(|s| Ok(s.authorize(candidate.approval.clone())))??;
-            host.reinstall_retained_app(&ticket, app, &candidate.signed_package, &trust)?
+            match head {
+                Some(head) => host.reinstall_retained_app_experimental(
+                    &ticket,
+                    app,
+                    &candidate.signed_package,
+                    &trust,
+                    head,
+                )?,
+                None => {
+                    host.reinstall_retained_app(&ticket, app, &candidate.signed_package, &trust)?
+                }
+            }
         }
         "pawko.app.disable" => {
             let ticket = authorize(host, "app.disable")?;
@@ -162,10 +186,6 @@ fn perform(
         }
         "pawko.app.reenable" => {
             let ticket = authorize(host, "app.reenable")?;
-            let head = selected
-                .head
-                .as_deref()
-                .map(|head| head as &dyn ActivationHead);
             host.reenable_app(&ticket, app, &selected.package_digest, &trust, head)?;
             let status = authorize(host, "app.status")?;
             host.installed_app(&status, app)?

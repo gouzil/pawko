@@ -1,0 +1,14 @@
+error[E0599]: no method named `click` found for mutable reference `&mut nsh_testing::Headless` in the current scope
+   --> tests/protected_removal.rs:40:8
+    |
+ 40 |     ui.click(label).unwrap();
+    |        ^^^^^
+    |
+help: there is a method `clock` with a similar name, but with different arguments
+   --> /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing/src/headless/mod.rs:787:5
+    |
+787 |     pub fn clock(&self) -> &Clock {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `nsh-personal-offline-model` (test "activation_transaction") due to 1 previous error
