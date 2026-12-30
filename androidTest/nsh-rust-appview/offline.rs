@@ -1,14 +1,17 @@
 //! Synthetic offline runner. Only the trusted shell exposes lifecycle controls.
 use super::*;
+#[cfg(not(feature = "travel"))]
 use pawko_personal_shared::conversation::{self, BaseVersion, Request};
 use rusqlite::{Connection, OpenFlags};
 use std::path::Path;
 
-const REV: &str = "offline-revision";
+pub(super) const REV: &str = "offline-revision";
+#[cfg(not(feature = "travel"))]
 const TITLE: &str = "家庭旅行本地标题";
-const TWO: &[u8] = include_bytes!("../v2.nshpkg");
-const TWO_HASH: &str = env!("PAWKO_N08_V2");
+pub(super) const TWO: &[u8] = include_bytes!("../v2.nshpkg");
+pub(super) const TWO_HASH: &str = env!("PAWKO_N08_V2");
 
+#[cfg(not(feature = "travel"))]
 fn revision(h: &mut ExclusiveHost, action: &str) -> Ticket {
     h.execute(|s| {
         let mut p = scope(action);
@@ -19,10 +22,13 @@ fn revision(h: &mut ExclusiveHost, action: &str) -> Ticket {
     .unwrap()
 }
 
+#[cfg(not(feature = "travel"))]
 fn request() -> Request {
     Request {
         prompt: if cfg!(feature="equal") {
             "保留原分账成员、总额、默认权重和现有输入，新增一个滑杆，用户操作时将所有成员的权重设置为相同数值。"
+        } else if cfg!(feature="travel") {
+            "显式应用儿童半份的比例建议，保留本地输入并将儿童卡片移到成人前。"
         } else { "增加快速调节交互" }.into(),
         base: Some(BaseVersion {
             build: 1,
@@ -36,6 +42,7 @@ fn db(base: &Path) -> Connection {
         .unwrap()
 }
 
+#[cfg(not(feature = "travel"))]
 pub fn install_audit(base: &Path) {
     let cx =
         Connection::open_with_flags(base.join("state.sqlite"), OpenFlags::SQLITE_OPEN_READ_WRITE)
@@ -50,6 +57,7 @@ pub fn install_audit(base: &Path) {
     .unwrap();
 }
 
+#[cfg(not(feature = "travel"))]
 fn audit(base: &Path, build: u64, claimed: i64, enabled: i64) {
     let cx = db(base);
     let snapshot: (u64, Vec<u8>, i64, i64) = cx
@@ -96,49 +104,65 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         approved: &approved,
         runtime: "0.11.1",
     };
-    let read_queue = revision(&mut h, "conversation.read");
-    let row = conversation::open(&mut h, &read_queue, APP, REV).unwrap();
-    if let Some(record) = &row {
-        assert_eq!(record.request, request());
-    }
-    let (attempt, build, hash, source) = match row.as_ref().map(|x| x.status.as_str()) {
-        None => ("cached", 1, EXPECTED_PACKAGE, VERIFIED),
-        Some("chat_pending") => ("pending", 1, EXPECTED_PACKAGE, VERIFIED),
-        Some("enabled") => (
-            "enabled",
-            2,
-            TWO_HASH,
-            include_bytes!("../verified-2.js").as_slice(),
-        ),
+    #[cfg(not(feature = "travel"))]
+    let status = {
+        let read_queue = revision(&mut h, "conversation.read");
+        let row = conversation::open(&mut h, &read_queue, APP, REV).unwrap();
+        row.map(|record| {
+            assert_eq!(record.request, request());
+            record.status
+        })
+    };
+    #[cfg(feature = "travel")]
+    let status = travel::revision_status(&base);
+    let (attempt, build, hash) = match status.as_deref() {
+        None => ("cached", 1, EXPECTED_PACKAGE),
+        Some("chat_pending" | "pending") => ("pending", 1, EXPECTED_PACKAGE),
+        Some("enabled") => ("enabled", 2, TWO_HASH),
         _ => panic!("unknown or claimed work: no automatic replay"),
     };
-    let attempt = if cfg!(feature = "equal") && build == 2 {
+    let attempt = if cfg!(any(feature = "equal", feature = "travel")) && build == 2 {
         // The same installation opens v2 twice with distinct single-use leases.
         let seen: bool = db(&base).query_row(
             "SELECT EXISTS(SELECT 1 FROM startup_attempts WHERE attempt='enabled' AND build=2 AND user=?1 AND app=?2)",
             ["synthetic", APP], |r| r.get(0)).unwrap();
-        if seen { "equal-reopened" } else { attempt }
+        if seen {
+            if cfg!(feature = "equal") {
+                "equal-reopened"
+            } else {
+                "reopened"
+            }
+        } else {
+            attempt
+        }
     } else {
         attempt
     };
     let v2 = build == 2;
+    #[cfg(not(feature = "travel"))]
     audit(&base, build, v2 as i64, v2 as i64);
+    #[cfg(feature = "travel")]
+    travel::revision_audit(&base, v2 as i64, v2 as i64);
     let bytes = cache(&mut h, &input, hash);
     assert_eq!(digest(&bytes), hash);
     if v2 {
-        let generate = revision(&mut h, "conversation.generate");
-        let version = revision(&mut h, "version.open");
-        assert!(
-            !conversation::claim(&mut h, &generate, &version, APP, REV, &input, |_| panic!(
-                "replay"
-            ))
-            .unwrap()
-        );
+        #[cfg(not(feature = "travel"))]
+        {
+            let generate = revision(&mut h, "conversation.generate");
+            let version = revision(&mut h, "version.open");
+            assert!(
+                !conversation::claim(&mut h, &generate, &version, APP, REV, &input, |_| panic!(
+                    "replay"
+                ))
+                .unwrap()
+            );
+        }
         let enable = issue(&mut h, "version.enable");
         assert!(
             !h.execute(|s| s.resume_recovery(&enable, APP, REV, hash, &input))
                 .unwrap()
         );
+        #[cfg(not(feature = "travel"))]
         audit(&base, 2, 1, 1);
     }
     let start = issue(&mut h, "version.start");
@@ -150,12 +174,30 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
     let mut tr = nsh_engine::package::TrustStore::new();
     tr.add_root(nsh_engine::package::PublicKey::from_base64(ROOT.trim()).unwrap());
     let verified = tr.verify(&bytes, "").unwrap();
-    assert_eq!(verified.source.as_bytes(), source);
+    #[cfg(not(feature = "travel"))]
+    assert_eq!(
+        verified.source.as_bytes(),
+        if build == 1 {
+            VERIFIED
+        } else {
+            include_bytes!("../verified-2.js").as_slice()
+        }
+    );
+    #[cfg(feature = "travel")]
+    travel::check_package(
+        &verified,
+        build,
+        if build == 1 {
+            EXPECTED_SOURCE
+        } else {
+            env!("PAWKO_TRAVEL_SOURCE_TWO")
+        },
+    );
     assert_eq!(verified.app.id, APP);
     assert_eq!(verified.app.build, build);
-    #[cfg(feature = "equal")]
+    #[cfg(any(feature = "equal", feature = "travel"))]
     assert_eq!(verified.app.version, build.to_string());
-    #[cfg(not(feature = "equal"))]
+    #[cfg(not(any(feature = "equal", feature = "travel")))]
     assert_eq!(verified.app.version, "1");
     let mut bundle = Bundle::from_package(&verified).unwrap();
     bundle.policy.granted = Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
@@ -168,16 +210,22 @@ pub fn reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         Some(StartupState::Unconfirmed)
     );
     let draft = h.execute(|s| s.open_draft(&read, APP)).unwrap().unwrap();
-    let weights = serde_json::from_str::<Value>(&draft.2).unwrap()["weights"].clone();
-    let (title, expected) = match attempt {
-        "cached" => ("Synthetic", json!([6, 10, 10])),
-        "pending" => (TITLE, json!([4, 10, 10])),
-        "enabled" => (TITLE, json!([3, 10, 10])),
-        "equal-reopened" => (TITLE, json!([6, 6, 6])),
-        _ => unreachable!(),
-    };
-    assert_eq!((draft.0.as_str(), weights), (title, expected));
-    if cfg!(feature = "equal") {
+    #[cfg(not(feature = "travel"))]
+    {
+        let weights = serde_json::from_str::<Value>(&draft.2).unwrap()["weights"].clone();
+        let (title, expected) = match attempt {
+            "cached" => ("Synthetic", json!([6, 10, 10])),
+            "pending" => (TITLE, json!([4, 10, 10])),
+            "enabled" => (TITLE, json!([3, 10, 10])),
+            "equal-reopened" => (TITLE, json!([6, 6, 6])),
+            _ => unreachable!(),
+        };
+        assert_eq!((draft.0.as_str(), weights), (title, expected));
+    }
+    #[cfg(feature = "travel")]
+    travel::snapshot(&base, attempt, &draft);
+    #[cfg(feature = "equal")]
+    {
         let inputs = serde_json::from_str::<Value>(&draft.2).unwrap();
         assert_eq!(inputs["total"], 30000);
         assert_eq!(inputs["ids"], json!(["adult1", "adult2", "child"]));
@@ -213,6 +261,7 @@ pub fn caption(s: &mut State) {
     }
 }
 
+#[cfg(not(feature = "travel"))]
 pub fn control(s: &mut State, action: &str) {
     if action.is_empty() || !s.healthy || !s.active || s.build != 1 {
         return;

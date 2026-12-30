@@ -1,0 +1,153 @@
+"""Signed travel fixture. Use Android input and observe independent Rust receipts."""
+import json
+import os
+import re
+
+import window_driver as d
+
+assert d.mode == "travel" and d.real is None
+people = ("成人A", "成人B", "儿童")
+titles = {1: "旅行分账", 2: "旅行分账（新版）"}
+apply = "应用新版分账比例"
+apk = d.device("shell", "pm", "path", d.app).removeprefix("package:")
+assert re.fullmatch(r"/data/app/[\w.~+=/-]+/base\.apk", apk)
+
+
+def same_install():
+    assert d.device("shell", "pm", "path", d.app) == "package:" + apk
+    assert d.device("shell", "sha256sum", apk).split()[0] == os.environ["PAWKO_TRAVEL_APK_SHA"]
+
+
+def receipts():
+    rows = []
+    for event in d.events():
+        if "N01_RECEIPT " not in event:
+            continue
+        row = event.split("N01_RECEIPT ", 1)[1].split(f" run={d.run}")[0]
+        match = re.fullmatch(r"build=(\d) op=(open|update) rows=(\d+) value=(.*)", row)
+        assert match, row
+        build, method, writes, value = match.groups()
+        rows.append((int(build), method, int(writes), json.loads(value)))
+    return rows
+
+
+def money(cents):
+    return f"{cents // 100}.{cents % 100:02}"
+
+
+def view(row):
+    build, _, _, value = row
+    inputs = value["inputs"]
+    root = d.ui(titles[build], "Ready", "Total " + money(inputs["total"]),
+                "车费 " + money(inputs["fixed"]),
+                *(f"{label} {money(n)}" for label, n in zip(people, value["amounts"], strict=True)))
+    ys = [d.region(root, label + " weight")[1] for label in people]
+    assert ys[0] < ys[1]
+    assert (ys[1] < ys[2]) if build == 1 else (ys[2] < ys[0])
+    assert any(apply in (n.get("text"), n.get("content-desc")) for n in root.iter("node")) == (build == 2)
+    return root
+
+
+def updates(label, before, *, total, fixed, weights=None, amounts=None):
+    build, _, count, _ = before
+    d.wait_for(f"N01_RECEIPT build={build} op=update rows={count + 1} ")
+    changed = [r for r in receipts() if r[1] == "update" and r[2] > count]
+    assert [r[2] for r in changed] == list(range(count + 1, changed[-1][2] + 1))
+    root = view(changed[-1])
+    assert changed == [r for r in receipts() if r[1] == "update" and r[2] > count]
+    actual = changed[-1][3]
+    assert (actual["inputs"]["total"], actual["inputs"]["fixed"]) == (total, fixed)
+    if weights is not None:
+        assert actual["inputs"]["weights"] == weights
+    if amounts is not None:
+        assert actual["amounts"] == amounts
+    for b, method, writes, value in changed:
+        print(f"N01_INPUT action={label} build={b} op={method} rows={writes} "
+              f"value={json.dumps(value, separators=(',', ':'))}", flush=True)
+    return changed[-1], root, changed
+
+
+def system_text(row, label, digits):
+    root = view(row)
+    d.tap(*d.region(root, label))
+    assert d.foreground()
+    d.device("shell", "input", "keycombination", "113", "29")  # Ctrl+A
+    d.device("shell", "input", "text", digits)
+    if re.search(r"mInputShown=true\b", d.device("shell", "dumpsys", "input_method")):
+        d.device("shell", "input", "keyevent", "KEYCODE_BACK")
+    assert d.foreground()
+
+
+def control(label, marker):
+    d.control(label)
+    d.wait_for(marker)
+    print(marker, flush=True)
+
+
+def reopen(stage, build, before):
+    old = d.pid
+    assert d.foreground()
+    d.device("shell", "am", "force-stop", d.app)
+    assert not d.device("shell", "sh", "-c", f"'pidof {d.app} || true'")
+    d.device("shell", "am", "start", "-W", "-n", d.app + "/com.longbridge.nsh.AppActivity")
+    d.pid = d.device("shell", "pidof", d.app)
+    assert d.pid.isdigit() and d.pid != old and d.foreground()
+    same_install()
+    d.wait_for(f"N08_CACHE stage={stage} build={build}")
+    d.wait_for("SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY")
+    after = (build, "open", *before[2:])
+    root = view(after)
+    assert receipts() == [after], receipts()
+    for event in d.events():
+        if any(marker in event for marker in ("N01_VERIFIED_BUNDLE ", "N01_DRAFT ")):
+            print(event.strip().split(" run=")[0], flush=True)
+    print(f"N01_REOPEN stage={stage} pid={old}->{d.pid} same_apk=1 draft_writes={after[2]} "
+          f"value={json.dumps(after[3], separators=(',', ':'))}", flush=True)
+    return after, root
+
+
+same_install()
+d.wait_for("SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY")
+row, = receipts()
+assert row == (1, "open", 0, {"inputs": {"total": 30000, "fixed": 0,
+                                        "ids": ["adult1", "adult2", "child"], "weights": [10, 10, 10]},
+                             "amounts": [10000, 10000, 10000]})
+for line in d.events():
+    if "N01_VERIFIED_BUNDLE " in line:
+        print(line.strip().split(" run=")[0], flush=True)
+print(f"N01_INITIAL pid={d.pid} same_apk=1 draft_writes=0 default_only=1", flush=True)
+for label, digits, total, fixed in (
+    ("Total", "275", 27500, 0),
+    ("Total", "300", 30000, 0),
+    ("车费", "1", 30000, 100),
+    ("车费", "0", 30000, 0),
+):
+    system_text(row, label, digits)
+    row, _, _ = updates(f"type-{label}-{digits}", row, total=total, fixed=fixed, weights=[10, 10, 10])
+
+control("QUEUE", "N01_PENDING candidates=0 activations=0")
+row, _ = reopen("pending", 1, row)
+control("RESUME", "N01_PREVIEW prebuilt=1 candidates=1 activations=0")
+control("APPROVE", "N01_APPROVED candidates=1 activations=1 repeat=0")
+row, root = reopen("enabled", 2, row)
+assert row[3]["amounts"] == [10000, 10000, 10000]
+print("N01_LAYOUT child_before_adults=1 proposal_not_yet_applied=1", flush=True)
+d.tap(*d.region(root, apply, attribute="content-desc"))
+count = row[2]
+row, root, _ = updates("apply", row, total=30000, fixed=0, weights=[10, 10, 5],
+                       amounts=[12000, 12000, 6000])
+assert row[2] == count + 1
+
+for delta in (135, -70):
+    x, y = d.region(root, "儿童 weight")
+    end = x + delta
+    assert 0 <= end < d.SCREEN[0] and d.foreground()
+    prior = row[3]["inputs"]["weights"][2]
+    d.device("shell", "input", "swipe", str(x), str(y), str(end), str(y), "340")
+    row, root, changes = updates(f"child-swipe-{delta:+}", row, total=30000, fixed=0)
+    assert all(r[3]["inputs"]["weights"][:2] == [10, 10] for r in changes)
+    assert (row[3]["inputs"]["weights"][2] - prior) * delta > 0
+
+assert row[3]["inputs"]["weights"] != [10, 10, 5]
+reopen("reopened", 2, row)
+print("N01_N02_SIGNED_TRAVEL_WINDOW_OK", flush=True)

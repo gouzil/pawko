@@ -33,7 +33,7 @@ if real is not None:
         raise RuntimeError("pinned physical device and isolated package required")
     SCREEN = (1080, 2400)
 else:
-    target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal"}[mode]
+    target = {"upgrade": "inflight", "upgrade-revoke": "inflight", "offline": "offline", "equal": "equal", "travel": "travel"}[mode]
     packages = {"com.example.pawkosplitrust" + target}
     if mode == "equal":
         packages.add("com.example.pawkosplitrustequalfresh")
@@ -102,17 +102,18 @@ def ui(*values):
     raise RuntimeError(f"expected synthetic controls absent: {values}")
 
 
-def bounds(root, label):
+def bounds(root, label, *, attribute=None):
     matches = [node for node in root.iter("node") if node.get("package") == app
-               and label in (node.get("text"), node.get("content-desc"))]
+               and label in ((node.get(attribute),) if attribute
+                             else (node.get("text"), node.get("content-desc")))]
     assert len(matches) == 1, label
     x, y, right, bottom = map(int, re.findall(r"\d+", matches[0].get("bounds")))
     assert 0 <= x < right <= SCREEN[0] and 0 <= y < bottom <= SCREEN[1]
     return x, y, right, bottom
 
 
-def region(root, label):
-    x, y, right, bottom = bounds(root, label)
+def region(root, label, *, attribute=None):
+    x, y, right, bottom = bounds(root, label, attribute=attribute)
     return (x + right) // 2, (y + bottom) // 2
 
 

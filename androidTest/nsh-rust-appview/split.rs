@@ -2,6 +2,8 @@
 mod health;
 #[cfg(feature="offline")]
 mod offline;
+#[cfg(feature="travel")]
+mod travel;
 #[cfg(feature="cross")]
 mod cross;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
@@ -21,6 +23,7 @@ const EXPECTED_SOURCE:&str=env!("PAWKO_FIXTURE_SOURCE");
 const EXPECTED_BUILD:&str=env!("PAWKO_FIXTURE_BUILD");
 const PACKAGE:&[u8]=include_bytes!("../v1.nshpkg");
 const ROOT:&str=include_str!("../root.pub");
+#[cfg(not(feature="travel"))]
 const VERIFIED:&[u8]=include_bytes!("../verified-1.js");
 fn digest(b:&[u8])->String {format!("{:x}",Sha256::digest(b))}
 fn scope(action:&str)->Scope {Scope{user:"synthetic".into(),device:"device".into(),page:"page".into(),action:action.into(),task:"install".into(),resource:APP.into()}}
@@ -44,13 +47,16 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     assert_eq!(digest(ROOT.as_bytes()),env!("PAWKO_FIXTURE_ROOT"));
     #[cfg(not(any(feature="offline", feature="fresh-cross")))]
     assert_eq!(digest(ROOT.as_bytes()),"bccb3b5293f840b3482bb855cb595e57dac2aadcfcb73d297dcd1a19cffd6306");
+    #[cfg(not(feature="travel"))]
     assert_eq!(digest(VERIFIED),EXPECTED_SOURCE);
     assert_eq!(digest(PACKAGE),EXPECTED_PACKAGE);
     let approved=approved();
     let root=nsh_package::PublicKey::from_base64(ROOT.trim()).unwrap();
     let mut trust=nsh_package::TrustStore::new();trust.add_root(root.clone());
     let verified=pawko_personal_trust::verify(&trust,PACKAGE,"",APP,&nsh_package::HostProfile::new("0.11.1"),&approved).unwrap();
-    assert_eq!(verified.app.build,EXPECTED_BUILD.parse::<u64>().unwrap());assert_eq!(verified.source.as_bytes(),VERIFIED);
+    assert_eq!(verified.app.build,EXPECTED_BUILD.parse::<u64>().unwrap());assert_eq!(digest(verified.source.as_bytes()),EXPECTED_SOURCE);
+    #[cfg(not(feature="travel"))]
+    assert_eq!(verified.source.as_bytes(),VERIFIED);
     let base=storage_dir(context);let upgrading=base.exists();
     if !upgrading {
         std::fs::create_dir(&base).unwrap(); std::fs::write(base.join("authority.lock"),b"").unwrap();
@@ -77,11 +83,17 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
         let queue=issue(&mut h,"draft.enqueue");h.execute(|s|s.enqueue(&queue,APP,"upgrade").map(|_|())).unwrap();
         log::warn!("SYNTHETIC_UPGRADE_EXISTING_INPUT_VERIFIED run={RUN_ID}");"upgrade"
     } else {
-        #[cfg(feature="offline")]
+        #[cfg(all(feature="offline", not(feature="travel")))]
         offline::install_audit(&base);
-        let queue=issue(&mut h,"conversation.queue");let version=issue(&mut h,"version.open");
-        let request=pawko_personal_shared::conversation::Request{prompt:"Synthetic split test".into(),base:None};
-        assert!(pawko_personal_shared::conversation::enqueue(&mut h,&queue,&version,APP,"install",&request,&input).unwrap());"install"
+        #[cfg(feature="travel")]
+        travel::install_audit(&base);
+        #[cfg(not(feature="travel"))]
+        {
+            let queue=issue(&mut h,"conversation.queue");let version=issue(&mut h,"version.open");
+            let request=pawko_personal_shared::conversation::Request{prompt:"Synthetic split test".into(),base:None};
+            assert!(pawko_personal_shared::conversation::enqueue(&mut h,&queue,&version,APP,"install",&request,&input).unwrap());
+        }
+        "install"
     };
     let preview=issue(&mut h,"version.preview");h.execute(|s|s.preview_candidate(&preview,APP,request_id,PACKAGE,&digest(PACKAGE),&input)).unwrap();
     let enable=issue(&mut h,"version.enable");h.execute(|s|s.prepare_recovery(&enable,APP,request_id,&digest(PACKAGE),&input)).unwrap();
@@ -91,7 +103,11 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
     let prepared=h.execute(|s|s.begin_start(&start,&open,APP,&digest(PACKAGE),attempt,&input)).unwrap();
     assert_eq!(prepared.package,PACKAGE);
     let mut engine_trust=nsh_engine::package::TrustStore::new();engine_trust.add_root(nsh_engine::package::PublicKey::from_base64(ROOT.trim()).unwrap());
-    let engine_package=engine_trust.verify(&prepared.package,"").unwrap();assert_eq!(engine_package.source.as_bytes(),VERIFIED);
+    let engine_package=engine_trust.verify(&prepared.package,"").unwrap();
+    #[cfg(not(feature="travel"))]
+    assert_eq!(engine_package.source.as_bytes(),VERIFIED);
+    #[cfg(feature="travel")]
+    travel::check_package(&engine_package, 1, EXPECTED_SOURCE);
     let mut bundle=Bundle::from_package(&engine_package).unwrap();bundle.policy.granted=Some(nsh::Capabilities::from_json(approved.as_ref().unwrap()).unwrap());
     let read=issue(&mut h,"draft.read");let write=issue(&mut h,"draft.write");let calc=issue(&mut h,"split.calculate");let status=issue(&mut h,"version.status");
     assert_eq!(h.execute(|s|s.startup_state(&status,APP)).unwrap(),Some(StartupState::Unconfirmed));
@@ -103,6 +119,10 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
 }
 impl MiniApp {
  fn new(context:&ComponentContext)->Self {
+    #[cfg(feature="travel")]
+    std::panic::set_hook(Box::new(|info| {
+        log::error!("N01_PANIC {} run={RUN_ID}", info.to_string().replace('\n', " "));
+    }));
     let base=storage_dir(context);
     #[cfg(feature="offline")]
     if base.exists() {return offline::reopen(context,base);}
@@ -190,6 +210,8 @@ impl MiniApp {
                         log::warn!("CROSS_7_V2_OPEN_INHERITED run={RUN_ID}");
                     }
                 }
+                #[cfg(feature="travel")]
+                travel::receipt(&s, update, &value);
                 #[cfg(feature="offline")]
                 offline::caption(&mut s);
                 call.resolve(value);
@@ -211,7 +233,10 @@ impl NativeComponent for MiniApp {
     #[cfg(feature="offline")]
     if _name=="action" {
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
+            #[cfg(not(feature="travel"))]
             offline::control(&mut state.lock().unwrap(),action);
+            #[cfg(feature="travel")]
+            travel::control(&mut state.lock().unwrap(),action);
         }
     }
     #[cfg(feature="cross")]
