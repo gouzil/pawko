@@ -803,6 +803,22 @@ struct HeadSnapshot {
     pending_digest: Option<String>,
 }
 #[cfg(feature = "experimental")]
+fn assert_recovered(sc: &Scenario, outcome: &str, change: &str) {
+    let out = child_ok("recover", &sc.envs(), "RECOVERED ");
+    let head = head_snapshot(&sc.head);
+    let marker = snapshot(&sc.install).marker.unwrap();
+    assert_eq!(head.phase, "confirmed");
+    assert_eq!(head.pending_digest.as_ref(), Some(&marker.1));
+    assert_eq!(marker.4, 2);
+    let expected = format!(
+        "RECOVERED {outcome} version={} digest={} build={} pending_digest={} {change}",
+        head.version, head.digest, marker.4, marker.1
+    );
+    let lines: Vec<_> = out.lines().filter(|line| line.starts_with("RECOVERED ")).collect();
+    assert_eq!(lines, [expected.as_str()], "{out}");
+    println!("{expected}");
+}
+#[cfg(feature = "experimental")]
 fn head_snapshot(head: &Path) -> HeadSnapshot {
     let pointer: Value = serde_json::from_slice(&fs::read(head.join("head.json")).unwrap()).unwrap();
     let version = pointer["version"].as_u64().unwrap();
@@ -1333,8 +1349,7 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
         "confirmed experimental activation requires protected upgrade",
         "confirmed experimental activation requires protected reopen",
     );
-    let out = child_ok("recover", &sc.envs(), "RECOVERED confirmed");
-    assert!(out.contains("fence_changed=false"), "{out}");
+    assert_recovered(&sc, "confirmed", "fence_changed=false");
     let out = child_ok(
         "clear_error",
         &sc.with("PAWKO_ACT_EXPECT_ERROR", "activation outcome unconfirmed"),
@@ -1481,12 +1496,7 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
     assert_eq!(publishes(&sc.head).len(), 2, "ordinary retry published confirmation");
     assert_eq!(head_snapshot(&sc.head).version, 2);
     assert_eq!(attempt_state(&sc.install).as_deref(), Some("started"));
-    let out = child_ok("recover", &sc.envs(), "RECOVERED pending_confirmed");
-    let line = out
-        .lines()
-        .find(|l| l.contains("RECOVERED pending_confirmed"))
-        .unwrap();
-    println!("{line}");
+    assert_recovered(&sc, "pending_confirmed", "changed=true");
     let log = publishes(&sc.head);
     assert_eq!(log.len(), 3);
     assert_eq!(log[2]["phase"], "confirmed");
@@ -1499,11 +1509,6 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
     assert_eq!(attempt_state(&sc.install).as_deref(), Some("confirmed"));
     let marker_digest = snap.marker.as_ref().unwrap().1.clone();
     assert_eq!(head_after.pending_digest.as_deref(), Some(marker_digest.as_str()));
-    assert!(line.contains(&format!("version={}", head_after.version)), "{line}");
-    assert!(line.contains(&format!("digest={}", head_after.digest)), "{line}");
-    assert!(line.contains("build=2"), "{line}");
-    assert!(line.contains(&format!("pending_digest={marker_digest}")), "{line}");
-    assert!(line.contains("changed=true"), "{line}");
     println!("LOST_RECEIPT_RETRY_RECONCILED ordinary_retry_blocked=true recover_confirmed_once=true activation=1");
 
     // ----------------------------------------- crash after trust accept, pre-commit
@@ -2335,38 +2340,20 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
     assert_eq!(publishes(&sc.head).len(), 3);
     let head_tree = tree_hashes(&sc.head);
     let trust_tree = tree_hashes(&sc.install.join("trust"));
-    let out = child_ok("recover", &sc.envs(), "RECOVERED confirmed");
-    let line = out
-        .lines()
-        .find(|l| l.contains("RECOVERED confirmed"))
-        .unwrap();
-    println!("{line}");
+    assert_recovered(&sc, "confirmed", "fence_changed=true");
     let head_after = head_snapshot(&sc.head);
     let snap_after = snapshot(&sc.install);
     let marker_digest = snap_after.marker.as_ref().unwrap().1.clone();
     assert_eq!(head_after.pending_digest.as_deref(), Some(marker_digest.as_str()));
-    assert!(line.contains(&format!("version={}", head_after.version)), "{line}");
-    assert!(line.contains(&format!("digest={}", head_after.digest)), "{line}");
-    assert!(line.contains("build=2"), "{line}");
-    assert!(line.contains(&format!("pending_digest={marker_digest}")), "{line}");
-    assert!(line.contains("fence_changed=true"), "{line}");
     assert_eq!(publishes(&sc.head).len(), 3);
     assert_eq!(tree_hashes(&sc.head), head_tree);
     assert_eq!(tree_hashes(&sc.install.join("trust")), trust_tree);
     assert_eq!(attempt_state(&sc.install).as_deref(), Some("confirmed"));
     assert_eq!(snap_after.activation_rows, 1);
     assert!(audit_rows(&sc.install).is_empty());
-    let out = child_ok("recover", &sc.envs(), "RECOVERED confirmed");
-    let line = out
-        .lines()
-        .find(|l| l.contains("RECOVERED confirmed"))
-        .unwrap();
-    assert!(line.contains(&format!("version={}", head_after.version)), "{line}");
-    assert!(line.contains(&format!("digest={}", head_after.digest)), "{line}");
-    assert!(line.contains(&format!("pending_digest={marker_digest}")), "{line}");
-    assert!(line.contains("fence_changed=false"), "{line}");
+    assert_recovered(&sc, "confirmed", "fence_changed=false");
     assert_eq!(publishes(&sc.head).len(), 3);
-    println!("RECOVER_CONFIRMED_FENCE_ONLY publish=0 fence_changed=true idempotent=false");
+    println!("RECOVER_CONFIRMED_FENCE_ONLY publish=0 fence_changed=true idempotent=true");
 
     // ------------------------- recovery uncommitted approved, clear, then retry
     let sc = setup_scenario(job, "recover-clear-nowrite", arts);
@@ -2890,8 +2877,7 @@ fn experimental_matrix(job: &Path, arts: &Artifacts) {
     }
     let out = child_ok("reopen", &sc.envs(), "REOPENED");
     println!("{}", out.lines().find(|l| l.contains("REOPENED")).unwrap());
-    let out = child_ok("recover", &sc.envs(), "RECOVERED confirmed");
-    assert!(out.contains("fence_changed=false"), "{out}");
+    assert_recovered(&sc, "confirmed", "fence_changed=false");
     println!("CONFIRMED_FENCE_TAMPER_REOPEN_START_DENIED bogus=1 wrong_op=1 missing=1 repaired_reopen=1");
 
     let final_report_bytes = fs::read(job.join("public/signer-report.json")).unwrap();

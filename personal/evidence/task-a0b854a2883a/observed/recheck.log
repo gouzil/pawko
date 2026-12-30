@@ -1,0 +1,26 @@
+Locked offline run.sh with a fresh target under sandbox-exec (remote IP and Java tools denied).
+aff-default.log test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+aff-experimental.log test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+default.log test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+experimental.log test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.03s
+shared-experimental.log test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.50s
+shared.log test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.35s
+RECOVERED confirmed version=3 digest=6ff4385b2bb918e1d56ca3e33c7fbcc917e22e211ade8e832c556fd65dce8445 build=2 pending_digest=74d22f0277f17df1575f2adef355b4152cba3291b039842cb8fadaf0b618d76f fence_changed=false
+RECOVERED pending_confirmed version=3 digest=e072caa29151f32a6427fb94bd0e783e5eef09332de0e0df7618d79267ca32e4 build=2 pending_digest=fed001b1ec1e1f0333eb52cc052b613fde3a59192856036644ba62b653b1e36b changed=true
+RECOVERED confirmed version=3 digest=cac1949aa392979954b960b4977dac0bf1c258f526c8f95d4c426256236847fe build=2 pending_digest=d024b0de14372dbd0c01f70bcbe7c8db42af308f09b6c5c2fa1abf6aac6f6838 fence_changed=true
+RECOVERED confirmed version=3 digest=cac1949aa392979954b960b4977dac0bf1c258f526c8f95d4c426256236847fe build=2 pending_digest=d024b0de14372dbd0c01f70bcbe7c8db42af308f09b6c5c2fa1abf6aac6f6838 fence_changed=false
+RECOVER_CONFIRMED_FENCE_ONLY publish=0 fence_changed=true idempotent=true
+RECOVERED confirmed version=3 digest=d8a90b8aecdec589b3b1bc56596b7d511080f069cdb2e86ec6d895b9c7dd3761 build=2 pending_digest=82cce559687df83de397a89ac22c9375219559b910137b599765e4243a5898cf fence_changed=false
+/private/tmp/pawko-a0b854-recheck.1rv5Z4BW/target/debug/deps/activation_transaction-0d7bb9015541d338: Mach-O 64-bit executable arm64
+29f580c29b73dc3d8e0fcf9e9d5f0dfd427bc6168dc4fcc34d1683b0d08c2760  /private/tmp/pawko-a0b854-recheck.1rv5Z4BW/target/debug/deps/activation_transaction-0d7bb9015541d338
+/private/tmp/pawko-a0b854-recheck.1rv5Z4BW/target/debug/deps/activation_transaction-0d7bb9015541d338:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-a0b854a2883a/native/Cargo.lock
+ACT_RETEST_OK

@@ -190,6 +190,18 @@ dynamic loading and cross-device personal input remain closed.
   first direct run also failed the fixture-existence assertion before these
   fixes; the final six-group wrapper run exited 0 with `ACT_RETEST_OK`.
 
+## Final review of f62b2a9
+
+The [fresh offline run](observed/recheck.log) passed all six groups with the
+same counts and skips above. The original logs and binary inspection remain
+the baseline. Two confirmed calls previously checked only the change flag,
+the repeated recovery omitted build, and substring matching could confuse
+`digest` with `pending_digest`. All five successful recovery calls now
+require one exact result line. Version and digest come from the independently
+hashed confirmed Head, build 2 and pending digest from the SQLite marker,
+and the Head must reference that same pending digest. The repeated call
+returns identical fields and `fence_changed=false` (idempotent).
+
 ## Reproduce
 
 ```sh
