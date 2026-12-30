@@ -1,0 +1,241 @@
+warning: unexpected `cfg` condition value: `receipts`
+   --> tests/n08_flow/head_files.rs:339:11
+    |
+339 |     #[cfg(feature = "receipts")]
+    |           ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `experimental`
+    = help: consider adding `receipts` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `receipts`
+   --> tests/n08_flow/head_files.rs:488:15
+    |
+488 |         #[cfg(feature = "receipts")]
+    |               ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `experimental`
+    = help: consider adding `receipts` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unused variable: `r`
+   --> tests/n08_flow.rs:199:17
+    |
+199 |             let r = issue(&mut h, "create", "draft.read");
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_r`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `e`
+   --> tests/n08_flow.rs:201:17
+    |
+201 |             let e = issue(&mut h, "create", "version.enable");
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_e`
+
+warning: unused variable: `o`
+   --> tests/n08_flow.rs:202:17
+    |
+202 |             let o = issue(&mut h, "create", "version.open");
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_o`
+
+warning: unused variable: `w`
+   --> tests/n08_flow.rs:214:17
+    |
+214 |             let w = issue(&mut h, "create", "draft.write");
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_w`
+
+warning: unused variable: `dq`
+   --> tests/n08_flow.rs:215:17
+    |
+215 |             let dq = issue(&mut h, "create", "draft.enqueue");
+    |                 ^^ help: if this is intentional, prefix it with an underscore: `_dq`
+
+warning: unused variable: `r`
+   --> tests/n08_flow.rs:216:17
+    |
+216 |             let r = issue(&mut h, "create", "draft.read");
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_r`
+
+warning: unused variable: `o`
+   --> tests/n08_flow.rs:236:17
+    |
+236 |             let o = issue(&mut h, "create", "version.open");
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_o`
+
+warning: unused variable: `d`
+   --> tests/n08_flow.rs:584:17
+    |
+584 | fn compile_plan(d: &Path, plan: &Value, source: &Path, number: u64) {
+    |                 ^ help: if this is intentional, prefix it with an underscore: `_d`
+
+warning: unused variable: `open_v1`
+   --> tests/n08_flow.rs:899:9
+    |
+899 |     let open_v1 = issue(&mut h, "create", "version.open");
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_open_v1`
+
+warning: unused variable: `dr`
+   --> tests/n08_flow.rs:900:9
+    |
+900 |     let dr = issue(&mut h, "create", "draft.read");
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_dr`
+
+warning: unused variable: `en`
+   --> tests/n08_flow.rs:902:9
+    |
+902 |     let en = issue(&mut h, "revision", "version.enable");
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_en`
+
+warning: unused variable: `o_v2`
+   --> tests/n08_flow.rs:903:9
+    |
+903 |     let o_v2 = issue(&mut h, "revision", "version.open");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_o_v2`
+
+warning: unused variable: `open_v1`
+   --> tests/n08_flow.rs:914:9
+    |
+914 |     let open_v1 = issue(&mut h, "create", "version.open");
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_open_v1`
+
+warning: unused variable: `dr`
+   --> tests/n08_flow.rs:915:9
+    |
+915 |     let dr = issue(&mut h, "create", "draft.read");
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_dr`
+
+warning: unused variable: `en`
+   --> tests/n08_flow.rs:917:9
+    |
+917 |     let en = issue(&mut h, "revision", "version.enable");
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_en`
+
+warning: unused variable: `o_v2`
+   --> tests/n08_flow.rs:918:9
+    |
+918 |     let o_v2 = issue(&mut h, "revision", "version.open");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_o_v2`
+
+warning: unused variable: `dr`
+   --> tests/n08_flow.rs:932:9
+    |
+932 |     let dr = issue(&mut h, "create", "draft.read");
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_dr`
+
+warning: unused variable: `o_v2`
+   --> tests/n08_flow.rs:935:9
+    |
+935 |     let o_v2 = issue(&mut h, "revision", "version.open");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_o_v2`
+
+warning: unused variable: `open_v1`
+   --> tests/n08_flow.rs:981:9
+    |
+981 |     let open_v1 = issue(&mut h, "create", "version.open");
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_open_v1`
+
+warning: unused variable: `dr`
+   --> tests/n08_flow.rs:982:9
+    |
+982 |     let dr = issue(&mut h, "create", "draft.read");
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_dr`
+
+warning: unused variable: `o_v2`
+   --> tests/n08_flow.rs:983:9
+    |
+983 |     let o_v2 = issue(&mut h, "revision", "version.open");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_o_v2`
+
+warning: unused variable: `open_v1`
+    --> tests/n08_flow.rs:1021:9
+     |
+1021 |     let open_v1 = issue(&mut h, "create", "version.open");
+     |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_open_v1`
+
+warning: unused variable: `dr`
+    --> tests/n08_flow.rs:1022:9
+     |
+1022 |     let dr = issue(&mut h, "create", "draft.read");
+     |         ^^ help: if this is intentional, prefix it with an underscore: `_dr`
+
+warning: unused variable: `raw3`
+    --> tests/n08_flow.rs:1145:9
+     |
+1145 |     let raw3 = serde_json::to_vec(&record3).unwrap();
+     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_raw3`
+
+warning: unused variable: `o3`
+    --> tests/n08_flow.rs:1157:9
+     |
+1157 |     let o3 = issue(&mut h, REQ3, "version.open");
+     |         ^^ help: if this is intentional, prefix it with an underscore: `_o3`
+
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `nsh-personal-offline-model` (test "n08_flow") generated 28 warnings (run `cargo fix --test "n08_flow" -p nsh-personal-offline-model` to apply 25 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running tests/n08_flow.rs (build/task-6b1e4c0a9d27-target/debug/deps/n08_flow-905c7f7b9b0fee8b)
+
+running 1 test
+test continuous_offline_recovery ... 
+running 1 test
+test continuous_offline_recovery ... FLOW_CREATE_MODEL
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.63s
+
+
+running 1 test
+test continuous_offline_recovery ... LIVE_CREATE_CALLBACKS 13
+LIVE_OFFLINE_CALLBACKS 2
+FLOW_OFFLINE_OK title=旅行分账（离线草稿） inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+
+running 1 test
+test continuous_offline_recovery ... FLOW_REVISION_CLAIMED
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.95s
+
+
+running 1 test
+test continuous_offline_recovery ... FLOW_APPROVED version=1 digest=de3e7cfded581bc7382575292d42613872ab0f7380e1ab160abdc7145b8b194f operation=3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+CORRUPT_PACKAGE_REJECTED the signature does not verify
+REVOKED_ACTIVATION_REJECTED stale or denied
+INSPECT_CONFIRMED version=3 build=2 pending="edad1301b88529c269f9fb304054498f5339f4881e05fd12dc69f5ed93e48b27"
+DEFAULT_REOPEN_AFTER_PROTECTED confirmed experimental activation requires protected reopen
+LIVE_REVISION_REVOKED calls=2 last={"rejected":true,"error":"stale or denied"}
+
+running 1 test
+test continuous_offline_recovery ... LIVE_REOPEN_CALLBACKS 1 inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[4,6,7]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+REAL_BUILD_FAILURE code=1
+
+running 1 test
+test continuous_offline_recovery ... LIVE_AFTER_FAILURE_CALLBACKS 2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+OLD_PROTECTED_REOPEN_AFTER_HANDOFF activation outcome unconfirmed
+OLD_DEFAULT_REOPEN_AFTER_HANDOFF confirmed experimental activation requires protected reopen
+POST_HANDOFF_REVOKED_ACTIVATION stale or denied
+FLOW_FIRST_CREATE_GAP {"conversation_request":"gap-create","conversation_status":"chat_claimed","conversation_claim_callbacks":1,"ordinary_preview_error":"conversation build authority unavailable","ordinary_prepare_error":"conversation build authority unavailable","protected_preview_error":"protected head unavailable","trust_floor":null}
+FLOW_SUMMARY {"create_model_invocation_marker":1,"create_model_calls":2,"create_corrections":1,"create_builds":1,"create_candidates":1,"create_activations":1,"revision_model_callbacks":1,"revision_model_calls":1,"revision_corrections":0,"revision_builds":1,"revision_candidates":1,"revision_activations":1,"revision_three_builds":1,"revision_three_candidates":1,"revision_three_activations":0,"failed_real_builds":1,"successful_nsh_builds":3,"approval_records":2,"head_publishes_provision":1,"head_publishes_pending":1,"head_publishes_confirmed":1,"head_pointer_version":4,"trust_floor":2,"current_build":2,"legacy_pending_retained":1,"legacy_pending_second_retained":1,"revision_three_status":"chat_claimed","title":"旅行分账（离线草稿）","final_inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[4,7,7]},"build1_sha256":"bc626f385a649b3fbd0c3615b4e4cb249e54a6dbfb11de605db4c714cc47e4d1","build2_sha256":"6d2ac3a91830770dc97d1cd1f0da13fe676ae5361a0dd591af3844baf62b7ee0","build3_sha256":"93c3ee2e5037cdb4fd75588e58a0427564879127b768ab0427a8a678402aa997","root_sha256":"c1587237707a6da541d77487bc8fc1879de5d5abcc4965d21d43bf5083e2123c","first_create_gap":{"conversation_request":"gap-create","conversation_status":"chat_claimed","conversation_claim_callbacks":1,"ordinary_preview_error":"conversation build authority unavailable","ordinary_prepare_error":"conversation build authority unavailable","protected_preview_error":"protected head unavailable","trust_floor":null}}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.67s
+

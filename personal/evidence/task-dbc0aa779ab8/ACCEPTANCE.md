@@ -143,3 +143,19 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 基线 `76730a8`。原稿第 21 章 N08 检查保留草稿和恢复一次启用，第 22 章 P09 检查拒绝新增联网权限后停用、卸载、重装。第 5 章 TASK-01 有任务取消，未明确规定逐条取消普通草稿。TASK-04 与第 14 章 NET-02 要求先查回执。联网候选因策略拒绝，另一合法预览经模拟宿主撤票，两条旧记录均保留 pending。没有真人拒绝或取消记录。[原文与入口](../task-70ef976bdaa5/RESULTS.md)
 
 三套合成 Rust 安装分别验证从真实列表选择新 ID、用显式会话 ID 重开和领取、故意错配请求的负对照。普通列表按写入顺序回读，旧记录留在前两位。新草稿复用原版模拟许可夹具，只启用一次。独立会话首次回调 1 次，重复 0 次，启用 0。会话新票带旧 ID 被拒。普通预览收到新任务票、新包和新摘要但配旧 ID 时，旧 ID 保存新候选，零新增启用。普通宿主契约要求调用方绑定证明，底层没有独立校验这一关联，不能确认旧项绝无串用风险。自动领取与队首长期阻塞缺真实消费入口。[会话日志](../task-70ef976bdaa5/observed/chat-list_chat_repeat.txt) · [错配结果](../task-70ef976bdaa5/observed/boundary-list_mix.txt) · [一次启用](../task-70ef976bdaa5/observed/install-restore.txt)
+
+<a id="n08-flow-40aca4b"></a>
+
+### N08 连续业务链路（40aca4b，task-6b1e4c0a9d27）
+
+基线 `40aca4b`，在独立工作树新增一条连续隔离流程并通过：真实本地模型生成首版计划（创建 2 次调用，1 次 schema 拒绝；改版 1 次接受）、NSH 离线构建/签名/验签、真实 Headless 创建与三次拖动 `[5,6,7]`、离线改名与排队、两条普通旧待办保留、恢复后真实模型改版 build 2、独立文件式模拟批准、受保护一次启用与重开 `[4,6,7]`、真实 NSH `nsh check` 构建失败后旧 build 2 仍可打开并拖动到 `[4,7,7]`、后续 build 3 交接后撤权激活失败边界。完整步骤、计数、失败记录与边界见 [task-6b1e4c0a9d27/RESULTS.md](../task-6b1e4c0a9d27/RESULTS.md)；[只读回读](../task-6b1e4c0a9d27/observed/readback.json)、[运行日志](../task-6b1e4c0a9d27/observed/flow.log)、[摘要](../task-6b1e4c0a9d27/observed/summary.json)。
+
+本轮确认的接线事实与缺口：
+
+- 普通 `pending()` 只返回 `status='pending'`；会话请求为 `chat_pending/chat_claimed`，须按已知 ID 与票 `conversation::open` 才可见。两条旧普通待办全程保留且不阻塞显式办理会话请求；未发现自动调度消费者或逐条取消入口。
+- 干净安装中 `conversation::enqueue("create")` 后领取停在 `chat_claimed`；受保护预览报 `protected head unavailable`，同 app 普通预览/准备报 `conversation build authority unavailable`。40aca4b 无受保护首次创建入口，故主流程首版走普通草稿队列；这是待产品/开发处理的接线缺口，本轮未改源码。
+- 受保护路径一次启用：候选 1、激活 1、重复激活 false、恢复 `Confirmed{fence_changed:false}`、无新发布；撤 `version.enable` 与坏摘要/坏签名均 0 激活。
+- 真实构建失败（build 3 `TS1109`）不推进 Head/信任下限，旧 build 2 页面可用且输入/标题保留。后续 build 3 经 `handoff_experimental` 发布批准版本 4 后再撤权，激活 0，但旧 build 2 的受保护/默认重开都 fail-closed 被拒，数据仍在——这是需要产品明确提示/处置的边界。
+- 页面内标题来自模块 TSX（`旅行分账`/`旅行费用分摊`），离线本地标题只在 `drafts.title`；升级后页面回调会把草稿 `source` 更新为当前 build 2 源，输入与标题保留。
+
+N08 结论：**隔离连续业务链路通过；真实手机断网重连、手机独立生成、真实系统批准/Head/平台防回滚/真实构建端、受保护首次创建与宿主统一待办展示仍未验**。P09 的两条旧待办保留与失败后数据保留得到补充；真人拒绝、逐条取消、真机外发审计、卸载重装与资源清理仍缺平台证据。N01–N08/P05/P07/P09 其余边界见上文当前表与 [RESULTS.md](../task-6b1e4c0a9d27/RESULTS.md)。
