@@ -1,0 +1,7 @@
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.004s
+
+OK
+LEGACY_GENERATOR create output_byte_identical=true
+LEGACY_GENERATOR revision output_byte_identical=true
