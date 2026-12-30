@@ -1,0 +1,18 @@
+基线 43ac023，使用临时旧接口探针（未提交）：
+
+running 2 tests
+test incompatible_has_distinct_reason ...
+assertion `left == right` failed
+  left: "Denied"
+ right: "Incompatible"
+FAILED
+test unknown_has_no_reported_effective_provider ...
+assertion `left == right` failed
+  left: "\"memory-ordered\""
+ right: "None"
+FAILED
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out
+
+加入不兼容格式重开样本后、修复前：
+assertion failed: matches!(DurableMemory::open(...), Err(Error::Incompatible))
+test memory::durable::tests::incompatible_reopen_reports_reason_without_mutating_anchor_or_candidates ... FAILED

@@ -3,7 +3,7 @@ set -eu
 mkdir -p build
 R="$(/usr/bin/mktemp -d "$PWD/build/memory-switch.XXXXXXXX")"
 trap '/bin/rm -rf "$R"' EXIT
-git archive f3ee464cda549364ac4a440e558c89f9ebdab006 -- Makefile shared/album | /usr/bin/tar -xf - -C "$R"
+git archive eb328f4c10eb6cb52a607db33e2e266163f94845 -- Makefile shared/album | /usr/bin/tar -xf - -C "$R"
 /bin/mkdir -m 700 "$R/bin" "$R/tmp"
 for tool in /usr/bin/{ar,as,awk,cc,clang,env,ld,perl,ranlib,sed,strip,uname,xcrun} /bin/sh
 do
@@ -16,7 +16,7 @@ source = pathlib.Path("docs/evidence/no-java-core-8b7dc22/monitor.py").read_text
 lib = str(root / 'target/debug/libpawko_album.dylib')
 rlib = str(root / 'target/debug/libpawko_album.rlib')
 isolation = '''import pathlib, sys
-markers = [b"memory-ordered", b"memory-indexed", b"DurableMemory", b"AnchorStore"]
+markers = [b"memory-ordered", b"memory-indexed", b"DurableMemory", b"AnchorStore", b"MemoryStatus"]
 paths = sys.argv[1:]
 for path in paths:
     data = pathlib.Path(path).read_bytes()
