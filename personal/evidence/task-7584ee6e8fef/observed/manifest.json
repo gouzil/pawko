@@ -1,0 +1,47 @@
+{
+  "app_id": "com.example.chat-split",
+  "fixture": "accepted live 1c7e129 plans translated to identical NSH source; isolated synthetic Android handoff",
+  "not_after_unix": 1798663296,
+  "not_before_unix": 1798659636,
+  "package1_sha256": "4434887e7b8a97bd9fb689e266e5fe522a16dfafc67eb6c8a7932138320dfafd",
+  "package2_sha256": "25c8ec6a026703bd7557b470c1ba7114627dd38dac7d7bf3ad27d70e9316c863",
+  "root_sha256": "a648cc08b0a3220dbc3727d2a8ba2d885d2aff7957653cb7c263defbe6f7ea50",
+  "secret_keys": "ephemeral in signer process only",
+  "source1_sha256": "d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06",
+  "source2_sha256": "e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794",
+  "app_name": "Synthetic",
+  "base_commit": "1c7e129fe64752220a0205d02c6e4a30261571b9",
+  "source_comparison": "identical",
+  "certificate_not_before_utc": "2026-12-30T19:40:36+00:00",
+  "certificate_not_after_utc": "2026-12-30T20:41:36+00:00",
+  "verified_at_utc": "2026-12-30T19:41:36+00:00",
+  "capabilities_sha256": "03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc",
+  "builds": [
+    {
+      "turn": "create",
+      "build": 1,
+      "version": "1",
+      "record_sha256": "b486c450c20524864f614fb425f749981913050ad110e9eebb08f0f6c9c9ef08",
+      "raw_reply_sha256": "3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984",
+      "tsx_sha256": "ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f",
+      "source_sha256": "d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06",
+      "original_package_sha256": "aa1cb446521b63a570f16f0add6b3633d11caba3bddcdff9f11baa7acd359f53",
+      "file_sha256": "4434887e7b8a97bd9fb689e266e5fe522a16dfafc67eb6c8a7932138320dfafd",
+      "signed_at_utc": "2026-12-30T19:41:36+00:00",
+      "comparison": "identical-source-fresh-signature"
+    },
+    {
+      "turn": "revision",
+      "build": 2,
+      "version": "2",
+      "record_sha256": "5337390268bf286a6da19fca7f230d21daabfc0d762babfbc55149dda480ed1b",
+      "raw_reply_sha256": "a2ffd1d3ca8abdd3c64f5000e23a0a2622322408c4e84fcffeaf200f2d0af2ae",
+      "tsx_sha256": "0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b",
+      "source_sha256": "e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794",
+      "original_package_sha256": "24870c4f79283689d3e8ed7b561d624d1c303522b591cb4f0a52457e23777f1b",
+      "file_sha256": "25c8ec6a026703bd7557b470c1ba7114627dd38dac7d7bf3ad27d70e9316c863",
+      "signed_at_utc": "2026-12-30T19:41:36+00:00",
+      "comparison": "identical-source-fresh-signature"
+    }
+  ]
+}

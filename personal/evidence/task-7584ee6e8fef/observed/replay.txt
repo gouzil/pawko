@@ -1,0 +1,263 @@
+temporary=/private/tmp/pawko-android-handoff.xK1oorJB base=1c7e129fe64752220a0205d02c6e4a30261571b9
+2026-12-30T19:41:20Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+sha256:bbf0c3acf77c22871590aa7e904b993b20c780696ecf5aa7c04ca1fc0ed1496d arm64
+92ede7a7885812d9f72a05cbb8e9a5d8b34c41f95c77c15f8bd6551caea065eb  /tmp/pawko-nsh-v08-100/nsh/bin/nsh
+5bd3a5f9d31f9851ed4f507118922109c15a53f762fe9196ad5178b23c31e6ba  /tmp/pawko-nsh-v08-100/linux/nsh/bin/nsh
+f86e8070c267b12d6c119bf567cb82d8b245e9d93da1864bc7c603cea10a8b2f  /tmp/pawko-nsh-v08-100/typescript-linux-arm64/package/lib/tsc
+c8f1ff169182346f96f069c31ec2119baf67be31c47c39b69b564e4bb8332082  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-7584ee6e8fef/run.sh
+20a630590d6d40ed38351c6a392aeccb5fe5c00cc06964abf286f91dac682a2d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-7584ee6e8fef/handoff.py
+4bce8e0a1cbbbc5e952813e881d01e5988f7ce8a06f4b4071f401fb860ac08ce  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-7584ee6e8fef/reference.json
+6f39615549723f2e1808a22091de7072dc1cde7dc359a42c00a3b1a000e8b430  /private/tmp/pawko-android-handoff.xK1oorJB/personal/evidence/task-e5a64a8617dd/android_signer/Cargo.lock
+STAGE_VALIDATE_AND_TRANSLATE
+PLAN build=1 title=旅行分账 ids=['adult1', 'adult2', 'child'] weights=[10, 10, 10] layout=['', 'adult1', 'adult2', 'child'] TSX_IDENTICAL
+PLAN build=2 title=旅行分账（新版） ids=['adult1', 'adult2', 'child'] weights=[10, 10, 5] layout=['', 'child', 'adult1', 'adult2'] TSX_IDENTICAL
+STAGE_OFFLINE_BUILD build=1
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff91e8c000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff8c940000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff8c870000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff8c6a0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff91e50000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (7.6 KB js, 18.8 KB bytecode, 6ms)
+ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f  /private/tmp/pawko-android-handoff.xK1oorJB/source-1/App.tsx
+d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06  /private/tmp/pawko-android-handoff.xK1oorJB/build-1/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-android-handoff.xK1oorJB/build-1/build/capabilities.json
+STAGE_OFFLINE_BUILD build=2
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff8797b000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff82420000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff82350000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff82180000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff87930000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (8.0 KB js, 20.0 KB bytecode, 3ms)
+0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b  /private/tmp/pawko-android-handoff.xK1oorJB/source-2/App.tsx
+e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794  /private/tmp/pawko-android-handoff.xK1oorJB/build-2/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-android-handoff.xK1oorJB/build-2/build/capabilities.json
+SAME_JS_AND_CAPABILITIES
+STAGE_SIGN
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.192
+   Compiling proc-macro2 v1.0.113
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling hybrid-array v0.4.16
+   Compiling version_check v0.9.5
+   Compiling jobserver v0.1.36
+   Compiling pkg-config v0.3.34
+   Compiling generic-array v0.14.7
+   Compiling cc v1.16.0
+   Compiling semver v1.0.28
+   Compiling cfg-if v1.0.5
+   Compiling syn v3.0.12
+   Compiling rustc_version v0.4.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.3
+   Compiling cpufeatures v0.3.2
+   Compiling zstd-sys v2.2.1+zstd.1.6.0
+   Compiling const-oid v0.10.3
+   Compiling serde_core v1.0.230
+   Compiling digest v0.11.3
+   Compiling curve25519-dalek v5.1.1
+   Compiling zstd-safe v8.5.0
+   Compiling zmij v1.0.23
+   Compiling signature v3.0.0
+   Compiling zeroize v1.9.2
+   Compiling subtle v2.6.1
+   Compiling thiserror v2.0.26
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.154
+   Compiling getrandom v0.3.4
+   Compiling ed25519 v3.0.0
+   Compiling sha2 v0.11.3
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling thiserror-impl v2.0.26
+   Compiling serde_derive v1.0.230
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling zstd v0.14.6
+   Compiling digest v0.10.7
+   Compiling ed25519-dalek v3.0.0
+   Compiling cpufeatures v0.2.17
+   Compiling base64 v0.22.1
+   Compiling sha2 v0.10.9
+   Compiling nsh-package v0.11.1
+   Compiling pawko-handoff-signer v0.1.0 (/private/tmp/pawko-android-handoff.xK1oorJB/personal/evidence/task-e5a64a8617dd/android_signer)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[2559]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/pawko-android-handoff.xK1oorJB/target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `pawko-handoff-signer` (bin "pawko-handoff-signer") generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 12.67s
+SIGNER_PROCESS pid=2566
+{
+  "app_id": "com.example.chat-split",
+  "fixture": "accepted live 1c7e129 plans translated to identical NSH source; isolated synthetic Android handoff",
+  "not_after_unix": 1798663296,
+  "not_before_unix": 1798659636,
+  "package1_sha256": "4434887e7b8a97bd9fb689e266e5fe522a16dfafc67eb6c8a7932138320dfafd",
+  "package2_sha256": "25c8ec6a026703bd7557b470c1ba7114627dd38dac7d7bf3ad27d70e9316c863",
+  "root_sha256": "a648cc08b0a3220dbc3727d2a8ba2d885d2aff7957653cb7c263defbe6f7ea50",
+  "secret_keys": "ephemeral in signer process only",
+  "source1_sha256": "d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06",
+  "source2_sha256": "e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794"
+}
+STAGE_VERIFY build=1
+valid: com.example.chat-split 1 (build 1), release key b5d68968a24a951b, sha256 fa3cab51e63c1b3d587f7dabcf1d5e2dbb3996394fbf10efade85e405ec4b123, 0 assets, bytecode for another runtime (the source runs)
+STAGE_VERIFY build=2
+valid: com.example.chat-split 2 (build 2), release key b5d68968a24a951b, sha256 f3a60e0c14d6e3ff4bd543e86fc4b6ab195107101d956527b71090b32ab16fe7, 0 assets, bytecode for another runtime (the source runs)
+{
+  "app_id": "com.example.chat-split",
+  "fixture": "accepted live 1c7e129 plans translated to identical NSH source; isolated synthetic Android handoff",
+  "not_after_unix": 1798663296,
+  "not_before_unix": 1798659636,
+  "package1_sha256": "4434887e7b8a97bd9fb689e266e5fe522a16dfafc67eb6c8a7932138320dfafd",
+  "package2_sha256": "25c8ec6a026703bd7557b470c1ba7114627dd38dac7d7bf3ad27d70e9316c863",
+  "root_sha256": "a648cc08b0a3220dbc3727d2a8ba2d885d2aff7957653cb7c263defbe6f7ea50",
+  "secret_keys": "ephemeral in signer process only",
+  "source1_sha256": "d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06",
+  "source2_sha256": "e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794",
+  "app_name": "Synthetic",
+  "base_commit": "1c7e129fe64752220a0205d02c6e4a30261571b9",
+  "source_comparison": "identical",
+  "certificate_not_before_utc": "2026-12-30T19:40:36+00:00",
+  "certificate_not_after_utc": "2026-12-30T20:41:36+00:00",
+  "verified_at_utc": "2026-12-30T19:41:36+00:00",
+  "capabilities_sha256": "03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc",
+  "builds": [
+    {
+      "turn": "create",
+      "build": 1,
+      "version": "1",
+      "record_sha256": "b486c450c20524864f614fb425f749981913050ad110e9eebb08f0f6c9c9ef08",
+      "raw_reply_sha256": "3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984",
+      "tsx_sha256": "ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f",
+      "source_sha256": "d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06",
+      "original_package_sha256": "aa1cb446521b63a570f16f0add6b3633d11caba3bddcdff9f11baa7acd359f53",
+      "file_sha256": "4434887e7b8a97bd9fb689e266e5fe522a16dfafc67eb6c8a7932138320dfafd",
+      "signed_at_utc": "2026-12-30T19:41:36+00:00",
+      "comparison": "identical-source-fresh-signature"
+    },
+    {
+      "turn": "revision",
+      "build": 2,
+      "version": "2",
+      "record_sha256": "5337390268bf286a6da19fca7f230d21daabfc0d762babfbc55149dda480ed1b",
+      "raw_reply_sha256": "a2ffd1d3ca8abdd3c64f5000e23a0a2622322408c4e84fcffeaf200f2d0af2ae",
+      "tsx_sha256": "0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b",
+      "source_sha256": "e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794",
+      "original_package_sha256": "24870c4f79283689d3e8ed7b561d624d1c303522b591cb4f0a52457e23777f1b",
+      "file_sha256": "25c8ec6a026703bd7557b470c1ba7114627dd38dac7d7bf3ad27d70e9316c863",
+      "signed_at_utc": "2026-12-30T19:41:36+00:00",
+      "comparison": "identical-source-fresh-signature"
+    }
+  ]
+}
+/private/tmp/pawko-android-handoff.xK1oorJB/target/debug/pawko-handoff-signer: Mach-O 64-bit executable arm64
+/tmp/pawko-nsh-v08-100/nsh/bin/nsh:                                            Mach-O 64-bit executable arm64
+/private/tmp/pawko-android-handoff.xK1oorJB/target/debug/pawko-handoff-signer:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+/tmp/pawko-nsh-v08-100/nsh/bin/nsh:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.0.69)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.0.69)
+	/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.1.2)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.0.0)
+base64 v0.22.1
+block-buffer v0.10.4
+block-buffer v0.12.3
+cc v1.16.0
+cfg-if v1.0.5
+const-oid v0.10.3
+cpufeatures v0.2.17
+cpufeatures v0.3.2
+crypto-common v0.1.7
+crypto-common v0.2.2
+curve25519-dalek v5.1.1
+digest v0.10.7
+digest v0.11.3
+digest v0.11.3 (*)
+ed25519 v3.0.0
+ed25519-dalek v3.0.0
+find-msvc-tools v0.1.18
+generic-array v0.14.7
+generic-array v0.14.7 (*)
+getrandom v0.3.4
+hybrid-array v0.4.16
+hybrid-array v0.4.16 (*)
+itoa v1.0.19
+jobserver v0.1.36
+libc v0.2.192
+memchr v2.8.4
+nsh-package v0.11.1
+pawko-handoff-signer v0.1.0 (JOB/personal/evidence/task-e5a64a8617dd/android_signer)
+pkg-config v0.3.34
+proc-macro2 v1.0.113
+proc-macro2 v1.0.113 (*)
+quote v1.0.47
+quote v1.0.47 (*)
+rustc_version v0.4.1
+semver v1.0.28
+serde v1.0.230
+serde_core v1.0.230
+serde_derive v1.0.230 (proc-macro)
+serde_json v1.0.154
+serde_json v1.0.154 (*)
+sha2 v0.10.9
+sha2 v0.11.3
+sha2 v0.11.3 (*)
+shlex v2.0.1
+signature v3.0.0
+subtle v2.6.1
+syn v3.0.12
+syn v3.0.12 (*)
+thiserror v2.0.26
+thiserror-impl v2.0.26 (proc-macro)
+typenum v1.20.1
+unicode-ident v1.0.27
+version_check v0.9.5
+zeroize v1.9.2
+zmij v1.0.23
+zstd v0.14.6
+zstd-safe v8.5.0
+zstd-sys v2.2.1+zstd.1.6.0
+SCAN tree rows=      74 java_runtime_hits=0
+SCAN linked rows=      12 java_runtime_hits=0
+SCAN images rows=     401 java_runtime_hits=0
+SCAN symbols rows=    6835 java_runtime_hits=0
+SCAN strings rows=    1796 java_runtime_hits=0
+cargo PID 1691 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+cargo PID 1701 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+cargo PID 2217 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+signer PID 2566 TEXT /private/tmp/pawko-android-handoff.xK1oorJB/target/debug/pawko-handoff-signer
+f9413de56d824f129c1c5b978e22a29639094f98be3c20c750e451cc2d384b1b  /private/tmp/pawko-android-handoff.xK1oorJB/images
+4434887e7b8a97bd9fb689e266e5fe522a16dfafc67eb6c8a7932138320dfafd  v1.nshpkg
+25c8ec6a026703bd7557b470c1ba7114627dd38dac7d7bf3ad27d70e9316c863  v2.nshpkg
+a648cc08b0a3220dbc3727d2a8ba2d885d2aff7957653cb7c263defbe6f7ea50  root.pub
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  capabilities.json
+0c26044e518fde2187d34a3b4c4be6480bf9af7331d3bd8c11d4f8bd670fb47f  manifest.json
+v1.nshpkg: OK
+v2.nshpkg: OK
+root.pub: OK
+capabilities.json: OK
+manifest.json: OK
+HANDOFF_OK output=/private/tmp/pawko-android-proof.9tRZTjrH/public
+CLEAN temporary=/private/tmp/pawko-android-handoff.xK1oorJB

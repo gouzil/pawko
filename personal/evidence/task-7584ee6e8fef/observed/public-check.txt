@@ -1,0 +1,12 @@
+v1.nshpkg: OK
+v2.nshpkg: OK
+root.pub: OK
+capabilities.json: OK
+manifest.json: OK
+OUTPUT_VERIFY_PROCESS build=1 pid=3847
+valid: com.example.chat-split 1 (build 1), release key b5d68968a24a951b, sha256 fa3cab51e63c1b3d587f7dabcf1d5e2dbb3996394fbf10efade85e405ec4b123, 0 assets, bytecode for another runtime (the source runs)
+OUTPUT_VERIFY_PROCESS build=2 pid=3848
+valid: com.example.chat-split 2 (build 2), release key b5d68968a24a951b, sha256 f3a60e0c14d6e3ff4bd543e86fc4b6ab195107101d956527b71090b32ab16fe7, 0 assets, bytecode for another runtime (the source runs)
+SOURCE_INVENTORY original_public_directory_present=false personal_build_public_candidates=174 original_digest_matches=0
+PUBLIC_OUTPUT_CHECK files=6 trusted_root=true packages=2 current_at=2026-12-30T19:43:02+00:00
+CLEAN proof=/private/tmp/pawko-android-proof.9tRZTjrH
