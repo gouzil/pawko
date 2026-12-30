@@ -24,4 +24,4 @@ mod fixture;
 #[cfg(feature = "desktop-view-test")]
 pub use fixture::invalidate;
 #[cfg(feature = "desktop-view-test")]
-pub(crate) use fixture::{interview_sample, INTERVIEW_TASK};
+pub(crate) use fixture::{interview_read, InterviewWorker, INTERVIEW_TASK};

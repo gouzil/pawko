@@ -138,7 +138,7 @@ def serve(sock, phase, process, database=HEAD):
 
 
 def check_private_text():
-    markers = ("合成半句保留在原会话", "拆出合成相册", "合成迟到转写", "第二句合成安排", "子对话追加",
+    markers = ("合成半句保留在原会话", "拆出合成相册", "合成迟到转写", "合成访谈第一段", "合成访谈第二段", "第二句合成安排", "子对话追加",
                "主草稿一", "旧草稿", "旧消息", "主草稿末次编辑", "第一份子草稿", "第二份子草稿", "test-private-index-draft", "封面 · 第 2 张")
     forbidden = [message.encode(codec) for message in markers for codec in ("utf-8", "utf-16-le")]
     for path in Path(RUN).rglob("*"):
@@ -221,6 +221,8 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
                     process.wait()
         log.seek(0)
         lines = log.read().splitlines()
+        if phase == "voice-interview":
+            check_executor(lines, process.pid)
         if album_dir is None:
             print("M03", phase, "pid", process.pid, "exit", process.returncode, "anchor_transitions", changes, flush=True)
         else:
@@ -252,24 +254,25 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
         return changes
 
 
-require(run("create", "NATIVE_M03_SAVED") > 0 and current_head()[:1] == b"V" and old_callbacks != bytes(16),
-        "missing protected publication")
-saved = fingerprints()
-require(saved, "expected sealed state")
-check_private_text()
-for phase in ("task-only", "other-user", "revoked", "locked", "expired", "no-transcript",
-              "wrong-key", "missing-head", "pending"):
-    require(run(phase, "NATIVE_M03_DENIED") == 0 and fingerprints() == saved, "negative phase modified vault")
-# A real Send clears only the selected draft in the same publication.
-require(run("reopen", "NATIVE_M03_REOPEN_PASS") == 8, "unexpected selection or send commit count")
-delivered = fingerprints()
-require(saved.keys() == delivered.keys() and len(saved) == 1, "unexpected sealed files")
-book = ROOT / next(iter(saved))
-book.write_bytes(next(iter(saved.values()))[2])
-old_book = fingerprints()
-require(run("rollback", "NATIVE_M03_DENIED") == 0 and fingerprints() == old_book, "rollback modified vault")
-book.write_bytes(next(iter(delivered.values()))[2])
-require(run("verify", "NATIVE_M03_REOPEN_PASS") == 6, "missing readback controls")
+if os.environ.get("PAWKO_M05_ONLY") != "1":
+    require(run("create", "NATIVE_M03_SAVED") > 0 and current_head()[:1] == b"V" and old_callbacks != bytes(16),
+            "missing protected publication")
+    saved = fingerprints()
+    require(saved, "expected sealed state")
+    check_private_text()
+    for phase in ("task-only", "other-user", "revoked", "locked", "expired", "no-transcript",
+                  "wrong-key", "missing-head", "pending"):
+        require(run(phase, "NATIVE_M03_DENIED") == 0 and fingerprints() == saved, "negative phase modified vault")
+    # A real Send clears only the selected draft in the same publication.
+    require(run("reopen", "NATIVE_M03_REOPEN_PASS") == 8, "unexpected selection or send commit count")
+    delivered = fingerprints()
+    require(saved.keys() == delivered.keys() and len(saved) == 1, "unexpected sealed files")
+    book = ROOT / next(iter(saved))
+    book.write_bytes(next(iter(saved.values()))[2])
+    old_book = fingerprints()
+    require(run("rollback", "NATIVE_M03_DENIED") == 0 and fingerprints() == old_book, "rollback modified vault")
+    book.write_bytes(next(iter(delivered.values()))[2])
+    require(run("verify", "NATIVE_M03_REOPEN_PASS") == 6, "missing readback controls")
 HEAD.close()
 
 
@@ -286,6 +289,33 @@ def album_files(root):
     return files
 
 
+def check_executor(lines, parent):
+    def fields(line):
+        return dict(item.split("=", 1) for item in line.split()[1:])
+    def matching(tag):
+        return [line for line in lines if line.startswith("NATIVE_M05_" + tag + " ")]
+
+    workers = [json.loads(line.split(" ", 1)[1]) for line in matching("WORKER")]
+    require(len(workers) == 3, "M05 no executor evidence")
+    child = workers[0]["pid"]
+    require(child > 1 and child != parent and all(row["pid"] == child and row["parent"] == parent
+            and row["task"] == "sub-1" for row in workers), "M05 executor identity")
+    require([row["op"] for row in workers] == ["segment", "segment", "pause"]
+            and [row["base"] for row in workers] == [0, 1, 2]
+            and [row["result"] for row in workers] == [[1, 1, False], [2, 2, False], [3, 2, True]]
+            and [row["input_closed"] for row in workers] == [False, False, True]
+            and [row["blocked"] for row in workers] == [0, 0, 1], "M05 not drained")
+    reaped, = matching("REAP")
+    require(int(fields(reaped)["child"]) == child and fields(reaped)["status"] == "0", "M05 executor exit")
+    receipts = [fields(line) for line in matching("RECEIPT")]
+    require([(r["event"], r["task"], r["prior"], r["accepted"]) for r in receipts] ==
+            [("wrong", "map", "2", "false"), ("stale", "sub-1", "1", "false"),
+             ("deliver", "sub-1", "2", "true"), ("repeat", "sub-1", "2", "false")]
+            and all(int(r["child"]) == child for r in receipts), "M05 receipt gate")
+    require(matching("DENY") == ["NATIVE_M05_DENY input=closed transcript=denied source_order=3"], "M05 late input")
+    print(f"NATIVE_M05_CHILD_PASS parent={parent} child={child} accepted=2 executor_denied=1 host_denied=1 exit=0")
+
+
 def test_interview():
     folder = Path(RUN) / "interview"
     folder.mkdir(mode=0o700)
@@ -300,9 +330,9 @@ def test_interview():
     lines = (folder.parent / "voice-interview.log").read_text().splitlines()
     rows = [json.loads(row.split(" ", 1)[1]) for row in lines if row.startswith("NATIVE_M05_STEP ")]
     require(len(rows) == 8, "M05 incomplete sequence")
-    require([row["event"] for row in rows] == ["begin", "barge", "target", "wrong", "stale", "ack", "repeat", "late"]
+    require([row["event"] for row in rows] == ["begin", "barge", "target", "wrong", "stale", "deliver", "repeat", "late"]
             and {row["target"] for row in rows} == {"sub-1"}
-            and [row["revision"] for row in rows] == [1, 2, 2, 2, 2, 3, 3, 3]
+            and [row["revision"] for row in rows] == [1, 2, 2, 3, 3, 3, 3, 3]
             and [row["segments"] for row in rows] == [1] + [2] * 7
             and [row["phase"] for row in rows] == ["进行中"] * 2 + ["暂停中"] * 3 + ["已暂停"] * 3
             and [row["bytes"] for row in rows] == list(range(7, 57, 7))
@@ -323,13 +353,21 @@ def test_interview():
     files = [k for k in album_files(folder) if k.name.startswith("out_")]
     require(len(files) == 1 and files[0].name == "out_" + files[0].parts[0][4:], "M05 unrelated album")
     require([line.split()[1] for line in lines if line.startswith("NATIVE_M05_UI ")] ==
-            ["status", "m05-barge", "m05-target", "m05-wrong", "m05-stale", "m05-ack", "m05-repeat", "m05-late"]
+            ["status", "m05-barge", "m05-target", "m05-wrong", "m05-stale", "m05-deliver", "m05-repeat", "m05-late"]
             and sum(line.startswith("NATIVE_M05_CONFIRM ") for line in lines) == 1
             and sum(line.startswith("NATIVE_M05_EXPORT ") for line in lines) == 1
             and sum(line.startswith("NATIVE_M02_PASS M05-interview checkpoints=6 other=2 writes=1") for line in lines) == 1,
             "M05 native controls")
     markers = [line.split()[1] for line in lines if line.startswith(("NATIVE_M05_UI ", "NATIVE_M05_CONFIRM ", "NATIVE_M05_EXPORT "))]
-    require(markers[3:8] == ["m05-wrong", "head=4", "m05-stale", "m05-ack", "head=6"], "M05 album ordering")
+    require(markers[2:8] == ["m05-target", "head=4", "m05-wrong", "m05-stale", "m05-deliver", "head=6"],
+            "M05 album ordering")
+    controls = [line for line in lines if line.startswith("NATIVE_M05_UI ")]
+    require(all(line.endswith(" A={0} B={0} C={0}".format(row["label"])) for line, row in zip(controls, rows)),
+            "M05 three control readbacks")
+    require([r["elapsed_us"] for r in rows] == sorted(r["elapsed_us"] for r in rows), "M05 event order")
+    timeline = {line.split()[1]: i for i, line in enumerate(lines) if line.startswith("NATIVE_M05_UI ")}
+    require(timeline["m05-target"] < lines.index(next(line for line in lines if line.startswith("NATIVE_M05_REAP ")))
+            < timeline["m05-wrong"] < timeline["m05-stale"] < timeline["m05-deliver"], "M05 stop fence")
     print("NATIVE_M05_DISK_PASS segments=2 late_denied=1 offline_bytes=56 outputs=1")
 
 
@@ -660,6 +698,10 @@ def test_services():
     test_services_fault()
 
 
+if os.environ.get("PAWKO_M05_ONLY") == "1":
+    test_interview()
+    print("NATIVE_M05_ONLY_PASS")
+    sys.exit(0)
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
     test_voice()

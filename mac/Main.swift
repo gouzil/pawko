@@ -1181,7 +1181,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let queued = albumCall("version") as NSDictionary
         let session = chatGeneration
         let deadline = Date().addingTimeInterval(12)
-        let events = ["status", "m05-barge", "m05-target", "m05-wrong", "m05-stale", "m05-ack", "m05-repeat", "m05-late"]
+        let events = ["status", "m05-barge", "m05-target", "m05-wrong", "m05-stale", "m05-deliver", "m05-repeat", "m05-late"]
         let states = ["进行中", "进行中", "暂停中", "暂停中", "暂停中", "已暂停", "已暂停", "已暂停"]
         var index = 0
         var label = voice("status")
@@ -1202,8 +1202,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                   interactionMenuItems["resume"]?.isEnabled == false,
                   syncChat(), chatGeneration == session, contextId == "main", history.isEmpty,
                   side.testHistory.isEmpty else { nativeTestFailure("M05 A/B/C \(index)") }
-            print("NATIVE_M05_UI \(events[index]) A=\(voiceItem.title) B=\(label) C=\(side.testVoiceStatus)")
-            if index == 3 {
+            print("NATIVE_M05_UI \(events[index]) unix_ms=\(Int64(Date().timeIntervalSince1970 * 1000)) A=\(voiceItem.title) B=\(label) C=\(side.testVoiceStatus)")
+            fflush(stdout)
+            if index == 2 {
                 // Waiting for the interview executor cannot block an independent AppKit confirmation.
                 guard queued.isEqual(to: albumCall("version")) else { nativeTestFailure("M05 changed at interrupt") }
                 navigationButtons[0].performClick(nil)
@@ -1231,14 +1232,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             if index == events.count {
                 guard albumCall("version")["writes"] as? Int == 1, voice("status") == label,
                       !NSApp.isActive else { nativeTestFailure("M05 completion") }
-                print("NATIVE_M05_PASS entries=3 receipt=synthetic cover=2 writes=1")
+                print("NATIVE_M05_PASS entries=3 receipt=child cover=2 writes=1")
                 finish("M05-interview")
                 return
             }
             label = voice(events[index])
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: poll)
+            DispatchQueue.main.async(execute: poll)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: poll)
+        DispatchQueue.main.async(execute: poll)
     }
 
     private func testInteraction(_ phase: String, _ menu: NSMenu, _ finish: @escaping (String) -> Void) {

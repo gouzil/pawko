@@ -240,7 +240,7 @@ fn ticket() -> u64 {
 }
 
 struct Chat {
-    vault: NativeVault,
+    vault: Option<NativeVault>,
     policy: Policy,
     authority: MockSession,
     editors: Vec<View>,
@@ -285,7 +285,7 @@ impl Chat {
         }
         let (index, version) = selected?;
         let mut chat = Self {
-            vault,
+            vault: Some(vault),
             policy,
             authority,
             editors,
@@ -299,7 +299,7 @@ impl Chat {
     }
     fn host(&mut self) -> Option<Host<'_, MockSession>> {
         Some(Host {
-            vault: &self.vault,
+            vault: self.vault.as_ref()?,
             policy: &self.policy,
             authority: &mut self.authority,
             heads: &broker()?.0,
@@ -340,7 +340,7 @@ impl Chat {
     }
     fn apply(&mut self, op: &str, value: &str) -> Option<Value> {
         let mut host = Host {
-            vault: &self.vault,
+            vault: self.vault.as_ref()?,
             policy: &self.policy,
             authority: &mut self.authority,
             heads: &broker()?.0,
@@ -403,7 +403,7 @@ impl Chat {
 
     fn snapshot(&mut self) -> Option<Value> {
         let mut host = Host {
-            vault: &self.vault,
+            vault: self.vault.as_ref()?,
             policy: &self.policy,
             authority: &mut self.authority,
             heads: &broker()?.0,
@@ -458,43 +458,221 @@ impl Chat {
     }
 }
 thread_local! {static ACTIVE: std::cell::RefCell<Option<Chat>> = const {std::cell::RefCell::new(None)};}
-// The synthetic executor is scoped to this child. Incoming voice remains on main.
+// The interview is a separate child conversation. Incoming voice stays on main.
 pub(crate) const INTERVIEW_TASK: &str = THREADS[1];
-pub(crate) fn interview_sample(op: &str) -> Option<(u64, usize, bool)> {
-    use pawko_album::interview::Phase;
+pub(crate) fn interview_read() -> Option<State> {
     ACTIVE.with_borrow_mut(|state| {
         let chat = state.as_mut()?;
         if chat.selected != 0 { return None; }
-        let id = INTERVIEW_TASK;
-        let version = chat.version;
         let mut host = chat.host()?;
-        let reader = View::bind(&mut host, scope(id, "transcript.read")).ok()?;
-        let writer = View::bind(&mut host, scope(id, "transcript.write")).ok()?;
-        let next = if op == "begin" {
-            View::bind(&mut host, scope(id, "conversation.edit")).ok()?
-                .apply(&mut host, version, Change::Create { origin: None }).ok()?
-        } else { version };
-        let append = |n, id| Speech::Append {
-            id,
-            stream: "synthetic-interview", source_order: n, text: "合成访谈片段",
-        };
-        let committed = match op {
-            "begin" => writer.record(&mut host, next, append(1, "iv-1")).ok()?,
-            "barge" => writer.record(&mut host, next, append(2, "iv-2")).ok()?,
-            "ack" => writer.record(&mut host, next, Speech::Phase(Phase::Paused)).ok()?,
-            "late" => {
-                if writer.record(&mut host, next, append(3, "iv-3")) != Err(Error::Denied) { return None; }
-                next
-            }
-            "read" => next,
-            _ => return None,
-        };
+        let reader = View::bind(&mut host, scope(INTERVIEW_TASK, "transcript.read")).ok()?;
         let data = reader.transcript(&mut host).ok()??;
-        chat.version = committed;
-        Some((data.revision(), data.events().len(), data.phase() == Phase::Paused))
+        if !data.events().iter().zip(["合成访谈第一段", "合成访谈第二段"]).all(|(segment, text)| segment.text == text) { return None; }
+        Some((data.revision(), data.events().len(), data.phase() == pawko_album::interview::Phase::Paused))
     })
 }
 
+// NativeVault has a single-writer directory lock. Lend it for one synchronous
+// command, then reopen and check the primary conversation under the original grant.
+fn interview_turn<R>(call: impl FnOnce() -> Option<R>) -> Option<R> {
+    ACTIVE.with_borrow_mut(|state| {
+        let chat = state.as_mut()?;
+        if chat.selected != 0 || chat.recording.is_some() { return None; }
+        drop(chat.vault.take()?);
+        let result = call();
+        chat.vault = Some(installation()?);
+        let mut host = chat.host()?;
+        let main = View::bind(&mut host, scope(THREADS[0], "conversation.read")).ok()?.read(&mut host).ok()?;
+        if !main.active || main.version <= chat.version { return None; }
+        chat.version = main.version;
+        result
+    })
+}
+
+fn execute_input(chat: &mut Chat, segment: Option<(u64, &str)>) -> Option<State> {
+    use pawko_album::interview::Phase;
+    let version = chat.version;
+    let mut host = chat.host()?;
+    let id = INTERVIEW_TASK;
+    let reader = View::bind(&mut host, scope(id, "transcript.read")).ok()?;
+    let writer = View::bind(&mut host, scope(id, "transcript.write")).ok()?;
+    let next = if matches!(segment, Some((1, _))) {
+        View::bind(&mut host, scope(id, "conversation.edit")).ok()?
+            .apply(&mut host, version, Change::Create { origin: None }).ok()?
+    } else { version };
+    let event_id;
+    let input = if let Some((order, text)) = segment {
+        event_id = format!("iv-{order}");
+        Speech::Append { id: &event_id, stream: "synthetic-interview", source_order: order, text }
+    } else { Speech::Phase(Phase::Paused) };
+    let result = writer.record(&mut host, next, input);
+    if matches!(segment, Some((3, _))) {
+        if result != Err(Error::Denied) { return None; }
+    } else {
+        result.ok()?;
+    }
+    let data = reader.transcript(&mut host).ok()??;
+    Some((data.revision(), data.events().len(), data.phase() == Phase::Paused))
+}
+
+// Same signed test executable, headless role. The owner gives it only the
+// synthetic authority socket and a private, ordered input/result channel.
+use std::{
+    net::Shutdown,
+    os::fd::OwnedFd,
+    process::{Child, Command, Stdio},
+    time::Duration,
+};
+
+fn stamp() -> u128 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()
+}
+
+type State = (u64, usize, bool);
+type Receipt = (String, u64, State, u32);
+
+fn send(io: &mut UnixStream, msg: &Value) -> Option<()> {
+    let data = serde_json::to_vec(msg).ok()?;
+    io.write_all(&u16::try_from(data.len()).ok()?.to_be_bytes()).ok()?;
+    io.write_all(&data).ok()
+}
+fn receive(io: &mut UnixStream) -> Option<Value> {
+    let mut header = [0; 2];
+    io.read_exact(&mut header).ok()?;
+    let mut frame = [0; 512];
+    let slice = frame.get_mut(..usize::from(u16::from_be_bytes(header)))?;
+    io.read_exact(slice).ok()?;
+    serde_json::from_slice(slice).ok()
+}
+
+fn executor() -> Option<()> {
+    // fd 1 is the test controller's already initialized authority, not a log.
+    let authority = unsafe { UnixStream::from_raw_fd(1) };
+    let mut link = unsafe { UnixStream::from_raw_fd(0) };
+    let timeout = Some(Duration::from_secs(10));
+    link.set_read_timeout(timeout).ok()?;
+    authority.peer_addr().ok()?;
+    link.peer_addr().ok()?;
+    BROKER.set((Anchor(Mutex::new(authority)), [0; 2])).ok()?;
+    let pid = std::process::id();
+    let mut expected = 0;
+    loop {
+        let request = receive(&mut link)?;
+        let (op, task, version, text): (String, String, u64, String) = serde_json::from_value(request).ok()?;
+        if task != INTERVIEW_TASK || version != expected { return None; }
+        let result = {
+            if op == "pause" {
+                // The dispatcher can exercise other work while this fence is held.
+                send(&mut link, &json!(["queued", &task, version]))?;
+                if receive(&mut link)? != json!("drain") { return None; }
+            }
+            let mut chat = Chat::open(false)?;
+            match op.as_str() {
+                "segment" if expected < 2 => execute_input(&mut chat, Some((expected + 1, &text)))?,
+                "pause" if expected == 2 => {
+                    // This FIFO is the only input. Close it before committing intent or reporting success.
+                    link.shutdown(Shutdown::Read).ok()?;
+                    let stopped = execute_input(&mut chat, None)?;
+                    if stopped != (version + 1, 2, true) { return None; }
+                    drop(chat);
+                    if execute_input(&mut Chat::open(false)?, Some((3, "合成迟到转写")))? != stopped { return None; }
+                    stopped
+                }
+                _ => return None,
+            }
+        };
+        eprintln!("NATIVE_M05_WORKER {}", json!({"pid":pid, "parent":unsafe { libc::getppid() },
+            "op":op, "task":task, "base":version, "result":result, "input_closed":op=="pause",
+            "blocked":u8::from(op=="pause"), "unix_ms":stamp()}));
+        send(&mut link, &json!((task, version, result, pid)))?;
+        if op == "pause" { return Some(()); }
+        expected = result.0;
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn pawko_m05_executor() -> i32 {
+    if std::env::var("PAWKO_M02_PHASE").as_deref() == Ok("voice-interview") && executor().is_some() { 0 } else { 2 }
+}
+
+pub(crate) struct InterviewWorker {
+    process: Child,
+    io: UnixStream,
+    receipt: Option<Receipt>,
+}
+
+impl InterviewWorker {
+    pub(crate) fn launch() -> Option<Self> {
+        use std::os::fd::AsRawFd;
+        let (io, input) = UnixStream::pair().ok()?;
+        // A post-exit enqueue must report EPIPE, not signal the AppKit process.
+        let one: libc::c_int = 1;
+        if unsafe { libc::setsockopt(io.as_raw_fd(), libc::SOL_SOCKET, libc::SO_NOSIGPIPE,
+            (&one as *const libc::c_int).cast(), std::mem::size_of_val(&one) as _) } != 0 { return None; }
+        let limit = Some(Duration::from_secs(8));
+        io.set_read_timeout(limit).ok()?;
+        io.set_write_timeout(limit).ok()?;
+        let (anchor, _) = broker()?;
+        let authority = anchor.0.lock().ok()?.try_clone().ok()?;
+        let process = Command::new(std::env::current_exe().ok()?)
+            .arg("--m05-executor")
+            .stdin(Stdio::from(OwnedFd::from(input)))
+            .stdout(Stdio::from(OwnedFd::from(authority)))
+            .spawn().ok()?;
+        println!("NATIVE_M05_SPAWN parent={} child={} unix_ms={}", std::process::id(), process.id(), stamp());
+        Some(Self { process, io, receipt: None })
+    }
+
+    pub(crate) fn request(&mut self, version: u64) -> Option<()> {
+        send(&mut self.io, &json!(["pause", INTERVIEW_TASK, version, ""]))?;
+        (receive(&mut self.io)? == json!(["queued", INTERVIEW_TASK, version])).then_some(())
+    }
+
+    pub(crate) fn turn(&mut self, version: u64, text: Option<&str>) -> Option<State> {
+        let (id, prior, data, pid): Receipt = interview_turn(|| {
+            let request = if let Some(text) = text { json!(["segment", INTERVIEW_TASK, version, text]) } else { json!("drain") };
+            send(&mut self.io, &request)?;
+            serde_json::from_value(receive(&mut self.io)?).ok()
+        })?;
+        if pid != self.process.id() || id != INTERVIEW_TASK || prior != version ||
+            data != interview_read()? || data.0 != version.checked_add(1)? { return None; }
+        if text.is_none() {
+            if !self.process.wait().ok()?.success() || !data.2 { return None; }
+            println!("NATIVE_M05_REAP child={pid} status=0 unix_ms={}", stamp());
+            self.receipt = Some((id, prior, data, pid));
+        }
+        Some(data)
+    }
+
+    pub(crate) fn reject_late(&mut self) -> Option<()> {
+        // Check a real post-delivery enqueue, then probe the durable write fence independently.
+        if self.process.try_wait().ok()??.success() &&
+            send(&mut self.io, &json!(["segment", INTERVIEW_TASK, 3, "合成迟到转写"])).is_none() {
+            let prior = interview_read()?;
+            return ACTIVE.with_borrow_mut(|slot| {
+                let current = execute_input(slot.as_mut()?, Some((3, "合成迟到转写")))?;
+                (prior == current && current.2).then_some(())
+            });
+        }
+        None
+    }
+
+    pub(crate) fn receipt(&self, event: &str) -> Option<(&str, u64, State, u32)> {
+        let (id, base, state, pid) = self.receipt.as_ref()?;
+        // Only negative cases alter the transport envelope of the completed job.
+        let task = if event == "wrong" { "map" } else { id };
+        let version = if event == "stale" { base.checked_sub(1)? } else { *base };
+        Some((task, version, *state, *pid))
+    }
+}
+impl Drop for InterviewWorker {
+    fn drop(&mut self) {
+        if self.process.try_wait().ok().flatten().is_none() {
+            let _ = self.process.kill();
+            let _ = self.process.wait();
+        }
+    }
+}
 pub fn invalidate() {
     ACTIVE.with_borrow_mut(|state| *state = None);
 }

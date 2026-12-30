@@ -17,10 +17,12 @@ fn check(ok: bool) -> Result<(), Error> {
 }
 
 struct InterviewProbe {
+    worker: desktop_chat::InterviewWorker,
     pending: Option<(&'static str, u64)>,
     map: std::fs::File,
     offset: usize,
     label: String,
+    started: std::time::Instant,
 }
 
 struct Session {
@@ -174,64 +176,70 @@ impl Session {
     }
 
     fn interview_event(&mut self, event: &str) -> Result<(), Error> {
-        use crate::desktop_chat::{interview_sample, INTERVIEW_TASK};
+        use crate::desktop_chat::{interview_read, INTERVIEW_TASK};
         use std::io::Write;
-        let read = |op| interview_sample(op).ok_or(Error::Invalid);
+        let read = || interview_read().ok_or(Error::Invalid);
         let spoken = |v: &mut VoiceRuntime, id, text| {
             v.capture_segment(&self.policy, &self.ticket, &self.capture, id, text)
         };
         let mut audio = "继续听";
-        let mut step = "read";
+        let mut message = None;
         match event {
             "begin" => {
                 check(self.runtime.play_segment(&self.policy, &self.ticket, &self.playback,
                     "answer", "地图进度")? == "合成播报：地图进度")?;
                 audio = "正在回答";
-                step = "begin";
+                message = Some((0, "合成访谈第一段"));
             }
             "barge" => {
                 check(spoken(&mut self.runtime, "barge", "等一下")? == "等一下")?;
                 self.command("interrupt")?;
-                step = "barge";
+                message = Some((read()?.0, "合成访谈第二段"));
             }
             "target" => {
                 // Only the complete scripted utterance is routed. No ASR or intent model.
                 let phrase = spoken(&mut self.runtime, "target", "暂停访谈转写")?;
                 let run = self.interview.as_mut().ok_or(Error::Invalid)?;
                 check(phrase == "暂停访谈转写" && run.pending.is_none())?;
-                run.pending = Some((INTERVIEW_TASK, read("read")?.0));
+                let version = read()?.0;
+                run.worker.request(version).ok_or(Error::Journal)?;
+                run.pending = Some((INTERVIEW_TASK, version));
             }
-            "wrong" | "stale" | "ack" | "repeat" => {
-                // Synthetic executor delivery. A screen refresh or playback receipt cannot acknowledge it.
-                let (version, _, paused) = read("read")?;
-                let receipt = match event {
-                    "wrong" => ("map", version),
-                    "stale" | "repeat" => (INTERVIEW_TASK, version.checked_sub(1).ok_or(Error::Invalid)?),
-                    _ => (INTERVIEW_TASK, version),
-                };
+            "wrong" | "stale" | "deliver" | "repeat" => {
                 let run = self.interview.as_mut().ok_or(Error::Invalid)?;
-                let accepted = !paused && run.pending == Some(receipt);
-                check(accepted == (event == "ack"))?;
-                if accepted { step = "ack"; }
+                if event == "wrong" {
+                    // The UI must already have shown pending before releasing the executor.
+                    let (_, base) = run.pending.ok_or(Error::Invalid)?;
+                    run.worker.turn(base, None).ok_or(Error::Journal)?;
+                }
+                let (task, version, state, pid) = run.worker.receipt(event).ok_or(Error::Journal)?;
+                let accepted = run.pending == Some((task, version)) && state == read()? && state.2;
+                println!("NATIVE_M05_RECEIPT event={event} child={pid} task={task} prior={version} accepted={accepted}");
+                check(accepted == (event == "deliver"))?;
+                if accepted { run.pending = None; }
             }
             "late" => {
+                self.interview.as_mut().ok_or(Error::Invalid)?.worker.reject_late().ok_or(Error::Invalid)?;
+                println!("NATIVE_M05_DENY input=closed transcript=denied source_order=3");
                 check(spoken(&mut self.runtime, "after", "地图进度")? == "地图进度")?;
                 check(self.runtime.play_segment(&self.policy, &self.ticket, &self.playback, "old-tail", "late") == Err(Error::Stale))?;
-                step = "late";
             }
             _ => return Err(Error::Invalid),
         }
-        let (revision, count, paused) = read(step)?;
         let run = self.interview.as_mut().ok_or(Error::Invalid)?;
-        if paused { run.pending = None; }
-        let phase = if paused { "已暂停" } else if run.pending.is_some() { "暂停中" } else { "进行中" };
+        if let Some((revision, text)) = message {
+            let stored = run.worker.turn(revision, Some(text)).ok_or(Error::Journal)?;
+            check(stored == (revision + 1, revision as usize + 1, false))?;
+        }
+        let (revision, count, paused) = read()?;
+        let phase = if run.pending.is_some() { "暂停中" } else if paused { "已暂停" } else { "进行中" };
         // Local offline map surrogate. Each unrelated turn transfers the next synthetic block.
         let bytes = b"tile-A_tile-B_tile-C_tile-D_tile-E_tile-F_tile-G_tile-H_";
         let chunk = bytes.get(run.offset..run.offset+7).ok_or(Error::Invalid)?;
         run.map.write_all(chunk).and_then(|_| run.map.sync_all()).map_err(|_| Error::Journal)?;
         run.offset = run.map.metadata().map_err(|_| Error::Journal)?.len() as usize;
         run.label = format!("{audio} · 访谈转写 {phase} · 地图 {}/{}", run.offset, bytes.len());
-        println!("NATIVE_M05_STEP {}", json!({"event":event,"revision":revision,"segments":count,
+        println!("NATIVE_M05_STEP {}", json!({"event":event,"elapsed_us":run.started.elapsed().as_micros(),"revision":revision,"segments":count,
             "phase":phase,"bytes":run.offset,"target":INTERVIEW_TASK,"generation":self.ticket.generation(),"label":run.label}));
         Ok(())
     }
@@ -313,7 +321,8 @@ fn execute(op: &str) -> Result<Value, Error> {
         let mut fresh = Session::open(tag, false)?;
         if tag == "interview" {
             let map = std::fs::File::create_new(std::env::temp_dir().join("map.offline")).map_err(|_| Error::Journal)?;
-            fresh.interview = Some(InterviewProbe { pending: None, map, offset: 0, label: String::new() });
+            let worker = desktop_chat::InterviewWorker::launch().ok_or(Error::Journal)?;
+            fresh.interview = Some(InterviewProbe { worker, pending: None, map, offset: 0, label: String::new(), started: std::time::Instant::now() });
             fresh.interview_event("begin")?;
         }
         *holder = Some(fresh);
