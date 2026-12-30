@@ -1254,6 +1254,10 @@ Personal verification now rejects certificates outside their current validity wi
 
 [Five signed-page processes](../personal/evidence/task-030812f8e2e8/RESULTS.md) combined the fixed test authenticator, replay anchor and original synthetic output sink with a signed Headless page on the same exclusive owner. The six local refusal and regrant checks produced zero restricted files. Each gesture produced one actual update, one audited SQLite draft change and a rendered total of 300.00. A separate fresh confirmation created one file. Reopening and duplicate IDs added none. The final host-wide failure denied a real update and preserved the draft. Voice commands, real system permissions, protected storage and production integration remain open.
 
+### P07: same-owner synthetic pause and resume callbacks
+
+[Directed P07 replay](../personal/evidence/task-8f9bc62928ca/RESULTS.md) links the built-in text capture callback to the fixed D04 scripted command parser and its progress fixture only in the isolated host. Across six local refusal or regrant cases, twelve commands paused or advanced the modeled album and restricted writes stayed at zero. The fresh confirmed request wrote one file. The closed authority gate denied ordinary callbacks and draft updates even after both simulated acknowledgements settled one emergency stop. The personal app has no production route from voice capture to command dispatch.
+
 ### P05: experimental memory in a synthetic personal host
 
 [The personal P05 evidence](../personal/evidence/task-51a2f6b7c8dd/RESULTS.md) composes the fixed shared `950cd0b` experimental memory protocol with a personal `ExclusiveHost`: known switch failure preserves the confirmed preference, unknown commit requires reconciliation, and deleted/revoked or unauthorized records do not reappear through reopen and provider rollback. Torn test-anchor updates remain blocked. The independently protected platform anchor, real identity and permissions, and production memory integration are not verified.

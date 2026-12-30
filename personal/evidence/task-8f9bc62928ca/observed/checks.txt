@@ -1,0 +1,22 @@
+matched test driver run.sh 83d8938edf76732115e1fa94dbd8cf91b8639db8c4cbf4b113602cda84b2a4ef
+matched test driver wire.py cbe7a02769230b5290e484e78057bc42469ed453d569dea6acfa2d6ba7e51153
+matched test driver voice.rs dbc6b8492eb54339e93a9f47e59d969dc32dca80d75cee0c2ed75e3b209b877f
+prior passed all 5 processes 76056, 76301, 76409, 76501, 76528
+prior file output 1, replay denials 19 + same-ID immediate denial, ordinary draft deltas 8, rejected draft delta 0
+targeted passed all 5 processes 98247, 98560, 98587, 98801, 98864
+same pid / owner / installation: 98587 /private/tmp/pawko-p07-script.xYvimoaW 0x7cfec9c010
+targeted file output 1, replay denials 19 + same-ID immediate denial, ordinary draft deltas 8, rejected draft delta 0
+missing unique completion order (1, 2, 3, 4), progress 0->0->1, restricted=0
+timeout unique completion order (5, 6, 7, 8), progress 1->1->2, restricted=0
+denied unique completion order (9, 10, 11, 12), progress 2->2->3, restricted=0
+revoked-before unique completion order (13, 14, 15, 16), progress 3->3->4, restricted=0
+revoked-after unique completion order (17, 18, 19, 20), progress 4->4->5, restricted=0
+regrant unique completion order (21, 22, 23, 24), progress 5->5->6, restricted=0
+final control: closed gate, ordinary and standard stop entered 0, emergency settled 1 after both acknowledgements
+cleaned own temporary root /private/tmp/pawko-p07-live.FJCuehCQ
+cleaned own temporary root /private/tmp/pawko-p07-script.1d97XW7M
+cleaned own temporary root /private/tmp/pawko-p07-script.xYvimoaW
+verified original fixture build/task-d4c94dd59161-live3/output-1/build/bundle.js
+verified original fixture build/task-d4c94dd59161-live3/output-2/build/bundle.js
+offline Cargo cache present
+PRD SHA-256 6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b

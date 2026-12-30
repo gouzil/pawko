@@ -1,0 +1,1070 @@
+temporary=/private/tmp/pawko-p07-script.xYvimoaW voice=34b46f63441823e82b70566f5fb4018c965b3af1
+559fbce38570b7d62c589d051f90a0a6c1d99c94 src/voice_service.rs
+97827093fe413f00cb15953c9ce0d171116bf7e8 src/commands.rs
+a56299d5b9fae66e412c0314337bcf9abdfebe84 src/d_scenarios.rs
+d935a7b36ae510be1de0136abaa98f6ee777f04e src/mock_auth.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 vendor/policy.rs
+personal=a2cfd2772265bc44edb161c10042d9bb54d4b985 mock=f2d43966d49d695b4c997965a2e3c91061f45281
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin arm64
+d935a7b36ae510be1de0136abaa98f6ee777f04e shared/album/src/mock_auth.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 shared/album/vendor/policy.rs
+75cc23709d8103c464b25892b971c4a0c911b336 personal/evidence/task-d4c94dd59161/native/tests/offline_model.rs
+7480beca5272bc73e205ffd5accb5c63a6cc0c65 personal/evidence/task-d4c94dd59161/native/tests/offline_model/view.rs
+81b5c0430a7e0683172c4829c0bf1ac4237c5463 personal/evidence/task-d4c94dd59161/native/tests/offline_model/cycles.rs
+c0f2800f4ab43f5e9d6e77744b1468953e77675e personal/shared/tests/support/auth_anchor.rs
+6658379426157027c34594ca383695874cc05039 personal/evidence/task-d4c94dd59161/native/Cargo.lock
+/private/tmp/pawko-p07-script.xYvimoaW/output-1/build/bundle.js: OK
+/private/tmp/pawko-p07-script.xYvimoaW/output-2/build/bundle.js: OK
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/pawko-p07-script.xYvimoaW/output-1/build/bundle.js
+4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc  /private/tmp/pawko-p07-script.xYvimoaW/output-2/build/bundle.js
+cbe7a02769230b5290e484e78057bc42469ed453d569dea6acfa2d6ba7e51153  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8f9bc62928ca/wire.py
+dbc6b8492eb54339e93a9f47e59d969dc32dca80d75cee0c2ed75e3b209b877f  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8f9bc62928ca/voice.rs
+83d8938edf76732115e1fa94dbd8cf91b8639db8c4cbf4b113602cda84b2a4ef  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8f9bc62928ca/run.sh
+9da2be8e4acfbc2ed725d80bc6467b5dc6c2e64c802c28398edb2a2658c03e22  /private/tmp/pawko-p07-script.xYvimoaW/personal/evidence/task-030812f8e2e8/connect.py
+6638b22e24ab5ec3c5511f4afdcd83c80dd1359d5805c7f9ad86b5ec3f92f3bf  /private/tmp/pawko-p07-script.xYvimoaW/personal/evidence/task-030812f8e2e8/p07.rs
+     Locking 1 package to highest Rust 1.99.1 compatible version
+      Adding pawko-album v0.3.0 (/private/tmp/pawko-p07-script.xYvimoaW/shared/album)
+--- /private/tmp/pawko-p07-script.xYvimoaW/consumer.lock	2026-12-31 02:46:18
++++ Cargo.lock	2026-12-31 02:46:18
+@@ -2729,11 +2729,13 @@
+ name = "nsh-personal-offline-model"
+ version = "0.1.0"
+ dependencies = [
++ "base64 0.22.1",
+  "nsh-base",
+  "nsh-core",
+  "nsh-engine",
+  "nsh-package 0.11.1 (registry+https://github.com/rust-lang/crates.io-index)",
+  "nsh-testing",
++ "pawko-album",
+  "pawko-personal-shared",
+  "pawko-personal-trust",
+  "rusqlite",
+@@ -3465,6 +3467,17 @@
+ checksum = "df94ce210e5bc13cb6651479fa48d14f601d9858cfe0467f43ae157023b938d3"
+
+ [[package]]
++name = "pawko-album"
++version = "0.3.0"
++dependencies = [
++ "base64 0.22.1",
++ "libc",
++ "serde",
++ "serde_json",
++ "sha2 0.10.9",
++]
++
++[[package]]
+ name = "pawko-personal-shared"
+ version = "0.1.0"
+ dependencies = [
+351ea7af289bc81efe53692acdcab4de4885975614b8215359749591ccc9294a  Cargo.lock
+517a61e6108858cbac25551ad8a98b3f456d7f95fe7231d1a8b002db95b2c7d9  tests/mock_auth.rs
+06152c389e787ecf0313bd82ace9a2746ee210e76c6eabd495d8a0049fbefdef  tests/offline_model.rs
+9c010c58d680ed224dce12d17f7a3b6b0e45ac27a62a8acbc4ebc8c7156c050c  tests/offline_model/view.rs
+235ae214afc12947a34be10c937a2d15091b75b470506730b800101bb0f42060  tests/offline_model/p07.rs
+dbc6b8492eb54339e93a9f47e59d969dc32dca80d75cee0c2ed75e3b209b877f  tests/offline_model/voice.rs
+4668b48eb1e3d9a2c9b3af6dbb3f200dc835996fd47852f300d2667fa59f3551  tests/fixture.inc
+4f32c60bdcfe6a6e80b2ee42baabbf4c75d83c541293df6cc0a82bbcb02b5cc7  tests/scene.inc
+/private/tmp/pawko-p07-script.xYvimoaW/target/debug/deps/offline_model-c42664a833d51ef7: Mach-O 64-bit executable arm64
+/private/tmp/pawko-p07-script.xYvimoaW/target/debug/deps/offline_model-c42664a833d51ef7:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+ff349d132d765489f326702356fe82c1bee14007e0031e6857b38ddbcfc06f34  /private/tmp/pawko-p07-script.xYvimoaW/target/debug/deps/offline_model-c42664a833d51ef7
+351ea7af289bc81efe53692acdcab4de4885975614b8215359749591ccc9294a  Cargo.lock
+0f220367a0eeb3bf486c176cac6299d76095562bf3d2cef5bac26e1610671bd9  tests/offline_model/durable.inc
+0857948a0f0759bbbcec6288b6a28a4061071c7ad0b8711798a5be27d0860a18  tests/auth_anchor.rs
+  = note: dyld[96242]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[96834]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[98214]: Library not loaded: @rpath/libLLVM.dylib
+warning: `nsh-macros` (lib) generated 1 warning
+warning: `nsh-personal-offline-model` (test "offline_model") generated 2 warnings
+warning: `pawko-album` (lib) generated 1 warning
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+RUN phase=failed
+
+running 1 test
+TEST_CERT now=1798656490 not_before=1798656430 not_after=1798660090
+LIVE_DRAG 0 weights=Array [Number(5), Number(10), Number(10)] amounts=Array [Number(6000), Number(12000), Number(12000)] graph=Bounds { origin: Point { x: 20pt, y: 207pt }, size: Size { width: 93pt, height: 8pt } }->Bounds { origin: Point { x: 20pt, y: 207pt }, size: Size { width: 56pt, height: 8pt } } rendered=["旅行分账", "Ready", "Total 300.00", "成人A 60.00", "成人B 120.00", "儿童 120.00"]
+LIVE_DRAG 1 weights=Array [Number(5), Number(6), Number(10)] amounts=Array [Number(7143), Number(8571), Number(14286)] graph=Bounds { origin: Point { x: 20pt, y: 288pt }, size: Size { width: 112pt, height: 8pt } }->Bounds { origin: Point { x: 20pt, y: 288pt }, size: Size { width: 80pt, height: 8pt } } rendered=["旅行分账", "Ready", "Total 300.00", "成人A 71.43", "成人B 85.71", "儿童 142.86"]
+LIVE_DRAG 2 weights=Array [Number(5), Number(6), Number(7)] amounts=Array [Number(8333), Number(10000), Number(11667)] graph=Bounds { origin: Point { x: 20pt, y: 369pt }, size: Size { width: 133pt, height: 8pt } }->Bounds { origin: Point { x: 20pt, y: 369pt }, size: Size { width: 109pt, height: 8pt } } rendered=["旅行分账", "Ready", "Total 300.00", "成人A 83.33", "成人B 100.00", "儿童 116.67"]
+LIVE_CREATE_CALLBACKS 13
+PENDING_SLIDER before=Some("6") after=Some("7")
+UPGRADE_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+UPGRADE_SENDER closed=true
+START_FAILURE real_node_limit=the app threw: the app created more than 1 nodes and was stopped held=1
+OTHER_PAGE actual drag succeeded in same installation after candidate failure and revocation, before host-wide recovery
+CROSS_PHASE failed pid=98247 candidate failed and revoked, old queued/direct denied, real pending open rejected; other page continued
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.50s
+
+RUN phase=recover
+
+running 1 test
+CROSS_PHASE recover pid=98560
+CROSS_TAKEOVER phase=recover floor=2 status=startup_failed other_grants_before=8 after_recover=0
+OTHER_REAUTHORIZE phase=recover explicit simulated approval of other app scopes
+OTHER_PAGE phase=recover reauthorized, real page accepted new drag
+CROSS_RECOVER build3 approved once, valid certificate, same capabilities, one real update; other reauthorized
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.60s
+
+RUN phase=reopen
+
+running 1 test
+CROSS_PHASE reopen pid=98587
+CROSS_TAKEOVER phase=reopen floor=3 status=enabled other_grants_before=5 after_recover=0
+OTHER_REAUTHORIZE phase=reopen explicit simulated approval of other app scopes
+SCRIPT phase=reopen pid=98587 owner=0x7cfec9c010 builtin=synthetic-clear actor=alice/test-device local=true test_bridge=true hardware=0
+OPEN phase=reopen pid=98587 install=/private/tmp/pawko-p07-script.xYvimoaW host=0x7cfec9c010 version=3 open=1 update=0 writes=1 restricted=0 reserved=0 inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[6,6,7]}
+ARM event=missing capture=pending callback=registered playback_pending=false
+AUTH id=missing response=Missing reserved=1 restricted=0
+ACTION event=missing transcript=暂停相册 parsed=PauseAlbum result=paused state=running->paused progress=0->0 revision=1->3 callback=1 duplicate=denied text_reply=合成播报：paused voice_files=2 sequences=1,2 tail=[{"event":"captured","request":"c-missing","segment":"mic-missing","digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-missing","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo","sequence":1}},{"event":"playback_started","generation":1,"request":"p-missing","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":2},{"event":"played","request":"p-missing","segment":"spk-missing","digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-missing","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ","sequence":2}}]
+ACTION event=resume-missing transcript=继续相册 parsed=ResumeAlbum result=resumed state=paused->running progress=0->1 revision=3->5 callback=1 duplicate=denied text_reply=合成播报：resumed voice_files=4 sequences=3,4 tail=[{"event":"captured","request":"c-resume-missing","segment":"mic-resume-missing","digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-resume-missing","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY","sequence":3}},{"event":"playback_started","generation":1,"request":"p-resume-missing","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":4},{"event":"played","request":"p-resume-missing","segment":"spk-resume-missing","digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-resume-missing","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA","sequence":4}}]
+PAIR_DONE event=missing pause_advance=0 resume_advance=1 restricted=0
+DRAG event=missing dx=30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=1->2 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[7,6,7]} amounts=[10500,9000,10500] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 105.00", "成人B 90.00", "儿童 105.00"]
+ARM event=timeout capture=pending callback=registered playback_pending=false
+AUTH id=timeout response=Timeout reserved=2 restricted=0
+ACTION event=timeout transcript=暂停相册 parsed=PauseAlbum result=paused state=running->paused progress=1->1 revision=5->7 callback=1 duplicate=denied text_reply=合成播报：paused voice_files=6 sequences=5,6 tail=[{"event":"captured","request":"c-timeout","segment":"mic-timeout","digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-timeout","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo","sequence":5}},{"event":"playback_started","generation":1,"request":"p-timeout","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":6},{"event":"played","request":"p-timeout","segment":"spk-timeout","digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-timeout","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ","sequence":6}}]
+ACTION event=resume-timeout transcript=继续相册 parsed=ResumeAlbum result=resumed state=paused->running progress=1->2 revision=7->9 callback=1 duplicate=denied text_reply=合成播报：resumed voice_files=8 sequences=7,8 tail=[{"event":"captured","request":"c-resume-timeout","segment":"mic-resume-timeout","digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-resume-timeout","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY","sequence":7}},{"event":"playback_started","generation":1,"request":"p-resume-timeout","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":8},{"event":"played","request":"p-resume-timeout","segment":"spk-resume-timeout","digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-resume-timeout","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA","sequence":8}}]
+PAIR_DONE event=timeout pause_advance=0 resume_advance=1 restricted=0
+DRAG event=timeout dx=30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=2->3 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[8,6,7]} amounts=[11429,8571,10000] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 114.29", "成人B 85.71", "儿童 100.00"]
+ARM event=denied capture=pending callback=registered playback_pending=false
+AUTH id=denied response=Denied reserved=3 restricted=0
+ACTION event=denied transcript=暂停相册 parsed=PauseAlbum result=paused state=running->paused progress=2->2 revision=9->11 callback=1 duplicate=denied text_reply=合成播报：paused voice_files=10 sequences=9,10 tail=[{"event":"captured","request":"c-denied","segment":"mic-denied","digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-denied","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo","sequence":9}},{"event":"playback_started","generation":1,"request":"p-denied","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":10},{"event":"played","request":"p-denied","segment":"spk-denied","digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-denied","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ","sequence":10}}]
+ACTION event=resume-denied transcript=继续相册 parsed=ResumeAlbum result=resumed state=paused->running progress=2->3 revision=11->13 callback=1 duplicate=denied text_reply=合成播报：resumed voice_files=12 sequences=11,12 tail=[{"event":"captured","request":"c-resume-denied","segment":"mic-resume-denied","digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-resume-denied","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY","sequence":11}},{"event":"playback_started","generation":1,"request":"p-resume-denied","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":12},{"event":"played","request":"p-resume-denied","segment":"spk-resume-denied","digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-resume-denied","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA","sequence":12}}]
+PAIR_DONE event=denied pause_advance=0 resume_advance=1 restricted=0
+DRAG event=denied dx=30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=3->4 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]} amounts=[12273,8182,9545] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 122.73", "成人B 81.82", "儿童 95.45"]
+ARM event=revoked-before capture=pending callback=registered playback_pending=false
+AUTH id=directory-revoked revoked_before=true result=Directory restricted=0
+ACTION event=revoked-before transcript=暂停相册 parsed=PauseAlbum result=paused state=running->paused progress=3->3 revision=13->15 callback=1 duplicate=denied text_reply=合成播报：paused voice_files=14 sequences=13,14 tail=[{"event":"captured","request":"c-revoked-before","segment":"mic-revoked-before","digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-revoked-before","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo","sequence":13}},{"event":"playback_started","generation":1,"request":"p-revoked-before","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":14},{"event":"played","request":"p-revoked-before","segment":"spk-revoked-before","digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-revoked-before","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ","sequence":14}}]
+ACTION event=resume-revoked-before transcript=继续相册 parsed=ResumeAlbum result=resumed state=paused->running progress=3->4 revision=15->17 callback=1 duplicate=denied text_reply=合成播报：resumed voice_files=16 sequences=15,16 tail=[{"event":"captured","request":"c-resume-revoked-before","segment":"mic-resume-revoked-before","digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-resume-revoked-before","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY","sequence":15}},{"event":"playback_started","generation":1,"request":"p-resume-revoked-before","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":16},{"event":"played","request":"p-resume-revoked-before","segment":"spk-resume-revoked-before","digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-resume-revoked-before","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA","sequence":16}}]
+PAIR_DONE event=revoked-before pause_advance=0 resume_advance=1 restricted=0
+DRAG event=revoked-before dx=30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=4->5 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]} amounts=[13044,7826,9130] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 130.44", "成人B 78.26", "儿童 91.30"]
+ARM event=revoked-after capture=pending callback=registered playback_pending=false
+AUTH id=old-approved revoked_after=true commit=Directory restricted=0
+ACTION event=revoked-after transcript=暂停相册 parsed=PauseAlbum result=paused state=running->paused progress=4->4 revision=17->19 callback=1 duplicate=denied text_reply=合成播报：paused voice_files=18 sequences=17,18 tail=[{"event":"captured","request":"c-revoked-after","segment":"mic-revoked-after","digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-revoked-after","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo","sequence":17}},{"event":"playback_started","generation":1,"request":"p-revoked-after","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":18},{"event":"played","request":"p-revoked-after","segment":"spk-revoked-after","digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-revoked-after","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ","sequence":18}}]
+ACTION event=resume-revoked-after transcript=继续相册 parsed=ResumeAlbum result=resumed state=paused->running progress=4->5 revision=19->21 callback=1 duplicate=denied text_reply=合成播报：resumed voice_files=20 sequences=19,20 tail=[{"event":"captured","request":"c-resume-revoked-after","segment":"mic-resume-revoked-after","digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-resume-revoked-after","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY","sequence":19}},{"event":"playback_started","generation":1,"request":"p-resume-revoked-after","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":20},{"event":"played","request":"p-resume-revoked-after","segment":"spk-resume-revoked-after","digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-resume-revoked-after","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA","sequence":20}}]
+PAIR_DONE event=revoked-after pause_advance=0 resume_advance=1 restricted=0
+DRAG event=revoked-after dx=-30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=5->6 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]} amounts=[12273,8182,9545] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 122.73", "成人B 81.82", "儿童 95.45"]
+ARM event=regrant capture=pending callback=registered playback_pending=false
+AUTH event=regrant late_approval=stale restricted=0
+ACTION event=regrant transcript=暂停相册 parsed=PauseAlbum result=paused state=running->paused progress=5->5 revision=21->23 callback=1 duplicate=denied text_reply=合成播报：paused voice_files=22 sequences=21,22 tail=[{"event":"captured","request":"c-regrant","segment":"mic-regrant","digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-regrant","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"1lE_0YOXx4S9ummzqdl6OlZPhcL_Lz-FWKVLYNKsqoo","sequence":21}},{"event":"playback_started","generation":1,"request":"p-regrant","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":22},{"event":"played","request":"p-regrant","segment":"spk-regrant","digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-regrant","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"Qiu6JWMI7qfvCN6joT7oiSNQCuKXRa-4kMK_vGKlOqQ","sequence":22}}]
+ACTION event=resume-regrant transcript=继续相册 parsed=ResumeAlbum result=resumed state=paused->running progress=5->6 revision=23->25 callback=1 duplicate=denied text_reply=合成播报：resumed voice_files=24 sequences=23,24 tail=[{"event":"captured","request":"c-resume-regrant","segment":"mic-resume-regrant","digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY"},{"event":"result_stored","receipt":{"kind":"capture","request":"c-resume-regrant","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"RnaT4ATiVqqlBp6KEnfDYBJlIB0tNB_aHvV5vH_GfbY","sequence":23}},{"event":"playback_started","generation":1,"request":"p-resume-regrant","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"sequence":24},{"event":"played","request":"p-resume-regrant","segment":"spk-resume-regrant","digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA"},{"event":"result_stored","receipt":{"kind":"playback","request":"p-resume-regrant","binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"digest":"9_7zKsgZfOLlUQUGYjHflqIIOSywUfalmU54w-GgiyA","sequence":24}}]
+PAIR_DONE event=regrant pause_advance=0 resume_advance=1 restricted=0
+DRAG event=regrant dx=30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=6->7 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]} amounts=[13044,7826,9130] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 130.44", "成人B 78.26", "儿童 91.30"]
+AUTH id=uncertain reserved_only=true restricted=0
+DUP phase=reopen id=missing approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=reopen id=timeout approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=reopen id=denied approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=reopen id=old-approved approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=reopen id=directory-revoked approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=reopen id=uncertain approved_retry=blocked_before_challenge restricted_delta=0
+ORDINARY phase=reopen actions=12 progress=6 events=73 results=24 physical_audio=0
+P07_OK phase=reopen pid=98587 approved_claims=6 restricted=0 page_delta=6 draft_updates=7
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 4.52s
+
+RUN phase=fresh
+
+running 1 test
+CROSS_PHASE fresh pid=98801
+CROSS_TAKEOVER phase=fresh floor=3 status=enabled other_grants_before=5 after_recover=0
+OTHER_REAUTHORIZE phase=fresh explicit simulated approval of other app scopes
+SCRIPT phase=fresh pid=98801 owner=0x7994490010 builtin=synthetic-clear actor=alice/test-device local=true test_bridge=true hardware=0
+OPEN phase=fresh pid=98801 install=/private/tmp/pawko-p07-script.xYvimoaW host=0x7994490010 version=3 open=1 update=0 writes=7 restricted=0 reserved=6 inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]}
+DUP phase=fresh id=missing approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=fresh id=timeout approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=fresh id=denied approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=fresh id=old-approved approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=fresh id=directory-revoked approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=fresh id=uncertain approved_retry=blocked_before_challenge restricted_delta=0
+CONFIRM phase=fresh request=fresh explicit_synthetic=true before=0
+AUTH id=fresh response=Approved restricted_delta=1 duplicate=denied
+DRAG event=fresh dx=-30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=7->8 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]} amounts=[12273,8182,9545] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 122.73", "成人B 81.82", "儿童 95.45"]
+ORDINARY phase=fresh actions=0 progress=0 events=1 results=0 physical_audio=0
+P07_OK phase=fresh pid=98801 approved_claims=7 restricted=1 page_delta=1 draft_updates=8
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.75s
+
+RUN phase=verify
+
+running 1 test
+CROSS_PHASE verify pid=98864
+CROSS_TAKEOVER phase=verify floor=3 status=enabled other_grants_before=5 after_recover=0
+OTHER_REAUTHORIZE phase=verify explicit simulated approval of other app scopes
+SCRIPT phase=verify pid=98864 owner=0x1132513b0 builtin=synthetic-clear actor=alice/test-device local=true test_bridge=true hardware=0
+OPEN phase=verify pid=98864 install=/private/tmp/pawko-p07-script.xYvimoaW host=0x1132513b0 version=3 open=1 update=0 writes=8 restricted=1 reserved=7 inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]}
+DUP phase=verify id=missing approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=verify id=timeout approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=verify id=denied approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=verify id=old-approved approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=verify id=directory-revoked approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=verify id=uncertain approved_retry=blocked_before_challenge restricted_delta=0
+DUP phase=verify id=fresh approved_retry=blocked_before_challenge restricted_delta=0
+DRAG event=verify dx=30 ticket_owner=same method=pawko.split.update callback_delta=1 draft_delta=1 audit=8->9 sqlite={"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]} amounts=[13044,7826,9130] rendered=["旅行费用分摊", "Ready", "Total 300.00", "成人A 130.44", "成人B 78.26", "儿童 91.30"]
+ORDINARY phase=verify actions=0 progress=0 events=1 results=0 physical_audio=0
+ARM event=owner-fence capture=pending callback=registered playback_pending=true
+FENCED active=true ordinary_entered=0 normal_stop_entered=0 event_delta=0
+EMERGENCY pending=2 first_ack=waiting settled=1 late=stale actions=0 results=0 gate=closed tail=[{"event":"stop_acknowledged","stop_generation":2,"capture":true,"playback":false},{"event":"stopped","receipt":{"binding":{"package":"synthetic-clear","package_version":"1.0.0","capture_capability":"voice.capture","capture_interface_version":1,"playback_capability":"voice.playback","playback_interface_version":1},"generation":1,"stop_generation":2,"capture_sequence":1,"playback_sequence":2}}]
+GLOBAL event=stale-claim update=1 screen=denied draft_delta=0 unchanged=true
+P07_OK phase=verify pid=98864 approved_claims=7 restricted=1 page_delta=1 draft_updates=9
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.22s
+
+b5f5ac6db78af87274d34d8daf5ea63da3bcdbcf92af3544c72816e2ad243e95  /private/tmp/pawko-p07-script.xYvimoaW/phase-com.example.chat-split-3.nshpkg
+2df2a20aa5b9644fd1f3a26b1db2a2c20d018b0dbc195b9ecfae5deab2efd367  /private/tmp/pawko-p07-script.xYvimoaW/phase-com.example.other-page-1.nshpkg
+d775d006be48b8d60854a769cc2b94f715924d80bd9b861e8c343297f3171aef  /private/tmp/pawko-p07-script.xYvimoaW/v1.nshpkg
+7ebb38d6ff96c6e54971e3e1e4c12611b79f8aeab1bc01fdb0b6a54a6cd60a9a  /private/tmp/pawko-p07-script.xYvimoaW/v2.nshpkg
+9df50c9deffd9c8b4b457cabe978cfc4c826e476e7f7fcbdbf7681846caa560f  /private/tmp/pawko-p07-script.xYvimoaW/root.pub
+d349bbfee1a4402ba4ed9baddc18f55fe83fca6327454846a1846d6e03ee41a7  /private/tmp/pawko-p07-script.xYvimoaW/state.sqlite
+b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2  /private/tmp/pawko-p07-script.xYvimoaW/restricted/synthetic-output
+4b76d518e46c9f6800b5ee677eb3b4bfa7ebe3666e6672e9a7c5e8e9e96b07ec  /private/tmp/pawko-p07-script.xYvimoaW/protected/anchor.json
+0000000100099250 t <offline_model::mock_auth::MockAuth>::challenge
+FOUND MockAuth::challenge
+000000010009963c t <offline_model::mock_auth::Grant>::current
+FOUND Grant::current
+0000000100155f60 T <core::result::Result<(), ()>>::map_err::<pawko_album::voice_service::Error, <pawko_album::voice_service::VoiceRuntime>::with_lock<pawko_album::voice_service::Completed, <pawko_album::voice_service::VoiceRuntime>::complet
+FOUND VoiceRuntime::complete_capture
+00000001000f0660 t <core::result::Result<(), ()>>::map_err::<pawko_album::voice_service::Error, <pawko_album::voice_service::VoiceRuntime>::with_lock<(), <pawko_album::voice_service::VoiceRuntime>::dispatch_callback<<offline_model::view::vo
+FOUND VoiceRuntime::dispatch_callback
+0000000100145008 T <pawko_album::voice_service::VoiceRuntime>::emergency_stop
+FOUND VoiceRuntime::emergency_stop
+0000000100152590 T <core::option::Option<&pawko_album::voice_service::WaitingStop>>::map::<&pawko_album::voice_service::StopTicket, <pawko_album::voice_service::VoiceRuntime>::acknowledge_stop::{closure#0}::{closure#0}>
+FOUND VoiceRuntime::acknowledge_stop
+0000000100000b00 t <pawko_personal_shared::exclusive::ExclusiveHost>::execute::<core::option::Option<alloc::vec::Vec<u8>>, offline_model::child::{closure#13}>
+FOUND ExclusiveHost::execute
+adler2 v2.0.1
+aead v0.6.1
+aead v0.6.1 (*)
+aes v0.9.3
+aes v0.9.3 (*)
+aes-gcm v0.11.1
+aes-kw v0.3.1
+ahash v0.8.15
+aho-corasick v1.1.5
+aho-corasick v1.1.5 (*)
+alloc-no-stdlib v3.0.0
+alloc-stdlib v0.3.0
+alloc-stdlib v0.3.0 (*)
+allocator-api2 v0.2.21
+ambient-authority v0.0.2
+annotate-snippets v0.12.17
+anstyle v1.0.14
+anyhow v1.0.104
+append-only-vec v0.1.10
+arc-swap v1.9.3
+arc-swap v1.9.3 (*)
+arcstr v1.2.0
+arraydeque v0.5.1
+arrayref v0.3.9
+arrayvec v0.7.8
+async-lock v3.4.2
+async-scoped v0.9.0
+autocfg v1.5.1
+base-encode v0.3.1
+base16ct v1.0.0
+base62 v2.2.6
+base64 v0.22.1
+base64 v0.23.1
+base64-simd v0.8.0
+base64-simd v0.8.0 (*)
+base64ct v1.8.3
+bincode v1.3.3
+bit-set v0.10.0
+bit-set v0.8.0
+bit-vec v0.8.0
+bit-vec v0.9.1
+bitflags v1.3.2
+bitflags v2.13.2
+bitflags v2.13.2 (*)
+blake3 v1.8.7
+block-buffer v0.10.4
+block-buffer v0.12.1
+block-buffer v0.12.1 (*)
+block-padding v0.4.2
+brotli v9.1.3
+brotli-decompressor v6.4.0
+bstr v1.13.1
+bumpalo v3.20.3
+bytecount v0.6.9
+bytemuck v1.25.2
+bytemuck v1.25.2 (*)
+bytemuck_derive v1.12.1 (proc-macro)
+bytemuck_derive v1.12.1 (proc-macro) (*)
+byteorder v1.5.0
+byteorder-lite v0.1.0
+bytes v1.12.1
+cap-primitives v4.0.3
+cap-std v4.0.3
+castaway v0.2.4
+cbc v0.2.1
+cc v1.8.0
+cc v1.8.0 (*)
+cfg_aliases v0.2.2
+cfg-if v1.0.5
+chacha20 v0.10.2
+chacha20 v0.10.2 (*)
+chacha20poly1305 v0.11.0
+chrono v0.4.45
+cipher v0.5.2
+cipher v0.5.2 (*)
+cmov v0.5.4
+cobs v0.3.0
+codespan-reporting v0.13.1
+color_quant v1.1.0
+compact_str v0.10.0
+compact_str v0.10.0 (*)
+concurrent_lru v0.2.0
+const-oid v0.10.2
+constant_time_eq v0.4.2
+convert_case v0.12.0
+core-foundation v0.10.1
+core-foundation v0.10.1 (*)
+core-foundation-sys v0.8.7
+cow-utils v0.1.3
+cpubits v0.1.1
+cpufeatures v0.2.17
+cpufeatures v0.2.17 (*)
+cpufeatures v0.3.1
+cpufeatures v0.3.1 (*)
+crc32c v0.6.8
+crc32fast v1.5.2
+crc32fast v1.5.2 (*)
+crossbeam-channel v0.5.17
+crossbeam-channel v0.5.17 (*)
+crossbeam-deque v0.8.8
+crossbeam-deque v0.8.8 (*)
+crossbeam-epoch v0.9.21
+crossbeam-utils v0.8.23
+crypto-bigint v0.7.12
+crypto-bigint v0.7.12 (*)
+crypto-common v0.1.7
+crypto-common v0.2.2
+crypto-common v0.2.2 (*)
+crypto-primes v0.7.2
+cshake v0.2.1
+ctr v0.10.1
+ctr v0.10.1 (*)
+ctutils v0.4.9
+ctutils v0.4.9 (*)
+curve25519-dalek v5.1.0
+curve25519-dalek v5.1.0 (*)
+dashmap v6.2.1
+dashmap v6.2.1 (*)
+data-encoding v2.11.1
+data-url v0.3.2
+der v0.8.2
+der v0.8.2 (*)
+der_derive v0.8.0 (proc-macro)
+derive_more v2.1.1
+derive_more v2.1.1 (*)
+derive_more-impl v2.1.1 (proc-macro)
+digest v0.10.7
+digest v0.10.7 (*)
+digest v0.11.3
+digest v0.11.3 (*)
+displaydoc v0.2.7 (proc-macro)
+displaydoc v0.2.7 (proc-macro) (*)
+dragonbox_ecma v0.1.12
+dunce v1.0.5
+ecdsa v0.17.1
+ecdsa v0.17.1 (*)
+ed25519 v3.0.0
+ed25519-dalek v3.0.0
+ed25519-dalek v3.0.0 (*)
+either v1.19.0
+elliptic-curve v0.14.3
+elliptic-curve v0.14.3 (*)
+encoding_rs v0.8.44
+encoding_rs_io v0.1.8
+endian-type v0.2.0
+env_filter v2.0.0
+equivalent v1.0.3
+errno v0.3.14
+escape-simd v0.1.0
+event-listener v5.4.2
+event-listener v5.4.2 (*)
+event-listener-strategy v0.5.4
+fallible-iterator v0.3.0
+fallible-streaming-iterator v0.1.9
+fancy-regex v0.16.2
+fast-glob v1.1.2
+fast-glob v1.1.2 (*)
+fastrand v2.5.0
+fdeflate v0.3.7
+fearless_simd v1.4.0
+ff v0.14.0
+ff v0.14.0 (*)
+filetime v0.2.29
+filetime v0.2.29 (*)
+filtra v0.1.1
+filtra v0.1.1 (*)
+filtra_core v0.1.1
+filtra_core v0.1.1 (*)
+filtra_kernels v0.1.1
+filtra_types v0.1.1
+find-msvc-tools v0.1.14
+fixedbitset v0.5.7
+flate2 v1.1.10
+flate2 v1.1.10 (*)
+float-cmp v0.10.0
+float-cmp v0.9.0
+fnv v1.0.7
+foldhash v0.1.5
+foldhash v0.2.0
+font-types v0.12.7
+fontdb v0.24.0
+form_urlencoded v1.2.3
+form_urlencoded v1.2.3 (*)
+fs-set-times v0.20.3
+futf v0.1.5
+futures v0.3.34
+futures v0.3.34 (*)
+futures-channel v0.3.34
+futures-channel v0.3.34 (*)
+futures-core v0.3.34
+futures-executor v0.3.34
+futures-io v0.3.34
+futures-macro v0.3.34 (proc-macro)
+futures-sink v0.3.34
+futures-task v0.3.34
+futures-util v0.3.34
+futures-util v0.3.34 (*)
+generic-array v0.14.7
+generic-array v0.14.7 (*)
+getrandom v0.2.17
+getrandom v0.3.4
+getrandom v0.3.4 (*)
+getrandom v0.4.4
+getrandom v0.4.4 (*)
+ghash v0.6.0
+gif v0.14.2
+gif v0.14.2 (*)
+glob v0.3.4
+globset v0.4.21
+globwalk v0.8.1
+globwalk v0.8.1 (*)
+granit-parser v1.3.0
+group v0.14.0
+group v0.14.0 (*)
+half v2.7.1
+half v2.7.1 (*)
+halfbrown v0.4.0
+halfbrown v0.4.0 (*)
+harfrust v0.16.2
+hashbrown v0.14.5
+hashbrown v0.14.5 (*)
+hashbrown v0.15.5
+hashbrown v0.15.5 (*)
+hashbrown v0.16.1
+hashbrown v0.17.1
+hashbrown v0.17.1 (*)
+hashlink v0.9.1
+heck v0.5.0
+hex-simd v0.8.0
+hkdf v0.13.0
+hkdf v0.13.0 (*)
+hmac v0.13.0
+hmac v0.13.0 (*)
+hmac-sha1-compact v1.1.8
+html5ever v0.27.0
+html5ever v0.27.0 (*)
+http v1.5.0
+http v1.5.0 (*)
+httparse v1.10.1
+httpdate v1.0.3
+hybrid-array v0.4.15
+hybrid-array v0.4.15 (*)
+iana-time-zone v0.1.65
+icu_collections v2.3.0
+icu_collections v2.3.0 (*)
+icu_locale_core v2.3.0
+icu_locale_core v2.3.0 (*)
+icu_locale_fallback v2.3.0
+icu_locale_fallback_data v2.3.0
+icu_normalizer v2.3.0
+icu_normalizer v2.3.0 (*)
+icu_normalizer_data v2.3.0
+icu_properties v2.3.0
+icu_properties_data v2.3.0
+icu_provider v2.3.1
+icu_provider v2.3.1 (*)
+icu_segmenter v2.3.0
+icu_segmenter_data v2.3.0
+idna v1.1.0
+idna_adapter v1.2.2
+ignore v0.4.34
+image-webp v0.2.4
+imagesize v0.15.0
+imara-diff v0.2.0
+indexmap v2.14.2
+indexmap v2.14.2 (*)
+infer v0.22.0
+inout v0.2.5
+inout v0.2.5 (*)
+io-extras v0.19.0
+io-extras v0.19.0 (*)
+io-lifetimes v2.0.4
+io-lifetimes v3.0.1
+ipnet v2.12.2
+itertools v0.11.0
+itertools v0.15.0
+itertools v0.15.0 (*)
+itoa v1.0.18
+jiff-tzdb v1.0.0
+jobserver v0.1.35
+json-escape-simd v3.1.2
+json-escape-simd v3.1.2 (*)
+json-strip-comments v3.1.2
+keccak v0.2.2
+keccak v0.2.2 (*)
+kurbo v0.13.1
+kurbo v0.13.1 (*)
+lazy_static v1.5.1
+lazy-regex v3.6.2
+lazy-regex-proc_macros v3.6.2 (proc-macro)
+libc v0.2.192
+libm v0.2.16
+libsqlite3-sys v0.30.1
+litemap v0.8.3
+lock_api v0.4.14
+lock_api v0.4.14 (*)
+log v0.4.34
+mac v0.1.1
+markdown v1.0.0
+markup5ever v0.12.1
+markup5ever v0.12.1 (*)
+markup5ever_rcdom v0.3.0
+maybe-owned v0.3.4
+md-5 v0.11.0
+memchr v2.8.3
+memmap2 v0.9.12
+mime v0.3.17
+miniz_oxide v0.8.9
+miniz_oxide v0.9.1
+miniz_oxide v0.9.1 (*)
+mio v1.2.4
+multiversion_no_op v1.0.0 (proc-macro)
+naga v30.0.2
+naga-types v30.0.2
+new_debug_unreachable v1.0.6
+nibble_vec v0.1.0
+nix v0.31.3
+nodejs-built-in-modules v1.0.0
+nohash-hasher v0.2.0
+nom v8.0.0
+nonmax v0.5.5
+normpath v1.5.2
+nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base)
+nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base) (*)
+nsh-bundler v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-bundler)
+nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core)
+nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core) (*)
+nsh-dev v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-dev)
+nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine)
+nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine) (*)
+nsh-i18n v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-i18n)
+nsh-i18n v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-i18n) (*)
+nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js)
+nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js) (*)
+nsh-macros v0.11.1 (proc-macro) (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-macros)
+nsh-package v0.11.1
+nsh-package v0.11.1 (*)
+nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package)
+nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package) (*)
+nsh-personal-offline-model v0.1.0 (JOB/personal/evidence/task-d4c94dd59161/native)
+nsh-testing v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing)
+nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater)
+nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater) (*)
+nu-ansi-term v0.50.3
+num-bigint v0.5.1
+num-bigint v0.5.1 (*)
+num-integer v0.1.47
+num-traits v0.2.19
+num-traits v0.2.19 (*)
+objc2 v0.6.5
+objc2 v0.6.5 (*)
+objc2-core-foundation v0.3.2
+objc2-encode v4.1.0
+objc2-io-surface v0.3.2
+once_cell v1.21.4
+onig v6.5.3
+onig_sys v69.9.3
+ordered-float v5.5.1
+outref v0.5.2
+oxc v0.153.0
+oxc v0.153.0 (*)
+oxc_allocator v0.153.0
+oxc_allocator v0.153.0 (*)
+oxc_ast v0.153.0
+oxc_ast v0.153.0 (*)
+oxc_ast_macros v0.153.0 (proc-macro)
+oxc_ast_macros v0.153.0 (proc-macro) (*)
+oxc_ast_visit v0.153.0
+oxc_ast_visit v0.153.0 (*)
+oxc_codegen v0.153.0
+oxc_compat v0.153.0
+oxc_compat v0.153.0 (*)
+oxc_data_structures v0.153.0
+oxc_data_structures v0.153.0 (*)
+oxc_diagnostics v0.153.0
+oxc_diagnostics v0.153.0 (*)
+oxc_ecmascript v0.153.0
+oxc_ecmascript v0.153.0 (*)
+oxc_estree v0.153.0
+oxc_estree v0.153.0 (*)
+oxc_index v5.0.0
+oxc_index v5.0.0 (*)
+oxc_isolated_declarations v0.153.0
+oxc_mangler v0.153.0
+oxc_mangler v0.153.0 (*)
+oxc_minifier v0.153.0
+oxc_parser v0.153.0
+oxc_parser v0.153.0 (*)
+oxc_regular_expression v0.153.0
+oxc_regular_expression v0.153.0 (*)
+oxc_resolver v11.24.3
+oxc_resolver v11.24.3 (*)
+oxc_semantic v0.153.0
+oxc_semantic v0.153.0 (*)
+oxc_sourcemap v9.0.0
+oxc_sourcemap v9.0.0 (*)
+oxc_span v0.153.0
+oxc_span v0.153.0 (*)
+oxc_str v0.153.0
+oxc_str v0.153.0 (*)
+oxc_syntax v0.153.0
+oxc_syntax v0.153.0 (*)
+oxc_transformer v0.153.0
+oxc_transformer v0.153.0 (*)
+oxc_transformer_plugins v0.153.0
+oxc_traverse v0.153.0
+oxc_traverse v0.153.0 (*)
+oxc-browserslist v5.0.1
+p256 v0.14.0
+p384 v0.14.0
+p521 v0.14.1
+parking_lot v0.12.5
+parking_lot_core v0.9.12
+parking_lot_core v0.9.12 (*)
+pathdiff v0.2.3
+pawko-album v0.3.0 (JOB/shared/album)
+pawko-personal-shared v0.1.0 (JOB/personal/shared)
+pawko-personal-trust v0.1.0 (JOB/personal/trust)
+pawko-personal-trust v0.1.0 (JOB/personal/trust) (*)
+pbkdf2 v0.13.0
+pem-rfc7468 v1.0.0
+percent-encoding v2.3.2
+petgraph v0.8.3
+phf v0.11.3
+phf v0.14.0
+phf v0.14.0 (*)
+phf_codegen v0.11.3
+phf_generator v0.11.3
+phf_generator v0.11.3 (*)
+phf_generator v0.14.0
+phf_macros v0.14.0 (proc-macro)
+phf_shared v0.11.3
+phf_shared v0.11.3 (*)
+phf_shared v0.14.0
+phf_shared v0.14.0 (*)
+pico-args v0.5.0
+pin-project v1.1.13
+pin-project-internal v1.1.13 (proc-macro)
+pin-project-lite v0.2.17
+pkcs1 v0.8.0-rc.5
+pkcs8 v0.11.0
+pkcs8 v0.11.0 (*)
+pkg-config v0.3.34
+png v0.18.1
+pnp v0.12.12
+poly1305 v0.9.1
+polycool v0.4.0
+polyval v0.7.3
+postcard v1.1.3
+potential_utf v0.1.6
+potential_utf v0.1.6 (*)
+ppv-lite86 v0.2.21
+precomputed-hash v0.1.1
+primefield v0.14.0
+primefield v0.14.0 (*)
+primeorder v0.14.0
+primeorder v0.14.0 (*)
+proc-macro-crate v3.5.0
+proc-macro2 v1.0.107
+proc-macro2 v1.0.107 (*)
+quick-error v2.0.1
+quickjs-jit v0.15.3
+quickjs-jit v0.15.3 (*)
+quickjs-jit-core v0.15.3
+quickjs-jit-macro v0.15.3 (proc-macro)
+quickjs-jit-stdlib v0.15.3
+quickjs-jit-sys v0.15.3
+quickjs-jit-sys v0.15.3 (*)
+quote v1.0.47
+quote v1.0.47 (*)
+radix_trie v0.3.0
+rand v0.10.3
+rand v0.10.3 (*)
+rand v0.8.8
+rand v0.9.5
+rand_chacha v0.9.0
+rand_core v0.10.1
+rand_core v0.6.4
+rand_core v0.9.5
+rand_core v0.9.5 (*)
+rayon v1.12.0
+rayon v1.12.0 (*)
+rayon-core v1.13.0
+read-fonts v0.47.0
+read-fonts v0.47.0 (*)
+regex v1.13.1
+regex v1.13.1 (*)
+regex-automata v0.4.18
+regex-automata v0.4.18 (*)
+regex-cursor v0.1.5
+regex-syntax v0.8.11
+regress v0.12.0
+regress v0.12.0 (*)
+relative-path v2.0.2
+resvg v0.51.0
+resvg v0.51.0 (*)
+rfc6979 v0.6.0
+rgb v0.8.53
+ring v0.17.14
+ring v0.17.14 (*)
+rolldown v1.2.13
+rolldown_common v1.2.13
+rolldown_common v1.2.13 (*)
+rolldown_dev_common v1.2.13
+rolldown_devtools v1.2.13
+rolldown_devtools v1.2.13 (*)
+rolldown_devtools_action v1.2.13
+rolldown_devtools_action v1.2.13 (*)
+rolldown_ecmascript v1.2.13
+rolldown_ecmascript v1.2.13 (*)
+rolldown_ecmascript_utils v1.2.13
+rolldown_error v1.2.13
+rolldown_error v1.2.13 (*)
+rolldown_fs v1.2.13
+rolldown_fs v1.2.13 (*)
+rolldown_plugin v1.2.13
+rolldown_plugin v1.2.13 (*)
+rolldown_plugin_asset_module v1.2.13
+rolldown_plugin_chunk_import_map v1.2.13
+rolldown_plugin_copy_module v1.2.13
+rolldown_plugin_data_url v1.2.13
+rolldown_plugin_hmr v1.2.13
+rolldown_plugin_lazy_compilation v1.2.13
+rolldown_plugin_oxc_runtime v1.2.13
+rolldown_plugin_utils v1.2.13
+rolldown_plugin_utils v1.2.13 (*)
+rolldown_resolver v1.2.13
+rolldown_resolver v1.2.13 (*)
+rolldown_sourcemap v1.2.13
+rolldown_sourcemap v1.2.13 (*)
+rolldown_std_utils v1.2.13
+rolldown_std_utils v1.2.13 (*)
+rolldown_tracing v1.2.13
+rolldown_tracing v1.2.13 (*)
+rolldown_utils v1.2.13
+rolldown_utils v1.2.13 (*)
+rolldown-ariadne v0.6.0
+ropey v1.6.1
+ropey v1.6.1 (*)
+roxmltree v0.21.3
+roxmltree v0.21.3 (*)
+rsa v0.10.0-rc.19
+rusqlite v0.32.1
+rusqlite v0.32.1 (*)
+rust-i18n v4.2.4
+rust-i18n-macro v4.2.4 (proc-macro)
+rust-i18n-support v4.2.4
+rust-i18n-support v4.2.4 (*)
+rustc_version v0.4.1
+rustc_version v0.4.1 (*)
+rustc-hash v1.1.0
+rustc-hash v2.1.3
+rustix v1.1.6
+rustix v1.1.6 (*)
+rustls v0.23.46
+rustls v0.23.46 (*)
+rustls-pki-types v1.15.1
+rustls-pki-types v1.15.1 (*)
+rustls-platform-verifier v0.7.1
+rustls-platform-verifier v0.7.1 (*)
+rustls-webpki v0.103.17
+rustversion v1.0.23 (proc-macro)
+ryu v1.0.23
+same-file v1.0.6
+scopeguard v1.2.0
+sec1 v0.8.1
+security-framework v3.7.0
+security-framework-sys v2.17.0
+security-framework-sys v2.17.0 (*)
+self_cell v1.3.0
+semver v1.0.28
+seq-macro v0.3.6 (proc-macro)
+serde v1.0.229
+serde v1.0.229 (*)
+serde_core v1.0.229
+serde_derive v1.0.229 (proc-macro)
+serde_derive v1.0.229 (proc-macro) (*)
+serde_json v1.0.154
+serde_json v1.0.154 (*)
+serde_spanned v0.6.9
+serde_spanned v0.6.9 (*)
+serde-saphyr v1.3.0
+sha1 v0.10.7
+sha1 v0.11.0
+sha1 v0.11.0 (*)
+sha2 v0.10.9
+sha2 v0.10.9 (*)
+sha2 v0.11.1
+sha2 v0.11.1 (*)
+sha3 v0.12.0
+shake v0.1.0
+sharded-slab v0.1.7
+shlex v2.0.1
+signature v3.0.0
+signature v3.0.0 (*)
+simd-adler32 v0.3.10
+simd-json v0.18.1
+simd-json v0.18.1 (*)
+simdutf8 v0.1.5
+simplecss v0.2.2
+simplecss v0.2.2 (*)
+siphasher v1.0.4
+skrifa v0.50.0
+skrifa v0.50.0 (*)
+slab v0.4.12
+slotmap v1.1.1
+smallvec v1.16.3
+smallvec v1.16.3 (*)
+smawk v0.3.3
+socket2 v0.6.5
+spki v0.8.1
+spki v0.8.1 (*)
+sponge-cursor v0.1.0
+stable_deref_trait v1.2.1
+static_assertions v1.1.0
+str_indices v0.4.4
+strict-num v0.1.1
+strict-num v0.1.1 (*)
+string_cache v0.8.9
+string_cache_codegen v0.5.4
+string_wizard v1.2.13
+string_wizard v1.2.13 (*)
+subtle v2.6.1
+sugar_path v3.0.0
+sugar_path v3.0.0 (*)
+svgtypes v0.16.2
+svgtypes v0.16.2 (*)
+syn v2.0.119
+syn v2.0.119 (*)
+syn v3.0.9
+syn v3.0.9 (*)
+synstructure v0.14.0
+synstructure v0.14.0 (*)
+syntect v5.3.0
+syntect v5.3.0 (*)
+taffy v0.17.0
+tar v0.4.46
+tendril v0.4.3
+tendril v0.4.3 (*)
+termcolor v1.4.1
+textwrap v0.16.4
+thiserror v2.0.21
+thiserror v2.0.21 (*)
+thiserror-impl v2.0.21 (proc-macro)
+thread_local v1.1.10
+tiny-skia v0.12.0
+tiny-skia-path v0.12.0
+tiny-skia-path v0.12.0 (*)
+tinystr v0.8.4
+tinystr v0.8.4 (*)
+tinyvec v1.13.3
+tokio v1.53.3
+tokio v1.53.3 (*)
+tokio-macros v2.7.2 (proc-macro)
+tokio-rustls v0.26.6
+tokio-tungstenite v0.28.0
+tokio-tungstenite v0.28.0 (*)
+toml v0.8.23
+toml_datetime v0.6.11
+toml_datetime v0.6.11 (*)
+toml_datetime v1.1.2+spec-1.1.0
+toml_edit v0.22.27
+toml_edit v0.25.17+spec-1.1.0
+toml_parser v1.1.5+spec-1.1.0
+toml_write v0.1.2
+tracing v0.1.44
+tracing v0.1.44 (*)
+tracing-attributes v0.1.31 (proc-macro)
+tracing-core v0.1.36
+tracing-core v0.1.36 (*)
+tracing-serde v0.2.0
+tracing-subscriber v0.3.23
+tracing-subscriber v0.3.23 (*)
+triomphe v0.1.17
+ts-rs v12.0.1
+ts-rs-macros v12.0.1 (proc-macro)
+tungstenite v0.28.0
+tungstenite v0.30.0
+two-face v0.4.5
+typed-path v0.13.0
+typedmap v0.6.0
+typenum v1.20.1
+unicode-bidi v0.3.18
+unicode-id v0.3.7
+unicode-id-start v1.5.0
+unicode-ident v1.0.27
+unicode-linebreak v0.1.5
+unicode-properties v0.1.5
+unicode-script v0.5.9
+unicode-segmentation v1.13.3
+unicode-vo v0.1.0
+unicode-width v0.2.2
+unicode-xid v0.2.6
+universal-hash v0.6.1
+universal-hash v0.6.1 (*)
+untrusted v0.9.0
+ureq v3.5.2
+ureq v3.5.2 (*)
+ureq-proto v0.7.1
+url v2.5.9
+url v2.5.9 (*)
+usvg v0.51.0
+utf-8 v0.7.6
+utf8_iter v1.0.4
+utf8-zero v0.8.1
+uuid v1.28.0
+value-trait v0.12.2
+vcpkg v0.2.15
+version_check v0.9.5
+vfs v0.13.0
+vsimd v0.8.0
+vte v0.15.0
+walkdir v2.5.0
+walkdir v2.5.0 (*)
+webpki-roots v0.26.11
+webpki-roots v1.0.12
+webpki-roots v1.0.12 (*)
+weezl v0.1.12
+winnow v0.7.15
+winnow v1.0.4
+wnaf v0.14.1
+writeable v0.6.4
+wuff v0.2.10
+wuff v0.2.10 (*)
+x25519-dalek v3.0.0
+xml5ever v0.18.1
+xmlwriter v0.1.0
+xxhash-rust v0.8.19
+yansi v1.0.1
+yoke v0.8.3
+yoke v0.8.3 (*)
+yoke-derive v0.8.4 (proc-macro)
+zerocopy v0.8.63
+zerocopy v0.8.63 (*)
+zerocopy-derive v0.8.63 (proc-macro)
+zerofrom v0.1.8
+zerofrom v0.1.8 (*)
+zerofrom-derive v0.1.8 (proc-macro)
+zeroize v1.9.1
+zerotrie v0.2.5
+zerotrie v0.2.5 (*)
+zerovec v0.11.8
+zerovec v0.11.8 (*)
+zerovec-derive v0.11.6 (proc-macro)
+zip v9.4.1
+zlib-rs v0.6.8
+zmij v1.0.23
+zopfli v0.8.4
+zstd v0.14.3
+zstd v0.14.3 (*)
+zstd-safe v8.2.0
+zstd-sys v2.1.2+zstd.1.5.7
+zune-core v0.5.3
+zune-jpeg v0.5.15
+SYNTAX sha256 ea0da56d0446cefc5df95e277ce25d1d1b2ada6d143946d12493bcfe93134fe5 embedded_bytes 921717
+METADATA syntax gradle
+METADATA syntax Java Server Page (JSP)
+METADATA syntax Java
+METADATA syntax java
+METADATA syntax Javadoc
+METADATA syntax javadoc_block_tag_terminator
+METADATA syntax Java Properties
+METADATA syntax Kotlin
+METADATA syntax java
+METADATA component_doc `name` (Swift `NshAppView.register(component:)`, Java
+SCAN tree rows=    1775 java_hits=0
+SCAN images rows=    9904 java_hits=0
+SCAN symbols rows=  503450 java_hits=0
+SCAN linked rows=       9 java_hits=0
+SCAN strings rows=   73051 runtime_hits=0 generic_hits_above
+fresh PID 98801 TEXT /private/tmp/pawko-p07-script.xYvimoaW/target/debug/deps/offline_model-c42664a833d51ef7
+reopen PID 98587 TEXT /private/tmp/pawko-p07-script.xYvimoaW/target/debug/deps/offline_model-c42664a833d51ef7
+verify PID 98864 TEXT /private/tmp/pawko-p07-script.xYvimoaW/target/debug/deps/offline_model-c42664a833d51ef7
+ 479 build
+   2 failed
+   1 fresh
+   2 recover
+   1 reopen
+   2 verify
+build PID 89158 PPID 89157 COMM cargo
+build PID 89165 PPID 89158 COMM (rustc)
+build PID 89189 PPID 89158 COMM (rustc)
+build PID 89191 PPID 89158 COMM /Users/gouzi/.ru
+build PID 89199 PPID 89158 COMM (build-script-bu
+build PID 89158 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 89348 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 91500 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 98150 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+ece3b6af812fa4220cecaaea575708e06334d66eed83e1e39f5b23d76eef45f9  /private/tmp/pawko-p07-script.xYvimoaW/images
+(build-script-bu
+(cargo)
+(cc)
+(clang)
+(ld)
+(offline_model-c
+(rustc)
+/Applications/Xc
+/private/tmp/paw
+/Users/gouzi/.ru
+<defunct>
+cargo
+P07_SYNTHETIC_COMMANDS_OK

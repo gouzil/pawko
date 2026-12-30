@@ -1,0 +1,88 @@
+git grep -nE 'VoiceRuntime|voice_service|parse_scripted_command|PauseAlbum|ResumeAlbum' fcd5d11 -- personal :!personal/evidence
+
+exit 1 (no match)
+
+
+
+git grep -nE 'parse_scripted_command|VoiceRuntime::new' fcd5d11 -- personal/evidence *.rs
+
+exit 1 (no match)
+
+
+
+git grep -nE 'pawko.split.(open|update)|host.execute' fcd5d11 -- personal/shared/src/page.rs
+
+exit 0 (matches)
+
+fcd5d11:personal/shared/src/page.rs:42:    host.execute(|service| {
+fcd5d11:personal/shared/src/page.rs:44:            "pawko.split.open" => false,
+fcd5d11:personal/shared/src/page.rs:45:            "pawko.split.update" => true,
+fcd5d11:personal/shared/src/page.rs:70:    if method != "pawko.split.open" && method != "pawko.split.update" {
+
+git grep -nE 'parse_scripted_command|fn control\(|fn d04_synthetic|struct AlbumProgress|^\#[cfg(test)]|mod d_scenarios' 34b46f6 -- shared/album/src/commands.rs shared/album/src/lib.rs shared/album/src/d_scenarios.rs
+
+exit 0 (matches)
+
+34b46f6:shared/album/src/commands.rs:27:pub fn parse_scripted_command(text: &str) -> Result<Command, Refusal> {
+34b46f6:shared/album/src/commands.rs:192:        assert_eq!(parse_scripted_command("别说话"), Ok(Command::StopSpeaking));
+34b46f6:shared/album/src/commands.rs:193:        assert_eq!(parse_scripted_command(" 安静！"), Ok(Command::StopSpeaking));
+34b46f6:shared/album/src/commands.rs:194:        assert_eq!(parse_scripted_command("暂停相册"), Ok(Command::PauseAlbum));
+34b46f6:shared/album/src/commands.rs:195:        assert_eq!(parse_scripted_command("继续相册"), Ok(Command::ResumeAlbum));
+34b46f6:shared/album/src/commands.rs:196:        assert_eq!(parse_scripted_command("全部停下"), Ok(Command::StopAll));
+34b46f6:shared/album/src/commands.rs:197:        assert_eq!(parse_scripted_command("交给手机继续"), Ok(Command::HandOffToPhone));
+34b46f6:shared/album/src/commands.rs:198:        assert_eq!(parse_scripted_command("暂停"), Err(Refusal::Unrecognized));
+34b46f6:shared/album/src/commands.rs:199:        assert_eq!(parse_scripted_command("帮我删除相册"), Err(Refusal::Forbidden));
+34b46f6:shared/album/src/commands.rs:200:        assert_eq!(parse_scripted_command(""), Err(Refusal::Unrecognized));
+34b46f6:shared/album/src/d_scenarios.rs:15:        deliver_after_disconnect, parse_scripted_command, AllStop, Command as ScriptedCommand,
+34b46f6:shared/album/src/d_scenarios.rs:129:struct AlbumProgress {
+34b46f6:shared/album/src/d_scenarios.rs:662:    let command = parse_scripted_command("暂停相册").unwrap();
+34b46f6:shared/album/src/d_scenarios.rs:678:fn control(
+34b46f6:shared/album/src/d_scenarios.rs:697:fn d04_synthetic_commands_pause_continue_isolated_from_checklist_and_old_audio() {
+34b46f6:shared/album/src/d_scenarios.rs:703:    assert_eq!(parse_scripted_command("别说话"), Ok(ScriptedCommand::StopSpeaking));
+34b46f6:shared/album/src/d_scenarios.rs:712:    assert_eq!(parse_scripted_command("暂停相册"), Ok(ScriptedCommand::PauseAlbum));
+34b46f6:shared/album/src/d_scenarios.rs:722:    assert_eq!(parse_scripted_command("继续相册"), Ok(ScriptedCommand::ResumeAlbum));
+34b46f6:shared/album/src/d_scenarios.rs:1035:    assert_eq!(parse_scripted_command("全部停下"), Ok(ScriptedCommand::StopAll));
+34b46f6:shared/album/src/lib.rs:8:mod d_scenarios;
+
+git grep -nE 'parse_scripted_command|PauseAlbum|ResumeAlbum' 34b46f6 -- shared/album/src :!shared/album/src/commands.rs :!shared/album/src/d_scenarios.rs
+
+exit 1 (no match)
+
+
+
+git grep -nE 'step\(|begin_capture|capture_segment|complete_capture|play_segment' f9017ae -- personal/evidence/task-4a9c763eba4c/overlap.rs
+
+exit 0 (matches)
+
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:110:            probe.step(1);
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:118:    fn step(&mut self, number: u32) {
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:119:        let step = self.list.step().unwrap();
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:136:        let c = v.begin_capture(p, t, &format!("c-{id}")).unwrap();
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:140:        assert_eq!(v.capture_segment(p, t, &c, &mic, id).unwrap(), id);
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:141:        assert_eq!(v.play_segment(p, t, &b, &spk, id).unwrap(), format!("合成播报：{id}"));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:142:        assert_eq!(v.capture_segment(p, t, &c, &mic, id), Err(Error::Duplicate));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:143:        assert_eq!(v.play_segment(p, t, &b, &spk, id), Err(Error::Duplicate));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:165:        let input = v.complete_capture(p, t, &c).unwrap();
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:186:        assert_eq!(v.complete_capture(p, t, &c), Err(Error::Stale));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:202:        assert_eq!(v.capture_segment(p, t, &mic_route, "late-mic", "discard"), Err(Error::Stale));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:203:        assert_eq!(v.play_segment(p, t, &speaker_route, "late-speaker", "discard"), Err(Error::Stale));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:223:        assert_eq!(v.complete_capture(p, t, &mic_route), Err(Error::Stale));
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:260:                        self.step(2);
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:301:                self.step(3);
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:315:            self.step(4);
+f9017ae:personal/evidence/task-4a9c763eba4c/overlap.rs:334:            assert_eq!(self.list.step(), None);
+
+git grep -nE 'host recovery required|acknowledge_stop|emergency_stop' 8e1934e -- personal/evidence/task-8d856c7d625c/emergency.rs
+
+exit 0 (matches)
+
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:28:        assert_eq!(denied, "host recovery required");
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:64:        } = self.voice.emergency_stop()
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:81:            self.voice.acknowledge_stop(&self.policy, &old, ack(first)),
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:85:        assert_eq!(self.voice.emergency_stop(), waiting(true, true));
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:92:            self.voice.acknowledge_stop(&self.policy, &stop, ack(first)),
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:101:            self.voice.acknowledge_stop(&self.policy, &stop, ack(first)),
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:105:        assert_eq!(self.voice.emergency_stop(), waiting(!first, first));
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:130:            .acknowledge_stop(&self.policy, &stop, ack(!first))
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:145:                self.voice.acknowledge_stop(&self.policy, &stop, ack(route)),
+8e1934e:personal/evidence/task-8d856c7d625c/emergency.rs:150:        assert_eq!(self.voice.emergency_stop(), Transition::Stopped);
