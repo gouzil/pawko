@@ -1407,11 +1407,13 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
               let text = String(bytes: buffer.prefix(length), encoding: .utf8),
               let value = (try? JSONSerialization.jsonObject(with: Data(buffer.prefix(length)))) as? [String: Any]
         else { nativeTestFailure("services snapshot") }
-        let rootKeys: Set<String> = ["state", "generation", "view", "view_label", "observation_mode", "entries", "lifecycle", "stats"]
+        let rootKeys: Set<String> = ["state", "generation", "view", "view_label", "observation_mode", "entries", "lifecycle", "stats", "isolation"]
         let entryKeys: Set<String> = ["id", "label", "package", "capability", "interface", "package_version", "source", "location", "location_kind", "device", "installed_locally", "enabled", "compatible", "availability", "required", "optional", "selected", "actual", "status", "status_label", "observation"]
         let depKeys: Set<String> = ["name", "version"]
         let lifecycleKeys: Set<String> = ["id", "package", "state", "state_label", "starts"]
         let statsKeys: Set<String> = ["spawns", "stops", "grants", "installs", "dynamic_loads", "reads", "lifecycle_grants"]
+        let isolationKeys: Set<String> = ["selected", "effective", "blocked", "gate_label", "revision", "faults", "decisions_label", "observation", "recovery_label", "attempts_label", "exit_label", "pending_task", "pending_label", "lease_token_label", "lease_resubmit_label", "service_ticket_label", "old_callback_label", "callback_count", "peer_label", "personal_label", "authorized", "starts", "fallbacks", "restores", "spawns", "stops"]
+        let faultKeys: Set<String> = ["package", "kind", "label"]
         guard Set(value.keys).isSubset(of: rootKeys) else { nativeTestFailure("private fields in services") }
         for entry in value["entries"] as? [[String: Any]] ?? [] {
             guard Set(entry.keys).isSubset(of: entryKeys) else { nativeTestFailure("private fields in services") }
@@ -1423,6 +1425,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         for item in value["lifecycle"] as? [[String: Any]] ?? [] {
             guard Set(item.keys).isSubset(of: lifecycleKeys) else { nativeTestFailure("private fields in services") }
+        }
+        if let iso = value["isolation"] as? [String: Any] {
+            guard Set(iso.keys).isSubset(of: isolationKeys) else { nativeTestFailure("private fields in services") }
+            for fault in iso["faults"] as? [[String: Any]] ?? [] {
+                guard Set(fault.keys).isSubset(of: faultKeys) else { nativeTestFailure("private fields in services") }
+            }
         }
         if let stats = value["stats"] as? [String: Any] {
             guard Set(stats.keys).isSubset(of: statsKeys) else { nativeTestFailure("private fields in services") }
@@ -1643,6 +1651,318 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: poll)
     }
 
+    private func testServicesFaultCrash() {
+        openServicesPage()
+        let deadline = Date().addingTimeInterval(50)
+        var stage = 0
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("services fault crash stage \(stage)") }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            guard let root = servicesContainer, servicesSeen(servicesId) else { return }
+            switch stage {
+            case 0:
+                guard servicesState == "present" else { return }
+                _ = servicesControl("fault-setup")
+                refreshServices()
+                stage = 1
+            case 1:
+                guard servicesState == "present",
+                      containsCaption(root, "故障定位 选中：画册 · 生效：画册 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "授权：已授权"),
+                      containsCaption(root, "故障项：无"),
+                      containsCaption(root, "观测：受监管本机进程 · 最近退出：无 · 恢复状态：运行中 · 尝试：无 · 启动：1 回退：0 重开：0"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：有效 · 重派检查：未测试"),
+                      containsCaption(root, "服务票据：有效 · 旧回调：已接受（执行 1 次）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                stage = 2
+                _ = servicesControl("fault-crash-child")
+            case 2:
+                _ = servicesControl("fault-poll")
+                refreshServices()
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：紧凑 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）"),
+                      containsCaption(root, "观测：受监管本机进程 · 最近退出：73 · 恢复状态：已回退到 紧凑 · 尝试：画册、紧凑 · 启动：2 回退：1 重开：0"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：有效 · 重派检查：Pending（不重派）"),
+                      containsCaption(root, "服务票据：已失效 · 旧回调：已拒绝（执行 1 次）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                print("NATIVE_P10_CRASH_PASS: exit=73 fault=画册:restart_failed fallback=紧凑 old_ticket=invalid old_callback=rejected pending=not_redispatched peer=running personal=preserved")
+                fflush(stdout)
+                stage = 3
+                _ = servicesControl("fault-disable-compact")
+                refreshServices()
+            case 3:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：宿主健康检查 · 最近退出：73 · 恢复状态：已停用 紧凑 · 尝试：无 · 启动：2 回退：1 重开：0"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：有效 · 重派检查：Pending（不重派）"),
+                      containsCaption(root, "服务票据：已失效 · 旧回调：已拒绝（执行 1 次）")
+                else { return }
+                print("NATIVE_P10_DISABLE_PASS: disabled=紧凑:disabled_by_user effective=none faults=retained")
+                fflush(stdout)
+                _ = servicesControl("shutdown")
+                NSApp.terminate(nil)
+            default: nativeTestFailure("services fault crash driver")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: poll)
+    }
+    private func testServicesFaultRecover() {
+        openServicesPage()
+        let deadline = Date().addingTimeInterval(70)
+        var stage = 0
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("services fault recover stage \(stage)") }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            if stage == 3 {
+                guard page == 0, servicesId == 0 else { return }
+                openServicesPage()
+                stage = 4
+                return
+            }
+            guard let root = servicesContainer, servicesSeen(servicesId) else { return }
+            switch stage {
+            case 0:
+                guard servicesState == "present" else { return }
+                _ = servicesControl("fault-restore")
+                refreshServices()
+                stage = 1
+            case 1:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：是 · 门禁：需确认旧进程已停止 · 修订："),
+                      containsCaption(root, "授权：未授权"),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：宿主健康检查 · 最近退出：73 · 恢复状态：重开待确认 · 尝试：无 · 启动：2 回退：1 重开：1"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：Stale（已拒绝） · 重派检查：Pending（不重派）"),
+                      containsCaption(root, "服务票据：未激活 · 旧回调：未注册（执行 0 次）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                print("NATIVE_P10_REOPEN_PASS: retained=fault+disabled blocked=1 lease_old=stale pending=not_redispatched")
+                fflush(stdout)
+                guard let close = nshControl(root, "故障操作 关闭故障项 画册"), close.accessibilityPerformPress()
+                else { nativeTestFailure("p10 blocked enable control") }
+                stage = 2
+            case 2:
+                guard containsCaption(root, "故障操作已失效"),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：是 · 门禁：需确认旧进程已停止")
+                else { return }
+                navigationButtons[0].performClick(nil)
+                stage = 3
+            case 4:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：是 · 门禁：需确认旧进程已停止 · 修订："),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：Stale（已拒绝） · 重派检查：Pending（不重派）")
+                else { return }
+                let blockedStart = servicesControl("fault-start")
+                guard blockedStart["recovery_label"] as? String == "启动被阻断",
+                      blockedStart["gate_label"] as? String == "需确认旧进程已停止",
+                      blockedStart["attempts_label"] as? String == "无",
+                      blockedStart["blocked"] as? Bool == true,
+                      blockedStart["effective"] as? String == "无",
+                      blockedStart["decisions_label"] as? String == "画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"
+                else { nativeTestFailure("p10 start before ack") }
+                refreshServices()
+                stage = 5
+            case 5:
+                guard containsCaption(root, "阻塞：是 · 门禁：需确认旧进程已停止 · 修订："),
+                      containsCaption(root, "恢复状态：启动被阻断 · 尝试：无"),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）")
+                else { return }
+                guard let ack = nshControl(root, "故障操作 确认旧进程已停止"), ack.accessibilityPerformPress()
+                else { nativeTestFailure("p10 ack control") }
+                stage = 6
+            case 6:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "恢复状态：已确认旧进程停止 · 尝试：无")
+                else { return }
+                let quarantinedStart = servicesControl("fault-start")
+                guard quarantinedStart["recovery_label"] as? String == "启动被阻断",
+                      quarantinedStart["gate_label"] as? String == "需显式启用",
+                      quarantinedStart["attempts_label"] as? String == "无",
+                      quarantinedStart["blocked"] as? Bool == false,
+                      quarantinedStart["decisions_label"] as? String == "画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"
+                else { nativeTestFailure("p10 start while quarantined") }
+                refreshServices()
+                stage = 7
+            case 7:
+                guard containsCaption(root, "门禁：需显式启用 · 修订："),
+                      containsCaption(root, "恢复状态：启动被阻断 · 尝试：无"),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）")
+                else { return }
+                guard let close = nshControl(root, "故障操作 关闭故障项 画册"), close.accessibilityPerformPress()
+                else { nativeTestFailure("p10 enable control") }
+                stage = 8
+            case 8:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "故障项：紧凑：用户停用（已隔离）"),
+                      !containsCaption(root, "故障项：画册：重启失败")
+                else { return }
+                let unauthorized = servicesControl("fault-start")
+                guard unauthorized["recovery_label"] as? String == "启动被阻断",
+                      unauthorized["gate_label"] as? String == "需授权",
+                      unauthorized["attempts_label"] as? String == "无",
+                      unauthorized["blocked"] as? Bool == true,
+                      unauthorized["authorized"] as? Bool == false,
+                      unauthorized["decisions_label"] as? String == "紧凑：用户停用（已隔离）"
+                else { nativeTestFailure("p10 start without authorization") }
+                refreshServices()
+                stage = 9
+            case 9:
+                guard containsCaption(root, "阻塞：是 · 门禁：需授权 · 修订："),
+                      containsCaption(root, "授权：未授权"),
+                      containsCaption(root, "恢复状态：启动被阻断 · 尝试：无"),
+                      containsCaption(root, "故障项：紧凑：用户停用（已隔离）")
+                else { return }
+                guard let ack = nshControl(root, "故障操作 确认旧进程已停止"), ack.accessibilityPerformPress()
+                else { nativeTestFailure("p10 second ack control") }
+                stage = 10
+            case 10:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "恢复状态：已确认旧进程停止 · 尝试：无")
+                else { return }
+                let grant = servicesControl("fault-grant")
+                guard grant["authorized"] as? Bool == true,
+                      grant["service_ticket_label"] as? String == "有效",
+                      grant["old_callback_label"] as? String == "已接受",
+                      grant["callback_count"] as? Int == 1
+                else { nativeTestFailure("p10 grant") }
+                refreshServices()
+                stage = 11
+            case 11:
+                guard containsCaption(root, "授权：已授权"),
+                      containsCaption(root, "服务票据：有效 · 旧回调：已接受（执行 1 次）"),
+                      containsCaption(root, "故障项：紧凑：用户停用（已隔离）")
+                else { return }
+                let failed = servicesControl("fault-start-fail")
+                guard failed["recovery_label"] as? String == "已阻断（无回退）",
+                      failed["gate_label"] as? String == "隔离中（无回退）",
+                      failed["attempts_label"] as? String == "画册",
+                      failed["effective"] as? String == "无",
+                      failed["blocked"] as? Bool == false,
+                      failed["decisions_label"] as? String == "画册：重启失败（已隔离）；紧凑：用户停用（已隔离）",
+                      failed["service_ticket_label"] as? String == "已失效",
+                      failed["old_callback_label"] as? String == "已拒绝",
+                      failed["callback_count"] as? Int == 1
+                else { nativeTestFailure("p10 start fail again") }
+                refreshServices()
+                stage = 12
+            case 12:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：隔离中（无回退） · 修订："),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：宿主健康检查 · 最近退出：73 · 恢复状态：已阻断（无回退） · 尝试：画册 · 启动：2 回退：1 重开：1"),
+                      containsCaption(root, "服务票据：已失效 · 旧回调：已拒绝（执行 1 次）")
+                else { return }
+                guard let close = nshControl(root, "故障操作 关闭故障项 画册"), close.accessibilityPerformPress()
+                else { nativeTestFailure("p10 second enable control") }
+                stage = 13
+            case 13:
+                guard containsCaption(root, "故障项：紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "门禁：无 · 修订："),
+                      !containsCaption(root, "故障项：画册：重启失败")
+                else { return }
+                guard let start = nshControl(root, "故障操作 启动 画册"), start.accessibilityPerformPress()
+                else { nativeTestFailure("p10 start control") }
+                stage = 14
+            case 14:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：画册 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "故障项：紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：受监管本机进程 · 最近退出：73 · 恢复状态：已恢复到 画册 · 尝试：画册 · 启动：3 回退：1 重开：1"),
+                      containsCaption(root, "服务票据：已失效 · 旧回调：已拒绝（执行 1 次）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                _ = servicesControl("fault-crash-child")
+                stage = 15
+            case 15:
+                _ = servicesControl("fault-poll")
+                refreshServices()
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：是 · 门禁：隔离中（无回退） · 修订："),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：宿主健康检查 · 最近退出：73 · 恢复状态：已阻断（无回退） · 尝试：画册 · 启动：3 回退：1 重开：1"),
+                      containsCaption(root, "服务票据：已失效 · 旧回调：已拒绝（执行 1 次）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                print("NATIVE_P10_RECOVER_PASS: enable=auth=explicit recovered=画册 start_fail_isolated=1 second_crash_blocked=1 no_fallback=1 old_ticket=invalid")
+                fflush(stdout)
+                _ = servicesControl("shutdown")
+                NSApp.terminate(nil)
+            default: nativeTestFailure("services fault recover driver")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: poll)
+    }
+    private func testServicesFaultRestart() {
+        openServicesPage()
+        let deadline = Date().addingTimeInterval(50)
+        var stage = 0
+        func poll() {
+            guard Date() < deadline else { nativeTestFailure("services fault restart stage \(stage)") }
+            defer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: poll) }
+            guard let root = servicesContainer, servicesSeen(servicesId) else { return }
+            switch stage {
+            case 0:
+                guard servicesState == "present" else { return }
+                _ = servicesControl("fault-restore")
+                refreshServices()
+                stage = 1
+            case 1:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：是 · 门禁：需确认旧进程已停止 · 修订："),
+                      containsCaption(root, "授权：未授权"),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：宿主健康检查 · 最近退出：73 · 恢复状态：重开待确认 · 尝试：无 · 启动：3 回退：1 重开：2"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：Stale（已拒绝） · 重派检查：Pending（不重派）"),
+                      containsCaption(root, "服务票据：未激活 · 旧回调：未注册（执行 0 次）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                let blockedStart = servicesControl("fault-start")
+                guard blockedStart["recovery_label"] as? String == "启动被阻断",
+                      blockedStart["gate_label"] as? String == "需确认旧进程已停止",
+                      blockedStart["attempts_label"] as? String == "无",
+                      blockedStart["blocked"] as? Bool == true,
+                      blockedStart["effective"] as? String == "无",
+                      blockedStart["decisions_label"] as? String == "画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"
+                else { nativeTestFailure("p10 restart start before ack") }
+                refreshServices()
+                stage = 2
+            case 2:
+                guard containsCaption(root, "阻塞：是 · 门禁：需确认旧进程已停止 · 修订："),
+                      containsCaption(root, "恢复状态：启动被阻断 · 尝试：无")
+                else { return }
+                guard let ack = nshControl(root, "故障操作 确认旧进程已停止"), ack.accessibilityPerformPress()
+                else { nativeTestFailure("p10 restart ack control") }
+                stage = 3
+            case 3:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：无 · 修订："),
+                      containsCaption(root, "恢复状态：已确认旧进程停止 · 尝试：无")
+                else { return }
+                let quarantined = servicesControl("fault-start")
+                guard quarantined["recovery_label"] as? String == "启动被阻断",
+                      quarantined["gate_label"] as? String == "需显式启用",
+                      quarantined["attempts_label"] as? String == "无",
+                      quarantined["blocked"] as? Bool == false,
+                      quarantined["effective"] as? String == "无",
+                      quarantined["authorized"] as? Bool == false,
+                      quarantined["decisions_label"] as? String == "画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"
+                else { nativeTestFailure("p10 restart quarantined start") }
+                refreshServices()
+                stage = 4
+            case 4:
+                guard containsCaption(root, "故障定位 选中：画册 · 生效：无 · 阻塞：否 · 门禁：需显式启用 · 修订："),
+                      containsCaption(root, "故障项：画册：重启失败（已隔离）；紧凑：用户停用（已隔离）"),
+                      containsCaption(root, "观测：宿主健康检查 · 最近退出：73 · 恢复状态：启动被阻断 · 尝试：无 · 启动：3 回退：1 重开：2"),
+                      containsCaption(root, "待确认任务 p10-task：已提交待确认（未重派） · 任务票据：Stale（已拒绝） · 重派检查：Pending（不重派）"),
+                      containsCaption(root, "无关任务 运行中 · 个人数据：完整")
+                else { return }
+                print("NATIVE_P10_RESTART_PASS: faults=retained disabled=retained blocked_before_ack=1 start_blocked=1 no_fallback=1 personal_data=preserved")
+                fflush(stdout)
+                _ = servicesControl("shutdown")
+                NSApp.terminate(nil)
+            default: nativeTestFailure("services fault restart driver")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: poll)
+    }
+
     private func containsCaption(_ root: NSView, _ caption: String) -> Bool {
         root.accessibilityLabel()?.contains(caption) == true ||
         String(describing: root.accessibilityValue() ?? "").contains(caption) ||
@@ -1763,6 +2083,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if let phase = ProcessInfo.processInfo.environment["PAWKO_SERVICES_PHASE"] {
             if phase == "read" { testServicesRead(); return }
             if phase == "observe" { testServicesObserve(); return }
+            if phase == "fault-crash" { testServicesFaultCrash(); return }
+            if phase == "fault-recover" { testServicesFaultRecover(); return }
+            if phase == "fault-restart" { testServicesFaultRestart(); return }
             nativeTestFailure("services phase")
         }
         if let phase = albumPhase { testAlbumEntries(phase); return }

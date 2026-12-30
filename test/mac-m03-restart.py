@@ -346,6 +346,53 @@ def run_services(phase, marker):
     return observed, lines
 
 
+def p10_store():
+    path = Path(RUN) / "pawko-service-p10"
+    info = path.lstat()
+    require(not path.is_symlink() and stat.S_ISDIR(info.st_mode) and info.st_mode & 0o777 == 0o700,
+            "p10 store not private")
+    return path
+
+
+def p10_file(path):
+    info = path.lstat()
+    require(not path.is_symlink() and stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and info.st_mode & 0o077 == 0 and info.st_uid == os.getuid(), "p10 file not private")
+    return (info.st_ino, info.st_mtime_ns, path.read_bytes())
+
+
+def test_services_fault():
+    crash_children, crash_lines = run_services("fault-crash", "NATIVE_P10_DISABLE_PASS")
+    require("sh" in crash_children or "sleep" in crash_children, "fault crash child was not sampled")
+    for tag in ("NATIVE_P10_CRASH_PASS", "NATIVE_P10_DISABLE_PASS"):
+        require(any(row.startswith(tag) for row in crash_lines), "missing p10 marker: " + tag)
+    store = p10_store()
+    personal = p10_file(store / "personal.json")
+    peer = p10_file(store / "peer.json")
+    require(personal[2] == "{\"note\":\"合成个人数据\",\"version\":1}\n".encode(), "unexpected personal fixture")
+    require(peer[2] == "{\"note\":\"无关任务合成数据\",\"version\":1}\n".encode(), "unexpected peer fixture")
+    state = p10_file(store / "state.json")
+    require(b'"RestartFailed"' in state[2] and b'"DisabledByUser"' in state[2], "p10 state lost decisions")
+    require((store / "crash-1.txt").read_text() == "73", "crash child exit code missing")
+    recover_children, recover_lines = run_services("fault-recover", "NATIVE_P10_RECOVER_PASS")
+    require("sh" in recover_children or "sleep" in recover_children, "recover child was not sampled")
+    for tag in ("NATIVE_P10_REOPEN_PASS", "NATIVE_P10_RECOVER_PASS"):
+        require(any(row.startswith(tag) for row in recover_lines), "missing p10 marker: " + tag)
+    require((store / "crash-2.txt").read_text() == "73", "second crash child exit code missing")
+    require(p10_file(store / "personal.json") == personal, "personal data changed after recover")
+    require(p10_file(store / "peer.json") == peer, "peer data changed after recover")
+    state = p10_file(store / "state.json")
+    require(b'"RestartFailed"' in state[2] and b'"DisabledByUser"' in state[2], "p10 decisions lost after recover")
+    restart_children, restart_lines = run_services("fault-restart", "NATIVE_P10_RESTART_PASS")
+    require(not restart_children, "restart phase started a service child")
+    require(any(row.startswith("NATIVE_P10_RESTART_PASS") for row in restart_lines), "missing restart marker")
+    require(p10_file(store / "personal.json") == personal, "personal data changed after restart")
+    require(p10_file(store / "peer.json") == peer, "peer data changed after restart")
+    leftovers = subprocess.check_output(["/bin/ps", "-axo", "pid=,args="], text=True)
+    require("pawko-service-p10" not in leftovers and "crash-2.flag" not in leftovers, "supervised child left running")
+    print("NATIVE_SERVICES_FAULT_PASS: crash_exit=73 old_ticket=invalid old_callback=rejected pending=not_redispatched recovered=画册 second_failure=isolated personal=unchanged")
+
+
 def test_services():
     read_children, read_lines = run_services("read", "NATIVE_SERVICES_READ_PASS")
     require("sleep" not in read_children, "catalog read started a service process")
@@ -355,6 +402,7 @@ def test_services():
                 "NATIVE_SERVICES_DEPENDENCY_PASS", "NATIVE_SERVICES_READ_WINDOW_PASS"):
         require(any(row.startswith(tag) for row in observe_lines), "missing services marker: " + tag)
     print("NATIVE_SERVICES_RESTART_PASS: catalog snapshot consistent across two fresh processes; sampling observed supervised child only in observation phase")
+    test_services_fault()
 
 
 if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
