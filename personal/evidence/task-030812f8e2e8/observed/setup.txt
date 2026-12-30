@@ -1,0 +1,13 @@
+temporary=/private/tmp/pawko-p07-live.qHfGpmM4
+personal=a2cfd2772265bc44edb161c10042d9bb54d4b985 mock=f2d43966d49d695b4c997965a2e3c91061f45281
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin arm64
+d935a7b36ae510be1de0136abaa98f6ee777f04e shared/album/src/mock_auth.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 shared/album/vendor/policy.rs
+75cc23709d8103c464b25892b971c4a0c911b336 personal/evidence/task-d4c94dd59161/native/tests/offline_model.rs
+7480beca5272bc73e205ffd5accb5c63a6cc0c65 personal/evidence/task-d4c94dd59161/native/tests/offline_model/view.rs
+81b5c0430a7e0683172c4829c0bf1ac4237c5463 personal/evidence/task-d4c94dd59161/native/tests/offline_model/cycles.rs
+c0f2800f4ab43f5e9d6e77744b1468953e77675e personal/shared/tests/support/auth_anchor.rs
+6658379426157027c34594ca383695874cc05039 personal/evidence/task-d4c94dd59161/native/Cargo.lock
+fatal: not a git repository (or any of the parent directories): .git

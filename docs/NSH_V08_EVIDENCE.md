@@ -1250,6 +1250,10 @@ Personal verification now rejects certificates outside their current validity wi
 
 [The anchored migration tests](../personal/evidence/task-bbd8f586b029/RESULTS.md) preserve authenticated prior request IDs, reject missing or uncertain migration state, and detect an older whole-SQLite snapshot against a separately retained synthetic anchor. The `ReplayAnchor` interface requires platform-protected, rollback-resistant storage and a complete authenticated migration history; the test file is not such a platform implementation, and this is not a protected version-floor test.
 
+### P07: durable mock decisions and live split gestures in one installation
+
+[Five signed-page processes](../personal/evidence/task-030812f8e2e8/RESULTS.md) combined the fixed test authenticator, replay anchor and original synthetic output sink with a signed Headless page on the same exclusive owner. The six local refusal and regrant checks produced zero restricted files. Each gesture produced one actual update, one audited SQLite draft change and a rendered total of 300.00. A separate fresh confirmation created one file. Reopening and duplicate IDs added none. The final host-wide failure denied a real update and preserved the draft. Voice commands, real system permissions, protected storage and production integration remain open.
+
 ### P05: experimental memory in a synthetic personal host
 
 [The personal P05 evidence](../personal/evidence/task-51a2f6b7c8dd/RESULTS.md) composes the fixed shared `950cd0b` experimental memory protocol with a personal `ExclusiveHost`: known switch failure preserves the confirmed preference, unknown commit requires reconciliation, and deleted/revoked or unauthorized records do not reappear through reopen and provider rollback. Torn test-anchor updates remain blocked. The independently protected platform anchor, real identity and permissions, and production memory integration are not verified.

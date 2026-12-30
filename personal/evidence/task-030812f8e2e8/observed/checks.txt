@@ -1,0 +1,38 @@
+a08fad1 Verify personal P07 scoped mock authorization
+948c31b Persist personal authentication request reservations
+b889a5d Anchor personal authentication replay migration
+f0ff842 Exercise P09 repeated Headless teardown and late callbacks after reauthorization
+a2cfd27 Observe incomplete synthetic stop receipts across personal host exit and explicit recovery
+f2d4396 Exercise mock authentication and scoped reauthorization
+a08fad1 personal/evidence/task-0d0add6e195d/p07.rs files 1 {'MockAuth': 2, 'claim_auth_request': 0, 'page::dispatch(': 1, 'Headless::start(': 0, '.drag(': 0, 'FileAnchor': 0}
+948c31b personal/evidence/task-e5a64a8617dd/p07_durable.rs files 1 {'MockAuth': 4, 'claim_auth_request': 1, 'page::dispatch(': 0, 'Headless::start(': 0, '.drag(': 0, 'FileAnchor': 0}
+b889a5d personal/evidence/task-e5a64a8617dd/p07_durable.rs files 1 {'MockAuth': 4, 'claim_auth_request': 1, 'page::dispatch(': 0, 'Headless::start(': 0, '.drag(': 0, 'FileAnchor': 5}
+f0ff842 personal/evidence/task-d4c94dd59161/native/tests files 5 {'MockAuth': 0, 'claim_auth_request': 0, 'page::dispatch(': 0, 'Headless::start(': 15, '.drag(': 19, 'FileAnchor': 0}
+unchanged b889a5d to a2cfd27 personal/evidence/task-e5a64a8617dd/p07_durable.rs
+unchanged b889a5d to a2cfd27 personal/shared/src/auth_replay.rs
+unchanged f0ff842 to a2cfd27 personal/evidence/task-d4c94dd59161/native/tests/offline_model/cycles.rs
+view.rs matches f0ff842 except two retention module declaration lines
+archived PRD 6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+657 | 调用时 | 按名称授权宿主接口。Rust 逐次校验调用用户、页面、设备、任务和资源范围。自定义原生组件同样校验。敏感提交前再查一次 |
+658 | 运行中撤权 | 立即拒绝新请求，停止相关数据推送。终止或重载受影响视图，核对已发出的动作并告知实际结果。持续语音与无关任务保持可控 |
+674 | N02 | 输入 300 元，车费设为零，按两名成人和一名儿童分账。新增儿童半份规则并拖动调整 | 应用规则后，三人分别应付 120、120、60 元。调整后总额仍为 300 元。保留输入，可修改布局 |
+677 | N05 | 相册导出预览后撤销目录权限，保留旧页面再次点击提交 | 新写入为零，重开后仍受限。已发出的操作单独核对结果，未确认时显示状态待核实 |
+749 | ------------------------- | ---------------------------------------------------- |
+755 **已确认的鉴权范围**　暂不增加家庭角色或内置声纹。后续按动作选择鉴权插件。依赖缺失、无响应或拒绝时禁止该受限动作。鉴权成功后仍须核对原权限。设备配对不授予个人输入传输权。
+771 | P07 | 用测试鉴权服务模拟缺失、超时、拒绝、通过但目录已撤权 | 以上情况均无受限写入。其他语音指令正常，不自动重放旧请求。无需采集声纹 |
+5 separate PIDs ['49931', '50205', '50237', '50316', '50413']
+missing 1->2 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[7,6,7]} amounts [10500,9000,10500]
+timeout 2->3 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[8,6,7]} amounts [11429,8571,10000]
+denied 3->4 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]} amounts [12273,8182,9545]
+revoked-before 4->5 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]} amounts [13044,7826,9130]
+revoked-after 5->6 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]} amounts [12273,8182,9545]
+regrant 6->7 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]} amounts [13044,7826,9130]
+fresh 7->8 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[9,6,7]} amounts [12273,8182,9545]
+verify 8->9 input {"total":30000,"ids":["adult1","adult2","child"],"weights":[10,6,7]} amounts [13044,7826,9130]
+replays: 6+6+7 plus same-session fresh duplicate; protected=1; allowed page updates=8; global page denial=1
+absent /private/tmp/pawko-p07-live.qpWZMh8T
+absent /private/tmp/pawko-p07-live.0pXfB55s
+absent /private/tmp/pawko-p07-live.qHfGpmM4
+input preserved build/task-d4c94dd59161-live3/output-1/build/bundle.js
+input preserved build/task-d4c94dd59161-live3/output-2/build/bundle.js
+offline cache retained
