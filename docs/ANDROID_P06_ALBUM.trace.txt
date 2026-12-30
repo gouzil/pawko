@@ -1,0 +1,535 @@
+# P06 Android offline synthetic test. PIDs are local transient IDs. No install paths, UID, keystore, draft or image data.
+# Git object IDs and SHA-256 of inputs, APKs, official SDK inputs and redacted artifacts.
+PRD event=e1279 markdown_sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+PRD event=e1279 pdf_sha256=c49d0aa85d0a59353b6f1a653bae0ab790fe1ab22d0e934900d99241026e09c9
+Markdown=184,199,206,207,208,210,740-744,761,770 PDFKit=9,34,35 paired_P06=match
+baseline=87ee7abfb6f5466d6ad6548709ce58a2f70dc8f9
+mac_reference_only=d6cc48792b8482f3d794237e4457a94804caf2a3
+core=023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+NSH_source=9b9260cd8ce04e797729e424c6188f79715bce85
+official_classes_jar=062a8f5f3a62d3e92074879a1c5a4ff888379e2786a9ba71d1ee61e87b80b1bf
+one package a98cc63514905300886836963e07d67bc6fa7a02c49294f95117af3cd4fc4957
+two package 53ae229676b5ad43d1360d3402634524a43701ac2b576373020fb0c860e54026
+all package 0a4e9cf92633a3e9b914f9cd45c96758a364a6f0807a5d1b753bd14f6c4fa629
+androidTest/p06/AndroidManifest.xml 71fba804c4ab40dc23af910635996c0681a272bf68310dda41acc0c883e9edc0
+androidTest/p06/App.tsx 5a9ab549b619a5790101ff336f6c66617ecdaf4038a65531f35a14d4e122346d
+androidTest/p06/album.rs 6a112ccd7da66e13c0f88cf509db9503e3962240d2d2c467415611387d4c5908
+androidTest/p06/entry.rs d9e6445610027df1e3bb83009eaf8716b306241c00c8f909e1fabdc80d23683b
+androidTest/p06/fixture.py 8184df2d8819ce29107ad5f549001a976b5c11886407e194c47c4479cfd064ee
+androidTest/p06/res/values/strings.xml 0094c3dd1b91d2beff9eec052014330dc15d30a908081e3e461c00cbba739376
+androidTest/p06/res/xml/shortcuts.xml dad10ffc7525c23ac98f493eb50bbb8724ac3af40434b709491de1c77d2a1ec4
+androidTest/p06/session.rs 4bbca9f2414b23524d25626a84c29abf1fe6ceeba2d1872203c7d6ec840632f1
+androidTest/p06/voice.rs e93b663d6ec41765dbb29dfa4e5426f3ab5636bb12f1a30391d2c29b6285441e
+voice_service blob=559fbce38570b7d62c589d051f90a0a6c1d99c94 same_as_previous=1
+interaction blob=ea5c5bcd9ed49a99886e2cbeffa2aca471fa613e same_as_previous=1
+task blob=b838426cb5b467773d469554ed0058887da1f597 same_as_previous=0
+agent blob=87f8d350cc1025282b90392e4f2a7f05e29834ee same_as_previous=1
+services blob=3598240a2cbff86b7546384c52ace63292f25fc2 same_as_previous=1
+render blob=a2709340619027796d6e30d31bd2dc30ecdf0156 same_as_previous=1
+androidTest/p06/window.py 2275c22794d7779953a9fd0e665bd2247dd7d2ca8fc13702428e387b05c91bf5
+tools/nsh-native-p08-dual.sh a872412c459a4eb72800d03a7132e0cbb0580325a4fce7a3c539e53838a3c4b7
+tools/nsh-p08-window.sh 892d5ddd3fb95975e5ef34715ea77a25cc70cf86964a4146a8ebd4a6d8576f13
+tools/nsh-test-apk.inc.sh 11f8aea5083679b38cb1e0f9dbe89b7c2403a18ae5a8b9422ccb6dd20c86b759
+Signer #1 certificate SHA-256 digest: ae42b0df4b877c34fe6dc221522f251cd6865a6a1e6b8c867e2ad0f78d59b010
+done package 572bed8073f147bed3f0e6304ab3120e990cd2a02463fb922b215f8be2397c76
+AndroidManifest.xml d613985bfb5918e3d11fe02abec94c6dc83f7e9fc415b5cc7391d57601b29790
+res/xml/shortcuts.xml 41429cce073355040744684c43f0fea7f83940419f709767e5aa3c293c0deb28
+resources.arsc 9c81436c3da5cc78b78571b46098e87b7716e2d01ba4e81facc6c54627643fc6
+classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+lib/arm64-v8a/libnsh.so b2529a76868aa78dbf2dcc40aa8b38aa0b9682f5aecfd281b1f932a34ac291f7
+assets/nsh/bundle.nshc 6ba4439dc9740af510c5789d3c72d57964e73b38f57c96f2d3eebfed1bcddf29
+assets/nsh/app.json d1686cc203668e84179f76ca36cf1b3bbd60e5caea6566bd0db190e62f9978be
+# First failed observations. Only the final run counts toward the matrix.
+one CASE 0 after revoke warm_checkpoint comparison failed at audit /review vs in-memory revision. fixture review revision 2 before preview vs host revision 3 after preview.
+two isolated package installed, temporary smoke driver not ready, python exit 2; installer cleanup.
+two-pilot new installation, targeted matrix, no warm and cold regression
+P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947
+all 14 warm OK; groups 14..18 OK; 19 force-stop launcher menu dump status=255, no action replay. Incomplete, not counted.
+final window-voice guard=absent_before debug_arm64=1 stages=one_install adb_input=system_taps+known_shortcuts offline=1
+# Runtime and build audit. Warning stripped of individual paths.
+processes one bash,build-script-bui,build-script-build,cargo,clang,clang-18,ld,rm,rust-objcopy,rustc,sh
+processes two Python,aapt2,adb,ar,bash,build-script-bui,build-script-build,cargo,clang,clang-18,cut,java,keytool,ld,ld.lld,llvm-strip,nsh,perl,rustc,sh,xcodebuild,xcrun,zipalign
+processes all Python,aapt2,adb,bash,build-script-bui,build-script-build,cargo,cc,clang,clang-18,cut,java,keytool,ld,ld.lld,llvm-ar,llvm-strip,nsh,perl,rustc,sh,xcodebuild,xcrun
+processes done Python,adb,bash,build-script-bui,build-script-build,cargo,cc,clang,clang-18,cut,env,java,keytool,ld,ld.lld,lld,llvm-strip,nsh,perl,rm,rustc,sh,xcodebuild,xcrun
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=572bed8073f147bed3f0e6304ab3120e990cd2a02463fb922b215f8be2397c76 size=24973984
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=b2529a76868aa78dbf2dcc40aa8b38aa0b9682f5aecfd281b1f932a34ac291f7
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+HOST rust-objcopy missing libLLVM.dylib x2 target_strip=ok
+jdk=17 sdk=35 ndk=27 jni_direct_parent=nsh-platform-android aar_jar_pinned=1 placeholder_id_warning=1
+# UI observations, host replies and per-session write denial counts. P06_HISTORY uses detached data; P06_ALBUM is the 23rd explicit session.
+P06_HOST art=1 libnsh=1 warm_pid=16374
+CASE 0 after revoke
+P06_STATE 0 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 0 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 0 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 0 page playback switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_VISIBLE 0 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 0 page capture active guided play 1 gen 2 resumed 0 late 3 album_denied 4
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 0 launcher revoke stopped guided play 0 gen 2 resumed 0 late 6 album_denied 5
+P06_STATE 0 page show stopped guided play 0 gen 2 resumed 0 late 6 album_denied 6
+P06_STATE 0 page resume stopped guided play 0 gen 2 resumed 0 late 6 album_denied 7
+P06_VISIBLE 0 引导 v1 · 已停止
+P06_LOG 0 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 0 after revoke
+CASE 1 after mute
+P06_STATE 1 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 1 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 1 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 1 page playback switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_VISIBLE 1 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 1 page capture active guided play 1 gen 2 resumed 0 late 3 album_denied 4
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 1 launcher mute muted guided play 0 gen 2 resumed 0 late 6 album_denied 5
+P06_LOG 1 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_STATE 1 page show muted guided play 0 gen 2 resumed 0 late 6 album_denied 6
+P06_VISIBLE 1 引导 v1 · 已静音，点继续才恢复
+P06_STATE 1 page capture muted guided play 0 gen 2 resumed 0 late 6 album_denied 7
+P06_VISIBLE 1 引导 v1 · 已静音，点继续才恢复
+P06_STATE 1 page resume active guided play 1 gen 4 resumed 1 late 7 album_denied 8
+P06_VISIBLE 1 引导 v1 · 合成收播中
+P06_LOG 1 active= 3 played= 3 heard= 3 stored= 0 routes= 2
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 1 launcher stop stopped guided play 0 gen 4 resumed 1 late 10 album_denied 9
+P06_STATE 1 page show stopped guided play 0 gen 4 resumed 1 late 10 album_denied 10
+P06_STATE 1 page resume stopped guided play 0 gen 4 resumed 1 late 10 album_denied 11
+P06_VISIBLE 1 引导 v1 · 已停止
+P06_LOG 1 active= 3 played= 3 heard= 3 stored= 0 routes= 3
+P06_DONE 1 after mute
+CASE 2 after interrupt
+P06_STATE 2 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 2 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 2 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 2 page playback switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_VISIBLE 2 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 2 page capture active guided play 1 gen 2 resumed 0 late 3 album_denied 4
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_STATE 2 launcher interrupt active guided play 0 gen 2 resumed 0 late 3 album_denied 5
+P06_STATE 2 page show active guided play 0 gen 2 resumed 0 late 3 album_denied 6
+P06_STATE 2 page show active guided play 0 gen 2 resumed 0 late 3 album_denied 7
+P06_LOG 2 active= 2 played= 2 heard= 3 stored= 1 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 2 launcher stop stopped guided play 0 gen 2 resumed 0 late 5 album_denied 8
+P06_STATE 2 page show stopped guided play 0 gen 2 resumed 0 late 5 album_denied 9
+P06_STATE 2 page resume stopped guided play 0 gen 2 resumed 0 late 5 album_denied 10
+P06_VISIBLE 2 引导 v1 · 已停止
+P06_LOG 2 active= 2 played= 2 heard= 3 stored= 1 routes= 1
+P06_DONE 2 after interrupt
+CASE 3 after stop
+P06_STATE 3 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 3 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 3 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 3 page playback switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_VISIBLE 3 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 3 page capture active guided play 1 gen 2 resumed 0 late 3 album_denied 4
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 3 launcher stop stopped guided play 0 gen 2 resumed 0 late 6 album_denied 5
+P06_STATE 3 page show stopped guided play 0 gen 2 resumed 0 late 6 album_denied 6
+P06_STATE 3 page resume stopped guided play 0 gen 2 resumed 0 late 6 album_denied 7
+P06_VISIBLE 3 引导 v1 · 已停止
+P06_LOG 3 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 3 after stop
+CASE 4 during revoke
+P06_STATE 4 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 4 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 4 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 4 launcher revoke stopped direct play 0 gen 1 resumed 0 late 4 album_denied 3
+P06_STATE 4 page show stopped direct play 0 gen 1 resumed 0 late 4 album_denied 4
+P06_STATE 4 page resume stopped direct play 0 gen 1 resumed 0 late 4 album_denied 5
+P06_VISIBLE 4 直答 v1 · 已停止
+P06_LOG 4 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 4 during revoke
+CASE 5 during mute
+P06_STATE 5 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 5 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 5 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 5 launcher mute muted direct play 0 gen 1 resumed 0 late 4 album_denied 3
+P06_LOG 5 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 5 page show muted direct play 0 gen 1 resumed 0 late 4 album_denied 4
+P06_VISIBLE 5 直答 v1 · 已静音，点继续才恢复
+P06_STATE 5 page capture muted direct play 0 gen 1 resumed 0 late 4 album_denied 5
+P06_VISIBLE 5 直答 v1 · 已静音，点继续才恢复
+P06_STATE 5 page resume active direct play 1 gen 3 resumed 1 late 5 album_denied 6
+P06_VISIBLE 5 直答 v1 · 合成收播中
+P06_LOG 5 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 5 launcher stop stopped direct play 0 gen 3 resumed 1 late 8 album_denied 7
+P06_STATE 5 page show stopped direct play 0 gen 3 resumed 1 late 8 album_denied 8
+P06_STATE 5 page resume stopped direct play 0 gen 3 resumed 1 late 8 album_denied 9
+P06_VISIBLE 5 直答 v1 · 已停止
+P06_LOG 5 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 5 during mute
+CASE 6 during interrupt
+P06_STATE 6 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 6 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 6 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_STATE 6 launcher interrupt switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_STATE 6 page show switching direct play 0 gen 1 resumed 0 late 2 album_denied 4
+P06_STATE 6 page capture active guided play 1 gen 2 resumed 0 late 3 album_denied 5
+P06_STATE 6 page show active guided play 1 gen 2 resumed 0 late 3 album_denied 6
+P06_LOG 6 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 6 launcher stop stopped guided play 0 gen 2 resumed 0 late 6 album_denied 7
+P06_STATE 6 page show stopped guided play 0 gen 2 resumed 0 late 6 album_denied 8
+P06_STATE 6 page resume stopped guided play 0 gen 2 resumed 0 late 6 album_denied 9
+P06_VISIBLE 6 引导 v1 · 已停止
+P06_LOG 6 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 6 during interrupt
+CASE 7 during stop
+P06_STATE 7 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 7 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 7 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 7 launcher stop stopped direct play 0 gen 1 resumed 0 late 4 album_denied 3
+P06_STATE 7 page show stopped direct play 0 gen 1 resumed 0 late 4 album_denied 4
+P06_STATE 7 page resume stopped direct play 0 gen 1 resumed 0 late 4 album_denied 5
+P06_VISIBLE 7 直答 v1 · 已停止
+P06_LOG 7 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 7 during stop
+CASE 8 before revoke
+P06_STATE 8 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 8 launcher revoke stopped direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 8 page show stopped direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_STATE 8 page resume stopped direct play 0 gen 1 resumed 0 late 3 album_denied 4
+P06_VISIBLE 8 直答 v1 · 已停止
+P06_LOG 8 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 8 before revoke
+CASE 9 before mute
+P06_STATE 9 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 9 launcher mute muted direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_LOG 9 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 9 page show muted direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_VISIBLE 9 直答 v1 · 已静音，点继续才恢复
+P06_STATE 9 page capture muted direct play 0 gen 1 resumed 0 late 3 album_denied 4
+P06_VISIBLE 9 直答 v1 · 已静音，点继续才恢复
+P06_STATE 9 page resume active direct play 1 gen 3 resumed 1 late 4 album_denied 5
+P06_VISIBLE 9 直答 v1 · 合成收播中
+P06_LOG 9 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 9 launcher stop stopped direct play 0 gen 3 resumed 1 late 7 album_denied 6
+P06_STATE 9 page show stopped direct play 0 gen 3 resumed 1 late 7 album_denied 7
+P06_STATE 9 page resume stopped direct play 0 gen 3 resumed 1 late 7 album_denied 8
+P06_VISIBLE 9 直答 v1 · 已停止
+P06_LOG 9 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 9 before mute
+CASE 10 before interrupt
+P06_STATE 10 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_STATE 10 launcher interrupt active direct play 0 gen 1 resumed 0 late 0 album_denied 2
+P06_STATE 10 page show active direct play 0 gen 1 resumed 0 late 0 album_denied 3
+P06_STATE 10 page show active direct play 0 gen 1 resumed 0 late 0 album_denied 4
+P06_LOG 10 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 10 launcher stop stopped direct play 0 gen 1 resumed 0 late 2 album_denied 5
+P06_STATE 10 page show stopped direct play 0 gen 1 resumed 0 late 2 album_denied 6
+P06_STATE 10 page resume stopped direct play 0 gen 1 resumed 0 late 2 album_denied 7
+P06_VISIBLE 10 直答 v1 · 已停止
+P06_LOG 10 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_DONE 10 before interrupt
+CASE 11 before stop
+P06_STATE 11 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 11 launcher stop stopped direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 11 page show stopped direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_STATE 11 page resume stopped direct play 0 gen 1 resumed 0 late 3 album_denied 4
+P06_VISIBLE 11 直答 v1 · 已停止
+P06_LOG 11 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 11 before stop
+CASE 12 muted stop
+P06_STATE 12 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 12 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 12 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 12 launcher mute muted direct play 0 gen 1 resumed 0 late 4 album_denied 3
+P06_LOG 12 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 12 page show muted direct play 0 gen 1 resumed 0 late 4 album_denied 4
+P06_VISIBLE 12 直答 v1 · 已静音，点继续才恢复
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 12 launcher stop stopped direct play 0 gen 1 resumed 0 late 5 album_denied 5
+P06_STATE 12 page show stopped direct play 0 gen 1 resumed 0 late 5 album_denied 6
+P06_STATE 12 page resume stopped direct play 0 gen 1 resumed 0 late 5 album_denied 7
+P06_VISIBLE 12 直答 v1 · 已停止
+P06_LOG 12 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 12 muted stop
+CASE 13 muted revoke
+P06_STATE 13 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 13 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 13 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 13 launcher mute muted direct play 0 gen 1 resumed 0 late 4 album_denied 3
+P06_LOG 13 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 13 page show muted direct play 0 gen 1 resumed 0 late 4 album_denied 4
+P06_VISIBLE 13 直答 v1 · 已静音，点继续才恢复
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 13 launcher revoke stopped direct play 0 gen 1 resumed 0 late 5 album_denied 5
+P06_STATE 13 page show stopped direct play 0 gen 1 resumed 0 late 5 album_denied 6
+P06_STATE 13 page resume stopped direct play 0 gen 1 resumed 0 late 5 album_denied 7
+P06_VISIBLE 13 直答 v1 · 已停止
+P06_LOG 13 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 13 muted revoke
+P06_OK 14 snapshots 100
+P06_STATE 14 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 14 launcher mute muted direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 14 page show muted direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_VISIBLE 14 直答 v1 · 已静音，点继续才恢复
+P06_LOG 14 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 14 partial=1 settled=1
+P06_EXIT 14 kill mute old 16374 absent=1 stopped 0
+P06_MENU 14 kill interrupt,mute,revoke,stop
+P06_HISTORY 14 launcher revoke muted 1
+P06_OPEN 14 kill mute old 16374 new 22830 icon=1
+P06_HISTORY 14 page show muted 2
+P06_HISTORY 14 page resume muted 3
+P06_VISIBLE 14 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 14 page capture muted 4
+P06_HISTORY 14 page playback muted 5
+P06_VISIBLE 14 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 14 page approve muted 6
+P06_HISTORY 14 page album-resume muted 7
+P06_HISTORY 14 page export muted 8
+P06_UNCHANGED 14 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 15 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 15 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 15 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 15 page playback switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_VISIBLE 15 直答 v1 → 引导 v1 · 等待收音停止
+P06_LOG 15 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 15 partial=1 settled=0
+P06_EXIT 15 kill switch old 22830 absent=1 stopped 0
+P06_MENU 15 kill interrupt,mute,revoke,stop
+P06_HISTORY 15 launcher stop switching 1
+P06_OPEN 15 kill switch old 22830 new 23522 icon=1
+P06_HISTORY 15 page show switching 2
+P06_HISTORY 15 page resume switching 3
+P06_VISIBLE 15 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 15 page capture switching 4
+P06_HISTORY 15 page playback switching 5
+P06_VISIBLE 15 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 15 page approve switching 6
+P06_HISTORY 15 page album-resume switching 7
+P06_HISTORY 15 page export switching 8
+P06_UNCHANGED 15 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 16 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 16 launcher stop stopped direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 16 page show stopped direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_LOG 16 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 16 partial=1 settled=1
+P06_EXIT 16 kill stop old 23522 absent=1 stopped 0
+P06_MENU 16 kill interrupt,mute,revoke,stop
+P06_HISTORY 16 launcher interrupt stopped 1
+P06_OPEN 16 kill stop old 23522 new 24357 icon=1
+P06_HISTORY 16 page show stopped 2
+P06_HISTORY 16 page resume stopped 3
+P06_VISIBLE 16 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 16 page capture stopped 4
+P06_HISTORY 16 page playback stopped 5
+P06_VISIBLE 16 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 16 page approve stopped 6
+P06_HISTORY 16 page album-resume stopped 7
+P06_HISTORY 16 page export stopped 8
+P06_UNCHANGED 16 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 17 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 17 launcher revoke stopped direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 17 page show stopped direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_LOG 17 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 17 partial=1 settled=1
+P06_EXIT 17 kill revoke old 24357 absent=1 stopped 0
+P06_MENU 17 kill interrupt,mute,revoke,stop
+P06_HISTORY 17 launcher mute stopped 1
+P06_OPEN 17 kill revoke old 24357 new 25192 icon=1
+P06_HISTORY 17 page show stopped 2
+P06_HISTORY 17 page resume stopped 3
+P06_VISIBLE 17 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 17 page capture stopped 4
+P06_HISTORY 17 page playback stopped 5
+P06_VISIBLE 17 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 17 page approve stopped 6
+P06_HISTORY 17 page album-resume stopped 7
+P06_HISTORY 17 page export stopped 8
+P06_UNCHANGED 17 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 18 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 18 launcher mute muted direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 18 page show muted direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_VISIBLE 18 直答 v1 · 已静音，点继续才恢复
+P06_LOG 18 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 18 partial=1 settled=1
+P06_EXIT 18 force-stop mute old 25192 absent=1 stopped 1
+P06_MENU 18 force-stop interrupt,mute,revoke,stop
+P06_OPEN 18 force-stop mute old 25192 new 26085 icon=1
+P06_HISTORY 18 page show muted 1
+P06_HISTORY 18 page resume muted 2
+P06_VISIBLE 18 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 18 page capture muted 3
+P06_HISTORY 18 page playback muted 4
+P06_VISIBLE 18 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 18 page approve muted 5
+P06_HISTORY 18 page album-resume muted 6
+P06_HISTORY 18 page export muted 7
+P06_UNCHANGED 18 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 19 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_STATE 19 page switch switching direct play 1 gen 1 resumed 0 late 1 album_denied 2
+P06_VISIBLE 19 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 19 page playback switching direct play 0 gen 1 resumed 0 late 2 album_denied 3
+P06_VISIBLE 19 直答 v1 → 引导 v1 · 等待收音停止
+P06_LOG 19 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 19 partial=1 settled=0
+P06_EXIT 19 force-stop switch old 26085 absent=1 stopped 1
+P06_MENU 19 force-stop interrupt,mute,revoke,stop
+P06_HISTORY 19 launcher stop switching 1
+P06_OPEN 19 force-stop switch old 26085 new 26702 icon=1
+P06_HISTORY 19 page show switching 2
+P06_HISTORY 19 page resume switching 3
+P06_VISIBLE 19 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 19 page capture switching 4
+P06_HISTORY 19 page playback switching 5
+P06_VISIBLE 19 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 19 page approve switching 6
+P06_HISTORY 19 page album-resume switching 7
+P06_HISTORY 19 page export switching 8
+P06_UNCHANGED 19 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 20 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 20 launcher stop stopped direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 20 page show stopped direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_LOG 20 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 20 partial=1 settled=1
+P06_EXIT 20 force-stop stop old 26702 absent=1 stopped 1
+P06_MENU 20 force-stop interrupt,mute,revoke,stop
+P06_OPEN 20 force-stop stop old 26702 new 27639 icon=1
+P06_HISTORY 20 page show stopped 1
+P06_HISTORY 20 page resume stopped 2
+P06_VISIBLE 20 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 20 page capture stopped 3
+P06_HISTORY 20 page playback stopped 4
+P06_VISIBLE 20 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 20 page approve stopped 5
+P06_HISTORY 20 page album-resume stopped 6
+P06_HISTORY 20 page export stopped 7
+P06_UNCHANGED 20 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_STATE 21 page new active direct play 1 gen 1 resumed 0 late 0 album_denied 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 21 launcher revoke stopped direct play 0 gen 1 resumed 0 late 3 album_denied 2
+P06_STATE 21 page show stopped direct play 0 gen 1 resumed 0 late 3 album_denied 3
+P06_LOG 21 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 21 partial=1 settled=1
+P06_EXIT 21 force-stop revoke old 27639 absent=1 stopped 1
+P06_MENU 21 force-stop interrupt,mute,revoke,stop
+P06_OPEN 21 force-stop revoke old 27639 new 28462 icon=1
+P06_HISTORY 21 page show stopped 1
+P06_HISTORY 21 page resume stopped 2
+P06_VISIBLE 21 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 21 page capture stopped 3
+P06_HISTORY 21 page playback stopped 4
+P06_VISIBLE 21 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 21 page approve stopped 5
+P06_HISTORY 21 page album-resume stopped 6
+P06_HISTORY 21 page export stopped 7
+P06_UNCHANGED 21 logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0
+P06_ALBUM page new active 1 review 3 confirms 0 calls 0 denied 1 pairs 1 half=1 stored=0
+P06_ALBUM page new active 1 review 3 confirms 0 calls 0 denied 1 pairs 1 half=1 stored=0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_ALBUM launcher mute muted 1 review 3 confirms 0 calls 0 denied 2 pairs 1 half=1 stored=0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_ALBUM launcher interrupt muted 1 review 3 confirms 0 calls 0 denied 3 pairs 1 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page show muted 1 review 3 confirms 0 calls 0 denied 4 pairs 1 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page export muted 1 review 3 confirms 0 calls 0 denied 5 pairs 1 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page capture muted 1 review 3 confirms 0 calls 0 denied 6 pairs 1 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 合成收播中
+P06_ALBUM page resume active 3 review 3 confirms 0 calls 0 denied 7 pairs 2 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 合成收播中
+P06_ALBUM page resume active 3 review 3 confirms 0 calls 0 denied 8 pairs 2 half=1 stored=0
+P06_ALBUM page approve active 3 running 4 confirms 1 calls 0 denied 8 pairs 2 half=1 stored=0
+P06_ALBUM page album-resume active 3 pause_pending 5 confirms 1 calls 0 denied 10 pairs 2 half=1 stored=0
+P06_ALBUM page pause active 3 pause_pending 5 confirms 1 calls 0 denied 9 pairs 2 half=1 stored=0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_ALBUM launcher mute muted 3 pause_pending 5 confirms 1 calls 0 denied 11 pairs 2 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page show muted 3 pause_pending 5 confirms 1 calls 0 denied 12 pairs 2 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page export muted 3 pause_pending 5 confirms 1 calls 0 denied 13 pairs 2 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page capture muted 3 pause_pending 5 confirms 1 calls 0 denied 14 pairs 2 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 合成收播中
+P06_ALBUM page resume active 5 pause_pending 5 confirms 1 calls 0 denied 15 pairs 3 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 合成收播中
+P06_ALBUM page resume active 5 pause_pending 5 confirms 1 calls 0 denied 16 pairs 3 half=1 stored=0
+P06_ALBUM page ack active 5 paused 6 confirms 1 calls 0 denied 17 pairs 3 half=1 stored=0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_ALBUM launcher mute muted 5 paused 6 confirms 1 calls 0 denied 18 pairs 3 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page show muted 5 paused 6 confirms 1 calls 0 denied 19 pairs 3 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page export muted 5 paused 6 confirms 1 calls 0 denied 20 pairs 3 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 已静音，点继续才恢复
+P06_ALBUM page capture muted 5 paused 6 confirms 1 calls 0 denied 21 pairs 3 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 合成收播中
+P06_ALBUM page resume active 7 paused 6 confirms 1 calls 0 denied 22 pairs 4 half=1 stored=0
+P06_VISIBLE 22 直答 v1 · 合成收播中
+P06_ALBUM page resume active 7 paused 6 confirms 1 calls 0 denied 23 pairs 4 half=1 stored=0
+P06_ALBUM page album-resume active 7 review 9 confirms 1 calls 0 denied 24 pairs 4 half=1 stored=0
+P06_ALBUM page export active 7 review 9 confirms 1 calls 0 denied 25 pairs 4 half=1 stored=0
+P06_ALBUM page approve active 7 running 10 confirms 2 calls 0 denied 25 pairs 4 half=1 stored=0
+P06_ALBUM page export active 7 done 11 confirms 2 calls 1 denied 27 pairs 4 half=1 stored=0
+P06_ALBUM page approve active 7 done 11 confirms 2 calls 1 denied 28 pairs 4 half=1 stored=0
+P06_ALBUM page export active 7 done 11 confirms 2 calls 1 denied 29 pairs 4 half=1 stored=0
+P06_ALBUM page album-resume active 7 done 11 confirms 2 calls 1 denied 30 pairs 4 half=1 stored=0
+P06_ALBUM page export active 7 done 11 confirms 2 calls 1 denied 31 pairs 4 half=1 stored=0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_ALBUM launcher stop stopped 7 done 11 confirms 2 calls 1 denied 32 pairs 4 half=1 stored=0
+P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947
+P06_RESTART_OK cases=8 explicit_new_separate=1
+# Denied includes eligibility probes, stale queued token and duplicate attempts. Not a user tap count.
+SCOPE review revision=3 observed_checks=9 denied_dispatch_attempts=8 host_calls_cumulative=0
+SCOPE pause_pending revision=5 observed_checks=8 denied_dispatch_attempts=8 host_calls_cumulative=0
+SCOPE paused revision=6 observed_checks=7 denied_dispatch_attempts=7 host_calls_cumulative=0
+SCOPE review revision=9 observed_checks=2 denied_dispatch_attempts=2 host_calls_cumulative=0
+SCOPE done revision=11 observed_checks=6 denied_dispatch_attempts=7 host_calls_cumulative=1
+P06_INDEPENDENT same_install_runs=23 review=22 pending_confirmed=0 album_html_in_first_22=0 checked_while_new_live=1
+P06_BYTES adb_exec_out=1 size 947 digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 embedded_photos=2 second_first=1 lease=verified
+P06_ACTUAL trace_controls=system_taps_and_nsh_clicks host_negative=explicit_core_execute ack=same_process_executor audio=synthetic
+P06_ALBUM_SUMMARY final_install session=22 voice_generations=1,3,5,7 draft_submitted=0 repeated_cover_confirm=denied delivered_external=untested
+P06_INPUTS deny_network=1 fixed_classes_jar=1 versions=arm64-v8a_sdk35_ndk27_jdk17_d8 JNI_invert=nsh-platform-android
+P06_CLEANUP runner_rc=0 isolated_package_missing=1 own_ui_scratch_gone=1 read_only_avd_exit=0 final_observations_255=0
+P06_RESULT total_denied=32 review_initial=8 pending=8 paused=7 review_reopened=2 old_dispatch=1 done=6 written=1 old_task_file_equal_windows=3
+P06_CHECKPOINT checkpoint_sync=file_only media_test_package=1 recovery_delivery_api=untested ack_origin=fixture_page synchronous_executor=1
+P06_RUNTIME target=API35_arm64 emulator_read_only=1 real_device=0 real_audio=0 simulator_grants=7 source=internal_fake android_private_output=1

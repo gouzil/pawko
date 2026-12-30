@@ -16,7 +16,7 @@ mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
 if [ "$mode" = window-voice ]; then
     [ -z "${PAWKO_REAL_DEVICE:-}" ]
-    shared=34b46f63441823e82b70566f5fb4018c965b3af1
+    shared=023bf6d5f7fb21a6cf46738145be2a1f23364a6a
     echo "P06_CORE $shared"
 elif [ "$mode" = window-catalog ]; then
     [ -z "${PAWKO_REAL_DEVICE:-}" ]

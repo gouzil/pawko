@@ -1,5 +1,7 @@
 """Touch only this package and its Android launcher shortcuts on the named AVD."""
 
+import base64
+import hashlib
 import json
 import re
 import subprocess
@@ -46,6 +48,11 @@ PAGE = {
     "playback": "模拟播报停止回执",
     "show": "查看会话",
     "resume": "继续本次会话",
+    "approve": "确认相册导出",
+    "pause": "只暂停相册",
+    "ack": "模拟执行端确认暂停",
+    "album-resume": "继续相册并复核封面",
+    "export": "执行相册导出",
 }
 NATIVE = {
     "interrupt": "Interrupt",
@@ -61,9 +68,27 @@ def private(*args):
     return shell("run-as", app, *args)
 
 
+number = 0
+
+
 def tree(package):
-    shell("uiautomator", "dump", remote + "/ui.xml")
-    root = ET.fromstring(shell("cat", remote + "/ui.xml"))
+    path = remote + "/ui.xml"
+    shell("rm", "-f", path)
+    try:
+        shell("uiautomator", "dump", path)
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode != 255:
+            raise
+        # Only repeat the observation. Never replay an input or accept stale XML.
+        print(
+            "P06_DUMP_255",
+            number,
+            "launcher" if package == launcher else "page",
+            flush=True,
+        )
+        shell("rm", "-f", path)
+        shell("uiautomator", "dump", path)
+    root = ET.fromstring(shell("cat", path))
     return {
         n.get("text"): n.get("bounds")
         for n in root.iter("node")
@@ -174,13 +199,20 @@ def read(op, origin):
     assert snap["pid"] == int(pid) and snap["run"] == "run-" + str(number)
     assert snap["draft"] == "相册先换到"
     album = snap["album"]
+    if number == 22:
+        assert album == snap["proof"]["snapshot"] and album["cover"] == 2
+        return snap
     assert (
         album["cover"] == 2
         and album["status"] == "review"
         and not album["confirmed"]
         and album["receipt"] is None
     )
-    assert album["revision"] == 2 and album["task_id"] == "conversation"
+    if snap["phase"] != "detached":
+        assert "album.html" not in private("ls", "files/" + snap["run"]).splitlines()
+        assert snap["proof"]["calls"] == snap["proof"]["confirms"] == 0
+        assert snap["proof"]["denied"] >= 1 and snap["proof"]["progress"] == 2
+    assert album["revision"] == 3 and album["task_id"] == "conversation"
     if snap["phase"] == "detached":
         assert not snap["playing"] and not snap["continued"]
         print("P06_HISTORY", number, origin, op, snap["prior"], sequence, flush=True)
@@ -200,6 +232,8 @@ def read(op, origin):
         int(snap["continued"]),
         "late",
         snap["late_rejected"],
+        "album_denied",
+        snap["proof"]["denied"],
         flush=True,
     )
     return snap
@@ -251,6 +285,7 @@ def audit(s):
     assert not private("ls", root + "/confirmations")
     assert set(private("ls", root).splitlines()) == {
         "review",
+        "task",
         "log",
         "claims",
         "results",
@@ -260,6 +295,8 @@ def audit(s):
         {e["request"] for e in events if e["event"] == "playback_started"}
     ) == len(active)
     assert json.loads(private("cat", root + "/review")) == s["album"]
+    assert json.loads(private("cat", root + "/task"))["snapshot"] == s["album"]
+    assert s["proof"]["calls"] == s["proof"]["confirms"] == 0
     assert (
         len(private("ls", root + "/results").splitlines()) == counters["result_stored"]
     )
@@ -361,6 +398,8 @@ def evidence(state):
     assert not private("ls", root + "/results")
     assert not private("ls", root + "/confirmations")
     assert json.loads(private("cat", root + "/review")) == state["album"]
+    assert json.loads(private("cat", root + "/task"))["snapshot"] == state["album"]
+    assert "album.html" not in private("ls", root).splitlines()
     return private("cat", root + "/log")
 
 
@@ -470,7 +509,15 @@ def restart(mode, op):
     assert all(lib in maps for lib in ("libart.so", "libnsh.so"))
     assert evidence(state) == log
     print("P06_OPEN", number, mode, op, "old", old, "new", pid, "icon=1", flush=True)
-    for command in ("show", "resume", "capture", "playback"):
+    for command in (
+        "show",
+        "resume",
+        "capture",
+        "playback",
+        "approve",
+        "album-resume",
+        "export",
+    ):
         cold = click(command)
         assert cold["phase"] == "detached" and cold["prior"] == state["phase"]
         assert "不可继续" in cold["text"] and "无新停止回执" in cold["text"]
@@ -483,11 +530,164 @@ def restart(mode, op):
     print(
         "P06_UNCHANGED",
         number,
-        "logs=equal review=2 draft=1 results=0 confirmations=0",
+        "logs=equal review_revision=3 cover=2 draft=1 results=0 confirmations=0",
         flush=True,
     )
     number += 1
     return state, log
+
+
+RED = b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+BLUE = b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC"
+
+
+def album_check(s, expected, revision, confirmations, writes=0):
+    task = s["album"]
+    info = s["proof"]
+    root = "files/" + s["run"]
+    assert info["progress"] == 2 and info["calls"] == writes
+    assert info["confirms"] == confirmations
+    assert task["status"] == expected and task["revision"] == revision
+    stage = {
+        "review": "待确认",
+        "pause_pending": "等待执行端确认暂停",
+        "paused": "已暂停",
+        "running": "已确认待执行",
+        "done": "已完成",
+    }[expected]
+    assert "相册" + stage in s["text"] and "封面二" in s["text"]
+    assert "导出 " + str(writes) in s["text"] and s["draft"] in s["text"]
+    assert task["confirmed"] == (expected != "review")
+    assert task["cover"] == 2 and task["count"] == 2
+    assert ("album.html" in private("ls", root).splitlines()) == bool(writes)
+    disk = json.loads(private("cat", root + "/task"))
+    assert disk["snapshot"] == task and disk["progress"] == 2
+    assert disk["preview"]["digest"] == info["digest"]
+    assert (task["receipt"] is not None) == bool(writes)
+    assert not private("ls", root + "/results") and not private(
+        "ls", root + "/confirmations"
+    )
+    events = [json.loads(x) for x in private("cat", root + "/log").splitlines()]
+    counts = Counter(e["event"] for e in events)
+    captured = [e["segment"] for e in events if e["event"] == "captured"]
+    played = [e["segment"] for e in events if e["event"] == "played"]
+    assert counts["result_stored"] == 0 and counts["confirmed"] == 0
+    assert counts["activated"] == len(captured) and counts["switch_requested"] == 0
+    assert len(
+        {e["request"] for e in events if e["event"] == "capture_started"}
+    ) == len(captured)
+    assert len(
+        {e["request"] for e in events if e["event"] == "playback_started"}
+    ) == len(played)
+    assert (
+        counts["capture_started"]
+        == counts["playback_started"]
+        == len(played)
+        == len(captured)
+    )
+    assert captured == ["half"] + played[1:] and played[0] == "old"
+    assert len(set(played)) == len(played) and all(
+        x.startswith("resumed") for x in played[1:]
+    )
+    print(
+        "P06_ALBUM",
+        s["origin"],
+        s["op"],
+        s["phase"],
+        s["generation"],
+        expected,
+        revision,
+        "confirms",
+        confirmations,
+        "calls",
+        writes,
+        "denied",
+        info["denied"],
+        "pairs",
+        len(played),
+        "half=1 stored=0",
+        flush=True,
+    )
+    return len(played)
+
+
+def album_voice():
+    baseline = click("new")
+    root = "files/" + baseline["run"]
+    review = baseline["album"]
+    assert album_check(baseline, "review", 3, 0) == 1
+    preview = baseline["proof"]["digest"]
+    for idx, (phase, revision, confirmed) in enumerate(
+        [("review", 3, 0), ("pause_pending", 5, 1), ("paused", 6, 1)]
+    ):
+        if phase == "pause_pending":
+            album_check(click("approve"), "running", 4, 1)
+            state = click("pause")
+            assert "等待执行端确认暂停" in state["text"]
+            album_check(click("album-resume"), phase, revision, confirmed)
+        elif phase == "paused":
+            state = click("ack")
+            assert "已暂停" in state["text"]
+        else:
+            state = baseline
+        assert album_check(state, phase, revision, confirmed) == idx + 1
+        snapshot = private("cat", root + "/task")
+        muted = native("mute")
+        assert muted["phase"] == "muted"
+        assert album_check(muted, phase, revision, confirmed) == idx + 1
+        if idx == 0:
+            open_page()
+            interrupted = native("interrupt")
+            assert interrupted["phase"] == "muted"
+            assert album_check(interrupted, phase, revision, confirmed) == idx + 1
+        open_page()
+        shown = click("show")
+        assert shown["phase"] == "muted"
+        assert album_check(shown, phase, revision, confirmed) == idx + 1
+        for command in ("export", "capture"):
+            probe = click(command)
+            assert probe["phase"] == "muted"
+            assert album_check(probe, phase, revision, confirmed) == idx + 1
+        live = click("resume")
+        assert live["phase"] == "active" and live["generation"] > muted["generation"]
+        assert album_check(live, phase, revision, confirmed) == idx + 2
+        again = click("resume")
+        assert again["generation"] == live["generation"]
+        assert album_check(again, phase, revision, confirmed) == idx + 2
+        assert private("cat", root + "/task") == snapshot
+        assert json.loads(private("cat", root + "/review")) == review
+    current = click("album-resume")
+    assert current["phase"] == "active"
+    assert current["proof"]["digest"] == preview
+    album_check(current, "review", 9, 1)
+    album_check(click("export"), "review", 9, 1)
+    running = click("approve")
+    assert album_check(running, "running", 10, 2) == 4
+    done = click("export")
+    assert album_check(done, "done", 11, 2, 1) == 4
+    assert "已完成" in done["text"] and "导出 1" in done["text"]
+    original = private("cat", root + "/task")
+    html = base64.b64decode(private("base64", root + "/album.html"), validate=False)
+    digest = (
+        base64.urlsafe_b64encode(hashlib.sha256(html).digest()).decode().rstrip("=")
+    )
+    assert digest == preview == done["album"]["receipt"]["digest"]
+    assert b"<header>" in html and "封面 · 第 2 张" in html.decode()
+    assert re.findall(rb'data:image/png;base64,([^"]+)', html) == [BLUE, RED]
+    for command in ("approve", "export", "album-resume", "export"):
+        after = click(command)
+        assert album_check(after, "done", 11, 2, 1) == 4
+        assert private("cat", root + "/task") == original
+    terminated = native("stop")
+    assert terminated["phase"] == "stopped"
+    assert album_check(terminated, "done", 11, 2, 1) == 4
+    assert base64.b64decode(private("base64", root + "/album.html")) == html
+    print(
+        "P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=" + digest,
+        "bytes",
+        len(html),
+        flush=True,
+    )
 
 
 shell("am", "start", "-W", "-n", app + "/" + ACTIVITY)
@@ -499,7 +699,6 @@ del maps
 labels = tree(app)
 print("P06_HOST art=1 libnsh=1 warm_pid=" + pid, flush=True)
 sequence = 0
-number = 0
 for stage in ("after", "during", "before"):
     for op in ("revoke", "mute", "interrupt", "stop"):
         exercise(stage, op)
@@ -512,7 +711,6 @@ for mode in ("kill", "force-stop"):
     for control in ("mute", "switch", "stop", "revoke"):
         prior, journal = restart(mode, control)
 assert number == 22
-assert click("new")["phase"] == "active"
+album_voice()
 assert evidence(prior) == journal
-assert native("stop")["phase"] == "stopped"
 print("P06_RESTART_OK cases=8 explicit_new_separate=1")

@@ -1,6 +1,6 @@
 //! Offline synthetic resource controller. The application process owns the session.
 use pawko_album::{
-    Decision, HostAction, Intent, Snapshot, Status, decide, interaction as i,
+    Snapshot, Status, interaction as i,
     policy::{Policy, Scope},
     voice_service as v,
 };
@@ -16,7 +16,7 @@ const GUIDED: &str = "synthetic-guided";
 const HALF: &str = "相册先换到";
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
-fn scope(page: &str, action: &str) -> Scope {
+pub(super) fn scope(page: &str, action: &str) -> Scope {
     Scope {
         user: "fixture".into(),
         device: "phone".into(),
@@ -27,46 +27,10 @@ fn scope(page: &str, action: &str) -> Scope {
     }
 }
 
-fn pending_album(policy: &mut Policy) -> Snapshot {
-    let mut album = Snapshot {
-        task_id: "conversation".into(),
-        owner_id: "fixture".into(),
-        executing_device: "phone".into(),
-        term: 1,
-        revision: 1,
-        view_id: "draft".into(),
-        status: Status::Review,
-        cover: 1,
-        count: 2,
-        confirmed: false,
-        receipt: None,
-    };
-    let change = Intent::SelectCover {
-        task_id: album.task_id.clone(),
-        expected_term: 1,
-        expected_revision: 1,
-        view_id: album.view_id.clone(),
-        cover: 2,
-    };
-    let permit = scope("album", "cover.select");
-    policy.grant(permit.clone());
-    // A synthetic permit makes the stale-revision assertion reach the revision guard.
-    policy.grant(scope("album", "export.confirm"));
-    let Decision::Apply(action) = decide(policy, &permit, &album, &change).unwrap() else {
-        unreachable!()
-    };
-    let HostAction::SelectCover { cover, .. } = action.recheck(policy, &album).unwrap() else {
-        unreachable!()
-    };
-    album.cover = *cover;
-    album.revision += 1;
-    album
-}
-
 pub struct Session {
     policy: Policy,
     conversation: Scope,
-    album: Snapshot,
+    album: super::album::Album,
     root: PathBuf,
     draft: String,
     dialogue: i::Interaction,
@@ -135,8 +99,8 @@ impl Session {
             }
         };
         let mut policy = Policy::default();
-        let album = pending_album(&mut policy);
-        fs::write(root.join("review"), serde_json::to_vec(&album).unwrap()).unwrap();
+        let album = super::album::Album::new(&mut policy, root.clone());
+
         let conversation = scope("interaction", "interaction.use");
         let voice_scope = scope("voice", "voice.use");
         policy.grant(conversation.clone());
@@ -554,49 +518,30 @@ impl Session {
                 )
                 .unwrap();
                 self.dialogue = host;
+                let id = if self.continued {
+                    format!("resumed-{}", t.generation())
+                } else {
+                    "resumed".to_string()
+                };
                 self.continued = true;
-                self.begin_fresh(t, next, "resumed");
+                self.begin_fresh(t, next, &id);
             }
             ("launcher", "interrupt") => self.interrupt(),
             ("launcher", "mute") if matches!(self.phase, "active" | "switching") => self.halt(op),
             ("launcher", "stop" | "revoke") => self.halt(op),
             _ => {}
         }
-        let album = &self.album;
-        assert_eq!(
-            &serde_json::from_slice::<Snapshot>(&fs::read(self.root.join("review")).unwrap())
-                .unwrap(),
-            album
-        );
-        assert!(
-            album.status == Status::Review
-                && album.cover == 2
-                && !album.confirmed
-                && album.receipt.is_none()
-        );
-        let confirm = Intent::ConfirmExport {
-            task_id: album.task_id.clone(),
-            expected_term: 1,
-            expected_revision: 1,
-            view_id: album.view_id.clone(),
-        };
-        assert!(matches!(
-            decide(
-                &self.policy,
-                &scope("album", "export.confirm"),
-                album,
-                &confirm
-            ),
-            Err(pawko_album::Error::Stale)
-        ));
         assert_eq!(self.draft, HALF);
-        // Only a fresh album confirmation could leave Review. The voice paths never issue it.
-        let mut destination = scope("album", "export.write");
-        destination.resource = "private-album".into();
-        assert!(matches!(
-            pawko_album::authorize_write(&self.policy, &destination, album),
-            Err(pawko_album::Error::NotReviewing)
-        ));
+        let proof = self.album.observe(&self.policy, op, origin);
+        let album = &proof["snapshot"];
+        let stage = match album["status"].as_str().unwrap() {
+            "review" => "待确认",
+            "running" => "已确认待执行",
+            "pause_pending" => "等待执行端确认暂停",
+            "paused" => "已暂停",
+            "done" => "已完成",
+            _ => unreachable!(),
+        };
         let state = match self.phase {
             "switching" if self.playing => "等待收音和播报均停止",
             "switching" => "等待收音停止",
@@ -616,11 +561,11 @@ impl Session {
             ""
         };
         let text = format!(
-            "{name}{condition} · {state}\n未发草稿：{}\n相册待确认 · 封面二",
-            self.draft
+            "{name}{condition} · {state}\n未发草稿：{}\n相册{stage} · 封面二 · 导出 {}",
+            self.draft, proof["calls"]
         );
         json!({"text":text,"phase":self.phase,"binding":self.source,"playing":self.playing,
-               "continued":self.continued,"late_rejected":self.rejected,"album":album,"draft":self.draft,
+               "continued":self.continued,"late_rejected":self.rejected,"album":album,"proof":proof,"draft":self.draft,
                "run":self.root.file_name().unwrap().to_str().unwrap(),"generation":self.ticket.generation()})
     }
 }

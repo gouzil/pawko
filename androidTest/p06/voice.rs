@@ -8,6 +8,7 @@ use serde_json::json;
 use std::{fs, rc::Rc};
 const ROOT: &str = "/data/user/0/com.example.pawkop06voice/files";
 
+mod album;
 mod session;
 use std::sync::{
     Mutex,

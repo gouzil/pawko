@@ -55,7 +55,7 @@ mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$ou
 if [ "$4" = window-writer ]; then export P034_WRITER_UI=1; else unset P034_WRITER_UI; fi
 if [ "$4" = window-scope ]; then export P08_SCOPE_UI=1; else unset P08_SCOPE_UI; fi
 if [ "$4" = window-voice ]; then
-    cp androidTest/p06/entry.rs androidTest/p06/session.rs "$out/src/"
+    cp androidTest/p06/entry.rs androidTest/p06/album.rs androidTest/p06/session.rs "$out/src/"
     cp androidTest/p06/voice.rs "$out/src/lib.rs"
     cp androidTest/p06/App.tsx "$out/outer/"
 elif [ "$4" = window-catalog ]; then
@@ -81,6 +81,10 @@ serde_json = "1"
 MANIFEST
 if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     echo "pawko-album = { path = \"$out/source/shared/album\" }" >> "$out/Cargo.toml"
+fi
+if [ "$4" = window-voice ]; then
+    echo 'sha2 = "0.10.9"' >> "$out/Cargo.toml"
+    echo 'base64 = "0.22.1"' >> "$out/Cargo.toml"
 fi
 sdk="$HOME/Library/Android/sdk"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
