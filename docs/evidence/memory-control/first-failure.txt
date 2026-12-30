@@ -1,0 +1,36 @@
+Baseline 58f2b566bab19e23115d9bd66631111f674834f2
+Scoped host control and the old immutable executor grant were simulated separately.
+red exit=101 observed_processes=8 java_matches=0 elapsed_s=5.60 sampling_error=None
+test memory::durable::tests::interrupted_migration_baseline ... BASELINE prepare>host_revoke>release result=Ok(()) published=true
+assertion failed: !published
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 146 filtered out; finished in 1.13s
+
+Temporary probe appended inside the existing durable tests module
+
+    #[test]
+    fn interrupted_migration_baseline() {
+        let dir=temp_dir("baseline");
+        let mut objects=Files(dir.join("objects"));
+        let mut store=SimAnchor{state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None};
+        let migrate=scope("memory.migrate","preferences");
+        let mut policy=Policy::default();
+        policy.grant(migrate.clone());
+        let mut old=DurableMemory::create(&policy,&migrate,&mut objects,&mut store).unwrap();
+        let gate=Gate::new();
+        let mut paused=PausedCandidates{inner:objects,gate:gate.clone(),needle:b"memory-indexed"};
+        let old_scope=migrate.clone();
+        let join=std::thread::spawn(move||{
+            let result=old.commit(&policy,&old_scope,"switch",Change::Switch{package:"memory-indexed"},&mut paused,&mut store);
+            (result,store.load().unwrap().unwrap().operations.contains("switch"))
+        });
+        gate.wait_entered();
+        let mut host=Policy::default();
+        host.grant(migrate.clone());
+        host.revoke(&migrate);
+        assert!(host.authorize(&migrate).is_none());
+        gate.release();
+        let (result,published)=join.join().unwrap();
+        println!("BASELINE prepare>host_revoke>release result={result:?} published={published}");
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(!published);
+    }
