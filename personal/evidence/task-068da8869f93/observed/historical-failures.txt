@@ -1,0 +1,33 @@
+build/task-4fa6a0097dd9-full1.log
+31 test handoff::tests::host_dispatch_saved_revision_and_denial ... FAILED
+32 test handoff::tests::selected_inputs_between_independent_installations ... FAILED
+33 test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+42 ---- handoff::tests::host_dispatch_saved_revision_and_denial stdout ----
+44 thread 'handoff::tests::host_dispatch_saved_revision_and_denial' (42225989) panicked at src/handoff.rs:412:94:
+45 called `Result::unwrap()` on an `Err` value: "view version changed"
+48 ---- handoff::tests::selected_inputs_between_independent_installations stdout ----
+50 thread 'handoff::tests::selected_inputs_between_independent_installations' (42225990) panicked at src/handoff.rs:533:14:
+51 called `Result::unwrap()` on an `Err` value: "view version changed"
+55     handoff::tests::host_dispatch_saved_revision_and_denial
+56     handoff::tests::selected_inputs_between_independent_installations
+58 test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+build/task-4fa6a0097dd9-full2.log
+31 test handoff::tests::host_dispatch_saved_revision_and_denial ...
+33 test handoff::tests::host_dispatch_saved_revision_and_denial ... ok
+38 test handoff::tests::selected_inputs_between_independent_installations ... FAILED
+39 test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+48 ---- handoff::tests::selected_inputs_between_independent_installations stdout ----
+50 thread 'handoff::tests::selected_inputs_between_independent_installations' (42231929) panicked at src/handoff.rs:894:14:
+51 called `Result::unwrap()` on an `Err` value: "view version changed"
+56     handoff::tests::selected_inputs_between_independent_installations
+58 test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+build/task-4fa6a0097dd9-full3.log
+31 test handoff::tests::host_dispatch_saved_revision_and_denial ...
+33 test handoff::tests::host_dispatch_saved_revision_and_denial ... ok
+38 test handoff::tests::selected_inputs_between_independent_installations ... FAILED
+39 test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+48 ---- handoff::tests::selected_inputs_between_independent_installations stdout ----
+50 thread 'handoff::tests::selected_inputs_between_independent_installations' (42249724) panicked at src/handoff.rs:895:14:
+51 called `Result::unwrap()` on an `Err` value: "view version changed"
+56     handoff::tests::selected_inputs_between_independent_installations
+58 test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s

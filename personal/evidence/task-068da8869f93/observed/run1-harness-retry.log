@@ -1,0 +1,6 @@
+Command: personal/evidence/task-068da8869f93/run.sh /private/tmp/lib5-068d.ZAp5MrC7
+Result: exit 1 before any fixture-backed test ran.
+Observed error: personal/evidence/task-068da8869f93/run.sh: line 153: features[@]: unbound variable
+Cause: the initial Bash 3.2 runner expanded an empty optional-feature array under `set -u`.
+The runner was corrected to branch explicitly for default and experimental builds; a fresh output directory then completed with TASK068_OFFLINE_OK.
+The initial partial output still had the same two baseline results: 17 passed; 0 failed; 5 ignored in each configuration.

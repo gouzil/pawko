@@ -2,6 +2,8 @@
 
 本索引以个人侧 `9e709d9a2bb3e5f4c64841eee83b9fc2321d43c6` 为核对基线，建立在原 `1f9d745` 及其后续个人侧工作之上。这里的“通过”仅指所列隔离测试通过，不等于 PRD 全项验收或正式发布。历史索引和旧签名包只作对照；不得把不同轮次、不同安装或模拟结果拼成一次端到端成功。正式动态加载、个人输入跨端及自动同步保持关闭。
 
+> 当前更新：`9cc459b`（2026-12-30）的共同跳过项、现签复测、N03 分列及 PRD v0.9 当前状态见[当前逐项更新](#current-update-9cc459b)。下方原记录保留为 `9e709d9` 历史基线，不用来替代当前状态。
+
 只读核对的两端固定记录分别为 Mac `726405582dd5cf191dfdb30abc6b10e24b047a75:docs/MACOS_V09_N08_APPVIEW.md` 和 Android `bed84efeb3163210b831ace5ab5e11aaed3f7d34:docs/ANDROID_N08_MODEL_EQUAL.md`，可用 `git show <提交>:<路径>` 阅读；本任务未更改两端记录。它们引用相同的模型轮公共根和两包，包为 `com.example.n07.healthy`：root SHA-256 `e747cdde2af121e8b30aeaaae98d66fed83ed659e2f3dc8a80616001ef7ef8bd`，build 1 文件 SHA-256 `3c00b24a51b040e88467d0d720b5ec36ce5040870961e4a191f63ed1062a08ec`，build 2 文件 SHA-256 `d1aaa7ce70968447b1ec94810ca0fd6f23e9f885bffd7c4b69182f0ce5fb1b53`。文件哈希与官方 CLI 显示的包内身份哈希不是同一项。
 
 ## 版本、模型、构建和实际平台
@@ -85,3 +87,27 @@ PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build
 ### N08 protected reopen/start fixture
 
 [Task aff0](../task-aff0e45e482c/RESULTS.md) executes default and experimental Head-checked reopen/start controls against a synthetic committed SQLite fixture, including a real NSH Headless page and slider. The Head and confirmed approval are test fixtures; actual activation, protected platform Head and independent-process lost-confirmation reconciliation remain open.
+
+<a id="current-update-9cc459b"></a>
+
+## 当前逐项更新（9cc459b，2026-12-30）
+
+当前审计以 PRD v0.9 第 21 章 N01–N08 与第 22 章 P05、P07、P09 为准。默认和 `experimental-build-activation` 配置都保留同一组 5 个 `#[ignore]` 用例，均报告 `17 passed; 0 failed; 5 ignored`。旧夹具证书已过期；本轮用固定合成构建输入和内存临时密钥现签当前有效的根与两包，在默认、实验配置下逐项运行五项，10 次顶层定向测试全部通过；另保留缺夹具、过期夹具两个预期失败对照。历史两项旧视图失败及当前回归见[失败摘录](../task-068da8869f93/observed/historical-failures.txt)。完整证据和运行边界见 [task 068](../task-068da8869f93/RESULTS.md)。
+
+下表的“当前”只指 `9cc459b` 下的本地隔离复测；真实模型结果与现场生成分开，模拟授权、构建、模拟器和平台实测分开。N03 单列页面规则与个人输入，不能把本轮本地合成测试外推为换机或跨端传输。
+
+| 项 | 当前可引用证据 | 仍未验与边界 |
+| --- | --- | --- |
+| N01 创建 | [模型证据](../task-7acb4500b313/RESULTS.md)是既有实际本地模型生成；本轮五项只复用人工转译后的固定合成包，没有再次推理。 | 正式主对话到两端完整链、自由布局和构建加载耗时未验。 |
+| N02 分账 | 当前 Rust 适配器保存 `30001` 分并返回 `8824/8824/12353`；无输入目标计算 `12000/12000/6000`；真实 Headless 控件与守恒见 [task 4fa6](../task-4fa6a0097dd9/RESULTS.md)。 | 固定三人样例，生产 UI 与任意布局未验。 |
+| N03 独立复用 | **页面规则：** 独立临时安装各自验签并执行同一本地规则，无输入时结果正确；既有 Mac/Android 只在各自安装内证明规则、标题和输入继承。**个人输入：** 本轮仅用两个本地临时目录中的合成内存包测试显式选择 API，未使用网络、物理设备、真实身份或真实输入。 | 真实配对同人、换机后规则/数据更新、缓存隔离和系统权限未验；正式入口与跨端个人输入保持关闭。 |
+| N04 授权边界 | 固定包只声明两个宿主调用；本轮 sandbox 禁远端 IP 和 Java 族执行，错误/超长帧及撤权写入被拒；[实际在途回调](../task-ba4045bb649e/RESULTS.md)有旧页零写。 | 无真实 OS 网络、文件、宿主权限或任意恶意代码隔离实测。 |
+| N05 撤权 | 当前失败标记、接管、旧票据、身份切换和撤权拒绝通过；真实 Headless 在途回调与处理器注销见 [task 906](../task-906cc6bff436/RESULTS.md)。 | 真实相册/目录权限、系统提交边界和平台回调未验。 |
+| N06 更新/回退 | 当前有效证书通过，过期证书、错摘要、低信任下限、旧版重开均拒绝，并发恢复仅提交一次；实验确认、未知回执与清除边界见 [a0b](../task-a0b854a2883a/RESULTS.md)、[e96](../task-e96c89e9d370/RESULTS.md)、[0b7](../task-0b7ffcbd7bd7/RESULTS.md)。 | 平台防回滚锚点、可信时钟、真实信任文件中断写入和正式升级入口未验。 |
+| N07 限额/独立任务 | 本轮没有新增限额执行；既有真实 Headless 限额见 [task 195](../task-1950819a40f7/RESULTS.md)，主动退出及接管见 [task e90](../task-e90e46a5eeee/RESULTS.md)。 | OS CPU/内存、真实语音打断、自动停用和平台任务取消未验。 |
+| N08 离线改版 | 当前五项覆盖草稿保留、升级后重开、信任下限先推进、SQLite 提交前退出、并发一次启用；真实模型与构建中断分别见 [7acb](../task-7acb4500b313/RESULTS.md)、[f177](../task-f17736b8fd57/RESULTS.md)、[3e58](../task-3e584a018c3b/RESULTS.md)；受保护实验链见 [806](../task-80615a95d31b/RESULTS.md)、[a0b](../task-a0b854a2883a/RESULTS.md)、[e96](../task-e96c89e9d370/RESULTS.md)、[0b7](../task-0b7ffcbd7bd7/RESULTS.md)。 | 真实手机断网重连、手机独立生成、正式受保护批准/Head/回执、平台防回滚和真实构建端未验。 |
+| P05 记忆 | 本轮未修改或重跑；既有隔离失败恢复、偏好、未授权读取与删除不复活见 [task 51a](../task-51a2f6b7c8dd/RESULTS.md)。 | 平台受保护锚点、真实鉴权与生产记忆整合未验。 |
+| P07 人员鉴权 | 本轮只有合成身份和模拟权限；既有四类拒绝、请求号持久化和锚点迁移见 [0d0a](../task-0d0add6e195d/RESULTS.md)、[e5a6](../task-e5a64a8617dd/RESULTS.md)、[bbd8](../task-bbd8f586b029/RESULTS.md)。 | 真实鉴权、系统目录权限及抗回滚存储未验；普通语音并行及跨重启受限操作回读待验。 |
+| P09 生命周期 | 当前子进程退出、接管、撤销/身份切换、显式恢复、一次启用与旧票据拒绝通过；真实 Headless 启动失败和接管见 [906](../task-906cc6bff436/RESULTS.md)、[457](../task-457b0be6c011/RESULTS.md)、[625](../task-62573da8a674/RESULTS.md)、[aeb](../task-aeb165eb6b57/RESULTS.md)。 | 真正卸载重装、残留监听或事件订阅清理、重复触发和平台持久保护未验。 |
+
+当前进程与产物检查使用原生 Rust 1.99.1、离线锁定 Cargo、独立 target 和拒远端 IP/Java 工具执行的 sandbox；默认和实验依赖树一致，Mach-O 直接动态库只有系统 SQLite、iconv 与 libSystem，进程样本未命中 Java/JVM/JNI。该结果是构建和有限运行抽样，不是生产依赖审计。真实凭据、平台身份与系统权限、平台可信时钟/防回滚锚点、物理断电、真机卸载重装、手机独立生成、真实断网重连仍未验；正式加载、跨端个人输入、推送、合并和发布均保持关闭。
