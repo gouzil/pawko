@@ -193,9 +193,7 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(unknown),
             Err(e) => return Err(e),
         };
-        if handoff::anchor_verify(v, &task).is_err()
-            || (handoff::needs_recovery_grant(v)? && !handoff::recovery_allowed(v, &task))
-        {
+        if handoff::writer_current(v, &task, false).is_err() {
             return Ok(unknown);
         }
         if matches!(task.lease().write(), Write::Ready) {
@@ -213,13 +211,13 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
     };
-    if let Some(task) = &current {
-        if handoff::needs_recovery_grant(v)? && !handoff::recovery_allowed(v, task) {
-            return Err(invalid());
-        }
-    }
     if matches!(action, Action::Interview) {
         return handoff::continue_interview(v);
+    }
+    if let Some(task) = &current {
+        if !matches!(task.lease().write(), Write::Ready) {
+            handoff::writer_current(v, task, matches!(action, Action::RecoverAgent { .. }))?;
+        }
     }
     if matches!(action, Action::Stats) {
         return handoff::stats(v);
@@ -324,6 +322,9 @@ fn mac(v: &NativeVault, run: &str, action: Action) -> io::Result<Value> {
         refusal::commit(v, run, &task)?;
         return Ok(denied);
     }
+    if std::env::var_os("P034_HOST_ROOT").is_some() {
+        host::writer_grant(v)?;
+    }
     let mode = if matches!(action, Action::ApproveLoss { .. }) {
         Export::LoseReceipt
     } else {
@@ -389,6 +390,13 @@ pub fn serve() -> io::Result<()> {
     let key = fixture_key(role, run);
     let vault = NativeVault::open(dir, key, "fixture-user".into(), device.into())?
         .with_isolated_run(run.clone())?;
+    // The directory lock handles a single copy. Hold the independent installation
+    // lock across restore, grant check, anchor CAS, readback and stdout publication.
+    let _writer = if device == MAC && !matches!(action, Action::Interview) {
+        Some(anchor::lock_executor(run)?)
+    } else {
+        None
+    };
     let result = if device == PHONE {
         phone(&vault, root, run, action)?
     } else {

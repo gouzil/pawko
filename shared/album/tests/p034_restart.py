@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,7 +15,8 @@ if not __debug__:
     sys.exit("Assertions required")
 binary = Path(sys.argv[1]).resolve(strict=True)
 scenario = sys.argv[2] if len(sys.argv) > 2 else "--lost"
-submitted = scenario in ("--submitted", "--submitted-baseline")
+fence = scenario in ("--writer-before", "--writer")
+submitted = fence or scenario in ("--submitted", "--submitted-baseline")
 assert submitted or scenario in ("--lost", "--interrupt", "--agent-rebind", "--agent-staged",
                     "--host-rebind", "--host-recover")
 interrupt = scenario == "--interrupt"
@@ -35,6 +37,7 @@ def call(role, action, *, code=0, discard=False, point="", env_extra=None, race=
     if submitted:
         env.update(P034_HOST_INSTALL=install, P034_HOST_AUTH_CURRENT="1",
                    P034_HOST_REVOCATION_EPOCH="1")
+        env.update(P034_HOST_ROOT=str(host_root), P034_HOST_REVOCATION_EPOCH=str(generation))
     if env_extra:
         env.update(env_extra)
     if point:
@@ -125,12 +128,57 @@ def output():
     return item
 
 
+def host_record(path, document):
+    staged = path.with_suffix(".new")
+    with staged.open("x", encoding="utf-8") as file:
+        os.fchmod(file.fileno(), 0o600)
+        json.dump(document, file, separators=(",", ":"))
+        file.flush()
+        os.fsync(file.fileno())
+    # The simulated issuer serializes regrant/revocation with the executor.
+    with writer_lock.open("a+b") as lock:
+        os.fchmod(lock.fileno(), 0o600)
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        staged.replace(path)
+
+
+def grant(directory, epoch):
+    stat = directory.stat()
+    return dict(binding=dict(handoff_id=f"{stat.st_dev:032x}{stat.st_ino:032x}",
+                             material_scope=before["received_scope"], material_digest=before["preview"],
+                             revocation_epoch=epoch),
+                session_id=install, grant_id=offer["operation"], grant_source="fixture-host-simulated",
+                grant_generation=epoch, expires_at=20, now=10, user="fixture-user",
+                device=offer["executor"], task=offer["task"], resource=before["resource"],
+                page="album", action="export.reconcile")
+
+
+def snapshot(directory):
+    return {p.name: p.read_bytes() for p in directory.iterdir() if p.is_file()}
+
+
+def deny_snapshot(env):
+    previous = snapshot(folder)
+    observations = len(reads)
+    assert mac("query", frame=lookup, env_extra=env) == {"status": "unknown", "write_calls": 0}
+    mac("switch-scheduler", frame=change, env_extra=env, code=2)
+    assert snapshot(folder) == previous and len(reads) == observations
+    assert counts["exports"] == 1
+
+
 with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"]) as tmp:
     install = secrets.token_hex(16)
     folder = Path(tmp) / f"pawko-p08-mac-{install}"
+    generation = 1
+    host_root = Path(tmp) / "host"
+    host_root.mkdir(mode=0o700)
+    authority = host_root / f"pawko-p08-host-current-{install}"
+    writer_lock = host_root / f"pawko-p08-writer-lock-{install}"
     offer = phone("inspect")
     sent = phone("send")
     old = mac("receive", frame=sent["frame"])["review"]
+    if fence:
+        review_copy = snapshot(folder)
     assert sent["payload_bytes"] == 138 and sent["submissions"] == 1
     del sent
     # Reopening can use only the protected executor copy and control messages.
@@ -148,12 +196,91 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
         checkpoint, = folder.glob("task_*")
         prior = checkpoint.read_bytes()
     if submitted:
+        host_record(authority, grant(folder, generation))
         mac("approve-loss", review=old, code=73)
         print("original_agent exit=73 write_calls=1 receipt=lost")
         submitted_state = inspect("submitted_before_agent")
         assert submitted_state["state"] == "submitted" and submitted_state["confirmed"]
         assert counts == {"checkpoints": 5, "exports": 1}
         initial_file = output().stat().st_ino, output().read_bytes()
+    if fence:
+        # Copy only pre-takeover executor inputs. Keep the sole result at its original location.
+        peer_root = Path(tmp) / "peer"
+        peer_root.mkdir(mode=0o700)
+        peer = peer_root / folder.name
+        shutil.copytree(folder, peer, ignore=shutil.ignore_patterns("out_*"))
+        peer_env = {"TMPDIR": str(peer_root)}
+        submitted_copy = snapshot(peer)
+        anchor_name = f"pawko-p08-anchor-fixture-mac-{install}"
+        host_anchor = host_root / anchor_name
+        if scenario == "--writer-before":
+            # The old fixture selects its independent evidence by the executor TMPDIR.
+            shutil.copy2(Path(tmp) / anchor_name, peer_root / anchor_name)
+        lookup = phone("recover")["frame"]
+        change = phone("request", change="scheduler")["frame"]
+        takeover = phone("request", change="recovery")["frame"]
+        if scenario == "--writer-before":
+            host_record(authority, dict(grant(folder, 1), expires_at=10))
+            initial = dict(counts)
+            assert mac("recover-agent", frame=takeover)["agent"] == "date-first"
+            incumbent = dict(counts)
+            counts.update(initial)
+            assert mac("recover-agent", frame=takeover, env_extra=peer_env)["agent"] == "date-first"
+            assert counts == incumbent and not list(peer.glob("out_*"))
+            counts.update(incumbent)
+            assert check()["status"] == "verified"
+            assert (output().stat().st_ino, output().read_bytes()) == initial_file
+            print("baseline expired_external_grant_ignored=1 two_directories_published=2 peer_outputs=0",
+                  "obsolete_session_delivered=1 exports=1", flush=True)
+            sys.exit(0)
+        assert host_anchor.is_file()
+        assert not list(folder.glob("*anchor*")) and not list(folder.glob("*current*"))
+        assert not list(peer.glob("out_*"))
+        assert grant(folder, 1)["binding"] == json.loads(host_anchor.read_bytes())["writer"]
+        # Missing, expired, revoked or inconsistent inputs must not rebind even once.
+        current = grant(folder, generation)
+        previous_anchor = host_anchor.read_bytes()
+        authority.unlink()
+        deny_snapshot({})
+        for bad in (dict(current, expires_at=current["now"]), dict(current, task="other"),
+                    dict(current, action="export.write"), dict(current, grant_id="different"),
+                    dict(current, grant_generation=2), dict(current, device="phone"),
+                    dict(current, binding=dict(current["binding"], material_digest="z" * 43)),
+                    dict(current, binding=dict(current["binding"], material_scope="all"))):
+            host_record(authority, bad)
+            deny_snapshot({})
+        host_record(authority, grant(peer, 1))
+        deny_snapshot(peer_env)  # Equal generation, different executor directory.
+        host_record(authority, current)
+        assert host_anchor.read_bytes() == previous_anchor
+        held = host_root / "held-anchor"
+        host_anchor.rename(held)
+        deny_snapshot({})
+        held.rename(host_anchor)
+        marker = json.loads(previous_anchor)
+        del marker["writer"]
+        host_record(host_anchor, marker)
+        deny_snapshot({})
+        host_anchor.write_bytes(previous_anchor)
+        assert not reads and mac("stats") == submitted_state
+        print("host blocked missing=1 invalid=8 conflicting_owner=1 missing_anchor=1 missing_writer_binding=1 task_writes=0 delivery=0")
+        # Identical task and counts, independent directory locks, one host publication.
+        assert folder.stat().st_ino != peer.stat().st_ino
+        gate = threading.Barrier(2)
+        with ThreadPoolExecutor(max_workers=2) as contenders:
+            attempts = [contenders.submit(mac, "recover-agent", frame=takeover, race=gate,
+                                           discard=True, env_extra=target) for target in ({}, peer_env)]
+            outcomes = [attempt.result() for attempt in attempts]
+        assert outcomes[1] == "denied" and outcomes[0] in (None, "denied")
+        if outcomes[0] == "denied":
+            # Nonblocking flock can reject both if the stale contender gets the lock first.
+            assert mac("stats") == submitted_state
+            mac("recover-agent", frame=takeover, discard=True)
+        assert counts == {"checkpoints": 7, "exports": 1}
+        assert snapshot(peer) == submitted_copy
+        deny_snapshot(peer_env)
+        assert not list(peer.glob("out_*"))
+        print("two_vaults checkpoints_delta=2 owner_published=1 peer_published=0 exports=1")
     request = phone("request", change="agent")["frame"]
     if incomplete:
         exit_point = ("agent-rebind" if host_rebind else
@@ -423,7 +550,8 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
         print("P034 incomplete review blocked", len(roles), "processes redelivery=0", counts)
         sys.exit(0)
     if submitted:
-        mac("switch-agent", frame=request, review=old, code=2)
+        if not fence:
+            mac("switch-agent", frame=request, review=old, code=2)
         if scenario == "--submitted-baseline":
             phone("request", change="recovery", code=2)
             assert mac("stats") == submitted_state
@@ -437,22 +565,23 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
         mac("recover-agent", frame=dict(request, extra="export.write"), code=2)
         mac("recover-agent", frame=dict(request, install="0" * 32), code=2)
         mac("recover-agent", frame=phone("recover")["frame"], code=2)
-        # NativeVault locks the opened directory, before restore and through publication.
-        lock = os.open(folder, os.O_RDONLY)
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            for _ in range(2):
-                mac("recover-agent", frame=request, code=2)
-        finally:
-            os.close(lock)
-        assert mac("stats") == submitted_state
-        # Both child processes are open before either receives its request.
-        gate = threading.Barrier(2)
-        with ThreadPoolExecutor(max_workers=2) as contenders:
-            attempts = [contenders.submit(mac, "recover-agent", frame=request, race=gate, discard=True)
-                        for _ in range(2)]
-            outcomes = [attempt.result() for attempt in attempts]
-        assert outcomes.count(None) == outcomes.count("denied") == 1
+        if not fence:
+            # NativeVault locks the opened directory, before restore and through publication.
+            lock = os.open(folder, os.O_RDONLY)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                for _ in range(2):
+                    mac("recover-agent", frame=request, code=2)
+            finally:
+                os.close(lock)
+            assert mac("stats") == submitted_state
+            # Both child processes are open before either receives its request.
+            gate = threading.Barrier(2)
+            with ThreadPoolExecutor(max_workers=2) as contenders:
+                attempts = [contenders.submit(mac, "recover-agent", frame=request, race=gate, discard=True)
+                            for _ in range(2)]
+                outcomes = [attempt.result() for attempt in attempts]
+            assert outcomes.count(None) == outcomes.count("denied") == 1
     elif interrupt:
         mac("switch-agent", frame=request, review=old, point="agent-checkpoint")
     else:
@@ -478,7 +607,8 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
         mac("query", frame=dict(restricted, install="0" * 32), code=2)
         mac("query", frame=dict(restricted, executor="phone"), code=2)
         assert mac("stats") == switched and not reads
-        print("submitted takeover lock_denials=2 racing_hosts=2 published=1 retired_approval=denied",
+        if not fence:
+            print("submitted takeover lock_denials=2 racing_hosts=2 published=1 retired_approval=denied",
               "auth_denials=3 revoked_queries=3 extra_writes=0 exports=1")
     else:
         assert switched["agent"] == "date-first" and switched["state"] == "ready"
@@ -537,6 +667,56 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     if submitted:
         mac("switch-scheduler", frame=scheduler, env_extra={"P034_HOST_AUTH_CURRENT": "0"}, code=2)
         assert mac("stats") == pending
+    if fence:
+        # Restore all old metadata in the original directory (so inode alone still matches).
+        live = snapshot(folder)
+        def restore_task(files):
+            for item in folder.iterdir():
+                if item.is_file() and not item.name.startswith("out_") and item.name not in files:
+                    item.unlink()
+            for name, contents in files.items():
+                if not name.startswith("out_"):
+                    (folder / name).write_bytes(contents)
+                    (folder / name).chmod(0o600)
+
+        restore_task(review_copy)
+        mac("approve-loss", review=old, code=2)
+        assert snapshot(folder) == {**review_copy, output().name: initial_file[1]}
+        restore_task(submitted_copy)
+        deny_snapshot({})
+        mac("recover-agent", frame=takeover, code=2)
+        mac("approve", review=old, code=2)
+        restore_task(live)
+        assert mac("stats") == pending and mac("interview")["duplicate"]
+        assert counts == {"checkpoints": 7, "exports": 1}
+        # Host-side revocation survives reopening from an old client environment.
+        retired = grant(folder, 1)
+        host_record(authority, dict(retired, expires_at=retired["now"]))
+        deny_snapshot({})
+        assert mac("interview")["duplicate"]
+        assert phone("recover")["status"] == "pending"
+        host_record(authority, dict(retired, grant_generation=0))
+        deny_snapshot({})
+        print("independent_authority expired=blocked revoked=blocked duplicate_interview=active")
+        generation = 2
+        host_record(authority, grant(folder, generation))
+        deny_snapshot({"P034_HOST_REVOCATION_EPOCH": "1"})
+        # Serialize the CAS and output publication outside the task vault.
+        with writer_lock.open("rb") as held:
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            for env in ({}, peer_env):
+                mac("switch-scheduler", frame=scheduler, env_extra=env, code=2)
+            assert mac("interview")["duplicate"]
+            # An unrelated installation uses its own task and lock.
+            unrelated = secrets.token_hex(16)
+            env = {k: val for k, val in os.environ.items() if not k.startswith("P034_HOST_")}
+            env.update(TMPDIR=tmp, P034_HOST_ROOT=str(host_root))
+            other = subprocess.run([binary, "mac", unrelated], input=b'{"action":"stats"}\n',
+                                   env=env, timeout=10, capture_output=True, check=True)
+            assert json.loads(other.stdout)["exports"] == 0 and not other.stderr
+        assert (output().stat().st_ino, output().read_bytes()) == initial_file
+        print("restore ready_snapshot=denied submitted_snapshot=denied revoked=denied stale_client=denied shared_lock_denials=2",
+              "interview=active independent_install=ok submissions=1 exports=1")
     if interrupt:
         mac("switch-scheduler", frame=scheduler, point="scheduler-rebind")
         gap = inspect("scheduler_uncommitted")
@@ -556,6 +736,15 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     else:
         mac("switch-scheduler", frame=scheduler, discard=True)
     active = inspect("after_scheduler_restart")
+    if fence:
+        approved_host = host_anchor.read_bytes()
+        host_record(authority, retired)
+        deny_snapshot({"P034_HOST_REVOCATION_EPOCH": "1"})
+        host_record(authority, grant(folder, generation))
+        assert host_anchor.read_bytes() == approved_host
+        assert json.loads(approved_host)["writer"]["revocation_epoch"] == generation
+        assert mac("stats") == active
+        print("regrant epoch=2 retired_grant_replay=blocked unchanged_operation=1 checkpoint_delta=0")
     if submitted:
         mac("recover-agent", frame=request, code=2)
         assert (output().stat().st_ino, output().read_bytes()) == initial_file
@@ -616,6 +805,14 @@ with tempfile.TemporaryDirectory(prefix="handoff-loss-", dir=os.environ["TMPDIR"
     terminal = inspect("done")
     if submitted:
         mac("recover-agent", frame=request, code=2)
+        if fence:
+            deny_snapshot(peer_env)
+            authority.unlink()
+            deny_snapshot({})
+            host_record(authority, grant(folder, generation))
+            assert not list(peer.glob("out_*"))
+            assert snapshot(peer) == submitted_copy
+            print("verified restart missing_grant_no_delivery=1 obsolete_directory_no_delivery=1 peer_exports=0")
         assert (output().stat().st_ino, output().read_bytes()) == initial_file
     assert terminal["state"] == "verified" and terminal["confirmed"]
     for k in ("task", "agent", "scheduler", "cover", "preview", "progress", "draft", "resource",

@@ -28,6 +28,9 @@ pub(crate) struct AnchorState {
     pub(crate) task_digest: String,
     #[serde(default)]
     pub(crate) handoff: Option<String>,
+    // Independent host floor. Legacy review fixtures never enroll a submitted writer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) writer: Option<host::HandoffBinding>,
 }
 
 fn valid_digest(value: &str) -> bool {
@@ -54,6 +57,7 @@ impl AnchorState {
             && self.exports <= self.checkpoints
             && valid_digest(&self.task_digest)
             && self.handoff.as_deref().map_or(true, valid_handoff)
+            && self.writer.as_ref().map_or(true, host::valid_binding)
     }
 }
 
@@ -71,7 +75,13 @@ pub(crate) struct SimulatedFileAnchor {
 }
 
 pub(super) fn base_dir() -> io::Result<PathBuf> {
-    let base = PathBuf::from(std::env::var_os("TMPDIR").ok_or_else(invalid)?);
+    // The simulated host injects a private, common root for replicas. The
+    // revision-3 probes keep their existing independent TMPDIR records.
+    let base = PathBuf::from(
+        std::env::var_os("P034_HOST_ROOT")
+            .or_else(|| std::env::var_os("TMPDIR"))
+            .ok_or_else(invalid)?,
+    );
     if !base.is_absolute() {
         return Err(invalid());
     }
@@ -83,6 +93,26 @@ pub(super) fn base_dir() -> io::Result<PathBuf> {
         return Err(invalid());
     }
     Ok(base)
+}
+
+/// The mock host serializes all executor directories for this installation.
+/// Lock a stable sibling: advancing the anchor replaces its inode.
+pub(super) fn lock_executor(install: &str) -> io::Result<fs::File> {
+    use std::os::fd::AsRawFd;
+    let path = base_dir()?.join(format!("pawko-p08-writer-lock-{install}"));
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
+        .open(path)?;
+    validate_file(&lock.metadata()?, 0)?;
+    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(lock)
 }
 
 fn validate_file(metadata: &fs::Metadata, limit: u64) -> io::Result<()> {
@@ -149,7 +179,16 @@ impl RollbackAnchor for SimulatedFileAnchor {
     }
 
     fn advance(&self, expected: Option<&AnchorState>, next: &AnchorState) -> io::Result<()> {
-        if !next.valid(&self.install) {
+        if expected
+            .and_then(|old| old.writer.as_ref())
+            .is_some_and(|old| {
+                next.writer.as_ref().is_none_or(|new| {
+                    new.revocation_epoch < old.revocation_epoch
+                        || (new.revocation_epoch == old.revocation_epoch && new != old)
+                })
+            })
+            || !next.valid(&self.install)
+        {
             return Err(invalid());
         }
         let current = self.load()?;
@@ -219,6 +258,7 @@ mod tests {
             exports,
             task_digest: "a".repeat(43),
             handoff: handoff.map(str::to_owned),
+            writer: None,
         }
     }
 
@@ -263,7 +303,24 @@ mod tests {
         fs::write(&path, b"not-json").unwrap();
         assert!(anchor.load().is_err());
         fs::write(&path, &good).unwrap();
-        assert_eq!(anchor.load().unwrap(), Some(second));
+        assert_eq!(anchor.load().unwrap(), Some(second.clone()));
+
+        let mut owner = second.clone();
+        owner.writer = Some(host::HandoffBinding {
+            handoff_id: "a".repeat(64),
+            material_scope: host::MATERIAL_SCOPE.into(),
+            material_digest: EXPECTED.into(),
+            revocation_epoch: 2,
+        });
+        anchor.advance(Some(&second), &owner).unwrap();
+        assert!(anchor.advance(Some(&owner), &second).is_err());
+        let mut stale = owner.clone();
+        stale.writer.as_mut().unwrap().revocation_epoch = 1;
+        assert!(anchor.advance(Some(&owner), &stale).is_err());
+        let mut peer = owner.clone();
+        peer.writer.as_mut().unwrap().handoff_id = "b".repeat(64);
+        assert!(anchor.advance(Some(&owner), &peer).is_err());
+        assert_eq!(anchor.load().unwrap(), Some(owner));
         fs::remove_dir_all(dir).unwrap();
     }
 }

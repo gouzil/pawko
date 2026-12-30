@@ -186,6 +186,12 @@ pub(in crate::vault) fn after_checkpoint(
             exports: c.exports,
             task_digest: anchor::task_digest(task)?,
             handoff: expected.as_ref().and_then(|state| state.handoff.clone()),
+            writer: match &expected {
+                Some(old) if old.writer.is_some() => old.writer.clone(),
+                _ if matches!(task.lease().write(), Write::Submitted { .. })
+                    && std::env::var_os("P034_HOST_ROOT").is_some() => Some(host::writer_grant(v)?),
+                _ => None,
+            },
         };
         anchor.advance(expected.as_ref(), &next)?;
     }
@@ -356,16 +362,10 @@ fn reopen(v: &NativeVault, t: &mut AlbumTask, policy: &mut Policy) -> io::Result
 
 // Only this simulated host supplies the current grant. Neither frame nor retired
 // review supplies authority. The locked vault and the sealed task bind the operation.
-pub(super) fn recovery_allowed(v: &NativeVault, task: &AlbumTask) -> bool {
+fn bound_operation(v: &NativeVault, task: &AlbumTask) -> bool {
     let state = task.snapshot();
     let read = scope(MAC, "album.read", "received-selection");
-    let (current, epoch) = host::current_grant();
-    let install = std::env::var("P034_HOST_INSTALL").ok();
-    current
-        && epoch == Some(host::HANDOFF_EPOCH)
-        && install.is_some()
-        && install == v.isolated_run
-        && state.owner_id == v.owner
+    state.owner_id == v.owner
         && state.executing_device == MAC
         && state.task_id == ID
         && state.confirmed
@@ -378,14 +378,42 @@ pub(super) fn recovery_allowed(v: &NativeVault, task: &AlbumTask) -> bool {
             | Write::Verified { operation, digest } if operation == OP && digest == EXPECTED)
 }
 
-pub(super) fn needs_recovery_grant(v: &NativeVault) -> io::Result<bool> {
-    Ok(counts(v)?.recovery_agent)
+/// Called under the installation lock. A fresh grant may advance the host floor
+/// only for the exact checkpoint it authorizes, never from a stale task copy.
+pub(super) fn writer_current(v: &NativeVault, task: &AlbumTask, required: bool) -> io::Result<()> {
+    let anchor = anchor::SimulatedFileAnchor::for_vault(v)?.ok_or_else(invalid)?;
+    let state = anchor.load()?.ok_or_else(invalid)?;
+    let c = counts(v)?;
+    verify_anchor_state(&anchor, &state, &c, task)?;
+    let Some(previous) = &state.writer else {
+        // No legacy fallback for an enrolled executor, even if the proof is absent.
+        if required
+            || c.recovery_agent
+            || (std::env::var_os("P034_HOST_ROOT").is_some()
+                && !matches!(task.lease().write(), Write::Ready))
+        {
+            return Err(invalid());
+        }
+        return Ok(());
+    };
+    if !bound_operation(v, task) || c.original.is_none() || c.exports != 1 {
+        return Err(invalid());
+    }
+    let current = host::writer_grant(v)?;
+    if current == *previous {
+        return Ok(());
+    }
+    if current.revocation_epoch <= previous.revocation_epoch {
+        return Err(invalid());
+    }
+    let mut next = state.clone();
+    next.writer = Some(current);
+    anchor.advance(Some(&state), &next)
 }
 
 pub(super) fn agent(v: &NativeVault, run: &str, mut task: AlbumTask) -> io::Result<Value> {
     let submitted = matches!(task.lease().write(), Write::Submitted { .. });
-    if (submitted && (!recovery_allowed(v, &task) || counts(v)?.original.is_none()))
-        || (!submitted && task.snapshot().status != Status::Review)
+    if (!submitted && task.snapshot().status != Status::Review)
         || task.lease().agent() != "original-first"
         || task.bound_preview_digest() != Some(EXPECTED)
     {

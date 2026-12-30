@@ -140,7 +140,7 @@ fn valid_digest(value: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-fn valid_binding(binding: &HandoffBinding) -> bool {
+pub(super) fn valid_binding(binding: &HandoffBinding) -> bool {
     valid_handoff(&binding.handoff_id)
         && binding.material_scope == MATERIAL_SCOPE
         && binding.material_digest == EXPECTED
@@ -443,6 +443,41 @@ pub(super) fn current_grant() -> (bool, Option<u64>) {
         .ok()
         .and_then(|value| value.parse::<u64>().ok());
     (current, epoch)
+}
+
+/// A submitted handoff has no revision-3 confirmation commit. The independent
+/// simulator binds its current grant to the already opened executor directory.
+pub(super) fn writer_grant(v: &NativeVault) -> io::Result<HandoffBinding> {
+    let install = v.isolated_run.as_deref().ok_or_else(invalid)?;
+    let (current, epoch) = current_grant();
+    if !current
+        || std::env::var("P034_HOST_INSTALL").as_deref() != Ok(install)
+        || std::env::var_os("P034_HOST_ROOT").is_none()
+    {
+        return Err(invalid());
+    }
+    let path = record_path(&anchor::base_dir()?, "current", install);
+    let auth = read_json::<CurrentAuthorization>(&path)?.ok_or_else(invalid)?;
+    let dir = v.dir.metadata()?;
+    if !valid_binding(&auth.binding)
+        || auth.binding.handoff_id != format!("{:032x}{:032x}", dir.dev(), dir.ino())
+        || auth.binding.revocation_epoch != auth.grant_generation
+        || epoch != Some(auth.grant_generation)
+        || auth.session_id != install
+        || auth.grant_id != OP
+        || auth.grant_source != "fixture-host-simulated"
+        || auth.now == 0
+        || auth.expires_at <= auth.now
+        || auth.user != v.owner
+        || auth.device != MAC
+        || auth.task != ID
+        || auth.resource != "private-album"
+        || auth.page != "album"
+        || auth.action != "export.reconcile"
+    {
+        return Err(invalid());
+    }
+    Ok(auth.binding)
 }
 
 /// Read the fixture's trusted-host inputs. Missing files are represented as absent,
