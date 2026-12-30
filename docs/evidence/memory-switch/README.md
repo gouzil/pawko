@@ -1,6 +1,6 @@
 # P05 实验记忆切换时机证据
 
-固定实现 `f3ee464cda549364ac4a440e558c89f9ebdab006`，基线 `22f34ac`。仓库内未包含 PRD v0.9 原附件，本页按验收索引转录的第 22 章 P05 条件与既有 P05 报告核对。此次只补 `experimental-memory` 的切换生效时机缺口：复用已有 `memory-ordered`/`memory-indexed` 两种内置实现、候选记录与锚点协议，不新增服务或生产入口；原 D 行、P 行及其顺序保持不变，`core/AlbumGuard.java`、`core/Engine.java` 原有未提交修改保持未动。
+固定实现 `f3ee464cda549364ac4a440e558c89f9ebdab006`，基线 `22f34ac`。初测依据验收索引，后续已直接核对归档附件第 22 章，见[原文与证据边界](../p034-host/current.md)。此次只补 `experimental-memory` 的切换生效时机缺口：复用已有 `memory-ordered`/`memory-indexed` 两种内置实现、候选记录与锚点协议，不新增服务或生产入口；原 D 行、P 行及其顺序保持不变，`core/AlbumGuard.java`、`core/Engine.java` 原有未提交修改保持未动。
 
 ## 复用既有实现与已覆盖引用
 
