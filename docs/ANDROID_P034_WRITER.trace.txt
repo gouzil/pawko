@@ -1,0 +1,127 @@
+# Redacted P03/P04 writer run. UI event order is controller observation order.
+# Baseline and independent host controls, distinct installations, no Android UI.
+5a4893c --writer-before
+baseline expired_external_grant_ignored=1 two_directories_published=2 peer_outputs=0 obsolete_session_delivered=1 exports=1
+0c7b0d2 --writer
+host blocked missing=1 invalid=8 conflicting_owner=1 missing_anchor=1 missing_writer_binding=1 task_writes=0 delivery=0
+two_vaults checkpoints_delta=2 owner_published=1 peer_published=0 exports=1
+restore ready_snapshot=denied submitted_snapshot=denied revoked=denied stale_client=denied shared_lock_denials=2 interview=active independent_install=ok submissions=1 exports=1
+regrant epoch=2 retired_grant_replay=blocked unchanged_operation=1 checkpoint_delta=0
+verified restart missing_grant_no_delivery=1 obsolete_directory_no_delivery=1 peer_exports=0
+late=4 stale=4 verified_readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 --writer switch loss passed 127 processes dropped_switch_responses=2 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 15, 'exports': 1}
+
+# Driver failures in chronological order, separate disposable runs.
+run=1 error=RuntimeError ready=0 approve_loss=0 terminal_verified=0
+run=2 error=UnboundLocalError ready=0 approve_loss=0 terminal_verified=0
+run=3 error=FileNotFoundError ready=1 approve_loss=1 terminal_verified=0
+run=4 error=AssertionError ready=1 approve_loss=1 terminal_verified=1
+
+# Final window-writer, one fresh installation. Inputs (Git blobs).
+blob d777bfeb56fa3ba5b3b2b6aaf00ea8fadc8cd460 androidTest/p08/window.py
+tested_blob 0be8530b51d93eab33d26706f8472890bf5523f1 androidTest/p08/window.rs
+# Only rustfmt line wrapping followed the run.
+blob 383b9706c2da67619a7825446c32086b71bb2af2 androidTest/p08/window.rs
+blob a33a23817d964acabe4ce2bdc3f5f19fc23b0f89 androidTest/p08/App.tsx
+blob b728e2cb5bee260f1dd505ede4bda7d610b8303e androidTest/p08/Review.writer.patch
+blob a4937c01673a019ecc8881b6e876d1e96ee5549e androidTest/p08/review_window.py
+blob abce9811ae313faf888af7c56af8ef7ee383521e androidTest/p08/transport.py
+blob 095bf56431d8054a387dea45b9b9958535fe47c0 tools/nsh-native-p08-dual.sh
+blob 1f9ecd7b76d910a6b6934d09a3acbe4a30de6d64 tools/nsh-p08-window.sh
+blob c3698cb60b2d19f4c41a08705b77183da9ad9fd1 tools/nsh-p08-review-build.sh
+blob c36f534605eb67dc3b4c245c1fd122e77e2bfcbe tools/nsh-test-apk.inc.sh
+# Both archives matched all 59 shared/album blobs against 0c7b0d2 during build.
+shared/album tree=db94e9a57ca6529453b5d6d8524af4175c1cc62e
+P034_WRITER_CORE 0c7b0d20adb8de9f4fe03eda51c9b8a5eb102e5a
+P08_MAC_REVIEW_WRITER base=714a4bd9e57e4b04b04688c695ac4966a1697771:3fba9cedc88210b3edfee7dd78ffeb5ef9329c46 review=6290d8260a8474b0ea68b092e81d7dc834995846 build=c2dbfc90c6d5fa0784354bd8adf3b1617cfda631
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_MAC_WRITER_SHA256 helper=8041e5e7191594e4c25368a1db43cf79a25cd583b1563110f01b15d7f64a29b2 window=91725f4f52f1d4238c4ad636de5649e4a66c70669d135bb216cccff5025fca80
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+P08_WRITER_INPUT phone=d5aeba06ab8d0a559e4523ffe807d3c60a1149beba66e103c0c532cfa8c7c525 mac=8041e5e7191594e4c25368a1db43cf79a25cd583b1563110f01b15d7f64a29b2
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=503bcc1fc75dbe7841d84057999708e9e13588d4962cff82ecfcbd690ed25909
+P08_APK_SHA256 sha256=503bcc1fc75dbe7841d84057999708e9e13588d4962cff82ecfcbd690ed25909 size=25821860
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=2203bcf5ba7485a6e96fce5548e30c2f984244be06665f0da993268d110a9e53
+P08_APK_LIBPHONE sha256=f7eb8f7fcc0e6949b2fde1a0ca94d0d8d78408b0a4da4813c4910009cf75f279
+P08_ELF libphone.so
+  NEEDED libdl.so
+  NEEDED libc.so
+P08_ELF libnsh.so
+  NEEDED liblog.so
+  NEEDED libjnigraphics.so
+  NEEDED libandroid.so
+  NEEDED libdl.so
+  NEEDED libm.so
+  NEEDED libc.so
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+rust-objcopy SIGABRT missing_libLLVM=2 affected=nsh-platform-android(build),nsh-macros(host)
+
+# Android NSH taps, isolated NSH Mac review and local relay.
+CASE writer
+tap 查看执行位置 x 540 y 560
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+P08_UI foreground=1 keyguard_clear=1 mailbox=700 install_hash=3115bb7d83551c92
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 985
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_FRAME phone_mac_install_match=1 preview=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+mac window mode=approve-loss exit=73 output=empty
+mac submitted original-first round-robin checkpoints 5 exports 1
+P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1
+P034_WRITER_LOSS original_agent=1 same_install=1 source_offline=1 exports=1
+tap 回执未到，切换为日期优先 x 540 y 1268
+mac submitted original-first round-robin checkpoints 5 exports 1
+mac submitted original-first round-robin checkpoints 5 exports 1
+P034_WRITER_CONTROL script=1 revoked_exit=2 wrong_epoch_exit=2 exports=1
+mac submitted date-first round-robin checkpoints 7 exports 1
+mac submitted date-first round-robin checkpoints 7 exports 1
+P034_WRITER_AGENT_UI date-first reconcile_only=1 extra_material=0 old_approval=denied replay=denied exports=1 progress=2 cover=2
+tap 回执未到，切换为优先级调度 x 540 y 1410
+mac submitted date-first round-robin checkpoints 7 exports 1
+mac submitted date-first priority checkpoints 9 exports 1
+mac submitted date-first priority checkpoints 9 exports 1
+P034_WRITER_SCHEDULER_UI sender=NSH control_only=1 replay=denied writes=0
+NSH priority submitted=1 old_dispatch=stale old_execute=denied dispatch=blocked extra_material=0
+mac submitted date-first priority checkpoints 9 exports 1
+mac late=2 stale=2 writes=0 unchanged=1
+tap 仅核对结果 x 540 y 1552
+P034_WRITER_DENIED revoked query=109 unknown=1 reads=0 writes=0 delivery=0 stats_exit=2 phone_pending=1 dispatch_unchanged=1
+tap 仅核对结果 x 540 y 1552
+P034_WRITER_DENIED host_epoch=2 client_epoch=1 query=109 unknown=1 reads=0 writes=0 delivery=0 stats_exit=2 phone_pending=1 dispatch_unchanged=1
+mac submitted date-first priority checkpoints 9 exports 1
+tap 仅核对结果 x 540 y 1552
+P034_WRITER_DENIED retired_grant query=109 unknown=1 reads=0 writes=0 delivery=0 stats_exit=2 phone_pending=1 dispatch_unchanged=1
+mac submitted date-first priority checkpoints 9 exports 1
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1552
+P034_WRITER_READBACK reconcile_reads=1 delivery_reads=1 write_calls=0 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 cover=2 same_inode_mtime_ciphertext=1
+mac verified date-first priority checkpoints 11 exports 1
+mac verified date-first priority checkpoints 11 exports 1
+mac late=2 stale=2 writes=0 unchanged=1
+mac verified date-first priority checkpoints 11 exports 1
+tap 查看执行位置 x 540 y 560
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1552
+mac verified date-first priority checkpoints 11 exports 1
+P034_WRITER_REOPEN local_verified=1 wire=0 source_offline=1 checkpoints=11 exports=1
+P034_WRITER_STALE late=4 recovery_replay=denied scheduler_replay=denied old_approval=denied checkpoint_delta=0 export_delta=0
+P034_WRITER_OK submissions=1 queries=4 exports=1 writes=1 cover=2 same_export=1 digest_matches_preview=1 phone_accept=verified
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-writer
+# exit=0 uninstall verified, package -u absent, scratch empty, owned read-only AVD stopped

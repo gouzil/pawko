@@ -1,6 +1,7 @@
 """System taps on the NSH probe. The only test bridge is a disposable run-as mailbox."""
 
 import base64
+import fcntl
 import hashlib
 import json
 import os
@@ -29,8 +30,11 @@ if mode not in (
     "window-close",
     "window-positive",
     "window-local-deny",
+    "window-writer",
 ):
     raise RuntimeError("isolated window mode required")
+if mode == "window-writer" and real is not None:
+    raise RuntimeError("window-writer is an AVD-only fixture")
 if real is not None:
     allowed = (real, real + "._adb-tls-connect._tcp")
     if (
@@ -168,7 +172,7 @@ def run(case, root, other=None):
     choices = ("拒绝传送", "允许一次并模拟撤权", "允许仅发送这两张")
     screen(details, scope, *choices, absent=("仅核对结果",))
     # Inspect only this debuggable installation. No memory addresses are logged.
-    if case == "deny":
+    if case in ("deny", "writer"):
         maps = private("cat", f"/proc/{pid}/maps")
         assert "/libart.so" in maps and "/libnsh.so" in maps
         print("P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1")
@@ -214,16 +218,31 @@ def run(case, root, other=None):
         return
 
     env = {"TMPDIR": str(root), "PATH": "/usr/bin:/bin"}
+    writer = mode == "window-writer"
+    if writer:
+        host_root = root / "host"
+        host_root.mkdir(mode=0o700)
+        assert host_root.stat().st_mode & 0o777 == 0o700
+        env.update(
+            {
+                "P034_HOST_ROOT": str(host_root),
+                "P034_HOST_INSTALL": install,
+                "P034_HOST_AUTH_CURRENT": "1",
+                "P034_HOST_REVOCATION_EPOCH": "1",
+            }
+        )
 
-    def mac(action, expect=0, **fields):
+    def mac(action, expect=0, *, authority=None, **fields):
         logs = []
         result = exchange(
             [binary, "mac", install],
             {"action": action, **fields},
-            env=env,
+            env=env if authority is None else authority,
             expect=expect,
             diagnostic=logs.append,
         )
+        if writer:
+            assert "P034 exports " not in logs[0]
         return result, logs[0]
 
     def stats(state, count):
@@ -290,7 +309,11 @@ def run(case, root, other=None):
     agent_button = "切换到日期优先"
     scheduler_button = "回执未到，切换为优先级调度"
     verify = "仅核对结果"
-    screen(waiting, verify, agent_button, details, initial_summary, absent=choices)
+    recovery_button = "回执未到，切换为日期优先"
+    if writer:
+        screen(waiting, verify, recovery_button, details, initial_summary, absent=(*choices, agent_button))
+    else:
+        screen(waiting, verify, agent_button, details, initial_summary, absent=choices)
     print(
         "NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2"
     )
@@ -312,7 +335,7 @@ def run(case, root, other=None):
         assert private("cat", "files/pending-install") == install
         assert "source.offline" in private("ls", home).splitlines()
         assert "source" not in private("ls", home).splitlines()
-        assert not {"submitted", "pending", "agent", "scheduler"}.intersection(
+        assert not {"submitted", "pending", "agent", "recovery", "scheduler"}.intersection(
             private("ls", folder).splitlines()
         )
         print("NSH restart new_pid=1 same_private_vault=1 sources_offline=1")
@@ -362,7 +385,16 @@ def run(case, root, other=None):
         "mac-close",
     ) and not mode.startswith("window-receipts")
     decisions = mode in ("window-receipts", "window-receipts-pair")
-    paired = mode in ("window-pair", "window-receipts-pair", "window-interrupt") or negative
+    paired = (
+        mode
+        in (
+            "window-pair",
+            "window-receipts-pair",
+            "window-interrupt",
+            "window-writer",
+        )
+        or negative
+    )
     handoff = (
         case == "handoff"
         or case == "interrupt"
@@ -393,6 +425,56 @@ def run(case, root, other=None):
             events,
             ready=ready,
         )
+
+    if writer:
+        host_file = host_root / f"pawko-p08-host-current-{install}"
+        anchor_file = host_root / f"pawko-p08-anchor-fixture-mac-{install}"
+        dispatch_hash = private("sha256sum", home + "/dispatch").split()[0]
+
+        def host_record(epoch):
+            directory = vault.stat()
+            return {
+                "binding": {
+                    "handoff_id": f"{directory.st_dev:032x}{directory.st_ino:032x}",
+                    "material_scope": prior["received_scope"],
+                    "material_digest": prior["preview"],
+                    "revocation_epoch": epoch,
+                },
+                "session_id": install,
+                "grant_id": offer["operation"],
+                "grant_source": "fixture-host-simulated",
+                "grant_generation": epoch,
+                "expires_at": 20,
+                "now": 10,
+                "user": "fixture-user",
+                "device": offer["executor"],
+                "task": prior["task"],
+                "resource": prior["resource"],
+                "page": "album",
+                "action": "export.reconcile",
+            }
+
+        def write_host_record(document):
+            temporary = host_root / ("current-" + os.urandom(8).hex())
+            descriptor = os.open(
+                temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
+            )
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                json.dump(document, stream, separators=(",", ":"))
+                stream.flush()
+                os.fsync(stream.fileno())
+            # Serialize fixture issuance with the same installation lock as the pinned host.
+            with (host_root / f"pawko-p08-writer-lock-{install}").open("a+b") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                os.replace(temporary, host_file)
+            directory = os.open(host_root, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+
+        write_host_record(host_record(1))
+        assert host_file.stat().st_mode & 0o777 == 0o600
 
     def decision_round(snapshot, ticket, label):
         pending_label = "Mac 导出结果待核实"
@@ -537,7 +619,7 @@ def run(case, root, other=None):
             restored,
             absent=(*hidden, pending_label, verify, agent_button, scheduler_button),
         )
-        assert not {"submitted", "pending", "agent", "scheduler"}.intersection(
+        assert not {"submitted", "pending", "agent", "recovery", "scheduler"}.intersection(
             private("ls", folder).splitlines()
         )
         assert stats("ready", 0) == snapshot
@@ -906,7 +988,43 @@ def run(case, root, other=None):
     before = original()
     assert before[0] > 0 and only.stat().st_nlink == 1
     private("mv", home + "/source", home + "/source.offline")
-    if handoff:
+    if writer:
+        assert written["agent"] == "original-first" and written["checkpoints"] == 5
+        original_details = details
+        old = review["review"]
+        bound = ("task", "cover", "progress", "resource", "draft", "received_scope", "preview")
+        assert all(written[k] == prior[k] for k in bound)
+        assert json.loads(anchor_file.read_bytes())["writer"] == host_record(1)["binding"]
+        print("P034_WRITER_LOSS original_agent=1 same_install=1 source_offline=1 exports=1")
+        agent = change("recovery", recovery_button, waiting, details, initial_summary)
+        # Relay controls use the very same NSH request, with no extra phone tap.
+        locked = anchor_file.read_bytes()
+        for invalid in ({"P034_HOST_AUTH_CURRENT": "0"}, {"P034_HOST_REVOCATION_EPOCH": "2"}):
+            mac("recover-agent", expect=2, authority={**env, **invalid}, frame=agent)
+            assert anchor_file.read_bytes() == locked and original() == before
+            assert stats("submitted", 1) == written
+        print("P034_WRITER_CONTROL script=1 revoked_exit=2 wrong_epoch_exit=2 exports=1")
+        recovered, log = mac("recover-agent", frame=agent)
+        assert recovered["status"] == "pending" and recovered["dispatch"] == "blocked"
+        assert recovered["write_calls"] == 0 and "P034 exports " not in log
+        after = stats("submitted", 1)
+        assert after["checkpoints"] == 7 and after["revision"] == written["revision"] + 2
+        assert after["agent"] == "date-first" and after["scheduler"] == "round-robin"
+        assert all(recovered[k] == after[k] for k in after if k != "status")
+        assert all(after[k] == prior[k] for k in bound)
+        mac("approve", expect=2, review=old)
+        mac("recover-agent", expect=2, frame=agent)
+        assert stats("submitted", 1) == after and original() == before
+        reply("recovery", recovered)
+        details = "日期优先 · " + prior["draft"] + " · 进度 2/2 · 封面第 2 张"
+        waiting = "日期优先 · 结果待核对，禁止再派发"
+        screen(details, waiting, scheduler_button, original_details,
+               absent=(*choices, verify, agent_button, recovery_button))
+        print("P034_WRITER_AGENT_UI date-first reconcile_only=1 extra_material=0 "
+              "old_approval=denied replay=denied exports=1 progress=2 cover=2")
+        written = after
+
+    if handoff or writer:
         if not paired:
             assert "stale_agent_write=denied" in log
             print("mac stale_agent_write=denied")
@@ -930,6 +1048,10 @@ def run(case, root, other=None):
         assert switched["checkpoints"] > written["checkpoints"]
         checkpoint = stats("submitted", 1)
         assert all(switched[k] == checkpoint[k] for k in checkpoint if k != "status")
+        if writer:
+            mac("switch-scheduler", expect=2, frame=scheduler)
+            assert stats("submitted", 1) == checkpoint and original() == before
+            print("P034_WRITER_SCHEDULER_UI sender=NSH control_only=1 replay=denied writes=0")
         reply("scheduler", switched)
         screen(
             "优先级调度 · 结果待核对，禁止再派发",
@@ -952,6 +1074,46 @@ def run(case, root, other=None):
             print("mac late=2 stale=2 writes=0 unchanged=1")
 
         stale(checkpoint)
+        if writer:
+            assert checkpoint["checkpoints"] == 9 and original() == before
+            assert private("sha256sum", home + "/dispatch").split()[0] == dispatch_hash
+            hidden = (*choices, agent_button, recovery_button, scheduler_button, "已核实唯一结果，封面为第 2 张")
+            pending_label = "Mac 导出结果待核实"
+            retry = "未取得可验证回执，仅可再次查询"
+
+            def sealed():
+                files = {f.name: f.read_bytes() for f in vault.iterdir() if f.is_file()}
+                return files, anchor_file.read_bytes(), original()
+
+            def denied_query(label, authority, reason):
+                snapshot = sealed()
+                tap(verify, label, pending_label, original_details, absent=hidden)
+                lookup = pending_frame()
+                unknown, log = mac("query", authority=authority, frame=lookup)
+                assert unknown == {"status": "unknown", "write_calls": 0}
+                assert "delivery_reads=" not in log and "reconcile_reads=" not in log
+                mac("stats", expect=2, authority=authority)
+                assert sealed() == snapshot and original() == before
+                reply("pending", unknown)
+                screen(retry, pending_label, verify, original_details, absent=hidden)
+                assert private("sha256sum", home + "/dispatch").split()[0] == dispatch_hash
+                print("P034_WRITER_DENIED", reason, "query=109 unknown=1 reads=0 writes=0 "
+                      "delivery=0 stats_exit=2 phone_pending=1 dispatch_unchanged=1")
+
+            denied_query("优先级调度 · 结果待核对，禁止再派发",
+                         {**env, "P034_HOST_AUTH_CURRENT": "0"}, "revoked")
+            write_host_record(host_record(2))
+            denied_query(retry, env, "host_epoch=2 client_epoch=1")
+            env["P034_HOST_REVOCATION_EPOCH"] = "2"
+            assert stats("submitted", 1) == checkpoint
+            assert json.loads(anchor_file.read_bytes())["writer"] == host_record(2)["binding"]
+            write_host_record(host_record(1))
+            denied_query(retry, {**env, "P034_HOST_REVOCATION_EPOCH": "1"}, "retired_grant")
+            write_host_record(host_record(2))
+            assert stats("submitted", 1) == checkpoint
+            mac("recover-agent", expect=2, frame=agent)
+            mac("approve", expect=2, review=old)
+            assert original() == before
         details = original_details
         waiting = restart()
         tap(verify, waiting, details, absent=(*choices, agent_button, scheduler_button))
@@ -979,18 +1141,47 @@ def run(case, root, other=None):
     )
     assert "P034 exports " not in log
     assert len(list(vault.glob("out_*"))) == 1 and original() == before
+    if writer:
+        assert log.count("P08 mac_pid=") == 1
+        print("P034_WRITER_READBACK reconcile_reads=1 delivery_reads=1 write_calls=0 "
+              "digest=" + golden + " cover=2 same_inode_mtime_ciphertext=1")
     reply("pending", answer)
     screen("已核实唯一结果，封面为第 2 张", details, absent=(*choices, "仅核对结果"))
     verified = stats("verified", 1)
-    if handoff:
+    if handoff or writer:
         assert verified["checkpoints"] > checkpoint["checkpoints"]
         assert verified["scheduler"] == "priority" and verified["agent"] == "date-first"
         assert all(verified[k] == prior[k] for k in bound)
         stale(verified)
-        assert mac("interview")[0]["revision"] == 3
-        print(
-            "P034_WINDOW_OK cover=2 draft_scope_preview_same=1 change_frames=2 submissions=1 recovery_probes=1 exports=1"
-        )
+        if writer:
+            # Reopen the view once, then persist the reconciliation of this operation.
+            assert verified["checkpoints"] == checkpoint["checkpoints"] + 2 == 11
+            mac("recover-agent", expect=2, frame=agent)
+            mac("switch-scheduler", expect=2, frame=scheduler)
+            mac("approve", expect=2, review=old)
+            assert stats("verified", 1) == verified
+            phone_seal = private("sha256sum", home + "/dispatch")
+            assert phone_seal.split()[0] != dispatch_hash
+            restored = restart()
+            tap(verify, restored, details, absent=hidden)
+            screen("重开已核实唯一结果，未再传送素材", details, absent=(*hidden, verify, pending_label))
+            assert private("sha256sum", home + "/dispatch") == phone_seal
+            assert stats("verified", 1) == verified and original() == before
+            assert not {"submitted", "pending", "recovery", "scheduler"}.intersection(
+                private("ls", folder).splitlines()
+            )
+            assert not list(host_root.glob("out_*"))
+            assert len(list(vault.glob("out_*"))) == 1
+            print("P034_WRITER_REOPEN local_verified=1 wire=0 source_offline=1 checkpoints=11 exports=1")
+            print("P034_WRITER_STALE late=4 recovery_replay=denied scheduler_replay=denied "
+                  "old_approval=denied checkpoint_delta=0 export_delta=0")
+            print("P034_WRITER_OK submissions=1 queries=4 exports=1 writes=1 cover=2 "
+                  "same_export=1 digest_matches_preview=1 phone_accept=verified")
+        else:
+            assert mac("interview")[0]["revision"] == 3
+            print(
+                "P034_WINDOW_OK cover=2 draft_scope_preview_same=1 change_frames=2 submissions=1 recovery_probes=1 exports=1"
+            )
     assert not {"pending", "submitted"}.intersection(private("ls", folder).splitlines())
     assert original() == before and not private("find", home, "-name", "out_\\*")
     print(
@@ -1024,6 +1215,7 @@ with tempfile.TemporaryDirectory(
         "window-positive": ("approve-loss",),
         "window-pair": ("handoff",),
         "window-interrupt": ("interrupt",),
+        "window-writer": ("writer",),
     }[mode]
     other = None
     for scenario in cases:

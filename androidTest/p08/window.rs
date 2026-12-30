@@ -194,7 +194,7 @@ impl Run {
         }
         let invalid = || io::Error::from(io::ErrorKind::InvalidData);
         let request = match action {
-            "agent" | "scheduler" => json!({"action":"request","change":action}),
+            "agent" | "recovery" | "scheduler" => json!({"action":"request","change":action}),
             "send" => {
                 // Reserve before dispatch. An interrupted launch may query, never repeat consent.
                 let mut marker = fs::File::create_new(&self.resume)?;
@@ -279,13 +279,17 @@ impl Run {
                     return Err(invalid());
                 }
                 self.review_state = snapshot.clone();
-                self.phase = "review";
+                self.phase = if option_env!("P034_WRITER_UI") == Some("1") {
+                    "writer"
+                } else {
+                    "review"
+                };
                 return Ok(
-                    json!({"stage":"review","status":"已提交两张，等待 Mac 独立确认",
+                    json!({"stage":self.phase,"status":"已提交两张，等待 Mac 独立确认",
                     "summary":summary(snapshot)?}),
                 );
             }
-            ("agent" | "scheduler", Some("request"))
+            ("agent" | "recovery" | "scheduler", Some("request"))
                 if result["submissions"] == 0 && result["payload_bytes"] == 0 =>
             {
                 let update = self.transfer(action, &result)?;
@@ -310,6 +314,21 @@ impl Run {
                     || update.get("review").is_some()
                 {
                     return Err(invalid());
+                }
+                if action == "recovery" {
+                    if update["scheduler"] != "round-robin"
+                        || update["state"] != "submitted"
+                        || update["status"] != "pending"
+                        || update["write_calls"] != 0
+                        || update["dispatch"] != "blocked"
+                        || update["confirmed"] != true
+                        || update["exports"] != 1
+                    {
+                        return Err(invalid());
+                    }
+                    self.phase = "changed";
+                    return Ok(json!({"stage":"changed","summary":summary(&update)?,
+                        "status":"日期优先 · 结果待核对，禁止再派发"}));
                 }
                 if action == "agent" {
                     if update["state"] != "ready"
@@ -365,6 +384,23 @@ impl Run {
                     Err(_) => ("resume", "未取得可验证回执，仅可再次查询"),
                 }
             }
+            ("recover", Some("verified"))
+                if result["submissions"] == 0
+                    && result["payload_bytes"] == 0
+                    && result["frame"]["install"] == self.install
+                    && result["frame"]["task"] == self.offer["task"]
+                    && result["frame"]["operation"] == self.offer["operation"]
+                    && result["frame"]["executor"] == self.offer["executor"]
+                    && result["frame"]["digest"]
+                        .as_str()
+                        .is_some_and(|s| s.len() == 43) =>
+            {
+                // Recheck the stored receipt with the same pinned verifier in a fresh child.
+                if self.phone(json!({"action":"accept","frame":result["frame"]}))? != result {
+                    return Err(invalid());
+                }
+                ("done", "重开已核实唯一结果，未再传送素材")
+            }
             ("recover", Some("rejected"))
                 if result == json!({"status":"rejected","submissions":0,"payload_bytes":0}) =>
             {
@@ -413,6 +449,7 @@ impl NativeComponent for Host {
             ("start", "inspect")
             | ("offer", "send" | "deny" | "revoked")
             | ("review", "recover" | "agent")
+            | ("writer", "recover" | "recovery")
             | ("changed", "scheduler")
             | ("resume", "recover") => (),
             _ => return,

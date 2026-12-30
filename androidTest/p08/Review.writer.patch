@@ -1,0 +1,30 @@
+diff --git a/test/mac-p08-window/Review.swift b/test/mac-p08-window/Review.swift
+--- a/test/mac-p08-window/Review.swift
++++ b/test/mac-p08-window/Review.swift
+@@ -34,7 +34,14 @@ private struct Receiver {
+         let child = Process(), input = Pipe(), output = Pipe(), diagnostics = Pipe()
+         child.executableURL = helper
+         child.arguments = ["mac", install]
+-        child.environment = ["TMPDIR": root, "PATH": "/usr/bin:/bin"]
++        var environment = ["TMPDIR": root, "PATH": "/usr/bin:/bin"]
++        for key in ["P034_HOST_ROOT", "P034_HOST_INSTALL",
++                    "P034_HOST_AUTH_CURRENT", "P034_HOST_REVOCATION_EPOCH"] {
++            if let value = ProcessInfo.processInfo.environment[key] {
++                environment[key] = value
++            }
++        }
++        child.environment = environment
+         child.standardInput = input
+         child.standardOutput = output
+         child.standardError = diagnostics
+diff --git a/tools/build-mac-p08-window.sh b/tools/build-mac-p08-window.sh
+--- a/tools/build-mac-p08-window.sh
++++ b/tools/build-mac-p08-window.sh
+@@ -24,6 +24,6 @@ export CARGO_NET_OFFLINE=true CARGO_INCREMENTAL=0 RUSTC="$RUST_TOOLCHAIN_BIN/ru
+ export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= PAWKO_FETCH_RUST_DEPS=
+ export TMPDIR="$work/tmp" NSH_HOME="$work/nsh-home" XDG_CACHE_HOME="$work/cache" CARGO_TARGET_DIR="$work/target"
+-git -C "$root" archive fbd0e943defa216902f3ce5cce528ebc4b3806b8 shared/album | tar -x -C "$work/source"
++git -C "$root" archive 0c7b0d20adb8de9f4fe03eda51c9b8a5eb102e5a shared/album | tar -x -C "$work/source"
+ git -C "$root" archive 9d3d1fc3ea11a8f179df3e1828b4b545610c351d mac/nsh-host mac/nsh-trust-check shared/album-ui shared/task-ui shared/conversation-ui tools/build-nsh-macos.sh | tar -x -C "$work/source"
+ cargo build --locked --offline --manifest-path "$work/source/shared/album/Cargo.toml" \
+   --features experimental-p08-fixture --example p08-isolated

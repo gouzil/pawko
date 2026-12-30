@@ -5,6 +5,10 @@ out=$1
 phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
+if [ -n "$real" ] && [ "$4" = window-writer ]; then
+    echo 'window-writer is an AVD-only fixture' >&2
+    exit 1
+fi
 if [ -n "$real" ]; then
     [ "$real" = adb-a8012cb-mG27u7 ]
     case "$NSH_SERIAL" in
@@ -40,6 +44,7 @@ keyguard_clear() {
 }
 package_absent || { echo 'test package query failed or already installed' >&2; exit 1; }
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
+if [ "$4" = window-writer ]; then export P034_WRITER_UI=1; else unset P034_WRITER_UI; fi
 cp androidTest/p08/window.rs "$out/src/lib.rs"
 cp androidTest/p08/App.tsx "$out/outer/"
 printf '{"name":"Pawko Album Test","id":"%s"}\n' "$app" > "$out/outer/nsh.json"
@@ -73,6 +78,9 @@ cargo build --locked --target aarch64-linux-android
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_p08_window.so"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/libphone.so" "$phone"
 hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
+if [ "$4" = window-writer ]; then
+    echo "P08_WRITER_INPUT phone=$(hash "$phone") mac=$(hash "$mac")"
+fi
 . tools/nsh-test-apk.inc.sh
 # Account for executable content before the disposable test APK is installed.
 python3 -B - "$out" <<'PYAPK'
@@ -136,6 +144,7 @@ trap cleanup EXIT
 case "$4" in
     window-pair) set -- window-reject window-pair ;;
     window-interrupt) set -- window-interrupt ;;
+    window-writer) set -- window-writer ;;
     window-receipts|window-receipts-pair) set -- "$4" ;;
     window-refusal) set -- window-local-deny window-reject window-withheld window-close window-positive ;;
     *) set -- "$4" ;;

@@ -25,15 +25,16 @@ mount(() => (
       <Text>{() => details()}</Text>
       <Text>{() => summary()}</Text>
       <Text>{() => status()}</Text>
-      <Text>{() => ["review", "resume"].includes(stage()) ? "Mac 导出结果待核实" : ""}</Text>
+      <Text>{() => ["review", "writer", "resume"].includes(stage()) ? "Mac 导出结果待核实" : ""}</Text>
     </View>
     {choice("查看执行位置", "inspect", "start")}
     {choice("拒绝传送", "deny", "offer")}
     {choice("允许一次并模拟撤权", "revoked", "offer")}
     {choice("允许仅发送这两张", "send", "offer")}
     {choice("切换到日期优先", "agent", "review")}
+    {choice("回执未到，切换为日期优先", "recovery", "writer")}
     {choice("回执未到，切换为优先级调度", "scheduler", "changed")}
-    {choice("仅核对结果", "recover", "review", "resume")}
+    {choice("仅核对结果", "recover", "review", "writer", "resume")}
     <Host action={action()} onState={raw => {
       const next = JSON.parse(raw);
       if (next.details) details.set(next.details);

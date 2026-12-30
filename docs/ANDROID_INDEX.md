@@ -2,6 +2,10 @@
 
 基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机单列见 [Redmi K30 5G 真机隔离验收](ANDROID_REAL_DEVICE.md)；该轮不改写本页原有模拟器/主机各行的范围。正式包、受保护身份和真实录放尚无证据。
 
+## P03/P04 写后丢回执与两次切换
+
+[双窗操作、授权对照与复跑](ANDROID_P034_WRITER.md) · [脱敏记录](ANDROID_P034_WRITER.trace.txt)。共用层 `0c7b0d2` 的专属 AVD 轮先在 Mac 测试窗批准一次，丢回执后从手机实窗切换 Agent 和调度。撤权、代次不符与旧授权回放均拒绝交付，重开后核实唯一导出与第二张封面，再重开从本地恢复。原 P03/P04 历史轮见下表。
+
 ## P08 专属 AVD 复核
 
 [本轮输入、操作顺序和边界](ANDROID_P08_PAIRED.md#avd-switch) · [分入口事件和构建摘要](ANDROID_P08_AVD_SWITCH.trace.txt)。`window-pair` 使用同步测试窗，真实 Android 页面显示切换完成后才触发 Mac 旧控件。`window-interrupt` 使用原始窗口，覆盖决定前中断、手机重开、写后丢回执和只读核对。两轮均在 API 35 arm64 专属模拟器运行，沿用下文单列的真机历史。
