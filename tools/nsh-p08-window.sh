@@ -5,7 +5,7 @@ out=$1
 phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
-if [ -n "$real" ] && { [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
+if [ -n "$real" ] && { [ "$4" = window-catalog ] || [ "$4" = window-writer ] || [ "$4" = window-scope ]; }; then
     echo "$4 is an AVD-only fixture" >&2
     exit 1
 fi
@@ -32,6 +32,13 @@ else
     [ "$(adb -s "$NSH_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')" = 35 ]
 fi
 app=com.example.pawkop08window
+if [ "$4" = window-catalog ]; then
+    [ "$NSH_SERIAL" = emulator-5598 ]
+    [ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+    [ "$(adb -s "$NSH_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]
+    ps -ww -axo args= | awk '/qemu-system-.* -avd pawko_nsh_test -port 5598 / && / -read-only / && / -no-snapshot / && !/awk / {n++} END {exit n != 1}'
+    app=com.example.pawkop01catalog
+fi
 package_absent() {
     listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages -u "$app") || return 1
     [ -z "$(printf '%s' "$listed_raw" | tr -d '\r')" ]
@@ -46,8 +53,13 @@ package_absent || { echo 'test package query failed or already installed' >&2; e
 mkdir -p "$out/src" "$out/runtime/android/release/lib/arm64-v8a" "$out/dex" "$out/outer"
 if [ "$4" = window-writer ]; then export P034_WRITER_UI=1; else unset P034_WRITER_UI; fi
 if [ "$4" = window-scope ]; then export P08_SCOPE_UI=1; else unset P08_SCOPE_UI; fi
-cp androidTest/p08/window.rs "$out/src/lib.rs"
-cp androidTest/p08/App.tsx "$out/outer/"
+if [ "$4" = window-catalog ]; then
+    cp androidTest/p01/catalog.rs "$out/src/lib.rs"
+    cp androidTest/p01/App.tsx "$out/outer/"
+else
+    cp androidTest/p08/window.rs "$out/src/lib.rs"
+    cp androidTest/p08/App.tsx "$out/outer/"
+fi
 printf '{"name":"Pawko Album Test","id":"%s"}\n' "$app" > "$out/outer/nsh.json"
 cp build/nsh-mac-source/Cargo.lock "$out/Cargo.lock"
 cat > "$out/Cargo.toml" <<MANIFEST
@@ -62,6 +74,9 @@ nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crat
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
 serde_json = "1"
 MANIFEST
+if [ "$4" = window-catalog ]; then
+    echo "pawko-album = { path = \"$out/source/shared/album\" }" >> "$out/Cargo.toml"
+fi
 sdk="$HOME/Library/Android/sdk"
 ndk="$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/darwin-x86_64"
 jdk=/Library/Java/JavaVirtualMachines/jdk-17.0.5.jdk/Contents/Home
@@ -75,6 +90,10 @@ cargo() {
 cargo metadata --format-version 1 --filter-platform aarch64-linux-android > "$out/metadata.json"
 cargo tree --locked --target aarch64-linux-android -e normal,build --prefix none > "$out/window.tree"
 rg '^(nsh-platform-android|nsh-core|nsh-engine|jni|jni-sys) v' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
+if [ "$4" = window-catalog ]; then
+    rg '^pawko-album ' "$out/window.tree" | cut -d' ' -f1-2 | sort -u
+    cargo tree --locked --target aarch64-linux-android --invert jni --depth 2 | cut -d' ' -f1-4
+fi
 cargo build --locked --target aarch64-linux-android
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_p08_window.so"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/libphone.so" "$phone"
@@ -164,7 +183,11 @@ for scenario in "$@"; do
     echo "P08_APK_RUNAS $(adb -s "$NSH_SERIAL" shell run-as "$app" id | tr -d '\r' | tr '\n' ' ')"
     [ "$(adb -s "$NSH_SERIAL" shell run-as "$app" id -u | tr -d '\r')" -ge 10000 ]
     printf 'P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie\n'
-    python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$scenario"
+    if [ "$scenario" = window-catalog ]; then
+        python3 -B androidTest/p01/window.py "$NSH_SERIAL" "$app" "$remote"
+    else
+        python3 -B androidTest/p08/window.py "$NSH_SERIAL" "$app" "$remote" "$mac" "$scenario"
+    fi
     adb -s "$NSH_SERIAL" uninstall "$app" >/dev/null
     installed=0
     listed_raw=$(adb -s "$NSH_SERIAL" shell pm list packages "$app") || { echo 'post-uninstall package query failed' >&2; exit 1; }

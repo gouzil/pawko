@@ -7,7 +7,7 @@ cp "$out/dex/classes.dex" "$out/runtime/android/release/classes.dex"
 env NSH_RUNTIME="$out/runtime" ANDROID_HOME="$sdk" JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin:/usr/sbin:/sbin" NSH_KEYSTORE_PASSWORD=android /usr/bin/sandbox-exec -p "$sandbox" \
   build/nsh-official/nsh/bin/nsh package "$out/outer" --offline --target android --abi arm64-v8a --id "$app" --name PawkoSplitWindow \
   --keystore "$out/test.keystore" --key-alias androiddebugkey --out "$out/pkg"
-if [ "$app" = com.example.pawkop08window ]; then
+if [ "$app" = com.example.pawkop08window ] || [ "$app" = com.example.pawkop01catalog ]; then
   sed "s/com.example.pawkosplitrustprobe2/$app/; s/Pawko Split Isolated Test/Pawko P08 Isolated/; s/<application /<application android:debuggable=\"true\" android:allowBackup=\"false\" /" androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest.xml"
 else
   sed "s/com.example.pawkosplitrustprobe2/$app/" androidTest/nsh-rust-appview/AndroidManifest.xml > "$out/manifest.xml"
@@ -18,7 +18,7 @@ import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'a', compression=zipfile.ZIP_DEFLATED) as target:
     for name in ('classes.dex', 'lib/arm64-v8a/libnsh.so', 'assets/nsh/bundle.nshc', 'assets/nsh/app.json'):
         target.writestr(name, source.read(name))
-    if sys.argv[3] == "com.example.pawkop08window":
+    if sys.argv[3] in ("com.example.pawkop08window", "com.example.pawkop01catalog"):
         from pathlib import Path
         target.write(Path(sys.argv[2]).parent / "libphone.so", "lib/arm64-v8a/libphone.so")
 PY

@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 case "${1:-all}" in
-    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal|window-writer|window-scope) mode=${1:-all} ;;
-    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt, window-refusal, window-writer or window-scope' >&2; exit 1;;
+    all|mac-verify|interrupt|restart|handoff|native-index|window-receipts|window-receipts-pair|window|window-handoff|window-pair|window-interrupt|window-refusal|window-writer|window-scope|window-catalog) mode=${1:-all} ;;
+    *) echo 'expected all, mac-verify, interrupt, restart, handoff, native-index, window-receipts, window-receipts-pair, window, window-handoff, window-pair, window-interrupt, window-refusal, window-writer, window-scope or window-catalog' >&2; exit 1;;
 esac
 [ "$#" -le 1 ]
 : "${NSH_SERIAL:?isolated emulator required}"
@@ -14,7 +14,11 @@ out=$(mktemp -d "$PWD/build/native-p08-dual.XXXXXX")
 trap 'rm -r "$out"' EXIT
 mkdir -p "$out/source" "$out/tmp"
 shared=ef2b42a4f4fecb4daded63b4cf3ea54eedb59344
-if [ "$mode" = interrupt ]; then
+if [ "$mode" = window-catalog ]; then
+    [ -z "${PAWKO_REAL_DEVICE:-}" ]
+    shared=6d8991e6627706b19ecbe181d4f4f166d59130f0
+    echo "P01_CORE $shared"
+elif [ "$mode" = interrupt ]; then
     shared=a6c9470afeb55ac5b2cec57d056426798151fc2f
     git merge-base --is-ancestor 97cfe2a2947c93a910767a957eb8ef4e48e6aef1 "$shared"
     printf 'P034_INTERRUPT_CORE %s\n' "$shared"
@@ -102,8 +106,15 @@ if [ "$mode" = native-index ]; then
         page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes
     exit 0
 fi
+if [ "$mode" = window-catalog ]; then
+    python3 -B androidTest/p01/instrument.py "$out/source/shared/album"
+fi
 fixture --target aarch64-linux-android
 phone="$out/target/aarch64-linux-android/debug/examples/p08-isolated"
+if [ "$mode" = window-catalog ]; then
+    sh tools/nsh-p08-window.sh "$out" "$phone" "" "$mode"
+    exit 0
+fi
 if [ "$mode" = window-pair ] || [ "$mode" = window-interrupt ] || [ "$mode" = window-refusal ] || [ "$mode" = window-receipts-pair ] || [ "$mode" = window-scope ] || [ "$mode" = window-writer ]; then
     sh tools/nsh-p08-review-build.sh "$out" "$shared" "$mode"
     mac="$out/mac-window/PawkoReview.app/Contents/Helpers/p08-isolated"
