@@ -1,0 +1,189 @@
+temporary=/private/tmp/pawko-n01-live.JjOgov7r personal=499c5dfc61de5e7f94f6821855dafa0986bb8086
+2026-12-30T20:56:42Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+sha256:bbf0c3acf77c22871590aa7e904b993b20c780696ecf5aa7c04ca1fc0ed1496d arm64
+memory_free_percent=74
+/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server: OK
+/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf: OK
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-n01-live.JjOgov7r/personal/evidence/task-80615a95d31b/native/Cargo.lock
+c8c5bb0344b0d6ffc6bd47e379d893a79a7b6d6ee9a8b3912396cd86d177d029  /private/tmp/pawko-n01-live.JjOgov7r/personal/evidence/task-80615a95d31b/native/tests/activation_transaction.rs
+84a20de723a4b8e6578a8bbc238413699a176015e3b1cd485b1273f5aa26d500  /private/tmp/pawko-n01-live.JjOgov7r/personal/evidence/task-80615a95d31b/native/tests/n02.rs
+3228c1566590947e94b537493ddd9b500c63964d7aa9853e7e4d84a56d304de5  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/run.sh
+808ad7f7119b4fc20aaabe0b3f558badd480cb9209ff389cc87ac628d03ea443  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/wire.py
+3c9c69eadd59f7e9403ad5a9fbc942e9ce9b1df8f0502575175a9450811d01ff  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/generate.py
+fd29de5eadafc519492910c15d9e8fc70bf3f28f0d9099c2bf81112c6f07bdb7  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/build.sh
+22486b1c190508995c50f89894fc0f2e0f67f74a0d64bc68cca241d83fb4e43e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-9db13283055d/live.rs
+047f7130bcaf436e7af864158fd8c57df73968f19e065071492bce6f0291a87b  personal/offline_real_worker.py
+89aec9509c0a6ff279fd9a2a14e872fb7917750033bbd682a2e7c4bb9fcc1056  personal/compile_chat_plan.py
+b52e0cd9c59510004e3404ebf5d8f82e0c37a89e4892762e3819f0d22009a375  personal/plan_host_compile.py
+
+running 1 test
+INSTALL new=true drafts=0 pid=61403 root_sha256=12f0f1b2dfc3697c8b28f675651cbed7695f0b96b0b6f3996759021078e3c39f not_before=1798664251 not_after=1798667911
+MODEL_PROCESS worker=61459 server=61460 port=58545
+MODEL_READY seconds=2.018
+MODEL_WALL turn=create seconds=47.354
+GENERATED_TSX turn=create seconds=0.062
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffffb28dd000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffffad380000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffad2b0000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffad0e0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffffb2890000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (7.6 KB js, 18.8 KB bytecode, 22ms)
+ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f  /private/tmp/pawko-n01-live.JjOgov7r/activation/source-create/App.tsx
+d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06  /private/tmp/pawko-n01-live.JjOgov7r/activation/built-create/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.JjOgov7r/activation/built-create/build/capabilities.json
+NSH_WALL turn=create seconds=0.406
+GENERATOR turn=create status=exit status: 0 wall_ms=47879
+MODEL_RESULT turn=create requests=2 corrections=1 raw_sha256=3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984 evidence_sha256=ec67e3c184eda74b04f5b90f2150978f872e6522f3f857b0553aa3158c928e54
+CANDIDATE turn=create build=1 pid=61403 package_sha256=db84478da4160af18f421bc12232c2a927fc085d58ea6acf8dfa20c804c36636 source_sha256=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 sign_verify_ms=11
+
+running 1 test
+LIVE_CREATE_PREVIEW pid=63496 package=db84478da4160af18f421bc12232c2a927fc085d58ea6acf8dfa20c804c36636
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=live-base-preview wall_ms=21
+
+running 1 test
+LIVE_CREATE_APPROVED pid=63498 enabled=1 repeat=0 package=db84478da4160af18f421bc12232c2a927fc085d58ea6acf8dfa20c804c36636
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=live-base-enable wall_ms=32
+
+running 1 test
+PROCESS mode=n02-base pid=63499 sqlite_inode=349763731 writes=0
+VERIFY mode=n02-base build=1 sha=db84478da4160af18f421bc12232c2a927fc085d58ea6acf8dfa20c804c36636 source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n02-base child_y=418 adult_y=256 child_first=false
+PAGE event=empty_base method=pawko.split.open callbacks=1 writes=0 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:Total typed=275 field=Some("275")
+PAGE event=keyboard_275 method=pawko.split.update callbacks=4 writes=3 request={"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9167,9167,9166]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 275.00", "成人A 91.67", "成人B 91.67", "儿童 91.66"]
+KEYBOARD selector=label:Total typed=300 field=Some("300")
+PAGE event=keyboard_300 method=pawko.split.update callbacks=7 writes=6 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:车费 typed=0 field=Some("0")
+PAGE event=keyboard_fare_zero method=pawko.split.update callbacks=8 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+N02_BASE_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+PHASE stage=n02-base wall_ms=922
+MODEL_PROCESS worker=63561 server=63567 port=58793
+MODEL_READY seconds=2.029
+test activation_transaction has been running for over 60 seconds
+MODEL_WALL turn=revision seconds=23.875
+GENERATED_TSX turn=revision seconds=0.061
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffffa2fbc000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff9da70000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff9d9a0000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff9d7d0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffffa2f80000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (8.0 KB js, 20.0 KB bytecode, 7ms)
+0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b  /private/tmp/pawko-n01-live.JjOgov7r/activation/source-revision/App.tsx
+e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794  /private/tmp/pawko-n01-live.JjOgov7r/activation/built-revision/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.JjOgov7r/activation/built-revision/build/capabilities.json
+NSH_WALL turn=revision seconds=0.254
+GENERATOR turn=revision status=exit status: 0 wall_ms=24254
+MODEL_RESULT turn=revision requests=1 corrections=0 raw_sha256=a2ffd1d3ca8abdd3c64f5000e23a0a2622322408c4e84fcffeaf200f2d0af2ae evidence_sha256=b7add44b35ecf50bda4472ecda6f360dc1e248f42a5a0dad1af040357cff62d1
+REVISION_CLAIMED base_build=1 model_dispatches=1 duplicate_dispatches=0 draft_unchanged=true
+CANDIDATE turn=revision build=2 pid=61403 package_sha256=d162dd2b482f5c9e379a10975cf248f77ed43ef24789f70b60f199a856742472 source_sha256=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 sign_verify_ms=11
+
+running 1 test
+APPROVED pid=64776 version=1 digest=d7a2d881552c1ae74cb88e56eff6a4e8112ffb90ad68d38b198c904b0164aa63 operation=18467e6117045cc6fea14a9b6aa846a065d26b0b909beb74ea4850461a927009
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=approve wall_ms=20
+PHASE stage=revision-preview-prepare wall_ms=11
+
+running 1 test
+ACTIVATED changed=true
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+PHASE stage=activate wall_ms=88
+
+running 1 test
+PROCESS mode=n02-revision pid=64781 sqlite_inode=349763731 writes=7
+VERIFY mode=n02-revision build=2 sha=d162dd2b482f5c9e379a10975cf248f77ed43ef24789f70b60f199a856742472 source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-revision child_y=281 adult_y=362 child_first=true
+PAGE event=revision_preserved method=pawko.split.open callbacks=1 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 100.00", "成人A 100.00", "成人B 100.00"]
+PAGE event=explicit_half method=pawko.split.update callbacks=2 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 60.00", "成人A 120.00", "成人B 120.00"]
+PAGE event=actual_child_drag method=pawko.split.update callbacks=3 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REVISION_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+PHASE stage=n02-revision wall_ms=691
+
+running 1 test
+PROCESS mode=n02-reopen pid=64819 sqlite_inode=349763731 writes=9
+VERIFY mode=n02-reopen build=2 sha=d162dd2b482f5c9e379a10975cf248f77ed43ef24789f70b60f199a856742472 source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-reopen child_y=281 adult_y=362 child_first=true
+PAGE event=new_process_reopen method=pawko.split.open callbacks=1 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REOPEN_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+PHASE stage=n02-reopen wall_ms=48
+LIVE_COMPLETE base_candidates=1 revision_candidates=1 base_activations=1 revision_activations=1 reopen_writes=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.04s
+
+LIVE_COMPLETE base_candidates=1 revision_candidates=1 base_activations=1 revision_activations=1 reopen_writes=0
+[omitted Cargo dependency listing; scan summary follows]
+/private/tmp/pawko-n01-live.JjOgov7r/target/debug/deps/activation_transaction-431cfa9ef57afa2d:                Mach-O 64-bit executable arm64
+/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server: Mach-O 64-bit executable arm64
+697749806e20fcb5c0a8f532d6e6cecea07a30ca35d73663b267f9524a56fcf6  /private/tmp/pawko-n01-live.JjOgov7r/target/debug/deps/activation_transaction-431cfa9ef57afa2d
+/private/tmp/pawko-n01-live.JjOgov7r/target/debug/deps/activation_transaction-431cfa9ef57afa2d:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server:
+	@rpath/libllama-server-impl.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libllama-common.1.dylib (compatibility version 1.0.0, current version 0.0.0)
+	@rpath/libmtmd.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libllama.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libggml_llamacpp.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libggml-cpu.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libggml-blas.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libggml-metal.dylib (compatibility version 0.0.0, current version 0.0.0)
+	@rpath/libggml-base.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1900.180.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
+SCAN tree rows=    1768 java_runtime_hits=0
+SCAN linked rows=      21 java_runtime_hits=0
+SCAN images rows=    9748 java_runtime_hits=0
+SCAN symbols rows=  499770 java_runtime_hits=0
+SCAN strings rows=   72460 java_runtime_hits=0
+build PID 51827 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 51892 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 53844 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 61336 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+live PID 61403 TEXT /private/tmp/pawko-n01-live.JjOgov7r/target/debug/deps/activation_transaction-431cfa9ef57afa2d
+live PID 61460 TEXT /Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server
+8224bdefad58be8ec97669a30cc0b7e2a5f5ffc3c8530786eddc5fc6b6257fb2  /private/tmp/pawko-n01-live.JjOgov7r/images
+OFFLINE_LIVE_NO_JAVA_OK
+CLEAN temporary=/private/tmp/pawko-n01-live.JjOgov7r

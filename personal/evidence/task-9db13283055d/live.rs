@@ -22,7 +22,7 @@ pub(super) fn read_revision(path: &Path) -> Vec<u8> {
     }
 }
 
-fn phase(mode: &str, sc: &Scenario, marker: &str) {
+pub(super) fn phase(mode: &str, sc: &Scenario, marker: &str) {
     let start = Instant::now();
     let out = Command::new("/usr/bin/sandbox-exec")
         .args(["-f", &env::var("PAWKO_LIVE_PAGE_SANDBOX").unwrap()])
@@ -43,7 +43,7 @@ fn phase(mode: &str, sc: &Scenario, marker: &str) {
     println!("PHASE stage={mode} wall_ms={}", start.elapsed().as_millis());
 }
 
-fn generate(
+pub(super) fn generate(
     job: &Path,
     turn: &str,
     request: &ConversationRequest,
@@ -93,7 +93,7 @@ fn generate(
     Ok(record["raw_plan"].clone())
 }
 
-fn sign_candidate(
+pub(super) fn sign_candidate(
     job: &Path,
     turn: &str,
     number: u64,

@@ -3,7 +3,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(git -C "$here" rev-parse --show-toplevel)
 cd "$root"
-[[ $# == 1 && "$1" == /* && ! -e "$1" ]] || { echo "usage: run.sh NEW_ABSOLUTE_EVIDENCE_DIR" >&2; exit 2; }
+[[ $# -ge 1 && $# -le 2 && "$1" == /* && ! -e "$1" &&
+    ( $# == 1 || "${2:-}" == --first-conversation ) ]] ||
+    { echo "usage: run.sh NEW_ABSOLUTE_EVIDENCE_DIR [--first-conversation]" >&2; exit 2; }
 mkdir -m 700 "$1"
 evidence=$(cd "$1" && pwd -P)
 job=$(mktemp -d /private/tmp/pawko-n01-live.XXXXXXXX)
@@ -34,6 +36,12 @@ export PAWKO_LIVE_DOCKER="$HOME/.local/bin/docker"
 export PAWKO_LIVE_PERSONAL="$root/personal" PAWKO_LIVE_GENERATOR="$here/generate.py"
 export PAWKO_LIVE_TOOL_SANDBOX='(version 1)(allow default)(deny network* (remote ip))(deny process-exec (regex #"/(java|javaw|javac|jar|jpackage|jlink|javap|javadoc|gradle|gradlew|kotlinc|kotlin|mvn|ant)$"))'
 base=$(git rev-parse 499c5dfc61de^{commit})
+first_fixture="$root/personal/evidence/task-18e56fb133fe/first.rs"
+result_marker=LIVE_COMPLETE
+if [[ "${2:-}" == --first-conversation ]]; then
+    base=$(git rev-parse 0bbc265365e9^{commit})
+    result_marker=FIRST_CONVERSATION_COMPLETE
+fi
 prior=personal/evidence/task-55f340075e9f
 activation=personal/evidence/task-80615a95d31b/native
 echo "temporary=$job personal=$base"
@@ -56,6 +64,10 @@ git show "$base:personal/evidence/task-068da8869f93/run.sh" | sed -n '/^cat .*ru
 git show "$base:personal/evidence/task-121b7c5185e0/run.sh" | sed -n '/^python3 - .*<<.*PY/,$p' | sed '1d;/^PY$/,$d' | sed 's/resource_limit/activation_transaction/g' > "$job/exe.py"
 cp "$job/$prior/n02.rs" "$job/$activation/tests/"
 cp "$here/live.rs" "$job/$activation/tests/"
+if [[ "${2:-}" == --first-conversation ]]; then
+    cp "$first_fixture" "$job/$activation/tests/first.rs"
+    shasum -a 256 "$first_fixture"
+fi
 shasum -a 256 "$job/$activation"/{Cargo.lock,tests/{activation_transaction,n02}.rs} \
     "$here"/{run.sh,wire.py,generate.py,build.sh,live.rs} personal/{offline_real_worker.py,compile_chat_plan.py,plan_host_compile.py}
 python3 -B "$here/wire.py" "$job/$activation/tests"
@@ -72,7 +84,7 @@ exe=$(cat "$job/executable")
 python3 -B "$job/monitor.py" "$job/live.log" "$job/images" live -- \
     "$exe" --exact activation_transaction --nocapture || { cat "$job/live.log"; exit 1; }
 cat "$job/live.log"
-grep '^LIVE_COMPLETE ' "$job/live.log"
+grep "^$result_marker " "$job/live.log"
 /usr/bin/sandbox-exec -p "$PAWKO_LIVE_TOOL_SANDBOX" cargo tree --offline --locked --features experimental -e normal,build,dev --prefix none > "$job/tree"
 sed "s|$job|JOB|g" "$job/tree" | sort -u
 file "$exe" "$PAWKO_LIVE_SERVER"

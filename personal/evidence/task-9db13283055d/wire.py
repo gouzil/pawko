@@ -22,6 +22,11 @@ source = edit(source, '    let v2 = fs::read(public.join("v2.nshpkg")).unwrap();
               '    let v2 = live::read_revision(&public.join("v2.nshpkg"));')
 source = edit(source, '    let source2 = fs::read_to_string(public.join("bundle-2.js")).unwrap();',
               '    let source2 = String::from_utf8(live::read_revision(&public.join("bundle-2.js"))).unwrap();')
+if (tests / "first.rs").is_file():
+    source = edit(source, "mod live;", "mod live;\nmod first;")
+    source = edit(source, "    live::run();", "    first::run();")
+    source = edit(source, '        "page" => child_page(),',
+                  '        "page" => child_page(),\n        mode if mode.starts_with("first-") => first::review(mode),')
 file.write_text(source)
 
 page = tests / "n02.rs"
