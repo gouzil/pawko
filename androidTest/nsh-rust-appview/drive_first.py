@@ -16,8 +16,15 @@ def control(label, marker, notice):
     d.control(label)
     d.wait_for(marker)
     d.ui(notice)
+    extra = {
+        "批准首版": "N01_DECISION ",
+        "批准改版": "N01_DECISION ",
+        "模拟丢升级批准回执": "N01_DECISION ",
+        "核验旧版冷开": "N01_UPGRADE_OLD_OPEN ",
+        "核对升级启用": "N01_UPGRADE_RECEIPT ",
+    }.get(label)
     for line in d.events():
-        if marker in line or (label in ("批准首版", "批准改版") and "N01_DECISION " in line):
+        if marker in line or (extra and extra in line):
             print(line.split(" run=")[0].strip(), flush=True)
     print(f"N01_ANDROID_TIME action={marker} ui_checked_ms={round((time.monotonic()-begun)*1000)}", flush=True)
 
@@ -72,7 +79,7 @@ def interrupted_restart(stage):
 
 
 recovery = os.environ.get("NSH_N01_RECOVERY", "off")
-assert recovery in ("off", "approval", "activation")
+assert recovery in ("off", "approval", "activation", "upgrade-approval", "upgrade-activation")
 d.ui("对话首发 · 测试安装" if recovery == "off" else "对话首发 · 恢复测试")
 no_page("initial")
 control("初始化测试信任", "N01_FIRST_INIT", "信任已初始化 · 零已安装版本")
@@ -108,7 +115,7 @@ else:
     control("确认并启用首版", "N01_FIRST_CONFIRMED", "首版已确认并启用一次")
 no_page("enabled_before_open")
 row, _ = opened(1)
-if recovery != "off":
+if recovery in ("approval", "activation"):
     d.wait_for("activations=1 starts_before=0 writes=0")
     print(f"N01_FIRST_RECOVERY_OK case={recovery} approvals=1 activations=1 "
           "starts=1 draft_writes=0 same_install=1", flush=True)
@@ -121,10 +128,57 @@ for label, digits, total, fixed in (
     row, _, _ = travel.updates(f"type-{label}-{digits}", row, total=total, fixed=fixed,
                                weights=[10, 10, 10])
 
+def upgrade_step(label, stage, notice):
+    marker = f"N01_UPGRADE_PHASE stage={stage} "
+    control(label, marker, notice)
+    event, = (line for line in d.events() if marker in line)
+    fields = dict(re.findall(r"\b(draft|state|writes|approval)=([0-9a-f]+)\b", event))
+    assert len(fields) == 4 and int(fields["writes"]) == row[2]
+    return fields
+
+
+if recovery.startswith("upgrade-"):
+    x, y = d.region(travel.view(row), "成人A weight")
+    assert d.foreground() and x > 135
+    d.device("shell", "input", "swipe", str(x), str(y), str(x - 135), str(y), "340")
+    row, _, _ = travel.updates("base-adult-swipe", row, total=30000, fixed=0)
+    weights = row[3]["inputs"]["weights"]
+    assert weights[0] < 10 and weights[1:] == [10, 10]
+
 row, _ = opened(1, row)
-control("批准改版", "N01_PROTECTED_REVISION", "改版已模拟批准 · 未启用")
-assert travel.receipts() == [row]
-control("启用改版", "N01_PROTECTED_ENABLED", "新版已启用一次")
+if recovery == "upgrade-approval":
+    before = upgrade_step("模拟丢升级批准回执", "approval_reply_lost", "改版批准待核实")
+    interrupted_restart("upgrade_approval_pending")
+    d.wait_for(f"N01_UPGRADE_BOOT_BLOCK current=1 acknowledged=0 state={before['state']}")
+    assert upgrade_step("核对升级批准", "approval_readonly", "已核对升级批准 · 等待显式确认") == before
+    no_page("upgrade_approval_readonly")
+    after = upgrade_step("核验旧版冷开", "old_blocked_approval", "旧版冷开被保护校验拒绝")
+    assert after["draft"] == before["draft"] and after["approval"] == before["approval"]
+    after = upgrade_step("确认升级批准", "approval_confirmed", "升级批准已确认 · 新版未启用")
+    assert after["draft"] == before["draft"] and after["approval"] == before["approval"]
+    no_page("upgrade_confirm_only")
+    after = upgrade_step("启用已确认新版", "activation_enabled", "新版已启用一次")
+    assert after["draft"] == before["draft"] and after["approval"] == before["approval"]
+elif recovery == "upgrade-activation":
+    control("批准改版", "N01_PROTECTED_REVISION", "改版已模拟批准 · 未启用")
+    assert travel.receipts() == [row]
+    before = upgrade_step("模拟丢升级启用回执", "activation_reply_lost", "改版启用结果待核实")
+    interrupted_restart("upgrade_activation_pending")
+    d.wait_for(f"N01_RECOVERY_BOOT_BLOCK state={before['state']} fence=started")
+    assert upgrade_step("模拟升级回执不可查", "activation_unknown", "改版启用结果待核实") == before
+    no_page("upgrade_activation_unknown")
+    assert upgrade_step("核对升级启用", "activation_readonly", "已核对原升级启用回执 · 等待恢复") == before
+    no_page("upgrade_activation_readonly")
+    after = upgrade_step("核验旧版冷开", "old_blocked_activation", "旧版冷开被保护校验拒绝")
+    assert after["draft"] == before["draft"] and after["approval"] == before["approval"]
+    after = upgrade_step("恢复原新版", "activation_recovered", "已恢复原新版 · 可以重开")
+    assert after["draft"] == before["draft"] and after["approval"] == before["approval"]
+else:
+    control("批准改版", "N01_PROTECTED_REVISION", "改版已模拟批准 · 未启用")
+    assert travel.receipts() == [row]
+    control("启用改版", "N01_PROTECTED_ENABLED", "新版已启用一次")
+if recovery.startswith("upgrade-"):
+    no_page("upgrade_recovered_before_open")
 row, root = opened(2, row)
 d.tap(*d.region(root, travel.apply, attribute="content-desc"))
 row, root, _ = travel.updates("apply", row, total=30000, fixed=0, weights=[10, 10, 5],
@@ -136,4 +190,4 @@ row, _, changes = travel.updates("child-swipe", row, total=30000, fixed=0)
 assert all(receipt[3]["inputs"]["weights"][:2] == [10, 10] for receipt in changes)
 assert row[3]["inputs"]["weights"][2] > 5
 opened(2, row)
-print("N01_PROTECTED_ANDROID_OK builds=2 activations=2 same_install=1", flush=True)
+print(f"N01_PROTECTED_ANDROID_OK builds=2 activations=2 same_install=1 case={recovery}", flush=True)

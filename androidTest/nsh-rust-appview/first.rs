@@ -158,7 +158,7 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
         })
         .flatten();
     #[cfg(feature = "first-recovery")]
-    let installed = installed.filter(|_| !recovery_probe::blocks_open(&base));
+    let installed = installed.filter(|&build| !recovery_probe::blocks_open(&base, build));
     if let Some(build) = installed {
         let mut h = reopen_host(&base);
         let root = PublicKey::from_base64(ROOT.trim()).unwrap();
@@ -450,7 +450,8 @@ pub(super) fn control_installed(state: &mut State, action: &str) {
     let preview = ticket(h, REQ, "version.preview");
     let enable = ticket(h, REQ, "version.enable");
     let notice = match action {
-        "revise" => {
+        "revise" | "revise-interrupt" if action == "revise" || cfg!(feature = "first-recovery") => {
+            let interrupt = action == "revise-interrupt";
             decision(
                 &head,
                 &db(base),
@@ -463,7 +464,10 @@ pub(super) fn control_installed(state: &mut State, action: &str) {
             let queue = ticket(h, REQ, "conversation.queue");
             let generate = ticket(h, REQ, "conversation.generate");
             let open = ticket(h, BASE_REQ, "version.open");
-            handoff_experimental(
+            if interrupt {
+                fs::write(head.dir.join("fault-other"), "unknown-write").unwrap();
+            }
+            let result = handoff_experimental(
                 h,
                 &queue,
                 &generate,
@@ -477,8 +481,16 @@ pub(super) fn control_installed(state: &mut State, action: &str) {
                 offline::TWO_HASH,
                 &input,
                 &head,
-            )
-            .unwrap();
+            );
+            #[cfg(feature = "first-recovery")]
+            if interrupt {
+                assert_eq!(result.unwrap_err(), "activation head outcome unknown");
+                state.active = false;
+                recovery_probe::upgrade_audit(base, &input, &head, "approval_reply_lost", 1, 0);
+                state.outer.emit("caption", json!("改版批准待核实"));
+                return;
+            }
+            result.unwrap();
             assert_eq!(audits(base), (2, 2, 1, started, writes));
             assert_eq!(publishes(&head.dir).len(), 4);
             log::warn!(
@@ -504,6 +516,13 @@ pub(super) fn control_installed(state: &mut State, action: &str) {
                 "N01_PROTECTED_ENABLED approvals=2 activations=2 repeat=0 writes={writes} run={RUN_ID}"
             );
             "新版已启用一次"
+        }
+        #[cfg(feature = "first-recovery")]
+        "enable-interrupt" => {
+            recovery_probe::interrupt_activation(h, &preview, &enable, REQ, &input, &head);
+            state.active = false;
+            recovery_probe::upgrade_audit(base, &input, &head, "activation_reply_lost", 2, 1);
+            "改版启用结果待核实"
         }
         _ => return,
     };

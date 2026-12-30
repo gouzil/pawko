@@ -14,7 +14,7 @@ case "$first" in
 esac
 case "$first_recovery" in
   off) ;;
-  approval|activation) [ "$first" = 1 ] || exit 1 ;;
+  approval|activation|upgrade-approval|upgrade-activation) [ "$first" = 1 ] || exit 1 ;;
   *) exit 1 ;;
 esac
 case "$n03" in
@@ -218,7 +218,7 @@ if [ "$cross" = offline ] || [ "$cross" = equal ] || [ "$cross" = equal-fresh ] 
     cp androidTest/nsh-rust-appview/outer/First.tsx "$out/outer/App.tsx"
     if [ "$first_recovery" != off ]; then
       cp androidTest/nsh-rust-appview/first_recovery.rs "$out/src/"
-      cp androidTest/nsh-rust-appview/outer/FirstRecovery.tsx "$out/outer/App.tsx"
+      sed "s/__RECOVERY_MODE__/$first_recovery/" androidTest/nsh-rust-appview/outer/FirstRecovery.tsx > "$out/outer/App.tsx"
     fi
     python3 -B androidTest/nsh-rust-appview/prepare_first.py "$out"
   elif [ "$n04" = 1 ]; then
