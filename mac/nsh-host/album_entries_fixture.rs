@@ -579,7 +579,7 @@ impl Album {
         ] {
             policy.grant(scope(id, a));
         }
-        if id == ID && upgrade::phase() == "rollback" {
+        if id == ID && matches!(upgrade::phase().as_str(), "rollback" | "agent-audit") {
             policy.revoke(&scope(ID, "export.write"));
         }
         let provider = Provider::open(id, &policy)?;
@@ -620,6 +620,14 @@ impl Album {
             .map_err(|_| ())?
         } else {
             let mut t = vault.restore(id).map_err(|_| ())?;
+            if upgrade::phase() == "agent-audit" {
+                if t.snapshot().status != Status::Done || t.snapshot().cover != 2 ||
+                    !t.snapshot().confirmed || t.lease().agent() != "date-first" { return Err(()); }
+                // Reopen needs a fresh view checkpoint even for authenticated receipt delivery.
+                t.rebind_view(&policy, &scope(id, "session.rebind"), 1, t.snapshot().revision,
+                    "agent-readback".into(), |t| vault.checkpoint(t).map_err(|_| ())).map_err(|_| ())?;
+                return Ok(Self { task: t, vault, policy, provider, preview: vec![], writes: 0 });
+            }
             let pending = upgrade::phase() == "reconcile";
             let expected = if upgrade::phase() == "voice-cold" { Status::Paused } else { Status::Review };
             if t.snapshot().cover != 2 || (!pending && t.snapshot().status != expected) {
@@ -735,7 +743,7 @@ impl Album {
             Ok(()) => {}
         }
         // This test holds the real confirmed dispatch at the executor boundary.
-        if matches!(upgrade::phase().as_str(), "voice-cross" | "voice-cold" | "voice-interview") {
+        if matches!(upgrade::phase().as_str(), "voice-cross" | "voice-cold" | "voice-interview" | "agent-switch") {
             return Ok(true);
         }
         self.export(&review.token)
@@ -808,6 +816,9 @@ impl Album {
                 |p| self.vault.read_result(ID, OP, digest, p).map_err(|_| ()),
             )
             .map_err(|_| ())?;
+        if matches!(upgrade::phase().as_str(), "agent-switch" | "agent-audit") {
+            eprintln!("NATIVE_P03_RESULT digest={digest} bytes={}", data.len());
+        }
         let html = std::str::from_utf8(&data).map_err(|_| ())?;
         if !html.contains("封面 · 第 2 张")
             || html.matches(PHOTOS[0]).count() != 1
@@ -1056,6 +1067,24 @@ impl Trial {
                     "auth-peer" => {
                         let peer = Album::open(EXTRA, true)?;
                         return Ok(json!({"peer":version(EXTRA)?, "writes":peer.writes}));
+                    }
+                    "agent-switch" if upgrade::phase() == "agent-switch" => {
+                        album.interview_handoff()?;
+                        return Ok(json!({"pending":true}));
+                    }
+                    s if s.starts_with("agent-dispatch:") && upgrade::phase() == "agent-switch" => {
+                        let id = s["agent-dispatch:".len()..].parse::<u64>().map_err(|_| ())?;
+                        let old = self.reviews.get(&id).ok_or(())?;
+                        // Only a confirmed task can exercise the native write host with the stale token.
+                        album.reject_dispatch(&old.token)?;
+                        let current = album.task.lease().token();
+                        if !album.export(&current)? { return Err(()); }
+                        return Ok(json!({"writes":album.writes}));
+                    }
+                    "agent-events" if upgrade::phase() == "agent-audit" => {
+                        if album.policy.authorize(&scope(ID, "export.write")).is_some() { return Err(()); }
+                        if crate::desktop_chat::interview_read() != Some((3, 3, false)) { return Err(()); }
+                        return Ok(json!({"events":3}));
                     }
                     "m05-dispatch" if upgrade::phase() == "voice-interview" => {
                         let token = album.task.lease().token();

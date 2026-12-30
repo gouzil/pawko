@@ -51,7 +51,7 @@ impl Album {
     }
 
     // Try the current revision against the real write host, bypassing task selection.
-    fn reject_dispatch(&mut self, token: &Token) -> Result<(), ()> {
+    pub(super) fn reject_dispatch(&mut self, token: &Token) -> Result<(), ()> {
         let write = scope(ID, "export.write");
         let inner = NativeAlbumHost::new(
             &self.vault,
@@ -77,6 +77,69 @@ impl Album {
             &mut host,
         );
         check(result == WriteOutcome::Denied && host.calls == 0)
+    }
+
+    pub(super) fn interview_handoff(&mut self) -> Result<(), ()> {
+        use crate::desktop_chat::InterviewWorker;
+        let before = self.task.snapshot().clone();
+        check(self.task.lease().agent() == "original-first" && self.task.agent_version() == Some(1)
+            && self.task.draft() == "test-private-index-draft" && self.task.preview_binding().is_some())?;
+        let confirm = scope(ID, "export.confirm");
+        let read = scope(ID, "album.read");
+        let old = self.task.lease().token();
+        let original = built_in("original-first", 1).ok_or(())?;
+        self.check_preserved()?;
+        check(original.respond(&self.task, &self.policy, &confirm, &old, "封面")
+            .map_err(|_| ())?.contains("第 2 张"))?;
+        let grants = [read.clone(), confirm.clone(), scope(ID, "export.write"),
+            scope(ID, "cover.select"), scope(ID, "session.rebind")]
+            .map(|s| self.policy.authorize(&s).map(|permit| (s, permit)));
+        let mut writer = InterviewWorker::launch().ok_or(())?;
+        check(writer.turn(0, Some("合成访谈第一段")) == Some((1, 1, false)))?;
+        // The second durable receipt gates publication of the new Agent lease.
+        let vault = &self.vault;
+        let token = self.task.switch_agent(&self.policy, &confirm, before.term, before.revision,
+            "date-first".into(), 1, |candidate| {
+                eprintln!("NATIVE_P03_FENCE begin head={} old=original-first new=date-first", version(ID)?);
+                check(writer.turn(1, Some("合成访谈第二段")) == Some((2, 2, false)))?;
+                vault.checkpoint(candidate).map_err(|_| ())
+            }).map_err(|_| ())?;
+        eprintln!("NATIVE_P03_FENCE published head={}", version(ID)?);
+        check(writer.turn(2, Some("合成访谈第三段")) == Some((3, 3, false)))?;
+        self.check_preserved()?;
+        let saved = self.vault.restore(ID).map_err(|_| ())?;
+        let mut expected = before;
+        expected.revision += 1;
+        check(self.task.snapshot() == &expected && saved.snapshot() == &expected
+            && saved.lease() == self.task.lease() && saved.lease().agent() == "date-first"
+            && saved.agent_version() == Some(1) && saved.resource() == self.task.resource()
+            && saved.draft() == self.task.draft() && saved.progress() == self.task.progress()
+            && saved.plan() == self.task.plan() && saved.preview_binding() == self.task.preview_binding()
+            && saved.lease().check(&old).is_err() && saved.lease().check(&token).is_ok()
+            && grants.iter().all(|g| g.as_ref().is_some_and(|(s, permit)| self.policy.current(permit, s)))
+            && self.policy.authorize(&scope(OTHER, "export.write")).is_none()
+            && self.policy.authorize(&scope(ID, "network.connect")).is_none()
+            && self.policy.authorize(&scope(ID, "export.reconcile")).is_none())?;
+        let mut attempted = false;
+        let stale = self.task.confirm(&self.policy, &confirm, expected.term, expected.revision,
+            &old, &self.provider.access()?, |_| { attempted = true; Err(()) });
+        let images = PHOTOS.map(|s| STANDARD.decode(s).expect("built-in test PNG"));
+        check(stale == Err(TaskError::Stale) && !attempted
+            && original.resume(&self.task, &photos(&images), &album_exporter("画册").ok_or(())?,
+                &self.policy, &read, &old, &self.provider.access()?).is_err()
+            && original.respond(&self.task, &self.policy, &confirm, &old, "确认").is_err())?;
+        let reply = built_in("date-first", 1).ok_or(())?.respond(&self.task, &self.policy, &confirm,
+            &token, "草稿").map_err(|_| ())?;
+        check(reply.contains("第 2 张") && reply.contains(self.task.draft()) &&
+              reply.contains("2 / 2") && reply.contains("待确认"))?;
+        let prior = std::mem::take(&mut self.preview);
+        check(self.vault.restore(ID).map_err(|_| ())?.snapshot() == &expected && version(ID)? == 4)?;
+        self.preview()?;
+        self.check_preserved()?;
+        check(self.preview == prior && self.task.preview_binding() == saved.preview_binding()
+            && !directory(ID).join("body").join(format!("out_{ID}")).try_exists().map_err(|_| ())?)?;
+        eprintln!("NATIVE_P03_FENCE ready head={} cover=2 progress=2 draft=same grants=5 stale=denied writes={}", version(ID)?, self.writes);
+        Ok(())
     }
 
     fn review_after_restart(&mut self) -> Result<(), ()> {

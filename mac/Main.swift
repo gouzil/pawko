@@ -967,7 +967,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var oldApproval: NSMenuItem?
     private var albumSelected = false
     private var approvalResults = [Bool]()
-    private var canReadAlbumResult: Bool { albumPhase == "resume" || albumPhase == "auth" || albumPhase == "reconcile" }
+    private var canReadAlbumResult: Bool { albumPhase == "agent-switch" || albumPhase == "agent-audit" || albumPhase == "resume" || albumPhase == "auth" || albumPhase == "reconcile" }
     private var authReason: String?
     private var albumStage = 0
 
@@ -1574,11 +1574,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
 
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["voice-switch", "voice-reopen", "voice-interview", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
+        guard let menu = statusItem?.menu, ["agent-switch", "agent-audit", "voice-switch", "voice-reopen", "voice-interview", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
         let reopened = phase == "resume" || phase == "rollback" || phase == "voice-reopen"
-        if reopened || phase == "reconcile" || phase == "voice-cold" {
+        if reopened || phase == "reconcile" || phase == "voice-cold" || phase == "agent-audit" {
             albumCall("init-existing")
             albumCall("resume")
             if phase == "rollback" {
@@ -1588,6 +1588,10 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             albumCall("init-existing")
         } else {
             albumCall("setup")
+        }
+        if phase == "agent-audit" {
+            guard desktopChatTest(0), albumCall("agent-events")["events"] as? Int == 3
+            else { nativeTestFailure("P03 transcript reopen") }
         }
         if phase == "voice-cold" {
             testInteraction(phase, menu, finish)
@@ -1608,10 +1612,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             fflush(stdout); NSApp.terminate(nil)
         }
         func albumIndex() -> Int? { cards.firstIndex(where: { $0.id == albumID }) }
-        if phase == "reconcile" {
+        if phase == "reconcile" || phase == "agent-audit" {
             guard albumCard.title == "已完成",
                   approvalItem == nil else { nativeTestFailure("P09 query summary") }
-            print("NATIVE_P09_QUERY reissue=denied reconcile=verified repeat=denied writes=0")
+            if phase == "agent-audit" {
+                print("NATIVE_P03_REOPEN pid=\(getpid()) transcript=3 review=none")
+            } else {
+                print("NATIVE_P09_QUERY reissue=denied reconcile=verified repeat=denied writes=0")
+            }
             albumStage = 5
             projectAlbums(0, selectID: albumID)
         }
@@ -1630,6 +1638,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                     guard action.accessibilityPerformPress() else { nativeTestFailure("result control") }
                 } else if albumStage == 8, let root = nshContainer, containsCaption(root, "当前封面：第 2 张"),
                           containsCaption(root, "已回读唯一导出"), nshControl(root, "当前封面预览") != nil {
+                    if phase.hasPrefix("agent-") && NSApp.isActive { nativeTestFailure("P03 foreground") }
                     finish("export-one-result-cover-2")
                 }
                 return
@@ -1672,7 +1681,20 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                       containsCaption(host, "当前封面：第 2 张"), let index = albumIndex(),
                       cards[index].body.contains("封面第 2 张"),
                       current.title == "确认导出 · " + cards[index].body else { return }
-                oldApproval = current
+                if phase == "agent-switch", oldApproval == nil {
+                    guard desktopChatTest(0), let ticket = current.representedObject as? UInt64,
+                          albumCall("version")["head"] as? Int == 3 else { nativeTestFailure("P03 pending") }
+                    oldApproval = current
+                    guard albumCall("agent-switch")["pending"] as? Bool == true
+                    else { nativeTestFailure("P03 handoff") }
+                    let saved = albumCall("version") as NSDictionary
+                    guard saved["head"] as? Int == 5, saved["writes"] as? Int == 0,
+                          albumCall("approve:\(ticket)")["accepted"] as? Bool == false,
+                          saved.isEqual(to: albumCall("version")) else { nativeTestFailure("P03 old ticket") }
+                    projectAlbums(0, selectID: albumID)
+                    return
+                }
+                if oldApproval == nil { oldApproval = current }
                 albumStage = 3
                 guard let running = nshControl(listView, "任务 进行中"), running.accessibilityPerformPress()
                 else { nativeTestFailure("other NSH task") }
@@ -1691,12 +1713,31 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 guard !window.isVisible, companion?.hasTaskState(cards[index].body) == true,
                       current.isEnabled, menu.index(of: current) >= 0 else { nativeTestFailure("B hidden and A active") }
                 let before = albumCall("version") as NSDictionary
-                guard before["writes"] as? Int == 0, before["head"] as? Int == (reopened ? 5 : 3),
+                guard before["writes"] as? Int == 0, before["head"] as? Int == (reopened || phase == "agent-switch" ? 5 : 3),
                       before["other"] as? Int == 2 else { nativeTestFailure("before approval") }
                 print("NATIVE_M02_BEFORE: review=1 confirmed=0 summary_cover=2 writes=0")
                 guard let action = retired.action, NSApp.sendAction(action, to: retired.target, from: retired)
                 else { nativeTestFailure("retired callback not dispatched") }
                 guard approvalResults == [false], before.isEqual(to: albumCall("version")) else { nativeTestFailure("old action") }
+                if phase == "agent-switch" {
+                    guard !NSApp.isActive, let old = retired.representedObject as? UInt64,
+                          let ticket = current.representedObject as? UInt64,
+                          let repeatAction = current.action else { nativeTestFailure("P03 menu") }
+                    menu.performActionForItem(at: menu.index(of: current))
+                    guard approvalResults == [false, true], albumCall("version")["writes"] as? Int == 0,
+                          albumCall("agent-dispatch:\(old)")["writes"] as? Int == 1 else { nativeTestFailure("P03 confirmation") }
+                    let done = albumCall("version") as NSDictionary
+                    guard NSApp.sendAction(repeatAction, to: current.target, from: current),
+                          approvalResults == [false, true, false], approvalItem == nil,
+                          albumCall("approve:\(ticket)")["accepted"] as? Bool == false,
+                          done.isEqual(to: albumCall("version")), done["writes"] as? Int == 1
+                    else { nativeTestFailure("P03 duplicate") }
+                    print("NATIVE_P03_MENU_PASS second=1 retired=denied accepted=1 duplicate=denied writes=1")
+                    menu.performActionForItem(at: 0)
+                    projectAlbums(0, selectID: albumID)
+                    albumStage = 5
+                    return
+                }
                 if phase == "voice-interview" {
                     albumStage = 9
                     testInterview(menu, finish)

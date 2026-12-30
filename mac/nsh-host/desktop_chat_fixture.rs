@@ -467,7 +467,15 @@ pub(crate) fn interview_read() -> Option<State> {
         let mut host = chat.host()?;
         let reader = View::bind(&mut host, scope(INTERVIEW_TASK, "transcript.read")).ok()?;
         let data = reader.transcript(&mut host).ok()??;
-        if !data.events().iter().zip(["合成访谈第一段", "合成访谈第二段"]).all(|(segment, text)| segment.text == text) { return None; }
+        if chat_mode().starts_with("agent-") && data.phase() != pawko_album::interview::Phase::Accepting {
+            return None;
+        }
+        let texts = ["合成访谈第一段", "合成访谈第二段", "合成访谈第三段"];
+        for (i, event) in data.events().iter().enumerate() {
+            let n = i as u64 + 1;
+            if event.order != n || event.source_order != n || event.stream != "synthetic-interview"
+                || event.id != format!("iv-{n}") || texts.get(i).copied() != Some(event.text.as_str()) { return None; }
+        }
         Some((data.revision(), data.events().len(), data.phase() == pawko_album::interview::Phase::Paused))
     })
 }
@@ -506,7 +514,7 @@ fn execute_input(chat: &mut Chat, segment: Option<(u64, &str)>) -> Option<State>
         Speech::Append { id: &event_id, stream: "synthetic-interview", source_order: order, text }
     } else { Speech::Phase(Phase::Paused) };
     let result = writer.record(&mut host, next, input);
-    if matches!(segment, Some((3, _))) {
+    if matches!(segment, Some((3, _))) && chat_mode() == "voice-interview" {
         if result != Err(Error::Denied) { return None; }
     } else {
         result.ok()?;
@@ -545,7 +553,13 @@ fn receive(io: &mut UnixStream) -> Option<Value> {
     serde_json::from_slice(slice).ok()
 }
 
+fn chat_mode() -> String {
+    std::env::var("PAWKO_M02_PHASE").unwrap_or_default()
+}
+
 fn executor() -> Option<()> {
+    let handoff = chat_mode() == "agent-switch";
+    let segment_limit = if handoff { 3 } else { 2 };
     // fd 1 is the test controller's already initialized authority, not a log.
     let authority = unsafe { UnixStream::from_raw_fd(1) };
     let mut link = unsafe { UnixStream::from_raw_fd(0) };
@@ -568,8 +582,8 @@ fn executor() -> Option<()> {
             }
             let mut chat = Chat::open(false)?;
             match op.as_str() {
-                "segment" if expected < 2 => execute_input(&mut chat, Some((expected + 1, &text)))?,
-                "pause" if expected == 2 => {
+                "segment" if expected < segment_limit => execute_input(&mut chat, Some((expected + 1, &text)))?,
+                "pause" if !handoff && expected == 2 => {
                     // This FIFO is the only input. Close it before committing intent or reporting success.
                     link.shutdown(Shutdown::Read).ok()?;
                     let stopped = execute_input(&mut chat, None)?;
@@ -585,14 +599,14 @@ fn executor() -> Option<()> {
             "op":op, "task":task, "base":version, "result":result, "input_closed":op=="pause",
             "blocked":u8::from(op=="pause"), "unix_ms":stamp()}));
         send(&mut link, &json!((task, version, result, pid)))?;
-        if op == "pause" { return Some(()); }
+        if op == "pause" || (handoff && result.0 == 3) { return Some(()); }
         expected = result.0;
     }
 }
 
 #[no_mangle]
 pub extern "C" fn pawko_m05_executor() -> i32 {
-    if std::env::var("PAWKO_M02_PHASE").as_deref() == Ok("voice-interview") && executor().is_some() { 0 } else { 2 }
+    if matches!(chat_mode().as_str(), "voice-interview" | "agent-switch") && executor().is_some() { 0 } else { 2 }
 }
 
 pub(crate) struct InterviewWorker {
@@ -636,10 +650,10 @@ impl InterviewWorker {
         })?;
         if pid != self.process.id() || id != INTERVIEW_TASK || prior != version ||
             data != interview_read()? || data.0 != version.checked_add(1)? { return None; }
-        if text.is_none() {
-            if !self.process.wait().ok()?.success() || !data.2 { return None; }
+        if text.is_none() || (chat_mode() == "agent-switch" && data.0 == 3) {
+            if !self.process.wait().ok()?.success() || data.2 != text.is_none() { return None; }
             println!("NATIVE_M05_REAP child={pid} status=0 unix_ms={}", stamp());
-            self.receipt = Some((id, prior, data, pid));
+            if text.is_none() { self.receipt = Some((id, prior, data, pid)); }
         }
         Some(data)
     }

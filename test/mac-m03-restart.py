@@ -117,7 +117,7 @@ def serve(sock, phase, process, database=HEAD):
         elif op == b"C":
             expected = receive(sock, 41)
             proposed = receive(sock, 41)
-            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch", "voice-cross", "voice-interview") and expected == current, "unexpected anchor change")
+            require(not frozen and phase in ("create", "reopen", "verify", "voice-switch", "voice-cross", "voice-interview", "agent-switch") and expected == current, "unexpected anchor change")
             version = int.from_bytes(current[1:9], "big")
             if current[:1] == b"P":
                 require(proposed[:1] == b"V" and proposed[1:9] == current[1:9], "invalid publish")
@@ -138,7 +138,7 @@ def serve(sock, phase, process, database=HEAD):
 
 
 def check_private_text():
-    markers = ("合成半句保留在原会话", "拆出合成相册", "合成迟到转写", "合成访谈第一段", "合成访谈第二段", "第二句合成安排", "子对话追加",
+    markers = ("合成半句保留在原会话", "拆出合成相册", "合成迟到转写", "合成访谈第一段", "合成访谈第二段", "合成访谈第三段", "第二句合成安排", "子对话追加",
                "主草稿一", "旧草稿", "旧消息", "主草稿末次编辑", "第一份子草稿", "第二份子草稿", "test-private-index-draft", "封面 · 第 2 张")
     forbidden = [message.encode(codec) for message in markers for codec in ("utf-8", "utf-16-le")]
     for path in Path(RUN).rglob("*"):
@@ -179,9 +179,14 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
         env["PAWKO_M03_PHASE"] = phase
     else:
         env["PAWKO_M02_PHASE"] = phase
+    initialize = phase in ("voice-switch", "voice-cross", "voice-interview", "agent-switch")
     if voice_anchor is not None:
-        env["PAWKO_M03_PHASE"] = "create" if phase in ("voice-switch", "voice-cross", "voice-interview") else "voice-reopen"
+        env["PAWKO_M03_PHASE"] = "create" if initialize else "voice-reopen"
     profile = PROFILE
+    if phase == "agent-audit":
+        # Session binding may checkpoint the view. The delivered file itself is immutable.
+        for output in album_dir.glob("m02-*/body/out_*"):
+            profile += f'(deny file-write* (literal {json.dumps(str(output))}))'
     if album_dir is not None and phase == "verify":
         # Deny access to both bodies at the OS boundary, including their encrypted outputs.
         for root in album_dir.glob("m02-*"):
@@ -201,7 +206,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
                 broker.settimeout(30)
                 changes = serve(broker, phase, process, voice_anchor if voice_anchor is not None else HEAD)
                 if voice_anchor is not None:
-                    require(changes > 0 if phase in ("voice-switch", "voice-cross", "voice-interview") else changes == 0, "P06 draft publication")
+                    require(changes > 0 if initialize else changes == 0, "P06 draft publication")
             else:
                 changes = 0
                 descendants = set()
@@ -221,8 +226,8 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
                     process.wait()
         log.seek(0)
         lines = log.read().splitlines()
-        if phase == "voice-interview":
-            check_executor(lines, process.pid)
+        if phase in ("voice-interview", "agent-switch"):
+            check_executor(lines, process.pid, phase)
         if album_dir is None:
             print("M03", phase, "pid", process.pid, "exit", process.returncode, "anchor_transitions", changes, flush=True)
         else:
@@ -254,7 +259,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
         return changes
 
 
-if os.environ.get("PAWKO_M05_ONLY") != "1":
+if os.environ.get("PAWKO_M05_ONLY") != "1" and os.environ.get("PAWKO_P03_ONLY") != "1":
     require(run("create", "NATIVE_M03_SAVED") > 0 and current_head()[:1] == b"V" and old_callbacks != bytes(16),
             "missing protected publication")
     saved = fingerprints()
@@ -289,24 +294,38 @@ def album_files(root):
     return files
 
 
-def check_executor(lines, parent):
+def check_executor(lines, parent, phase):
     def fields(line):
         return dict(item.split("=", 1) for item in line.split()[1:])
     def matching(tag):
         return [line for line in lines if line.startswith("NATIVE_M05_" + tag + " ")]
 
     workers = [json.loads(line.split(" ", 1)[1]) for line in matching("WORKER")]
-    require(len(workers) == 3, "M05 no executor evidence")
+    require(len(workers) == 3, "missing interview executor evidence")
     child = workers[0]["pid"]
     require(child > 1 and child != parent and all(row["pid"] == child and row["parent"] == parent
-            and row["task"] == "sub-1" for row in workers), "M05 executor identity")
+            and row["task"] == "sub-1" for row in workers), "interview executor identity")
+    reaped, = matching("REAP")
+    require(int(fields(reaped)["child"]) == child and fields(reaped)["status"] == "0", "interview executor exit")
+    if phase == "agent-switch":
+        require(not matching("RECEIPT") and not matching("DENY"), "P03 unexpected pause receipt")
+        order = [line.split()[1] if line.startswith("NATIVE_P03_FENCE ") else "segment" for line in lines
+                 if line.startswith(("NATIVE_P03_FENCE ", "NATIVE_M05_WORKER "))]
+        require(order == ["segment", "begin", "segment", "published", "segment", "ready"]
+                and [fields(row.split(" ", 1)[1])["head"] for row in lines if row.startswith("NATIVE_P03_FENCE ")] == ["3", "4", "5"],
+                "P03 missing handoff fence")
+        require(all(row["op"] == "segment" and row["base"] == i and row["result"] == [i+1, i+1, False]
+                    and not row["input_closed"] and not row["blocked"] for i, row in enumerate(workers)), "P03 writer paused")
+        spawned, = matching("SPAWN")
+        require(int(fields(spawned)["child"]) == child and int(fields(spawned)["parent"]) == parent,
+                "P03 spawn identity")
+        print(f"NATIVE_P03_PID parent={parent} child={child} segments=3 pauses=0")
+        return
     require([row["op"] for row in workers] == ["segment", "segment", "pause"]
             and [row["base"] for row in workers] == [0, 1, 2]
             and [row["result"] for row in workers] == [[1, 1, False], [2, 2, False], [3, 2, True]]
             and [row["input_closed"] for row in workers] == [False, False, True]
             and [row["blocked"] for row in workers] == [0, 0, 1], "M05 not drained")
-    reaped, = matching("REAP")
-    require(int(fields(reaped)["child"]) == child and fields(reaped)["status"] == "0", "M05 executor exit")
     receipts = [fields(line) for line in matching("RECEIPT")]
     require([(r["event"], r["task"], r["prior"], r["accepted"]) for r in receipts] ==
             [("wrong", "map", "2", "false"), ("stale", "sub-1", "1", "false"),
@@ -369,6 +388,39 @@ def test_interview():
     require(timeline["m05-target"] < lines.index(next(line for line in lines if line.startswith("NATIVE_M05_REAP ")))
             < timeline["m05-wrong"] < timeline["m05-stale"] < timeline["m05-deliver"], "M05 stop fence")
     print("NATIVE_M05_DISK_PASS segments=2 late_denied=1 offline_bytes=56 outputs=1")
+
+
+def test_agent_switch():
+    folder = Path(RUN) / "handoff"
+    folder.mkdir(mode=0o700)
+    install = folder / ROOT.name
+    install.mkdir(mode=0o700)
+    database = anchor(folder / "interview.sqlite")
+    try:
+        run("agent-switch", "NATIVE_M02_PASS export-one-result-cover-2 checkpoints=8 other=2 writes=1", folder, database)
+        lines = (folder.parent / "agent-switch.log").read_text().splitlines()
+        require(sum(row.startswith("NATIVE_P03_MENU_PASS ") for row in lines) == 1, "P03 menu confirmation")
+        saved = album_files(folder)
+        events = fingerprints(install)
+        outputs = [k for k in saved if k.name.startswith("out_")]
+        require(len(saved) == 7 and len(outputs) == 1 and outputs[0].name == "out_" + outputs[0].parts[0][4:]
+                and outputs[0].parts[1] == "body" and saved[outputs[0]][2] and len(events) == 1, "P03 single output")
+        require(current_head(database)[:1] == b"V" and int.from_bytes(current_head(database)[1:9], "big") == 5,
+                "P03 transcript publication")
+        run("agent-audit", "NATIVE_M02_PASS export-one-result-cover-2 checkpoints=9 other=2 writes=0", folder, database)
+        reopened = album_files(folder)
+        restored = (folder.parent / "agent-audit.log").read_text().splitlines()
+        first, = [row for row in lines if row.startswith("NATIVE_P03_RESULT ")]
+        require([row for row in restored if row.startswith("NATIVE_P03_RESULT ")] == [first],
+                "P03 export digest changed")
+        require(saved.keys() == reopened.keys() and saved[outputs[0]] == reopened[outputs[0]]
+                and all(saved[k] == reopened[k] for k in saved if k.parts[0] != outputs[0].parts[0])
+                and fingerprints(install) == events, "P03 recovery rewrote export or peer")
+        run("verify", "NATIVE_M02_PASS metadata-only-reopen checkpoints=9 other=2 writes=0", folder)
+        require(album_files(folder) == reopened, "P03 summary rewrote data")
+        print(f"NATIVE_P03_DISK_PASS events=3 cover=2 outputs=1 same_inode_time_bytes=1 bytes={len(saved[outputs[0]][2])}")
+    finally:
+        database.close()
 
 
 def test_album_control():
@@ -698,6 +750,10 @@ def test_services():
     test_services_fault()
 
 
+if os.environ.get("PAWKO_P03_ONLY") == "1":
+    test_agent_switch()
+    check_private_text()
+    sys.exit(0)
 if os.environ.get("PAWKO_M05_ONLY") == "1":
     test_interview()
     print("NATIVE_M05_ONLY_PASS")
@@ -706,6 +762,7 @@ if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_entries()
     test_voice()
     test_album_control()
+    test_agent_switch()
     test_interview()
     test_upgrade()
     test_services()
