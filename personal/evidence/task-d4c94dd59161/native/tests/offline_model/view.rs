@@ -12,6 +12,8 @@ use std::thread;
 
 #[path = "cycles.rs"]
 mod cycles;
+#[path = "retention.rs"]
+pub(super) mod retention;
 
 struct ViewHost {
     h: ExclusiveHost,

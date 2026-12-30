@@ -748,6 +748,11 @@ fn offline_generation_recovery() {
 #[ignore = "requires the two previously built synthetic bundles"]
 fn signed_pages_without_model() {
     let d = PathBuf::from(env::var("PAWKO_REPLAY_DIR").unwrap());
+    let retention = env::var("PAWKO_RETENTION_PHASE").ok();
+    if retention.as_deref() == Some("reopen") {
+        view::retention::reopen(&d);
+        return;
+    }
     if env::var("PAWKO_BUILD_GUARD").as_deref() == Ok("check") {
         view::unknown_build_guard(&d);
         return;
@@ -827,6 +832,10 @@ fn signed_pages_without_model() {
     for n in 1..=2 {
         let source = fs::read(d.join(format!("output-{n}/build/bundle.js"))).unwrap();
         assert_eq!(digest(&source), expected[n - 1]);
+        let mut declared = approved.clone().unwrap();
+        if retention.as_deref() == Some("deny") && n == 2 {
+            declared["network"]["hosts"] = json!(["example.invalid"]);
+        }
         let contents = Contents::new(
             App {
                 id: APP.into(),
@@ -836,7 +845,7 @@ fn signed_pages_without_model() {
             },
             String::from_utf8(source).unwrap(),
         )
-        .capabilities(approved.clone().unwrap());
+        .capabilities(declared);
         let pkg = build(&contents, &key, &cert).unwrap();
         fs::write(d.join(format!("v{n}.nshpkg")), &pkg).unwrap();
         packages.push(pkg);
@@ -905,6 +914,11 @@ fn signed_pages_without_model() {
             h.execute(|s| s.resume_recovery(&e, APP, &req, &digest(pkg), &t))
                 .unwrap()
         );
+        if retention.as_deref() == Some("deny") {
+            assert_eq!(n, 0);
+            view::retention::deny(&d, h, &packages, &t);
+            return;
+        }
         drop(h);
         view::run(
             &d,

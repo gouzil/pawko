@@ -1,0 +1,7 @@
+Initial control: aggregate enable-grant assertion before candidate preview
+thread 'signed_pages_without_model' (53597341) panicked at tests/offline_model/retention.rs:86:5:
+assertion `left == right` failed
+  left: 1
+ right: 0
+Old approval still present in the initial setup session: [('replay-1', 'version.enable')]
+Candidate status before preview: pending
