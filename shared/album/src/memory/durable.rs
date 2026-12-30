@@ -4,7 +4,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD,Engine as _};
 use serde::{Deserialize,Serialize};
 use sha2::{Digest,Sha256};
 use super::{Checkpoint,Commit,Memory,MemoryStatus,Outcome,Rows};
-use crate::policy::{Policy,Scope};
+use crate::policy::{Permit,Policy,Scope};
 
 #[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -32,7 +32,39 @@ pub trait AnchorStore {
 #[derive(Debug,PartialEq,Eq)]
 pub enum Error {Denied,Incompatible,Unavailable,Stale,Replay,Unknown}
 pub enum Change<'a> {Put {id:&'a str,value:&'a str},Delete {id:&'a str},Revoke {id:&'a str},Switch {package:&'a str}}
-pub struct DurableMemory {memory:Memory,anchor:Anchor,blocked:bool}
+pub struct DurableMemory {
+    memory: Memory,
+    anchor: Anchor,
+    blocked: bool,
+    // Re-granting migration requires an explicit reopen, even at the same revision.
+    migration: (Scope, Permit),
+}
+
+/// One live authority per task. The host must serialize control changes with
+/// the anchor CAS and result delivery. Slow preparation and readback run unlocked.
+/// Use a shared mutex for concurrent controls. A plain Policy is synchronous only.
+pub trait CommitPolicy {
+    fn with_policy<T>(&self, check: impl FnOnce(&Policy) -> Result<T, Error>) -> Result<T, Error>;
+}
+
+impl CommitPolicy for Policy {
+    fn with_policy<T>(&self, check: impl FnOnce(&Policy) -> Result<T, Error>) -> Result<T, Error> {
+        check(self)
+    }
+}
+
+impl<T: CommitPolicy> CommitPolicy for std::sync::Arc<T> {
+    fn with_policy<R>(&self, check: impl FnOnce(&Policy) -> Result<R, Error>) -> Result<R, Error> {
+        self.as_ref().with_policy(check)
+    }
+}
+
+impl CommitPolicy for std::sync::Mutex<Policy> {
+    fn with_policy<T>(&self, check: impl FnOnce(&Policy) -> Result<T, Error>) -> Result<T, Error> {
+        let policy = self.lock().map_err(|_| Error::Denied)?;
+        check(&policy)
+    }
+}
 
 fn digest(bytes:&[u8])->String {URL_SAFE_NO_PAD.encode(Sha256::digest(bytes))}
 fn valid_id(id:&str)->bool {!id.is_empty() && id.len()<=256}
@@ -46,19 +78,25 @@ fn image(memory:&Memory)->Result<Vec<u8>,Error> {
     let c=&memory.checkpoint;
     serde_json::to_vec(&Image{owner:c.owner.clone(),device:c.device.clone(),task:c.task.clone(),package:c.package.clone(),revision:c.revision,rows:c.rows.clone()}).map_err(|_|Error::Unavailable)
 }
-fn permitted(policy:&Policy,scope:&Scope,action:&str,resource:&str,owner:&str,device:&str,task:&str)->bool {
-    scope.user==owner && scope.device==device && scope.task==task && scope.page=="memory" && scope.action==action && scope.resource==resource && policy.authorize(scope).is_some()
+fn migration_permit(policy: &Policy, scope: &Scope, owner: &str, device: &str, task: &str) -> Result<Permit, Error> {
+    if scope.user != owner || scope.device != device || scope.task != task || scope.page != "memory"
+        || scope.action != "memory.migrate" || scope.resource != "preferences"
+    {
+        return Err(Error::Denied);
+    }
+    policy.authorize(scope).ok_or(Error::Denied)
 }
 impl DurableMemory {
     /// Creation requires a host that can distinguish first creation from loss or rollback.
     pub fn create(policy:&Policy,scope:&Scope,candidates:&mut impl Candidates,anchor_store:&mut impl AnchorStore)->Result<Self,Error> {
-        if !valid_id(&scope.user) || !valid_id(&scope.device) || !valid_id(&scope.task) || !permitted(policy,scope,"memory.migrate","preferences",&scope.user,&scope.device,&scope.task) {return Err(Error::Denied);}
+        if !valid_id(&scope.user) || !valid_id(&scope.device) || !valid_id(&scope.task) {return Err(Error::Denied);}
+        let migration = migration_permit(policy, scope, &scope.user, &scope.device, &scope.task)?;
         if anchor_store.load().map_err(|_|Error::Unavailable)?.is_some() {return Err(Error::Denied);}
         let memory=Memory::new(scope.user.clone(),scope.device.clone(),scope.task.clone()).ok_or(Error::Denied)?;
         let bytes=image(&memory)?;let hash=digest(&bytes);candidates.prepare(&hash,&bytes).map_err(|_|Error::Unknown)?;
         let anchor=Anchor{owner:scope.user.clone(),device:scope.device.clone(),task:scope.task.clone(),revision:1,digest:hash,deleted:BTreeSet::new(),revoked:BTreeSet::new(),operations:BTreeSet::new()};
         match anchor_store.advance(None,&anchor) {
-            Commit::Committed=>if anchor_store.load().ok().flatten().as_ref()==Some(&anchor) {Ok(Self{memory,anchor,blocked:false})} else {Err(Error::Unknown)},
+            Commit::Committed=>if anchor_store.load().ok().flatten().as_ref()==Some(&anchor) {Ok(Self{memory,anchor,blocked:false,migration:(scope.clone(),migration)})} else {Err(Error::Unknown)},
             Commit::NotCommitted=>Err(Error::Unavailable),Commit::Unknown=>Err(Error::Unknown)
         }
     }
@@ -66,7 +104,7 @@ impl DurableMemory {
     pub fn open(policy:&Policy,scope:&Scope,candidates:&mut impl Candidates,anchor_store:&mut impl AnchorStore)->Result<Self,Error> {
         let anchor=anchor_store.load().map_err(|_|Error::Unavailable)?.ok_or(Error::Unavailable)?;
         if !valid_anchor(&anchor) {return Err(Error::Stale);}
-        if !permitted(policy,scope,"memory.migrate","preferences",&anchor.owner,&anchor.device,&anchor.task) {return Err(Error::Denied);}
+        let migration = migration_permit(policy, scope, &anchor.owner, &anchor.device, &anchor.task)?;
         let bytes=candidates.read(&anchor.digest).map_err(|_|Error::Unavailable)?;
         if bytes.len()>4*1024*1024 || digest(&bytes)!=anchor.digest {return Err(Error::Stale);}
         let image:Image=serde_json::from_slice(&bytes).map_err(|_|Error::Stale)?;
@@ -76,12 +114,23 @@ impl DurableMemory {
             !valid_id(&image.package) || rows.len()>4096 || rows.iter().any(|(id,value)|!valid_id(id) || value.len()>16384 || anchor.deleted.contains(id)) {return Err(Error::Stale);}
         if !Memory::resolved(&image.package) {return Err(Error::Incompatible);}
         let memory=Memory{checkpoint:Checkpoint{owner:image.owner,device:image.device,task:image.task,package:image.package,rows:image.rows,revision:image.revision},deleted:anchor.deleted.clone(),blocked:false};
-        Ok(Self{memory,anchor,blocked:false})
+        Ok(Self{memory,anchor,blocked:false,migration:(scope.clone(),migration)})
     }
     fn current(&mut self,anchor_store:&mut impl AnchorStore)->Result<(),Error> {
         if self.blocked {return Err(Error::Unknown);}
         if anchor_store.load().map_err(|_|{self.blocked=true;Error::Unavailable})?.as_ref()!=Some(&self.anchor) {self.blocked=true;return Err(Error::Stale);}
         Ok(())
+    }
+    fn session_current(&self, policy: &Policy) -> bool {
+        let (scope, permit) = &self.migration;
+        policy.current(permit, scope)
+    }
+    fn recheck(&self, policy: &Policy, permit: &Permit, scope: &Scope) -> Result<(), Error> {
+        if self.session_current(policy) && policy.current(permit, scope) {
+            Ok(())
+        } else {
+            Err(Error::Denied)
+        }
     }
     pub fn provider(&self)->Option<&str> {(!self.blocked).then(||self.memory.provider()).flatten()}
     /// `selected` must come from trusted host configuration, not page input.
@@ -92,43 +141,127 @@ impl DurableMemory {
     /// The host must hold the same lock through anchor recheck and result delivery.
     pub fn read(&mut self,policy:&Policy,scope:&Scope,id:&str,anchor_store:&mut impl AnchorStore)->Result<Option<String>,Error> {
         self.current(anchor_store)?;
+        if !self.session_current(policy) {return Err(Error::Denied);}
         if self.anchor.deleted.contains(id) || self.anchor.revoked.contains(id) {return Ok(None);}
         let value=self.memory.read(policy,scope,id);self.current(anchor_store)?;Ok(value)
     }
-    /// A unique operation is recorded with the independent ledger; unknown never retries.
-    pub fn commit(&mut self,policy:&Policy,scope:&Scope,operation:&str,change:Change<'_>,candidates:&mut impl Candidates,anchor_store:&mut impl AnchorStore)->Result<(),Error> {
-        self.current(anchor_store)?;
-        if operation.is_empty() || operation.len()>128 || self.anchor.operations.contains(operation) {return Err(Error::Replay);}
-        if self.anchor.operations.len()>=4096 {return Err(Error::Denied);}
-        let mut next=Memory{checkpoint:self.memory.checkpoint.clone(),deleted:self.memory.deleted.clone(),blocked:false};let mut anchor=self.anchor.clone();
-        match change {
-            Change::Put{id,value}=>{if !valid_id(id) || anchor.revoked.contains(id) || !next.put(policy,scope,id,value) {return Err(Error::Denied);}},
-            Change::Delete{id}=>{if !valid_id(id) || !next.delete(policy,scope,id) {return Err(Error::Denied);}anchor.deleted.insert(id.into());},
-            Change::Revoke{id}=>{
-                if !valid_id(id) || !next.allowed(policy,scope,"memory.revoke",id) {return Err(Error::Denied);}
-                anchor.revoked.insert(id.into());next.checkpoint.revision=next.checkpoint.revision.checked_add(1).ok_or(Error::Denied)?;
-            },
-            Change::Switch{package}=>match next.switch(policy,scope,package,|_|Commit::Committed) {
-                Outcome::Applied=>{},
-                Outcome::Denied=>return Err(Error::Denied),
-                Outcome::Incompatible=>return Err(Error::Incompatible),
-                Outcome::NotCommitted=>return Err(Error::Unavailable),
-                Outcome::Unknown=>return Err(Error::Unknown),
-            },
+    /// Read only the original operation receipt after an authorized reopen.
+    /// A missing entry never authorizes replay. Hold the task lock through delivery.
+    pub fn published(&mut self, policy: &Policy, operation: &str, store: &mut impl AnchorStore) -> Result<bool, Error> {
+        self.current(store)?;
+        if !self.session_current(policy) || operation.is_empty() || operation.len() > 128 {
+            return Err(Error::Denied);
         }
-        anchor.revision=next.revision();anchor.operations.insert(operation.into());if !valid_anchor(&anchor) || next.checkpoint.rows.map().len()>4096 {return Err(Error::Denied);}let bytes=image(&next)?;
-        if bytes.len()>4*1024*1024 {return Err(Error::Denied);}anchor.digest=digest(&bytes);
-        if candidates.prepare(&anchor.digest,&bytes).is_err() {self.blocked=true;return Err(Error::Unknown);}
-        match anchor_store.advance(Some(&self.anchor),&anchor) {
-            Commit::Committed=>{self.memory=next;self.anchor=anchor;if self.current(anchor_store).is_err(){self.blocked=true;Err(Error::Unknown)} else {Ok(())}},
-            Commit::NotCommitted=>Err(Error::Unavailable),
-            Commit::Unknown=>{self.blocked=true;Err(Error::Unknown)},
+        Ok(self.anchor.operations.contains(operation))
+    }
+
+    /// A unique operation is recorded with the independent ledger; unknown never retries.
+    pub fn commit(
+        &mut self,
+        authority: &impl CommitPolicy,
+        scope: &Scope,
+        operation: &str,
+        change: Change<'_>,
+        candidates: &mut impl Candidates,
+        anchor_store: &mut impl AnchorStore,
+    ) -> Result<(), Error> {
+        self.current(anchor_store)?;
+        let mut next = Memory {
+            checkpoint: self.memory.checkpoint.clone(),
+            deleted: self.memory.deleted.clone(),
+            blocked: false,
+        };
+        let mut anchor = self.anchor.clone();
+        let permit = authority.with_policy(|policy| {
+            if !self.session_current(policy) {
+                return Err(Error::Denied);
+            }
+            let permit = policy.authorize(scope).ok_or(Error::Denied)?;
+            if operation.is_empty() || operation.len() > 128 || self.anchor.operations.contains(operation) {
+                return Err(Error::Replay);
+            }
+            if self.anchor.operations.len() >= 4096 {
+                return Err(Error::Denied);
+            }
+            match change {
+                Change::Put { id, value } => {
+                    if !valid_id(id) || anchor.revoked.contains(id) || !next.put(policy, scope, id, value) {
+                        return Err(Error::Denied);
+                    }
+                }
+                Change::Delete { id } => {
+                    if !valid_id(id) || !next.delete(policy, scope, id) {
+                        return Err(Error::Denied);
+                    }
+                    anchor.deleted.insert(id.into());
+                }
+                Change::Revoke { id } => {
+                    if !valid_id(id) || !next.allowed(policy, scope, "memory.revoke", id) {
+                        return Err(Error::Denied);
+                    }
+                    anchor.revoked.insert(id.into());
+                    next.checkpoint.revision =
+                        next.checkpoint.revision.checked_add(1).ok_or(Error::Denied)?;
+                }
+                Change::Switch { package } => {
+                    match next.switch(policy, scope, package, |_| Commit::Committed) {
+                        Outcome::Applied => {}
+                        Outcome::Denied => return Err(Error::Denied),
+                        Outcome::Incompatible => return Err(Error::Incompatible),
+                        Outcome::NotCommitted => return Err(Error::Unavailable),
+                        Outcome::Unknown => return Err(Error::Unknown),
+                    }
+                }
+            }
+            Ok(permit)
+        })?;
+        anchor.revision = next.revision();
+        anchor.operations.insert(operation.into());
+        if !valid_anchor(&anchor) || next.checkpoint.rows.map().len() > 4096 {
+            return Err(Error::Denied);
+        }
+        let bytes = image(&next)?;
+        if bytes.len() > 4 * 1024 * 1024 {
+            return Err(Error::Denied);
+        }
+        anchor.digest = digest(&bytes);
+        if candidates.prepare(&anchor.digest, &bytes).is_err() {
+            self.blocked = true;
+            return Err(Error::Unknown);
+        }
+        let decision = authority
+            .with_policy(|policy| {
+                self.recheck(policy, &permit, scope)?;
+                Ok(anchor_store.advance(Some(&self.anchor), &anchor))
+            })
+            .inspect_err(|_| self.blocked = true)?;
+        match decision {
+            Commit::Committed => {
+                // A late receipt cannot confirm a switch to an invalidated executor.
+                self.blocked = true;
+                if anchor_store.load().ok().flatten().as_ref() != Some(&anchor) {
+                    return Err(Error::Unknown);
+                }
+                authority.with_policy(|policy| {
+                    self.recheck(policy, &permit, scope)?;
+                    self.memory = next;
+                    self.anchor = anchor;
+                    self.blocked = false;
+                    Ok(())
+                }).map_err(|_| Error::Unknown)
+            }
+            Commit::NotCommitted => Err(Error::Unavailable),
+            Commit::Unknown => {
+                self.blocked = true;
+                Err(Error::Unknown)
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    mod control;
     use super::*;use std::{io::Write,path::{Path,PathBuf},sync::{Arc,Condvar,Mutex},time::{Duration,Instant}};
     fn scope(action:&str,resource:&str)->Scope {Scope{user:"user".into(),device:"device".into(),page:"memory".into(),action:action.into(),task:"task".into(),resource:resource.into()}}
     fn atomic(path:&Path,bytes:&[u8])->Result<(),()> {
@@ -222,8 +355,8 @@ mod tests {
     }
     struct ReleaseOnDrop(Gate);
     impl Drop for ReleaseOnDrop {fn drop(&mut self){self.0.release();}}
-    struct PausedCandidates {inner:Files,gate:Gate,needle:&'static [u8]}
-    impl Candidates for PausedCandidates {
+    struct PausedCandidates<C> {inner:C,gate:Gate,needle:&'static [u8]}
+    impl<C: Candidates> Candidates for PausedCandidates<C> {
         fn prepare(&mut self,hash:&str,bytes:&[u8])->Result<(),()> {
             let result=self.inner.prepare(hash,bytes);
             if result.is_ok() && bytes.windows(self.needle.len()).any(|window|window==self.needle) {self.gate.pause_once();}
