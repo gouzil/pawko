@@ -4,6 +4,8 @@ use nsh::{
 };
 use nsh_core::JsonValue;
 mod entry;
+#[cfg(feature = "n05")]
+mod n05;
 #[cfg(feature = "n07")]
 mod n07;
 use serde_json::json;
@@ -76,6 +78,8 @@ fn handle(op: &str, source: &str) -> String {
 struct Host {
     view: AppView,
     context: ComponentContext,
+    #[cfg(feature = "n05")]
+    copy: n05::Fixture,
 }
 
 impl NativeComponent for Host {
@@ -92,6 +96,11 @@ impl NativeComponent for Host {
         let Some((_, action)) = command.split_once('|') else {
             return;
         };
+        #[cfg(feature = "n05")]
+        if let Some(action) = action.strip_prefix("n05-") {
+            self.context.emit("state", json!(self.copy.apply(action)));
+            return;
+        }
         #[cfg(feature = "n07")]
         if let Some(value) = n07::command(action) {
             self.context.emit("state", json!(value));
@@ -116,7 +125,12 @@ nsh::components!(|components: &Components| {
                     )
                 })
                 .unwrap();
-            Box::new(Host { view, context })
+            Box::new(Host {
+                view,
+                context,
+                #[cfg(feature = "n05")]
+                copy: n05::Fixture::default(),
+            })
         }),
     );
 });

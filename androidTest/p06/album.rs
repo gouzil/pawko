@@ -70,7 +70,7 @@ impl AlbumTaskHost for Output {
         self.calls += 1;
         assert_eq!(self.calls, 1);
         assert_eq!(op, OP);
-        assert!(permit.matches("conversation", op, &digest(&self.preview)));
+        assert!(permit.matches(&scope_for("export.write").task, op, &digest(&self.preview)));
         let path = self.root.join("album.html");
         let mut f = fs::File::create_new(&path).map_err(|_| ())?;
         f.write_all(&self.preview).map_err(|_| ())?;

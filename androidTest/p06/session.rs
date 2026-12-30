@@ -23,7 +23,12 @@ pub(super) fn scope(page: &str, action: &str) -> Scope {
         device: "phone".into(),
         page: page.into(),
         action: action.into(),
-        task: "conversation".into(),
+        task: if cfg!(feature = "n05") {
+            "00000000-0000-4000-8000-000000000005"
+        } else {
+            "conversation"
+        }
+        .into(),
         resource: "test-input".into(),
     }
 }

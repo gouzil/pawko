@@ -71,6 +71,7 @@ def private(*args):
 
 
 number = 0
+album_regression = os.environ.get("NSH_N05_PROBE") == "album-regression"
 
 
 def tree(package):
@@ -182,12 +183,22 @@ def native(op):
 
 def read(op, origin):
     global sequence
+    reobserved = False
     for _ in range(50):
         files = private("ls", "files").splitlines()
         if "fixture-error" in files:
             raise RuntimeError(private("cat", "files/fixture-error"))
         if "state" in files:
-            snap = json.loads(private("cat", "files/state"))
+            try:
+                snap = json.loads(private("cat", "files/state"))
+            except subprocess.CalledProcessError as exc:
+                if not album_regression or origin != "page" or exc.returncode != 255 or reobserved:
+                    raise
+                assert app + "/" + ACTIVITY in front()
+                # Re-observe the same callback without repeating the system touch.
+                reobserved = True
+                print("P06_STATE_READ_255", number, op, flush=True)
+                continue
             if (
                 snap["origin"] == origin
                 and snap["op"] == op
@@ -201,7 +212,7 @@ def read(op, origin):
     assert snap["pid"] == int(pid) and snap["run"] == "run-" + str(number)
     assert snap["draft"] == "相册先换到"
     album = snap["album"]
-    if number >= 22:
+    if number >= 22 or album_regression:
         assert album == snap["proof"]["snapshot"] and album["cover"] == 2
         return snap
     assert (
@@ -881,6 +892,15 @@ if __name__ == "__main__":
     labels = tree(app)
     print("P06_HOST art=1 libnsh=1 warm_pid=" + pid, flush=True)
     sequence = 0
+    if album_regression:
+        album_voice()
+        open_page()
+        number += 1
+        for status in ("pause_pending", "paused", "done"):
+            confirmed_restart("force-stop", status)
+        assert number == 4
+        print("N05_P06_ALBUM_REGRESSION_OK live=1 force_stop=3", flush=True)
+        raise SystemExit(0)
     if os.environ.get("NSH_N07_PROBE") == "control-regression":
         for op in ("interrupt", "mute", "stop"):
             exercise("before", op)

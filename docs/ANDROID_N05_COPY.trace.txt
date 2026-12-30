@@ -1,0 +1,327 @@
+N05 Android isolated NSH window
+BASE 7ff442fe1b305dc49509b975845a50b335e9bd8a
+DEVICE pawko_nsh_test emulator-5598 API=35 ABI=arm64-v8a read-only no-snapshot no-snapshot-save no-audio
+SDK 0.11.1 9b9260c build-tools=35.0.0 ndk=27.1.12297006
+STATIC_FIRST Ruff I001 n05_gate.py import ordering; fixed before first build
+STATIC_OK rustfmt Ruff sh-n Python AST diff-check
+
+N05 WINDOW INITIAL
+COMMAND NSH_SERIAL=emulator-5598 NSH_N05_PROBE=1 sh tools/nsh-native-p08-dual.sh window-voice
+START 2026-12-30T20:58:13Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+└── nsh-platform-android v0.11.1
+libc v0.2.190
+libc v0.2.190
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=bfa574580744eefbe9ae4ca656bec1e749954049b518bedd264b68d909a049d3 size=25051808
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=008e869c8485a85053336b5996899c8576ba9a1ef2e7339504e164755bfe5eec
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N05_HOST pid=3804 art=1 libnsh=1 apk=bfa574580744eefbe9ae4ca656bec1e749954049b518bedd264b68d909a049d3
+N05_WINDOW {"dispatches":0,"notice":"私有相册预览 · 封面二","op":"preview","outcome":"preview","pid":3804,"step":1,"target":null,"task":"00000000-0000-4000-8000-000000000005","revision":3,"private_status":"review","private_receipt":null}
+N05_WINDOW {"dispatches":0,"notice":"已确认私有导出","op":"approve","outcome":"private_confirm","pid":3804,"step":2,"target":null,"task":"00000000-0000-4000-8000-000000000005","revision":4,"private_status":"running","private_receipt":null}
+N05_WINDOW {"dispatches":0,"notice":"私有相册已写入并回读","op":"export","outcome":"private_written","pid":3804,"step":3,"target":null,"task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":0,"notice":"已预览目标目录 · 封面二","op":"positive","outcome":"copy_preview","pid":3804,"step":4,"target":"positive","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"目标目录另存已回读","op":"submit","outcome":"written","pid":3804,"step":5,"target":"positive","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=positive new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=positive sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"dispatches":1,"notice":"已预览目标目录 · 封面二","op":"revoked","outcome":"copy_preview","pid":3804,"step":6,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=revoked-preview new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":1,"notice":"模拟目录许可已撤销","op":"revoke","outcome":"revoked","pid":3804,"step":7,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"目标目录许可不可用，未导出","op":"submit","outcome":"Revoked","pid":3804,"step":8,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=same-page-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=4720 art=1 libnsh=1 apk=bfa574580744eefbe9ae4ca656bec1e749954049b518bedd264b68d909a049d3
+N05_COLD phase=revoked pid=3804->4720 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"dispatches":0,"notice":"目标目录许可不可用，未导出","op":"status","outcome":"no_restored_grant","pid":4720,"step":1,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"目标目录许可不可用，未导出","op":"submit","outcome":"NotAuthorized","pid":4720,"step":2,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=cold-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":0,"notice":"已预览目标目录 · 封面二","op":"late","outcome":"copy_preview","pid":4720,"step":3,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"reply_held","pid":4720,"step":4,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=late-issued new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=late sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"dispatches":1,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"already_issued","pid":4720,"step":5,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"原私有相册已核实 · 另存结果仍待核实","op":"query","outcome":"no_external_query","pid":4720,"step":6,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=late-pending new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":1,"notice":"目标目录另存已回读","op":"deliver","outcome":"original_reply_delivered","pid":4720,"step":7,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"目标目录另存已回读","op":"submit","outcome":"already_confirmed","pid":4720,"step":8,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=late-confirmed new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":1,"notice":"已预览目标目录 · 封面二","op":"lost","outcome":"copy_preview","pid":4720,"step":9,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":2,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"reply_held","pid":4720,"step":10,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=lost-issued new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=lost sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"dispatches":2,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"already_issued","pid":4720,"step":11,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":2,"notice":"原私有相册已核实 · 另存结果仍待核实","op":"query","outcome":"no_external_query","pid":4720,"step":12,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=lost-pending new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=5889 art=1 libnsh=1 apk=bfa574580744eefbe9ae4ca656bec1e749954049b518bedd264b68d909a049d3
+N05_COLD phase=lost pid=4720->5889 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"dispatches":0,"notice":"另存结果待核实，暂未重发","op":"status","outcome":"observed_issued","pid":5889,"step":1,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"already_issued","pid":5889,"step":2,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"原私有相册已核实 · 另存结果仍待核实","op":"query","outcome":"no_external_query","pid":5889,"step":3,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"另存结果待核实，暂未重发","op":"deliver","outcome":"no_current_reply","pid":5889,"step":4,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=cold-unconfirmed new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_ANDROID_OK private=1 copies=3 unconfirmed=1 hosts=3 revoked_writes=0
+EXIT 0 END 2026-12-30T21:01:31Z
+APK Signer #1 certificate SHA-256 digest: 8c068eb9c26e93bd77b5a3920b92bb3a21f1011eca098314591ccd84cd901539
+BUILD_PROCESSES Python aapt2 adb bash build-script-bui build-script-build cargo clang clang-18 cut head java keytool ld ld.lld lld llvm-strip nsh perl rm rustc sh tr xcodebuild xcrun
+
+P06 TARGETED REGRESSION FIRST FAILURE
+COMMAND NSH_SERIAL=emulator-5598 NSH_N05_PROBE=album-regression sh tools/nsh-native-p08-dual.sh window-voice
+START 2026-12-30T21:01:53Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+└── nsh-platform-android v0.11.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=af098e19ce0956e617183c598e4bf33e4636100c8cbddaea6c0979e5817140f6 size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=4033fa4dcd3d8f3baf55ca2aaf03f396e53e3158afdaebec077966b4c536979d
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+P06_HOST art=1 libnsh=1 warm_pid=6451
+P06_DUMP_255 0 page
+EXIT 1 END 2026-12-30T21:03:41Z
+FAIL P06 album_voice approve -> read AssertionError: the targeted case used run index 0; the full-matrix driver chose its pre-confirmation assertion for indices 0-21.
+APK Signer #1 certificate SHA-256 digest: 26947930b883f49b0bec788a053e89cd415e8260343cbcad7bbe6e96470765f8
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo clang clang-18 cut head java keytool ld ld.lld llvm-strip nsh rg rm rust-objcopy rustc rustup sh tr unzip xcodebuild xcrun
+
+P06 TARGETED REGRESSION SECOND FAILURE
+COMMAND NSH_SERIAL=emulator-5598 NSH_N05_PROBE=album-regression sh tools/nsh-native-p08-dual.sh window-voice
+START 2026-12-30T21:04:01Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+└── nsh-platform-android v0.11.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=fff698e3aa10ea03d6bd96bdfac4d85d5f27a9b0200d74de63014fdd9257575d size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=2e9e4bbff1c57ef901019024506e489b7dcc361beb78ec958a03412a7a81148f
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+P06_HOST art=1 libnsh=1 warm_pid=7424
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947
+P06_EXIT 1 force-stop pause_pending old 7424 absent=1 stopped 1
+P06_COLD 1 force-stop pause_pending old 7424 new 9722 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_COLD_PASS 1 pause_pending force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 0
+P06_EXIT 2 force-stop paused old 9722 absent=1 stopped 1
+P06_COLD 2 force-stop paused old 9722 new 10642 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_READBACK 2 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_READBACK 2 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 2 paused force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+EXIT 1 END 2026-12-30T21:09:27Z
+FAIL P06 completed-case prepare approve -> read: ADB run-as cat files/state returned 255. Live, pause_pending and paused had passed; completed-case outcome unverified.
+APK Signer #1 certificate SHA-256 digest: 82e907f5f221ed624581c83fcc1b5049fda1b76d8534bad04f98fa55b6f68d09
+BUILD_PROCESSES Python aapt2 adb bash build-script-bui build-script-build cargo clang clang-18 cp cut dirname head java keytool ld ld.lld lld llvm-strip nsh perl rustc rustfmt sh tr xcodebuild xcrun
+
+P06 TARGETED REGRESSION
+COMMAND NSH_SERIAL=emulator-5598 NSH_N05_PROBE=album-regression sh tools/nsh-native-p08-dual.sh window-voice
+START 2026-12-30T21:10:01Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+└── nsh-platform-android v0.11.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=7614c88d6b77d22767bc60ce2a78c428f2455329ade746e2a8a1e5ea1d607677 size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=9ff7431e60d02615442951c4e6936f1f797cd8df147753079a8f7ee951e02dcd
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+P06_HOST art=1 libnsh=1 warm_pid=12162
+P06_DUMP_255 0 page
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947
+P06_EXIT 1 force-stop pause_pending old 12162 absent=1 stopped 1
+P06_COLD 1 force-stop pause_pending old 12162 new 14444 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_COLD_PASS 1 pause_pending force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 0
+P06_EXIT 2 force-stop paused old 14444 absent=1 stopped 1
+P06_COLD 2 force-stop paused old 14444 new 15367 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 0
+P06_READBACK 2 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_READBACK 2 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 2 paused force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+P06_READBACK 3 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_EXIT 3 force-stop done old 15367 absent=1 stopped 1
+P06_COLD 3 force-stop done old 15367 new 16846 task conversation draft_sha256 b5a077cda335c68895ec7eba2b417a51bb53314c8428a96f4d39148467b285d3 album_draft_sha256 22366ebfceda075f846fc28d2b59e253f1bf6bd74fc24715304e840bb6139b47 log_sha256 309cfde970ed64dc14238486aa475a7c26d0ae52fe49794de73733b0825ea42f preview 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 before_bytes 947
+P06_READBACK 3 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 3 done force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+N05_P06_ALBUM_REGRESSION_OK live=1 force_stop=3
+EXIT 0 END 2026-12-30T21:16:03Z
+APK Signer #1 certificate SHA-256 digest: 82a66d8572f22366dc7c16455b7c8a87e55a249939ea777e29afa69539ece79e
+BUILD_PROCESSES Python adb bash build-script-bui build-script-build cargo cc clang clang-18 cut head java keytool ld ld.lld llvm-strip nsh perl rm rust-objcopy rustc sh tr xcodebuild xcrun
+
+N05 WINDOW FINAL
+COMMAND NSH_SERIAL=emulator-5598 NSH_N05_PROBE=1 sh tools/nsh-native-p08-dual.sh window-voice
+START 2026-12-30T21:16:11Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+└── nsh-platform-android v0.11.1
+libc v0.2.190
+libc v0.2.190
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+BUILD_WARNING host rust-objcopy missing libLLVM.dylib
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=cde6fd6da4bcc316d61fadd1ab4c359725057543d077e54839a34f6ae0566025 size=25051808
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=49a4804829425723f9964ae8cdc59734685446d0e81ab3c7ab275016505e2ab3
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+N05_HOST pid=17569 art=1 libnsh=1 apk=cde6fd6da4bcc316d61fadd1ab4c359725057543d077e54839a34f6ae0566025
+N05_WINDOW {"dispatches":0,"notice":"私有相册预览 · 封面二","op":"preview","outcome":"preview","pid":17569,"step":1,"target":null,"task":"00000000-0000-4000-8000-000000000005","revision":3,"private_status":"review","private_receipt":null}
+N05_WINDOW {"dispatches":0,"notice":"已确认私有导出","op":"approve","outcome":"private_confirm","pid":17569,"step":2,"target":null,"task":"00000000-0000-4000-8000-000000000005","revision":4,"private_status":"running","private_receipt":null}
+N05_WINDOW {"dispatches":0,"notice":"私有相册已写入并回读","op":"export","outcome":"private_written","pid":17569,"step":3,"target":null,"task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":0,"notice":"已预览目标目录 · 封面二","op":"positive","outcome":"copy_preview","pid":17569,"step":4,"target":"positive","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"目标目录另存已回读","op":"submit","outcome":"written","pid":17569,"step":5,"target":"positive","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=positive new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=positive sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"dispatches":1,"notice":"已预览目标目录 · 封面二","op":"revoked","outcome":"copy_preview","pid":17569,"step":6,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=revoked-preview new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":1,"notice":"模拟目录许可已撤销","op":"revoke","outcome":"revoked","pid":17569,"step":7,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"目标目录许可不可用，未导出","op":"submit","outcome":"Revoked","pid":17569,"step":8,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=same-page-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=18333 art=1 libnsh=1 apk=cde6fd6da4bcc316d61fadd1ab4c359725057543d077e54839a34f6ae0566025
+N05_COLD phase=revoked pid=17569->18333 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"dispatches":0,"notice":"目标目录许可不可用，未导出","op":"status","outcome":"no_restored_grant","pid":18333,"step":1,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"目标目录许可不可用，未导出","op":"submit","outcome":"NotAuthorized","pid":18333,"step":2,"target":"revoked","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=cold-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":0,"notice":"已预览目标目录 · 封面二","op":"late","outcome":"copy_preview","pid":18333,"step":3,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"reply_held","pid":18333,"step":4,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=late-issued new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=late sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"dispatches":1,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"already_issued","pid":18333,"step":5,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"原私有相册已核实 · 另存结果仍待核实","op":"query","outcome":"no_external_query","pid":18333,"step":6,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=late-pending new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":1,"notice":"目标目录另存已回读","op":"deliver","outcome":"original_reply_delivered","pid":18333,"step":7,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":1,"notice":"目标目录另存已回读","op":"submit","outcome":"already_confirmed","pid":18333,"step":8,"target":"late","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=late-confirmed new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"dispatches":1,"notice":"已预览目标目录 · 封面二","op":"lost","outcome":"copy_preview","pid":18333,"step":9,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":2,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"reply_held","pid":18333,"step":10,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=lost-issued new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=lost sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"dispatches":2,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"already_issued","pid":18333,"step":11,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":2,"notice":"原私有相册已核实 · 另存结果仍待核实","op":"query","outcome":"no_external_query","pid":18333,"step":12,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=lost-pending new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=19423 art=1 libnsh=1 apk=cde6fd6da4bcc316d61fadd1ab4c359725057543d077e54839a34f6ae0566025
+N05_COLD phase=lost pid=18333->19423 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"dispatches":0,"notice":"另存结果待核实，暂未重发","op":"status","outcome":"observed_issued","pid":19423,"step":1,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"另存结果待核实，暂未重发","op":"submit","outcome":"already_issued","pid":19423,"step":2,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"原私有相册已核实 · 另存结果仍待核实","op":"query","outcome":"no_external_query","pid":19423,"step":3,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_WINDOW {"dispatches":0,"notice":"另存结果待核实，暂未重发","op":"deliver","outcome":"no_current_reply","pid":19423,"step":4,"target":"lost","task":"00000000-0000-4000-8000-000000000005","revision":5,"private_status":"done","private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+N05_DISK phase=cold-unconfirmed new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_ANDROID_OK private=1 copies=3 unconfirmed=1 hosts=3 revoked_writes=0
+EXIT 0 END 2026-12-30T21:19:30Z
+APK Signer #1 certificate SHA-256 digest: 43902608f18cf905d72d8a3278cdfa9da7806936d6349ac07ce3652fdd4fde0e
+BUILD_PROCESSES Python aapt2 adb bash build-script-bui build-script-build cargo clang clang-18 cut java keytool ld ld.lld llvm-strip nsh perl rm rust-objcopy rustc sh tr xcodebuild
+
+CLEANUP package_absent=1 remote_scratch_absent=1 host_runner_scratch_absent=5 own_avd_exited=1 own_temp_removed=1 fixed_inputs_avd_and_caches_preserved=1

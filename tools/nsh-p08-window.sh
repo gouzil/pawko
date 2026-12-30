@@ -6,6 +6,12 @@ phone=$2
 mac=$3
 real=${PAWKO_REAL_DEVICE:-}
 n07=${NSH_N07_PROBE:-0}
+n05=${NSH_N05_PROBE:-0}
+case "$n05" in
+    0) ;;
+    1|album-regression) [ "$4" = window-voice ] && [ -z "$real" ] && [ "$n07" = 0 ] || exit 1 ;;
+    *) exit 1 ;;
+esac
 case "$n07" in
     0) ;;
     1|control-regression) [ "$4" = window-voice ] && [ -z "$real" ] || exit 1 ;;
@@ -67,7 +73,11 @@ if [ "$4" = window-map ]; then
 elif [ "$4" = window-voice ]; then
     cp androidTest/p06/entry.rs androidTest/p06/album.rs androidTest/p06/session.rs "$out/src/"
     cp androidTest/p06/voice.rs "$out/src/lib.rs"
-    if [ "$n07" = 1 ]; then
+    if [ "$n05" = 1 ]; then
+        cp androidTest/p06/n05.rs "$out/src/"
+        cp androidTest/p06/N05.tsx "$out/outer/App.tsx"
+        python3 -B androidTest/p06/n05_gate.py "$out"
+    elif [ "$n07" = 1 ]; then
         cp androidTest/p06/n07.rs "$out/src/"
         cp androidTest/p06/N07.tsx "$out/outer/App.tsx"
     else
@@ -90,11 +100,14 @@ edition = "2024"
 [lib]
 crate-type = ["cdylib"]
 [features]
+n05 = ["dep:libc", "dep:serde"]
 n07 = []
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
 serde_json = "1"
+libc = { version = "0.2", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
 MANIFEST
 if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     echo "pawko-album = { path = \"$out/source/shared/album\" }" >> "$out/Cargo.toml"
@@ -130,6 +143,9 @@ if [ "$n07" = 1 ]; then
     cp "$out/guest-built/bundle.js" "$out/src/guest.js"
     echo "N07_GUEST tsx=$(shasum -a 256 "$out/guest/App.tsx" | cut -d' ' -f1) js=$(shasum -a 256 "$out/src/guest.js" | cut -d' ' -f1)"
     cargo build --locked --target aarch64-linux-android --features n07
+elif [ "$n05" = 1 ]; then
+    cargo tree --locked --target aarch64-linux-android --features n05 --invert libc --depth 1
+    cargo build --locked --target aarch64-linux-android --features n05
 else
     cargo build --locked --target aarch64-linux-android
 fi
@@ -230,7 +246,9 @@ for scenario in "$@"; do
         python3 -B androidTest/m05/relay.py "$NSH_SERIAL" "$app" "$remote"
     elif [ "$scenario" = window-voice ]; then
         echo "P06 APK permissions=0 API=35 arm64=1"
-        if [ "$n07" = 1 ]; then
+        if [ "$n05" = 1 ]; then
+            python3 -B androidTest/p06/n05_window.py "$NSH_SERIAL" "$app" "$remote"
+        elif [ "$n07" = 1 ]; then
             python3 -B androidTest/p06/n07_window.py "$NSH_SERIAL" "$app" "$remote"
         else
             python3 -B androidTest/p06/window.py "$NSH_SERIAL" "$app" "$remote"
