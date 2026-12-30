@@ -12,6 +12,7 @@ pub mod lifecycle;
 pub mod interaction;
 pub mod model_service;
 pub mod voice_service;
+pub mod tool_service;
 pub mod checklist;
 pub mod commands;
 pub mod interview;
