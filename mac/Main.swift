@@ -31,6 +31,7 @@ private func tasksCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, 
 @_silgen_name("pawko_nsh_create") func nshCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
 @_silgen_name("pawko_nsh_update") func nshUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
 @_silgen_name("pawko_nsh_reply") func nshReply(_ id: UInt64, _ request: UInt64, _ ok: Bool)
+@_silgen_name("pawko_nsh_confirm") func nshConfirm(_ id: UInt64) -> Bool
 #if PAWKO_NSH_PERSONAL_TEST
 @_silgen_name("pawko_nsh_test_personal_create") func personalCreate(_ parent: UnsafeMutableRawPointer, _ db: UnsafePointer<CChar>, _ user: UInt32, _ defaults: UInt32, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
 @_silgen_name("pawko_nsh_test_personal_revoke") func personalRevoke(_ id: UInt64) -> Bool
@@ -157,9 +158,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let parts = text.split(separator: ",")
         guard parts.count >= 3, String(parts[1]) == generation,
               let index = Int(parts[2]), cards.indices.contains(index) else { return }
-        if parts[0] == "select", (view == tasksId || view == menuTasksId), parts.count == 3 {
-            pawkoSelect(UInt(page), UInt(index)); render()
-            if view == menuTasksId { showMain() }
+        if parts[0] == "select", parts.count == 3 {
+            if view == menuTasksId {
+                pawkoSelect(0, UInt(index))
+                if page != 0 { navigateTo(0) } else { render() }
+                showMain()
+            } else if view == tasksId {
+                pawkoSelect(UInt(page), UInt(index)); render()
+            }
         } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
                   index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
             emit("action", "\(generation),\(index),\(action)")
@@ -168,6 +174,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     #endif
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
+    private var albumPayloads: [String: String] = [:]
     func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { if view == nshId { emit("nsh-action", "\(request)|\(text)") } }
     #endif
     private var window: NSWindow!
@@ -184,6 +191,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var companionPanel: PawkoFloatingPanel!
     private var companionContent: PawkoCompanionContentView!
     private var menuTasksId: UInt64 = 0
+    private var menuTaskPayloadJSON = ""
     private var companionChatId: UInt64 = 0
     private weak var companionChatHost: NSView?
     private var voice = PawkoVoiceState()
@@ -201,6 +209,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var updating = false, editable = true, sendPending = ""
     private var sendSequence: UInt64 = 0
     private let pages = ["首页", "主对话", "任务记录", "记录", "设备", "自动化", "我的"]
+    #if PAWKO_TESTING
+    private var forceShellFallback = false
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
@@ -301,6 +312,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 
         cover.imageScaling = .scaleProportionallyDown
         cover.setAccessibilityLabel("当前任务封面预览")
+        cover.wantsLayer = true
+        cover.layer?.cornerRadius = PawkoTheme.coverRadius
+        cover.layer?.masksToBounds = true
         input.placeholderString = "主对话"
         input.delegate = self
         input.font = PawkoTheme.bodyFont
@@ -465,18 +479,30 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             if let elapsed = object["elapsed"] as? String { voice.elapsed = elapsed }
             if let waiting = object["waiting"] as? Int, waiting >= 0 { voice.waiting = waiting }
             if let controls = object["controls"] as? Bool { voice.controlsEnabled = controls }
+            if voice.mode == .off { voice.elapsed = "" }
             return
         }
         let parts = value.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         if let raw = parts.first, let mode = PawkoVoiceMode(rawValue: raw) { voice.mode = mode }
-        if parts.count > 1, !parts[1].isEmpty { voice.elapsed = parts[1] }
+        if parts.count > 1 { voice.elapsed = parts[1] } else if voice.mode == .off { voice.elapsed = "" }
         if parts.count > 2, let waiting = Int(parts[2]) { voice.waiting = max(0, waiting) }
         if parts.count > 3 { voice.controlsEnabled = parts[3] != "0" }
+        if voice.mode == .off { voice.elapsed = "" }
+    }
+
+    private func taskGroup(_ card: Card) -> String {
+        if card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ||
+            card.body.contains("选择封面") || card.body.contains("选择保存位置") ||
+            card.actions.contains("确认导出") || card.actions.contains("确认保存") {
+            return "等你确认"
+        }
+        if card.title.contains("执行中") || card.actions.contains("暂停任务") { return "正在做" }
+        if card.title.contains("已暂停") || card.actions.contains("继续任务") { return "已暂停" }
+        return "开始"
     }
 
     private func isWaiting(_ card: Card) -> Bool {
-        card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ||
-            card.body.contains("选择封面") || card.body.contains("选择保存位置")
+        taskGroup(card) == "等你确认"
     }
 
     private var waitingCount: Int { cards.filter(isWaiting).count }
@@ -514,25 +540,13 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 
     private func voiceAction(_ action: String) {
         switch action {
-        case "mute":
-            voice.mode = .muted
-            emit("mute", "mute")
-        case "resume":
-            voice.mode = .listening
-            emit("mute", "resume")
-        case "end":
-            voice.mode = .off
-            emit("end", "")
-        case "interrupt":
-            if voice.mode == .speaking { voice.mode = .listening }
-            emit("interrupt", "")
-        case "enable":
-            voice.mode = .listening
-            emit("voice", "enable")
-        default:
-            return
+        case "mute": emit("mute", "mute")
+        case "resume": emit("mute", "resume")
+        case "end": emit("end", "")
+        case "interrupt": emit("interrupt", "")
+        case "enable": emit("voice", "enable")
+        default: return
         }
-        applyVoice()
     }
 
     private func navigateTo(_ target: Int) {
@@ -615,8 +629,16 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 
     private func performPrimaryAction() {
         guard page == 0, !cards.isEmpty else { return }
-        let index = Int(pawkoSelected(UInt(page), UInt(cards.count)))
-        guard cards.indices.contains(index), let action = cards[index].actions.firstIndex(of: "确认导出") else { return }
+        let index = Int(pawkoSelected(0, UInt(cards.count)))
+        guard cards.indices.contains(index) else { return }
+        let card = cards[index]
+        #if PAWKO_NSH
+        if card.kind == "相册" {
+            guard nshId != 0, nshConfirm(nshId) else { return }
+            return
+        }
+        #endif
+        guard let action = card.actions.firstIndex(of: "确认导出") else { return }
         emit("action", "\(generation),\(index),\(action)")
     }
     private func update(_ kind: String, _ value: String) {
@@ -626,6 +648,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let parts = value.split(separator: "|", omittingEmptySubsequences: false).compactMap { Data(base64Encoded: String($0)).flatMap { String(data: $0, encoding: .utf8) } }
             if parts.count >= 4 { pending.append(Card(title: parts[0], body: parts[1], kind: parts[2], id: parts[3], actions: Array(parts.dropFirst(4)))) }
         case "end":
+            #if PAWKO_NSH
+            if generation != pendingGeneration { albumPayloads.removeAll() }
+            #endif
             cards = pending; generation = pendingGeneration
             if let id = selectedTasks[page] {
                 if let index = cards.firstIndex(where: { $0.id == id }) { pawkoSelect(UInt(page), UInt(index)) }
@@ -643,9 +668,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "album":
             let parts = value.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
             if parts.count == 2 {
+                let key = String(parts[0])
+                let payload = String(parts[1])
+                albumPayloads[key] = payload
                 let target = parts[0].split(separator: ",")
                 if target.count == 2, String(target[0]) == generation, Int(target[1]) == Int(pawkoSelected(UInt(page), UInt(cards.count))), nshId != 0 {
-                    _ = String(parts[1]).withCString { nshUpdate(nshId, $0) }
+                    _ = payload.withCString { nshUpdate(nshId, $0) }
                 }
             }
         case "nsh-reply":
@@ -801,6 +829,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "test-show-c": showCompanion()
         case "test-hide-c": hideCompanion()
         case "test-voice-state": emit("test-report", "\(voice.mode.rawValue)|\(voice.elapsed)|\(waitingCount)|\(cards.count)|\(generation)")
+        case "test-voice-bars":
+            emit("test-report", voiceBars.map { "\($0.currentState.mode.rawValue)|\($0.currentState.elapsed)" }.joined(separator: ";"))
         case "test-window-ids": emit("test-report", "A:\(menuPanel.isVisible ? menuPanel.windowNumber : 0)|B:\(window.isVisible ? window.windowNumber : 0)|C:\(companionPanel.isVisible ? companionPanel.windowNumber : 0)|S:\(statusItem?.button?.window?.windowNumber ?? 0)")
         case "test-menu-frame":
             if let button = statusItem?.button, let buttonWindow = button.window, menuPanel.isVisible {
@@ -817,6 +847,33 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             emit("test-report", "screens=\(screens)|panel=\(menuPanel.frame)|status=\(statusRect)")
         case "test-mute": voiceAction("mute")
         case "test-resume": voiceAction("resume")
+        case "test-enable-voice": voiceAction("enable")
+        case "test-menu-payload": emit("test-report", menuTaskPayloadJSON)
+        case "test-menu-select":
+            if let index = Int(value), menuTasksId != 0 {
+                tasksSelect(menuTasksId, "select,\(generation),\(index)")
+                emit("test-report", "menu-selected")
+            }
+        case "test-selection":
+            emit("test-report", "\(pawkoSelected(0, UInt(cards.count)))|\(pawkoSelected(2, UInt(cards.count)))|\(page)")
+        case "test-confirm-entries":
+            func visibleConfirmCount(_ view: NSView) -> Int {
+                if view.isHidden { return 0 }
+                let own = view.accessibilityLabel() == "确认导出" ? 1 : 0
+                return own + view.subviews.reduce(0) { $0 + visibleConfirmCount($1) }
+            }
+            emit("test-report", String(window.contentView.map(visibleConfirmCount) ?? 0))
+        case "test-primary-action": performPrimaryAction()
+        case "test-force-fallback":
+            forceShellFallback = true
+            tasksUnavailable = true
+            render()
+            emit("test-report", "fallback")
+        case "test-theme-applied":
+            let button = list.arrangedSubviews.compactMap { $0 as? NSButton }.first(where: { $0.title == cards.first?.title })
+            let title = detail.arrangedSubviews.compactMap { $0 as? NSTextField }.first(where: { $0.stringValue == cards.first?.title })
+            let height = button?.constraints.first(where: { $0.firstAttribute == .height })?.constant ?? 0
+            emit("test-report", "\(Int(button?.font?.pointSize ?? 0))|\(Int(title?.font?.pointSize ?? 0))|\(Int(height))|\(Int(cover.layer?.cornerRadius ?? 0))")
         case "test-companion-input": if editable { companionInput.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: companionInput)) }
         case "test-send": emit("send", contextId + "\t" + value)
         case "test-native-send-twice":
@@ -871,6 +928,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
     private func renderMenuTasks(groups: [String]) {
         #if PAWKO_NSH_TASKS
+        menuTaskPayloadJSON = ""
         if menuTasksId != 0 { tasksDestroy(menuTasksId); menuTasksId = 0 }
         menuContent.taskHost.subviews.forEach { $0.removeFromSuperview() }
         guard !cards.isEmpty, !tasksUnavailable, cards.count <= 512 else {
@@ -896,9 +954,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             host.bottomAnchor.constraint(equalTo: menuContent.taskHost.bottomAnchor)
         ])
         menuTasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 0, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
-        let payload = taskPayload(mode: "list", selected: Int(pawkoSelected(UInt(page), UInt(cards.count))), groups: groups)
-        if menuTasksId == 0 || (try? JSONSerialization.data(withJSONObject: payload)).flatMap({ String(data: $0, encoding: .utf8) }).map({ json in json.withCString { tasksUpdate(menuTasksId, $0) } }) != true {
+        let payload = taskPayload(mode: "list", selected: Int(pawkoSelected(0, UInt(cards.count))), groups: groups)
+        let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) }
+        if menuTasksId != 0, let json {
+            menuTaskPayloadJSON = json
+        }
+        if menuTasksId == 0 || menuTaskPayloadJSON.isEmpty || !menuTaskPayloadJSON.withCString({ tasksUpdate(menuTasksId, $0) }) {
             if menuTasksId != 0 { tasksDestroy(menuTasksId); menuTasksId = 0 }
+            menuTaskPayloadJSON = ""
             host.removeFromSuperview()
         }
         #endif
@@ -930,8 +993,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         setBottomAction(nil)
         var groups: [String] = [], group = ""
         for card in cards {
-            let next = page == 0 ? (card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
-                card.title.contains("执行中") ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始") : ""
+            let next = taskGroup(card)
             groups.append(next != group ? next : ""); group = next
         }
         renderMenuTasks(groups: groups)
@@ -958,7 +1020,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if !listRendered {
             for (i, card) in cards.enumerated() {
                 if !groups[i].isEmpty { let label = NSTextField(labelWithString: groups[i]); label.font = .boldSystemFont(ofSize: 12); list.addArrangedSubview(label) }
-                let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:))); b.tag = i; list.addArrangedSubview(b)
+                let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:)))
+                b.tag = i
+                b.font = PawkoTheme.taskFont
+                b.translatesAutoresizingMaskIntoConstraints = false
+                b.heightAnchor.constraint(equalToConstant: PawkoTheme.rowHeight).isActive = true
+                list.addArrangedSubview(b)
             }
         }
         if page == 1 {
@@ -996,20 +1063,30 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if card.id.isEmpty { selectedTasks.removeValue(forKey: page) } else { selectedTasks[page] = card.id }
         #if PAWKO_NSH
         if card.kind == "相册" {
-            setBottomAction("确认导出")
-            let host = NSView(); detail.addArrangedSubview(host)
-            host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
-            host.heightAnchor.constraint(equalToConstant: 520).isActive = true
-            nshId = nshCreate(Unmanaged.passUnretained(host).toOpaque(), nshCallback, Unmanaged.passUnretained(self).toOpaque())
-            if nshId != 0 {
-                nshContainer = host
-                for (i, action) in card.actions.enumerated() where !["选第一张封面", "选第二张封面", "确认导出"].contains(action) {
-                    let button = NSButton(title: action, target: self, action: #selector(performAction(_:)))
-                    button.tag = i; detail.addArrangedSubview(button)
+            #if PAWKO_TESTING
+            let useNSH = !forceShellFallback
+            #else
+            let useNSH = true
+            #endif
+            if useNSH {
+                let host = NSView(); detail.addArrangedSubview(host)
+                host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+                host.heightAnchor.constraint(equalToConstant: 520).isActive = true
+                nshId = nshCreate(Unmanaged.passUnretained(host).toOpaque(), nshCallback, Unmanaged.passUnretained(self).toOpaque())
+                if nshId != 0 {
+                    if let payload = albumPayloads["\(generation),\(index)"] {
+                        _ = payload.withCString { nshUpdate(nshId, $0) }
+                    }
+                    setBottomAction("确认导出")
+                    nshContainer = host
+                    for (i, action) in card.actions.enumerated() where !["选第一张封面", "选第二张封面", "确认导出"].contains(action) {
+                        let button = NSButton(title: action, target: self, action: #selector(performAction(_:)))
+                        button.tag = i; detail.addArrangedSubview(button)
+                    }
+                    emit("select", "\(generation),\(index)"); return
                 }
-                emit("select", "\(generation),\(index)"); return
+                detail.removeArrangedSubview(host); host.removeFromSuperview()
             }
-            detail.removeArrangedSubview(host); host.removeFromSuperview()
         }
         #endif
         #if PAWKO_NSH_TASKS
@@ -1031,13 +1108,19 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             detail.removeArrangedSubview(host); host.removeFromSuperview()
         }
         #endif
-        let title = NSTextField(wrappingLabelWithString: card.title); title.font = .boldSystemFont(ofSize: 18); detail.addArrangedSubview(title)
+        let title = NSTextField(wrappingLabelWithString: card.title)
+        title.font = card.kind == "相册" ? PawkoTheme.photoFont : PawkoTheme.taskFont
+        detail.addArrangedSubview(title)
         cover.image = nil; cover.isHidden = true; detail.addArrangedSubview(cover)
+        cover.wantsLayer = true
+        cover.layer?.cornerRadius = PawkoTheme.coverRadius
+        cover.layer?.masksToBounds = true
         cover.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor, constant: -32).isActive = true
         cover.heightAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
         let body = NSTextField(wrappingLabelWithString: card.body); detail.addArrangedSubview(body)
         body.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor, constant: -32).isActive = true
         for (i, action) in card.actions.enumerated() {
+            if card.kind == "相册" && ["选第一张封面", "选第二张封面", "确认导出"].contains(action) { continue }
             let b = NSButton(title: action, target: self, action: #selector(performAction(_:))); b.tag = i; detail.addArrangedSubview(b)
         }
         emit("select", "\(generation),\(index)")

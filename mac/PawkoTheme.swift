@@ -159,7 +159,7 @@ final class PawkoCatAvatarView: NSView {
 }
 
 final class PawkoWaveformView: NSView {
-    var active = true { didSet { needsDisplay = true } }
+    var active = false { didSet { needsDisplay = true } }
     private let heights: [CGFloat] = [4, 9, 14, 7, 12, 8, 5]
 
     init() {

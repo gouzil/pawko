@@ -30,3 +30,14 @@ test("rejects malformed host snapshots", async () => {
   await app.waitFor("text:相册暂不可用，请返回可信界面");
   expect(app.shows("确认导出")).toBe(false);
 });
+
+test("suppresses the page confirmation when the shell owns export", async () => {
+  const snapshot = { task_id: "fixture-task", owner_id: "fixture-user", executing_device: "fixture-device", term: 1, revision: 1,
+    view_id: "fixture-view", status: "review", cover: 1, count: 2, confirmed: false, receipt: null };
+  const app = await open("./App.tsx", { host: { handlers: {
+    "album.snapshot": () => ({ snapshot, shell_confirm: true }),
+    "album.intent": null,
+  } } });
+  await app.waitFor("text:当前封面：第 1 张");
+  expect(app.shows("确认导出")).toBe(false);
+});
