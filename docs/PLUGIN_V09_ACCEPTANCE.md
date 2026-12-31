@@ -4,7 +4,7 @@
 
 本轮基线 dc39cc2517de2b89a37ad40b6a32a520f1bb32b8；工作提交以 git HEAD 为准。Rust 1.99.1、Cargo 1.99.1，离线、禁 wrapper 和增量、独立 target；完整 D 组运行在 JVM 临时身份和生成的测试图上，产物实际写入与回读，语音和跨端为模拟。真实模型、录放、两端真机与联测本轮均未运行；未使用 42615 或 42616。旧版现场失败保留在原记录。构建 release 时 rust-objcopy 因 libLLVM 缺失发出警告，cargo 退出 0；指定基线 dc39cc2 的隔离 release 重建也出现同一警告并退出 0，调试构建及测试未出现该警告。
 
-本轮 P01、P02、P09、P10 仅为隔离 Rust 测试，不把旧成绩转为新通过；P03、P04 的系统授权、真实访谈和真机缺口仍在。原生复测入口为 `make native-test` 和 `make native-example`，详见 [原生契约与限制](../shared/album/NATIVE.md)。基于 [P09 本机回归](evidence/p09-built-in/README.md) 的隔离计数为 91 项 Rust 单测、8 项集成用例和 4 项编译拒绝测试（两项底层合同测试由集成目录迁入单测，未删用例）；包括两种确定性相册规划、两种调度、预览和来源绑定、加密输出回读及独立进程退出恢复。C 默认示例只开放内存渲染，描述符导入默认拒绝；仅显式实验特性在隔离数据上测试描述符读取。以下旧版 JVM 测试属于迁移前历史记录，现已停用，不应重新运行；它们不能替代新原生版的 D 组或端上验收。
+本轮 P01、P02、P09、P10 仅为隔离 Rust 测试，不把旧成绩转为新通过；P03、P04 的系统授权、真实访谈和真机缺口仍在。原生复测入口为 `just native-test` 和 `just native-example`，详见 [原生契约与限制](../shared/album/NATIVE.md)。基于 [P09 本机回归](evidence/p09-built-in/README.md) 的隔离计数为 91 项 Rust 单测、8 项集成用例和 4 项编译拒绝测试（两项底层合同测试由集成目录迁入单测，未删用例）；包括两种确定性相册规划、两种调度、预览和来源绑定、加密输出回读及独立进程退出恢复。C 默认示例只开放内存渲染，描述符导入默认拒绝；仅显式实验特性在隔离数据上测试描述符读取。以下旧版 JVM 测试属于迁移前历史记录，现已停用，不应重新运行；它们不能替代新原生版的 D 组或端上验收。
 
 
 迁移前旧版 D06 的三份受控 HTML 分别是紧凑封面 1、画册封面 1、切换后的紧凑封面 2；回读摘要（SHA-256 Base64url）依次为 `2YcyYoZANLyTCxI5PPetGM0-WH8znRHKhy0TIvQAy4k`、`cj-EjUMTcc6Z2DqIePa-qdqCS7FM1iDqYH0jugEeVBw`、`6Lt48advkfG4nUAw-kThxm6rw1vJLV9qwpui3X1HHKs`，各一次写。该测试用临时身份的本机任务授权，不涉及系统目录授权。`AlbumGuardTest` 和 `AlbumHandoffReviewTest` 通过，后者是 JVM 模拟设备交接，并非 Agent 或调度插件切换。
@@ -110,6 +110,7 @@ P04 本轮复测基线 `70a9e013991e626b378c6385adec3abe257654b3`，`04271ff` �
 可复测命令如下；在 [无 Java 隔离环境步骤](evidence/no-java-core-8b7dc22/README.md#原机复测) 创建的白名单 PATH 中执行，`P04_TARGET` 使用独立临时目录，`RUSTDOC` 使用原生绝对路径：
 
 ```sh
+JUST="$(command -v just)"
 PATH="$TASK_ROOT/bin"; export PATH
 TMPDIR="$TASK_ROOT/tmp"; export TMPDIR
 P04_TARGET="$(/usr/bin/mktemp -d "$PWD/build/p04-target.XXXXXXXX")"
@@ -118,9 +119,9 @@ env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA
   RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc CARGO_TARGET_DIR="$P04_TARGET" \
   /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked --manifest-path shared/album/Cargo.toml vault::tests::native_process_exit_after_album_write -- --exact
 env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
-  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc /usr/bin/make native NATIVE_TARGET="$P04_TARGET"
+  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc "$JUST" NATIVE_TARGET="$P04_TARGET" native
 env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u JAVA_HOME -u JDK_HOME -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS \
-  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc /usr/bin/make native-test NATIVE_TARGET="$P04_TARGET"
+  RUSTDOC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustdoc "$JUST" NATIVE_TARGET="$P04_TARGET" native-test
 ```
 
 只读任务契约补充：实验 Vault 可在受信提交时生成独立加密索引，三个模拟入口使用只读文件与独立元数据密钥，在整任务正文移走后仍能核对第二张封面、进度和更新后的运行状态。仅认证的当前完整空记录可返回空，缺失、篡改、旧版本、未完成发布及独立版本不可用均阻断，身份范围不符和撤权拒绝。隔离文件加密及重开为本机实测，授权、密钥与防回滚锚点为模拟，真实平台解锁、受保护密钥、独立防回滚和端上接线仍未验。详见 [可信宿主接线](../shared/album/NATIVE.md#experimental-task-metadata-index-for-the-three-native-entries)。

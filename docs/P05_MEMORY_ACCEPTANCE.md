@@ -1,6 +1,6 @@
 # P05 记忆迁移隔离验证
 
-复测入口：`make native`、`make native-test`。本轮通过命令行 `NATIVE_TARGET` 指定本任务新建的独立目录；两条目标使用 Makefile 中的原生 rustup 绝对路径、离线模式并禁用 wrapper 和增量。显式 `experimental-memory` 的离线 `cargo check` 也通过，默认动态库未检出两种实验记忆提供方名称；字符串检查仅为辅助证据。
+复测入口：`just native`、`just native-test`。本轮通过命令行 `NATIVE_TARGET` 指定本任务新建的独立目录；两条目标使用 justfile 中的原生 rustup 绝对路径、离线模式并禁用 wrapper 和增量。显式 `experimental-memory` 的离线 `cargo check` 也通过，默认动态库未检出两种实验记忆提供方名称；字符串检查仅为辅助证据。
 
 结果：51 项单测、8 项集成测试、3 项编译拒绝测试通过。`memory::tests::failed_migration_keeps_preferences_and_rollback_never_revives_deleted_records` 使用合成策略和记录，验证已知未提交失败后保留原提供方、版本和已确认偏好，未授权记录不可见，切换及回退不恢复进程内已删除记录、不重复记录，已撤销读取权限不会由切换恢复。`memory::tests::unknown_migration_outcome_blocks_retries_and_reads` 模拟保存结果未知，验证阻断读取和重试。
 
