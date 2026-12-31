@@ -45,12 +45,14 @@ build-libpawko-nsh-macos-host:
     if [ ! -f "$target" ]; then rebuild=1; fi; \
     for source in \
       mac/nsh-host/lib.rs \
+      mac/nsh-host/theme.rs \
       mac/nsh-host/trust_audit.rs \
       mac/nsh-trust-check/trust.rs \
       mac/nsh-host/Cargo.lock \
       tools/build-nsh-macos.sh \
       shared/album-ui/App.tsx \
       shared/album-ui/nsh.json \
+      shared/theme/mac.json \
       shared/task-ui/App.tsx \
       shared/task-ui/nsh.json \
       shared/task-ui/intent.rs \
@@ -67,10 +69,20 @@ build-libpawko-nsh-macos-host:
     if [ "$rebuild" = 1 ]; then sh tools/build-nsh-macos.sh; fi
 
 build-pawko-main: build-libdesktop-state build-libpawko-nsh-macos-host
-    for source in mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoMain ] || [ mac/Main.swift -nt build/PawkoMain ] || [ build/libdesktop_state.a -nt build/PawkoMain ] || [ build/libpawko_nsh_macos_host.a -nt build/PawkoMain ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -O mac/Main.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o build/PawkoMain -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network; fi
+    for source in mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoMain ] || [ mac/Main.swift -nt build/PawkoMain ] || [ mac/PawkoTheme.swift -nt build/PawkoMain ] || [ mac/PawkoShellViews.swift -nt build/PawkoMain ] || [ build/libdesktop_state.a -nt build/PawkoMain ] || [ build/libpawko_nsh_macos_host.a -nt build/PawkoMain ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -O mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o build/PawkoMain -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network; fi
 
-build-pawko-companion: build-libdesktop-state
-    for source in mac/Companion.swift build/libdesktop_state.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoCompanion ] || [ mac/Companion.swift -nt build/PawkoCompanion ] || [ build/libdesktop_state.a -nt build/PawkoCompanion ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -O mac/Companion.swift build/libdesktop_state.a -o build/PawkoCompanion; fi
+build-pawko-main-test: build-libdesktop-state build-libpawko-nsh-macos-host
+    for source in mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoMainTest ] || [ mac/Main.swift -nt build/PawkoMainTest ] || [ mac/PawkoTheme.swift -nt build/PawkoMainTest ] || [ mac/PawkoShellViews.swift -nt build/PawkoMainTest ] || [ build/libdesktop_state.a -nt build/PawkoMainTest ] || [ build/libpawko_nsh_macos_host.a -nt build/PawkoMainTest ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -D PAWKO_TESTING -O mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o build/PawkoMainTest -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network; fi
+
+build-pawko-companion-test: build-libdesktop-state build-libpawko-nsh-macos-host
+    for source in mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoCompanionTest ] || [ mac/Main.swift -nt build/PawkoCompanionTest ] || [ mac/PawkoTheme.swift -nt build/PawkoCompanionTest ] || [ mac/PawkoShellViews.swift -nt build/PawkoCompanionTest ] || [ build/libdesktop_state.a -nt build/PawkoCompanionTest ] || [ build/libpawko_nsh_macos_host.a -nt build/PawkoCompanionTest ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -D PAWKO_TESTING -D PAWKO_COMPANION_ENTRY -O mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o build/PawkoCompanionTest -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network; fi
+
+build-pawko-companion: build-libdesktop-state build-libpawko-nsh-macos-host
+    for source in mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoCompanion ] || [ mac/Main.swift -nt build/PawkoCompanion ] || [ mac/PawkoTheme.swift -nt build/PawkoCompanion ] || [ mac/PawkoShellViews.swift -nt build/PawkoCompanion ] || [ build/libdesktop_state.a -nt build/PawkoCompanion ] || [ build/libpawko_nsh_macos_host.a -nt build/PawkoCompanion ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -D PAWKO_NSH -D PAWKO_NSH_TASKS -D PAWKO_NSH_CHAT -D PAWKO_COMPANION_ENTRY -O mac/Main.swift mac/PawkoTheme.swift mac/PawkoShellViews.swift build/libdesktop_state.a build/libpawko_nsh_macos_host.a -o build/PawkoCompanion -framework AppKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework CoreFoundation -framework CoreVideo -framework IOSurface -framework IOKit -framework Security -framework SystemConfiguration -framework Carbon -framework Network; fi
+
+mac-shell-test: build-pawko-main-test build-pawko-companion-test
+    python3 tools/test-mac-shell.py build/PawkoMainTest
+    python3 tools/test-mac-shell.py build/PawkoCompanionTest --companion
 
 android-shell-test:
     sh tools/android-shell-test.sh

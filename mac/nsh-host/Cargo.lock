@@ -1668,6 +1668,7 @@ name = "pawko-nsh-macos-host"
 version = "0.1.0"
 dependencies = [
  "nsh-base",
+ "nsh-core",
  "nsh-engine",
  "nsh-package",
  "nsh-platform-macos",

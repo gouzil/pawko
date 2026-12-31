@@ -4,6 +4,7 @@ mod conversation;
 pub mod task_intent;
 #[cfg(feature = "task-list")]
 mod tasks;
+mod theme;
 #[cfg(feature = "personal-audit")]
 mod personal_audit;
 #[cfg(feature = "personal65-audit")]
@@ -16,6 +17,7 @@ mod trust_audit;
 use std::{cell::RefCell, collections::HashMap, ffi::{c_char, c_void, CStr, CString}, rc::Rc, sync::{Arc, Mutex, atomic::{AtomicBool,AtomicU64,Ordering}}};
 use nsh_platform_macos::{objc2::MainThreadMarker, objc2_app_kit::{NSView,NSAutoresizingMaskOptions}, set_ui_sets, AppOptions, AppView, Bundle, Limits};
 use nsh_engine::HostCall;
+use nsh_core::platform::Appearance;
 use pawko_album::{Intent, Snapshot};
 use serde_json::{json, Value};
 
@@ -49,7 +51,8 @@ pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback,
     bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     let limits=Limits { memory_bytes:64<<20, stack_bytes:2<<20, max_nodes:10000, max_op_values:200000, max_canvas_ops:10000, ..Limits::default() };
     set_ui_sets(vec![nsh_base::registry()]);
-    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.album".into(),..AppOptions::default()});
+    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.album".into(),appearance:Appearance::Dark,..AppOptions::default()});
+    if app.set_theme_overrides(Some(crate::theme::MAC_THEME)).is_err(){return 0;}
     let bridge=Arc::new(Bridge{snapshot:Mutex::new(Value::Null),pending:Mutex::new(HashMap::new()),callback,context:context as usize,seen:AtomicBool::new(false)});
     let id=NEXT.fetch_add(1,Ordering::Relaxed);
     let host=app.host();let state=bridge.clone();

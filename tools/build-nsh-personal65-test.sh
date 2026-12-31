@@ -22,13 +22,15 @@ check trust/src/lib.rs 0a92db5bfa3cb4eef39623df3f301bb681095fe11363d9cc4d242ef01
 work="$root/build/nsh-personal65-source"
 mkdir -p "$work/src"
 cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
+cp "$root/mac/nsh-host/theme.rs" "$work/src/theme.rs"
+cp "$root/shared/theme/mac.json" "$work/src/mac-theme.json"
 cp "$root/mac/nsh-host/personal65_audit.rs" "$work/src/personal65_audit.rs"
 cp "$root/mac/nsh-host/Cargo.personal65.lock" "$work/Cargo.lock"
 python3 - "$work/Cargo.toml" "$NSH_SOURCE" "$root" "$PAWKO_PERSONAL_SOURCE" <<'PY'
 import json,sys
 p,nsh,root,personal=sys.argv[1:]
 q=json.dumps
-open(p,'w').write('[package]\nname="pawko-nsh-personal65-host"\nversion="0.1.0"\nedition="2021"\n[lib]\ncrate-type=["staticlib"]\n[features]\npersonal65-audit=[]\npersonal-audit=[]\ntrust-audit=[]\n[dependencies]\nnsh-platform-macos={path='+q(nsh+'/crates/nsh-platform-macos')+',default-features=false,features=["js"]}\nnsh-engine={path='+q(nsh+'/crates/nsh-engine')+',default-features=false,features=["js-core"]}\nnsh-base={path='+q(nsh+'/crates/nsh-base')+',default-features=false}\npawko-album={path='+q(root+'/shared/album')+'}\npawko-personal-shared={path='+q(personal+'/shared')+'}\nserde_json="=1.0.154"\n')
+open(p,'w').write('[package]\nname="pawko-nsh-personal65-host"\nversion="0.1.0"\nedition="2021"\n[lib]\ncrate-type=["staticlib"]\n[features]\npersonal65-audit=[]\npersonal-audit=[]\ntrust-audit=[]\n[dependencies]\nnsh-platform-macos={path='+q(nsh+'/crates/nsh-platform-macos')+',default-features=false,features=["js"]}\nnsh-core={path='+q(nsh+'/crates/nsh-core')+'}\nnsh-engine={path='+q(nsh+'/crates/nsh-engine')+',default-features=false,features=["js-core"]}\nnsh-base={path='+q(nsh+'/crates/nsh-base')+',default-features=false}\npawko-album={path='+q(root+'/shared/album')+'}\npawko-personal-shared={path='+q(personal+'/shared')+'}\nserde_json="=1.0.154"\n')
 PY
 PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" PAWKO_NSH_PERSONAL_JS="$root/build/nsh-personal-test/bundle.js" \
  CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-personal65-target}" MACOSX_DEPLOYMENT_TARGET=15.2 \

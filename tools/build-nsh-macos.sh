@@ -15,6 +15,8 @@ cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
 cp "$root/mac/nsh-host/tasks.rs" "$work/src/tasks.rs"
 cp "$root/shared/task-ui/intent.rs" "$work/src/task_intent.rs"
 cp "$root/mac/nsh-host/conversation.rs" "$work/src/conversation.rs"
+cp "$root/mac/nsh-host/theme.rs" "$work/src/theme.rs"
+cp "$root/shared/theme/mac.json" "$work/src/mac-theme.json"
 cp "$root/mac/nsh-host/trust_audit.rs" "$work/src/trust_audit.rs"
 cp "$root/mac/nsh-trust-check/trust.rs" "$work/src/trust.rs"
 python3 - "$work/Cargo.toml" "$NSH_SOURCE" "$root" <<'PY'
@@ -35,6 +37,7 @@ personal-audit = []
 personal65-audit = []
 [dependencies]
 ''' + 'nsh-platform-macos = { path = '+path(source+'/crates/nsh-platform-macos')+', default-features = false, features = ["js"] }\n' +
+'nsh-core = { path = '+path(source+'/crates/nsh-core')+' }\n' +
 'nsh-package = { path = '+path(source+'/crates/nsh-package')+' }\n' +
 'nsh-engine = { path = '+path(source+'/crates/nsh-engine')+', default-features = false, features = ["js-core"] }\n' +
 'nsh-base = { path = '+path(source+'/crates/nsh-base')+', default-features = false }\n' +
