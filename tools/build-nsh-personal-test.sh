@@ -19,13 +19,15 @@ check shared/src/page.rs f604eec47cf7139ceb6e4a2b59fb85b0e7fcb4dae09f41d4d59df58
 work="$root/build/nsh-personal-source"
 mkdir -p "$work/src"
 cp "$root/mac/nsh-host/lib.rs" "$work/src/lib.rs"
+cp "$root/mac/nsh-host/theme.rs" "$work/src/theme.rs"
+cp "$root/shared/theme/mac.json" "$work/src/mac-theme.json"
 cp "$root/mac/nsh-host/personal_audit.rs" "$work/src/personal_audit.rs"
 cp "$root/mac/nsh-host/Cargo.personal.lock" "$work/Cargo.lock"
 python3 - "$work/Cargo.toml" "$NSH_SOURCE" "$root" "$PAWKO_PERSONAL_SOURCE" <<'PY'
 import json,sys
 p,nsh,root,personal=sys.argv[1:]
 q=json.dumps
-open(p,'w').write('[package]\nname="pawko-nsh-personal-host"\nversion="0.1.0"\nedition="2021"\n[lib]\ncrate-type=["staticlib"]\n[features]\npersonal-audit=[]\npersonal65-audit=[]\ntrust-audit=[]\n[dependencies]\nnsh-platform-macos={path='+q(nsh+'/crates/nsh-platform-macos')+',default-features=false,features=["js"]}\nnsh-engine={path='+q(nsh+'/crates/nsh-engine')+',default-features=false,features=["js-core"]}\nnsh-base={path='+q(nsh+'/crates/nsh-base')+',default-features=false}\npawko-album={path='+q(root+'/shared/album')+'}\npawko-personal-shared={path='+q(personal+'/shared')+'}\nserde_json="=1.0.154"\n')
+open(p,'w').write('[package]\nname="pawko-nsh-personal-host"\nversion="0.1.0"\nedition="2021"\n[lib]\ncrate-type=["staticlib"]\n[features]\npersonal-audit=[]\npersonal65-audit=[]\ntrust-audit=[]\n[dependencies]\nnsh-platform-macos={path='+q(nsh+'/crates/nsh-platform-macos')+',default-features=false,features=["js"]}\nnsh-core={path='+q(nsh+'/crates/nsh-core')+'}\nnsh-engine={path='+q(nsh+'/crates/nsh-engine')+',default-features=false,features=["js-core"]}\nnsh-base={path='+q(nsh+'/crates/nsh-base')+',default-features=false}\npawko-album={path='+q(root+'/shared/album')+'}\npawko-personal-shared={path='+q(personal+'/shared')+'}\nserde_json="=1.0.154"\n')
 PY
 PAWKO_NSH_ALBUM_JS="$root/build/nsh-album/bundle.js" PAWKO_NSH_PERSONAL_JS="$root/build/nsh-personal-test/bundle.js" \
  CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/build/nsh-personal-target}" MACOSX_DEPLOYMENT_TARGET=15.2 \

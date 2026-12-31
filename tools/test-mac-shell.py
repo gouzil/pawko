@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+import base64
+import json
+import os
+import queue
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import zlib
+from pathlib import Path
+
+
+def png(width=640, height=360):
+    rows = []
+    for y in range(height):
+        row = bytearray([0])
+        for x in range(width):
+            row += bytes((40 + x * 120 // width, 70 + y * 100 // height, 110 + x * 80 // width))
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+
+    return (b"\x89PNG\r\n\x1a\n" +
+            chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+def encoded(kind, value):
+    return f"{kind}\t{base64.b64encode(value.encode()).decode()}\n"
+
+
+class Driver:
+    def __init__(self, binary):
+        self.process = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, text=True, bufsize=1)
+        self.events = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.process.stdout:
+            kind, value = line.rstrip("\n").split("\t", 1)
+            self.events.put((kind, base64.b64decode(value).decode()))
+
+    def send(self, kind, value=""):
+        self.process.stdin.write(encoded(kind, value))
+        self.process.stdin.flush()
+
+    def wait(self, predicate, timeout=20):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                kind, value = self.events.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if predicate(kind, value):
+                return kind, value
+        raise TimeoutError("timed out waiting for shell event")
+
+    def report(self, timeout=20):
+        return self.wait(lambda kind, _: kind == "test-report", timeout)[1]
+
+    def close(self):
+        if self.process.stdin:
+            self.process.stdin.close()
+        try:
+            self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.process.terminate()
+            self.process.wait(timeout=10)
+        if self.process.returncode != 0:
+            error = self.process.stderr.read()
+            raise AssertionError(f"shell exited {self.process.returncode}: {error}")
+
+
+def capture(window_id, path):
+    result = subprocess.run(["/usr/sbin/screencapture", "-x", "-l", str(window_id), str(path)],
+                            capture_output=True, text=True)
+    if result.returncode != 0 or not Path(path).exists():
+        raise AssertionError(f"capture failed for {path}: {result.stderr.strip()}")
+
+
+def window_ids(driver):
+    driver.send("test-window-ids")
+    value = driver.report()
+    result = {}
+    for field in value.split("|"):
+        key, number = field.split(":")
+        result[key] = int(number)
+    return result
+
+
+def main():
+    binary = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "./build/PawkoMainTest"
+    companion = "--companion" in sys.argv
+    shots = None
+    if "--shots" in sys.argv:
+        shots = Path(sys.argv[sys.argv.index("--shots") + 1])
+        shots.mkdir(parents=True, exist_ok=True)
+
+    theme = json.loads(Path("shared/theme/mac.json").read_text())["cssVars"]["light"]
+    for name, value in {
+        "paper": "#202021", "main": "#242426", "side": "#19191bd9", "hot": "#ffae72",
+        "accent1": "#ff9b55", "green": "#60d5a0"
+    }.items():
+        assert theme[name] == value, (name, theme[name])
+
+    driver = Driver(binary)
+    try:
+        driver.wait(lambda kind, value: kind == "ready")
+        if companion:
+            driver.send("chat-state", json.dumps({
+                "generation": "1", "current": "", "title": "主对话", "history": "合成历史",
+                "sessions": [{"id": "", "title": "主对话"}]
+            }))
+            driver.send("editable", "1")
+            driver.send("draft", "")
+            time.sleep(0.5)
+            ids = window_ids(driver)
+            assert ids["B"] == 0 and ids["C"] > 0, ids
+            driver.send("test-voice-state")
+            assert driver.report() == "listening|01:23|0|0|"
+            print("MAC_COMPANION_TEST_OK C-only entry shares the shell state")
+            return
+        image = "data:image/png;base64," + base64.b64encode(png()).decode()
+        cards = [
+            ("旅行相册", "选择封面 · 12 张照片", "相册", "album-1", ["确认导出"]),
+            ("12 月报销单", "选择保存位置 · 6 张票据", "报销", "receipt-1", ["确认保存"]),
+            ("访谈录音转写", "Mac · 18 / 32 分钟", "访谈", "voice-1", ["暂停任务"]),
+            ("整理下载文件夹", "Mac · 36 / 52 个文件", "文件", "files-1", ["暂停任务"]),
+            ("下载离线地图", "手机 · 68 / 120 MB", "地图", "map-1", ["暂停任务"]),
+        ]
+        driver.send("begin", "1")
+        for title, body, kind, card_id, actions in cards:
+            parts = [title, body, kind, card_id] + actions
+            driver.send("card", "|".join(base64.b64encode(item.encode()).decode() for item in parts))
+        driver.send("end", "1")
+        driver.send("voice", json.dumps({"mode": "listening", "elapsed": "01:23", "waiting": 2, "controls": True}))
+        snapshot = {
+            "snapshot": {"task_id": "album-1", "owner_id": "local-user", "executing_device": "MacBook Pro",
+                         "term": 1, "revision": 1, "view_id": "view-1", "status": "review", "cover": 1,
+                         "count": 12, "confirmed": False, "receipt": None},
+            "preview_data_uri": image, "result_label": "仅存本机 · 图片 / 旅行相册"
+        }
+        driver.send("album", "1,0\t" + json.dumps(snapshot))
+        driver.send("chat-state", json.dumps({
+            "generation": "1", "current": "", "title": "主对话",
+            "history": "12 张旅行照做成相册，只存本机。\n照片选好了。湖边这张适合做封面，想换的话可以直接选。\n转写访谈，离线地图下到手机。\nMac 在转写，手机在下载地图。两件事会分开进行。",
+            "sessions": [{"id": "", "title": "主对话"}, {"id": "album-1", "title": "旅行相册"}]
+        }))
+        driver.send("contextId", "session-1")
+        driver.send("editable", "1")
+        driver.send("draft", "")
+        driver.wait(lambda kind, _: kind == "select")
+
+        driver.send("test-voice-state")
+        assert driver.report() == "listening|01:23|2|5|1"
+        ids = window_ids(driver)
+        assert ids["B"] > 0 and ids["A"] == 0 and ids["C"] == 0
+        if shots:
+            driver.send("test-show-b")
+            time.sleep(0.3)
+            capture(ids["B"], shots / "B-main.png")
+
+        driver.send("test-click-status")
+        time.sleep(0.5)
+        ids = window_ids(driver)
+        assert ids["A"] > 0
+        if shots:
+            capture(ids["A"], shots / "A-menu.png")
+        driver.send("test-frame-debug")
+        debug = driver.report()
+        panel = debug.split("panel=")[1].split("|status=")[0]
+        status = debug.split("status=")[1]
+        panel_x, panel_y, panel_w, panel_h = map(float, panel.strip("()").split(","))
+        status_x, status_y, _, _ = map(float, status.strip("()").split(","))
+        assert panel_x <= status_x <= panel_x + panel_w + 30, (panel, status)
+        assert panel_y + panel_h <= status_y + 2, (panel, status)
+
+        driver.send("test-show-c")
+        time.sleep(0.5)
+        ids = window_ids(driver)
+        assert ids["C"] > 0
+        if shots:
+            capture(ids["C"], shots / "C-companion.png")
+
+        driver.send("test-hide")
+        time.sleep(0.3)
+        driver.send("test-voice-state")
+        assert driver.report() == "listening|01:23|2|5|1"
+        driver.send("test-visible")
+        assert driver.report() == "hidden"
+
+        driver.send("test-mute")
+        driver.wait(lambda kind, value: kind == "mute" and value == "mute")
+        driver.send("test-voice-state")
+        assert driver.report() == "muted|01:23|2|5|1"
+        driver.send("test-resume")
+        driver.send("test-voice-state")
+        assert driver.report() == "listening|01:23|2|5|1"
+
+        driver.send("test-companion-input", "草稿保留")
+        driver.wait(lambda kind, value: kind == "draft" and value.endswith("草稿保留"))
+        driver.send("test-hide-c")
+        driver.send("test-voice-state")
+        assert driver.report() == "listening|01:23|2|5|1"
+    finally:
+        driver.close()
+
+    print("MAC_SHELL_TEST_OK A/B/C shared tasks and voice; close/mute preserve task generation")
+
+
+if __name__ == "__main__":
+    main()

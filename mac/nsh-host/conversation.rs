@@ -1,6 +1,7 @@
 //! Trusted built-in conversation display and session selection, without message writes.
 use std::{cell::RefCell,collections::HashMap,ffi::{c_char,c_void,CStr,CString},rc::Rc,sync::{Arc,Mutex,atomic::{AtomicBool,AtomicU64,Ordering}}};
 use nsh_platform_macos::{objc2::MainThreadMarker,objc2_app_kit::{NSView,NSAutoresizingMaskOptions},AppOptions,AppView,Bundle,Limits};
+use nsh_core::platform::Appearance;
 use serde_json::{json,Value};
 static NEXT:AtomicU64=AtomicU64::new(1);
 type Callback=extern "C" fn(*mut c_void,u64,*const c_char);
@@ -33,7 +34,8 @@ pub unsafe extern "C" fn pawko_chat_create(parent:*mut c_void,callback:Callback,
     bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     nsh_platform_macos::set_ui_sets(vec![nsh_base::registry()]);
     let id=NEXT.fetch_add(1,Ordering::Relaxed);let data_dir=std::env::temp_dir().join(format!("pawko-chat-view-{}-{id}",std::process::id()));
-    let app=AppView::new(mtm,AppOptions{data_dir:Some(data_dir),cache:nsh_engine::CacheOptions::off(),limits:Limits{memory_bytes:64<<20,stack_bytes:2<<20,max_nodes:10000,max_op_values:200000,max_canvas_ops:10000,..Limits::default()},app_id:"local.pawko.conversation".into(),..AppOptions::default()});
+    let app=AppView::new(mtm,AppOptions{data_dir:Some(data_dir),cache:nsh_engine::CacheOptions::off(),limits:Limits{memory_bytes:64<<20,stack_bytes:2<<20,max_nodes:10000,max_op_values:200000,max_canvas_ops:10000,..Limits::default()},app_id:"local.pawko.conversation".into(),appearance:Appearance::Dark,..AppOptions::default()});
+    if app.set_theme_overrides(Some(crate::theme::MAC_THEME)).is_err(){return 0;}
     let state=Arc::new(State{value:Mutex::new(Value::Null),callback,context:context as usize,seen:AtomicBool::new(false)});
     let host=app.host();let copy=state.clone();
     host.handle("conversation.snapshot",move|call|{copy.seen.store(true,Ordering::Release);call.resolve(copy.value.lock().map(|v|v.clone()).unwrap_or(Value::Null));});
