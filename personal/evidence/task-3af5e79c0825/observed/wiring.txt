@@ -1,0 +1,28 @@
+299549fa326c05e486f74fe01ab9c7a25e488a1c
+9b9260cd8ce04e797729e424c6188f79715bce85
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  build/task-d4c94dd59161-live3/output-1/build/bundle.js
+4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc  build/task-d4c94dd59161-live3/output-2/build/bundle.js
+3b4b479e1a6c95a5360d358adc896e8d2bf92c11d1c2e42ba323a34589a4e883  personal/nsh_split_fixture/management_view.js
+personal/nsh_split_fixture/management_view.js:2:import { host, mount, signal } from "nsh";
+personal/nsh_split_fixture/management_view.js:28:            const receipt = await host.call(action, null);
+personal/nsh_split_fixture/management_view.js:54:        prop(button, "onPress", () => request(action));
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:3:import { host, mount, signal } from "nsh";
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:69:	if (!result || !result.inputs || !Array.isArray(result.amounts) || result.amounts.length !== ids.length) throw new Error("invalid host receipt");
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:79:		const result = await host.call("pawko.split.open", request());
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:97:			const result = await host.call("pawko.split.update", current);
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:203:			onChange: ({ value }) => updateTotal(value),
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:226:			onChange: ({ value }) => updateWeight(0, value),
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:252:			onChange: ({ value }) => updateWeight(1, value),
+build/task-d4c94dd59161-live3/output-2/build/bundle.js:278:			onChange: ({ value }) => updateWeight(2, value),
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:3:import { host, mount, signal } from "nsh";
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:69:	if (!result || !result.inputs || !Array.isArray(result.amounts) || result.amounts.length !== ids.length) throw new Error("invalid host receipt");
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:79:		const result = await host.call("pawko.split.open", request());
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:97:			const result = await host.call("pawko.split.update", current);
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:203:			onChange: ({ value }) => updateTotal(value),
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:226:			onChange: ({ value }) => updateWeight(0, value),
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:252:			onChange: ({ value }) => updateWeight(1, value),
+build/task-d4c94dd59161-live3/output-1/build/bundle.js:278:			onChange: ({ value }) => updateWeight(2, value),
+33:    "source_sha256": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc",
+68:    "source_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9",
+103:    "source_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9",
+138:    "source_sha256": "4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc",

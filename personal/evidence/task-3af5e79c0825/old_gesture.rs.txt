@@ -1,0 +1,59 @@
+pub(super) fn old_gesture(
+    d: &Path,
+    mut page: Headless,
+    shared: Arc<Mutex<ViewHost>>,
+    trust: &TrustInput<'_>,
+    package: &[u8],
+) {
+    let db = db(d);
+    let saved = stored(&db);
+    let channel = page.host().clone();
+    let answers = channel.calls_answered();
+    assert_eq!(answers, 1);
+    assert_eq!(channel.calls_in_flight(), 0);
+    assert!(page.screen().texts().contains(&"Ready"));
+
+    let mut manager = panel(
+        shared.clone(),
+        |state| &mut state.h,
+        trust,
+        package,
+        vec![(APP.into(), channel.clone())],
+        Some(selection(package)),
+    );
+    status(&mut manager, "打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留");
+    manager.press("label:停用分账应用").unwrap();
+    status(&mut manager, "应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留");
+    assert_eq!(count(&db, "SELECT count(*) FROM current_versions"), 1);
+    assert!(format!("{channel:?}").contains("handlers: []"));
+    assert!(format!("{channel:?}").contains("attached: true"));
+    page.drag("label:成人B weight", Point::new(Points(-30.), Points(0.)), DragOptions::default()).unwrap();
+    page.wait_for("Update denied").unwrap();
+    assert_eq!(shared.lock().unwrap().calls.len(), 1);
+    assert_eq!(channel.calls_answered(), answers);
+    assert_eq!(channel.calls_in_flight(), 0);
+    assert_eq!(stored(&db), saved);
+    assert_eq!(count(&db, "SELECT count(*) FROM write_audit"), 1);
+    println!("OLD_GESTURE_STOPPED pid={} attached=true handlers=0 old_screen={:?} new_rust_callbacks=0 writes_delta=0",
+        std::process::id(), page.screen().texts());
+
+    manager.press(PREVIEW_REMOVAL).unwrap();
+    status(&mut manager, "当前没有待核对的在途分账操作");
+    manager.press(CONFIRM).unwrap();
+    status(&mut manager, "应用已卸载 · 已移除当前安装 · 卸载回执 2 · 草稿和本地标题已保留");
+    assert_eq!(removal(&db), (2, false));
+    assert_eq!(count(&db, "SELECT count(*) FROM current_versions"), 0);
+    assert!(format!("{channel:?}").contains("handlers: []"));
+    assert!(format!("{channel:?}").contains("attached: true"));
+    let gesture = page.drag("label:成人A weight", Point::new(Points(-30.), Points(0.)), DragOptions::default());
+    page.wait(Duration::from_millis(250)).unwrap();
+    assert!(page.screen().texts().contains(&"Update denied"));
+    assert_eq!(shared.lock().unwrap().calls.len(), 1);
+    assert_eq!(channel.calls_answered(), answers);
+    assert_eq!(channel.calls_in_flight(), 0);
+    assert_eq!(stored(&db), saved);
+    assert_eq!(count(&db, "SELECT count(*) FROM write_audit"), 1);
+    assert_eq!(count(&db, "SELECT count(*) FROM startup_attempts"), 2);
+    println!("OLD_GESTURE_REMOVED pid={} attached=true handlers=0 drag_submission={gesture:?} new_rust_callbacks=0 writes_delta=0",
+        std::process::id());
+}
