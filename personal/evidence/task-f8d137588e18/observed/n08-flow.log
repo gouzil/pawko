@@ -1,0 +1,77 @@
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `nsh-personal-offline-model` (test "n08_flow") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running tests/n08_flow.rs (/private/tmp/pawko-100-live.m64Vsn70/target/debug/deps/n08_flow-23a4dc4cbb8623b2)
+
+running 1 test
+test continuous_offline_recovery ...
+running 1 test
+test continuous_offline_recovery ... MODEL_PROCESS worker=2764 server=2767 port=59712
+MODEL_READY seconds=5.037
+FLOW_CREATE_CLAIMED
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.90s
+
+
+running 1 test
+test continuous_offline_recovery ... FLOW_APPROVAL_DECISION request=create version=1
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+FLOW_FIRST_CONFIRMED version=3 build=1 activations=1 repeat=false
+
+running 1 test
+test continuous_offline_recovery ... LIVE_CREATE_CALLBACKS 13
+LIVE_OFFLINE_CALLBACKS 2
+FLOW_OFFLINE_OK title=旅行分账（离线草稿） inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[4,6,7]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+
+running 1 test
+test continuous_offline_recovery ... MODEL_PROCESS worker=3896 server=3898 port=60464
+MODEL_READY seconds=2.018
+FLOW_REVISION_CLAIMED
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.21s
+
+
+running 1 test
+test continuous_offline_recovery ... FLOW_APPROVAL_DECISION request=revision version=4
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+REVOKED_ACTIVATION_REJECTED stale or denied
+INSPECT_CONFIRMED version=6 build=2 pending="fb1d27cc3a460714c16b5aff9f08e4e28bb3e31e537266c0abb1825e1e4bc0bc"
+DEFAULT_REOPEN_AFTER_PROTECTED confirmed experimental activation requires protected reopen
+LIVE_REVISION_REVOKED calls=2 last={"rejected":true,"error":"stale or denied"}
+
+running 1 test
+test continuous_offline_recovery ... LIVE_REOPEN_CALLBACKS 1 inputs={"total":30000,"ids":["adult1","adult2","child"],"weights":[4,6,7]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+REAL_BUILD_FAILURE code=1
+
+running 1 test
+test continuous_offline_recovery ... LIVE_AFTER_FAILURE_CALLBACKS 2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+OLD_PROTECTED_REOPEN_AFTER_HANDOFF activation outcome unconfirmed
+OLD_DEFAULT_REOPEN_AFTER_HANDOFF confirmed experimental activation requires protected reopen
+POST_HANDOFF_REVOKED_ACTIVATION stale or denied
+FLOW_SUMMARY {"create_model_invocation_marker":1,"create_model_calls":2,"create_corrections":1,"create_builds":1,"create_candidates":1,"create_activations":1,"revision_model_callbacks":1,"revision_model_calls":1,"revision_corrections":0,"revision_builds":1,"revision_candidates":1,"revision_activations":1,"revision_three_builds":1,"revision_three_candidates":1,"revision_three_activations":0,"failed_real_builds":1,"successful_nsh_builds":3,"head_publishes_approved":3,"head_publishes_pending":2,"head_publishes_confirmed":2,"head_pointer_version":7,"trust_floor":2,"current_build":2,"legacy_pending_retained":1,"legacy_pending_second_retained":1,"revision_three_status":"chat_claimed","title":"旅行分账（离线草稿）","final_inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[4,7,7]},"build1_sha256":"003a2f8e67397cde350bc682db1615cd7e31293a726fec72e3c182cdd96c891e","build2_sha256":"ef79c9de90a84b16419f4d2ef33855e20a699ce2b8546d5a43a09d574b5a8fcd","build3_sha256":"ddca01efe0d3f79aa2ac098d6c66ed7673d2bba75fbc225c374d0a2664d05c26","root_sha256":"8affce76fa35a43792a4ec96e3557962a2c84ea791dcf84b43b555e7d0d0a1aa"}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.63s

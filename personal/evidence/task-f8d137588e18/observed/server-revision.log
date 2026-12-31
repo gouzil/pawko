@@ -1,0 +1,19 @@
+0.00.059.535 I srv  llama_server: initializing ...
+0.00.059.669 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.061.128 I srv    load_model: loading model '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf'
+0.00.201.478 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.048.311 I cmn          init: llama threadpool init, n_threads = 2
+0.01.376.087 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.01.379.663 I srv  server_run_i: model loaded
+0.01.379.706 I srv  server_on_li: listening on http://127.0.0.1:55663
+0.02.000.063 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.02.000.228 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.19.935.221 I slot print_timing: id  0 | task 0 | n_gen =    100, tg =  14.15 t/s, tg_3s =  14.29 t/s
+0.22.985.654 I slot print_timing: id  0 | task 0 | n_gen =    142, tg =  14.03 t/s, tg_3s =  13.77 t/s
+0.24.332.211 I slot print_timing: id  0 | task 0 | prompt eval time =   10938.26 ms /   439 tokens (   24.92 ms per token,    40.13 tokens per second)
+0.24.332.214 I slot print_timing: id  0 | task 0 |        eval time =   11393.71 ms /   159 tokens (   72.11 ms per token,    13.87 tokens per second)
+0.24.332.214 I slot print_timing: id  0 | task 0 |       total time =   22331.97 ms /   598 tokens
+0.24.332.214 I slot print_timing: id  0 | task 0 |    graphs reused =        157
+0.24.332.215 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.24.332.248 I slot      release: id  0 | task 0 | stop processing: n_tokens = 597, truncated = 0
+0.24.332.979 I srv    operator(): operator(): cleaning up before exit...
