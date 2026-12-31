@@ -1,0 +1,45 @@
+{
+  "requests": [
+    [
+      "create",
+      "enabled"
+    ],
+    [
+      "revision",
+      "chat_claimed"
+    ],
+    [
+      "uncertain",
+      "chat_claimed"
+    ]
+  ],
+  "candidate_builds": [
+    [
+      "create",
+      1
+    ]
+  ],
+  "activations": [
+    [
+      "create",
+      1
+    ]
+  ],
+  "saved_inputs": {
+    "ids": [
+      "adult1",
+      "adult2",
+      "child"
+    ],
+    "total": 30001,
+    "weights": [
+      5,
+      6,
+      7
+    ]
+  },
+  "create_callback_count": 1,
+  "revision_callback_count": 1,
+  "revision_candidate_exists": false,
+  "trust_primary_and_backup": true
+}

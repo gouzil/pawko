@@ -1,0 +1,5 @@
+PENDING_SLIDER before=Some("6") after=Some("7")
+UPGRADE_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+UPGRADE_SENDER closed=true
+CROSS_UPGRADE revoke=false real old HostCall rejected, queued edit cancelled, replay/direct denied, zero old writes, new real callback wrote once
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.68s

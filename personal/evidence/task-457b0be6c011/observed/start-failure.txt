@@ -1,0 +1,5 @@
+UPGRADE_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+UPGRADE_SENDER closed=true
+START_FAILURE real_node_limit=the app threw: the app created more than 1 nodes and was stopped held=1
+START_FAILURE handlers=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } -> HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }; sender closed; old build denied; floor=2; input retained; writes=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.54s

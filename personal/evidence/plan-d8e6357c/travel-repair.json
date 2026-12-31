@@ -1,0 +1,162 @@
+[
+  {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Design an interactive personal application as JSON. Members have unique stable ASCII letter/digit ids, display names and integer weights 1..10. The ordered layout has one total node and one member node for each member. Each member node ref must equal that member's id, not a number; total node ref is the empty string. Set bar true for visual amount graphs; the total node bar is false. The host implements the named controls, computed amounts and per-user persistence. All data are synthetic."
+      },
+      {
+        "role": "user",
+        "content": "Create a travel split page for two adults and one child, total 300.00 currency units. All start with equal weights; show each person's adjustable share and a visual graph."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"title\": \"Travel Split\",\n  \"total_cents\": 30000,\n  \"members\": [\n    {\n      \"id\": \"alice\",\n      \"name\": \"Alice\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"bob\",\n      \"name\": \"Bob\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"charlie\",\n      \"name\": \"Charlie\",\n      \"weight\": 10\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"alice\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"bob\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"charlie\",\n      \"bar\": true\n    }\n  ]\n}"
+      },
+      {
+        "role": "user",
+        "content": "The child cannot be identified from the prior plan. Label the child as Child in its name and preserve all other requested behavior; return the full plan."
+      }
+    ],
+    "payload_sha256": "8802abfd7250da3fc50e02a0fcbba168bab3186ea3ddc5a433647e8bf18b3655",
+    "seconds": 23.39,
+    "usage": {
+      "completion_tokens": 210,
+      "prompt_tokens": 409,
+      "total_tokens": 619,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish_reason": "stop",
+    "raw": "{\n  \"title\": \"Travel Split\",\n  \"total_cents\": 30000,\n  \"members\": [\n    {\n      \"id\": \"alice\",\n      \"name\": \"Alice\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"bob\",\n      \"name\": \"Bob\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"child\",\n      \"name\": \"Child\",\n      \"weight\": 10\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"alice\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"bob\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"child\",\n      \"bar\": true\n    }\n  ]\n}",
+    "plan": {
+      "title": "Travel Split",
+      "total_cents": 30000,
+      "members": [
+        {
+          "id": "alice",
+          "name": "Alice",
+          "weight": 10
+        },
+        {
+          "id": "bob",
+          "name": "Bob",
+          "weight": 10
+        },
+        {
+          "id": "child",
+          "name": "Child",
+          "weight": 10
+        }
+      ],
+      "layout": [
+        {
+          "kind": "total",
+          "index": 0,
+          "bar": false
+        },
+        {
+          "kind": "member",
+          "index": 0,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 1,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 2,
+          "bar": true
+        }
+      ]
+    },
+    "error": null
+  },
+  {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Design an interactive personal application as JSON. Members have unique stable ASCII letter/digit ids, display names and integer weights 1..10. The ordered layout has one total node and one member node for each member. Each member node ref must equal that member's id, not a number; total node ref is the empty string. Set bar true for visual amount graphs; the total node bar is false. The host implements the named controls, computed amounts and per-user persistence. All data are synthetic."
+      },
+      {
+        "role": "user",
+        "content": "Create a travel split page for two adults and one child, total 300.00 currency units. All start with equal weights; show each person's adjustable share and a visual graph."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"title\": \"Travel Split\",\n  \"total_cents\": 30000,\n  \"members\": [\n    {\n      \"id\": \"alice\",\n      \"name\": \"Alice\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"bob\",\n      \"name\": \"Bob\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"charlie\",\n      \"name\": \"Charlie\",\n      \"weight\": 10\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"alice\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"bob\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"charlie\",\n      \"bar\": true\n    }\n  ]\n}"
+      },
+      {
+        "role": "user",
+        "content": "The child cannot be identified from the prior plan. Label the child as Child in its name and preserve all other requested behavior; return the full plan."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"title\": \"Travel Split\",\n  \"total_cents\": 30000,\n  \"members\": [\n    {\n      \"id\": \"alice\",\n      \"name\": \"Alice\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"bob\",\n      \"name\": \"Bob\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"child\",\n      \"name\": \"Child\",\n      \"weight\": 10\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"alice\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"bob\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"child\",\n      \"bar\": true\n    }\n  ]\n}"
+      },
+      {
+        "role": "user",
+        "content": "Revise the travel plan: new users should have the child pay half of one adult. Keep the same member ids, total control, adjustable shares and graphs; rename the title. Existing user inputs are preserved by the host and must not be replaced. Return the full revised plan."
+      }
+    ],
+    "payload_sha256": "22abc9fbd77bc06aa5b1747ffbc65be276458308e494136ed0ffe2eb7d0f9ef3",
+    "seconds": 31.94,
+    "usage": {
+      "completion_tokens": 214,
+      "prompt_tokens": 684,
+      "total_tokens": 898,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish_reason": "stop",
+    "raw": "{\n  \"title\": \"Travel Split (Child Pays Half Adult)\",\n  \"total_cents\": 30000,\n  \"members\": [\n    {\n      \"id\": \"alice\",\n      \"name\": \"Alice\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"bob\",\n      \"name\": \"Bob\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"child\",\n      \"name\": \"Child\",\n      \"weight\": 5\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"alice\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"bob\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"child\",\n      \"bar\": true\n    }\n  ]\n}",
+    "plan": {
+      "title": "Travel Split (Child Pays Half Adult)",
+      "total_cents": 30000,
+      "members": [
+        {
+          "id": "alice",
+          "name": "Alice",
+          "weight": 10
+        },
+        {
+          "id": "bob",
+          "name": "Bob",
+          "weight": 10
+        },
+        {
+          "id": "child",
+          "name": "Child",
+          "weight": 5
+        }
+      ],
+      "layout": [
+        {
+          "kind": "total",
+          "index": 0,
+          "bar": false
+        },
+        {
+          "kind": "member",
+          "index": 0,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 1,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 2,
+          "bar": true
+        }
+      ]
+    },
+    "error": null
+  }
+]

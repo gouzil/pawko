@@ -1,0 +1,88 @@
+[
+  {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Design an interactive personal application as JSON. Members have unique stable ASCII letter/digit ids, display names and integer weights 1..10. The ordered layout has one total node and one member node for each member. Each member node ref must equal that member's id, not a number; total node ref is the empty string. Set bar true for visual amount graphs; the total node bar is false. The host implements the named controls, computed amounts and per-user persistence. All data are synthetic."
+      },
+      {
+        "role": "user",
+        "content": "Plan a bill for four people: Ada, Bo, Cy and Dee. Total 240.00 currency units; all pay equal shares. Show a graph for each person and make every share adjustable."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"title\": \"Bill for Ada, Bo, Cy and Dee\",\n  \"total_cents\": 24000,\n  \"members\": [\n    {\n      \"id\": \"Ada\",\n      \"name\": \"Ada\",\n      \"weight\": 8\n    },\n    {\n      \"id\": \"Bo\",\n      \"name\": \"Bo\",\n      \"weight\": 7\n    },\n    {\n      \"id\": \"Cy\",\n      \"name\": \"Cy\",\n      \"weight\": 9\n    },\n    {\n      \"id\": \"Dee\",\n      \"name\": \"Dee\",\n      \"weight\": 6\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Ada\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Bo\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Cy\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Dee\",\n      \"bar\": true\n    }\n  ]\n}"
+      },
+      {
+        "role": "user",
+        "content": "The prior plan did not satisfy equal shares: weights 8, 7, 9, 6 are unequal. Correct the four weights to be equal, each 1..10; keep the existing ids, graph bindings and total. Return a full plan."
+      }
+    ],
+    "payload_sha256": "2cb8442b14c65025cfe3760e4371a9b6c6729b77ff3522173f9463c1aae3356d",
+    "seconds": 30.99,
+    "usage": {
+      "completion_tokens": 270,
+      "prompt_tokens": 490,
+      "total_tokens": 760,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish_reason": "stop",
+    "raw": "{\n  \"title\": \"Bill for Ada, Bo, Cy and Dee\",\n  \"total_cents\": 24000,\n  \"members\": [\n    {\n      \"id\": \"Ada\",\n      \"name\": \"Ada\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"Bo\",\n      \"name\": \"Bo\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"Cy\",\n      \"name\": \"Cy\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"Dee\",\n      \"name\": \"Dee\",\n      \"weight\": 10\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Ada\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Bo\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Cy\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Dee\",\n      \"bar\": true\n    }\n  ]\n}",
+    "plan": {
+      "title": "Bill for Ada, Bo, Cy and Dee",
+      "total_cents": 24000,
+      "members": [
+        {
+          "id": "Ada",
+          "name": "Ada",
+          "weight": 10
+        },
+        {
+          "id": "Bo",
+          "name": "Bo",
+          "weight": 10
+        },
+        {
+          "id": "Cy",
+          "name": "Cy",
+          "weight": 10
+        },
+        {
+          "id": "Dee",
+          "name": "Dee",
+          "weight": 10
+        }
+      ],
+      "layout": [
+        {
+          "kind": "total",
+          "index": 0,
+          "bar": false
+        },
+        {
+          "kind": "member",
+          "index": 0,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 1,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 2,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 3,
+          "bar": true
+        }
+      ]
+    },
+    "error": null
+  }
+]

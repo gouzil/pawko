@@ -1,0 +1,14 @@
+{
+  "name": "Pawko Tasks",
+  "id": "local.pawko.tasks",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "capabilities": {
+    "host": [
+      "tasks.snapshot",
+      "tasks.select",
+      "tasks.action"
+    ]
+  }
+}

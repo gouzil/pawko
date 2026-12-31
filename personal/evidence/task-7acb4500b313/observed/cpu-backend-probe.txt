@@ -1,0 +1,17 @@
+0.00.023.380 I srv  llama_server: initializing ...
+0.00.023.476 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.024.909 I srv    load_model: loading model '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf'
+0.00.094.051 E ggml_metal_init: error: failed to create command queue
+0.00.094.054 E ggml_backend_metal_device_init_backend: error: failed to allocate context
+0.00.094.110 E llama_init_from_model: failed to initialize the context: failed to initialize  backend
+0.00.098.987 E common_fit_params: encountered an error while trying to fit params to free device memory: Failed to initialize the context: failed to initialize  backend
+0.00.144.673 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.903.238 E ggml_metal_init: error: failed to create command queue
+0.00.903.242 E ggml_backend_metal_device_init_backend: error: failed to allocate context
+0.00.903.299 E llama_init_from_model: failed to initialize the context: failed to initialize  backend
+0.00.903.300 E cmn  common_init_: failed to create context with model '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf'
+0.00.903.300 E cmn  common_init_: failed to create context with model '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf'
+0.00.903.302 E srv    load_model: failed to create context with model '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf': Failed to initialize the context: failed to initialize  backend
+LMSTUDIO_STARTUP_ERROR:{"schemaVersion":1,"code":"model_load_failed","message":"Failed to initialize the context: failed to initialize  backend"}
+0.00.903.367 I srv    operator(): operator(): cleaning up before exit...
+0.00.903.560 E srv  server_run_i: exiting due to model loading error

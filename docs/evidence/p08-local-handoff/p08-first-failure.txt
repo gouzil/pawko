@@ -1,0 +1,27 @@
+   Compiling pawko-album v0.3.0 (<WORKTREE>/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.77s
+     Running unittests src/lib.rs (<ISOLATED>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 4 tests
+test vault::p08::tests::mac_receiver ... ok
+
+thread 'vault::p08::tests::approved_handoff_reopens_and_reconciles_one_encrypted_second_cover' (43659045) panicked at src/vault/p08.rs:607:35:
+called `Result::unwrap()` on an `Err` value: Os { code: 17, kind: AlreadyExists, message: "File exists" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test vault::p08::tests::approved_handoff_reopens_and_reconciles_one_encrypted_second_cover ... FAILED
+P08 denied phone_pid=69631 paired_online=true selected=fixture-mac required=red.png,blue.png payload_bytes=0 wire_bytes=0 submissions=0 target_files=0
+test vault::p08::tests::pairing_online_and_partial_or_revoked_grants_move_nothing ... ok
+P08 mac_pid=69646 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+P08 mac_pid=69647 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+P08 mac_pid=69649 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+P08 missing=unknown submits=1 probes=2 extra_payload_bytes=0 outputs_after_removal=0
+test vault::p08::tests::missing_output_stays_unknown_without_retransmission ... ok
+
+failures:
+
+failures:
+    vault::p08::tests::approved_handoff_reopens_and_reconciles_one_encrypted_second_cover
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `--lib`

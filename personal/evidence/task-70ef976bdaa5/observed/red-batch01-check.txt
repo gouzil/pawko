@@ -1,0 +1,15 @@
+running 1 test
+QUEUE phase=check pid=13387
+PENDING ids=["network-preview", "preview-withdrawn"]
+
+thread 'signed_pages_without_model' (54192667) panicked at tests/offline_model/retention.rs:179:10:
+called `Result::unwrap()` on an `Err` value: "UNIQUE constraint failed: startup_attempts.user, startup_attempts.app, startup_attempts.attempt"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s

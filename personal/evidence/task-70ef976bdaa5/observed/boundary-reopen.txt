@@ -1,0 +1,16 @@
+running 1 test
+REOPEN_PID 57384
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s

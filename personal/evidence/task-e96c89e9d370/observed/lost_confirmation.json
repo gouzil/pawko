@@ -1,0 +1,145 @@
+{
+  "publishes.log": [
+    {
+      "pid": 85778,
+      "phase": "approved",
+      "kind": "approved",
+      "next_version": 1,
+      "written_digest": "e26a6f99de0f2eebf0bfe71acb0b0147b9510adf58ae3ddc409798f6dde200c0",
+      "outcome": "provision",
+      "fault": null
+    },
+    {
+      "pid": 85779,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 1,
+      "expected_digest": "e26a6f99de0f2eebf0bfe71acb0b0147b9510adf58ae3ddc409798f6dde200c0",
+      "next_version": 2,
+      "written_digest": "872d7c60fc09ad5d33bc3bd6c49c7922ed1a731b0b01524912a2b95737c10f1f",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85779,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 2,
+      "expected_digest": "872d7c60fc09ad5d33bc3bd6c49c7922ed1a731b0b01524912a2b95737c10f1f",
+      "next_version": 3,
+      "written_digest": "c724034752b7e0f1e80e417d245ceae0820feb71fa1d1eb6ead4799af0a1b1e8",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "approved",
+      "kind": "other",
+      "expected_version": 3,
+      "expected_digest": "c724034752b7e0f1e80e417d245ceae0820feb71fa1d1eb6ead4799af0a1b1e8",
+      "next_version": 4,
+      "written_digest": "08c6df5822618d3810a62d824ac4fd1943e2f59227faa4df0760f625ae4cde97",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 4,
+      "expected_digest": "08c6df5822618d3810a62d824ac4fd1943e2f59227faa4df0760f625ae4cde97",
+      "next_version": 5,
+      "written_digest": "d9ee93eb3313f237b65aef0ccca0e04567160dc6d4df5080461012c50bec4393",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 5,
+      "expected_digest": "d9ee93eb3313f237b65aef0ccca0e04567160dc6d4df5080461012c50bec4393",
+      "next_version": 6,
+      "written_digest": "0a1b5658960b7b91dc7ec6cb8a96212b3aae51ae1f22b001b13a437bdc37a293",
+      "outcome": "unknown",
+      "fault": "unknown-write"
+    }
+  ],
+  "accepted.log": [
+    {
+      "version": 1,
+      "digest": "e26a6f99de0f2eebf0bfe71acb0b0147b9510adf58ae3ddc409798f6dde200c0",
+      "phase": "approved",
+      "operation": "c53f8c7111d5bfdef0bcc09cab27848adb8b750789931b76047d1e44ffffbe18"
+    },
+    {
+      "version": 2,
+      "digest": "872d7c60fc09ad5d33bc3bd6c49c7922ed1a731b0b01524912a2b95737c10f1f",
+      "phase": "activation_pending",
+      "operation": "c53f8c7111d5bfdef0bcc09cab27848adb8b750789931b76047d1e44ffffbe18"
+    },
+    {
+      "version": 3,
+      "digest": "c724034752b7e0f1e80e417d245ceae0820feb71fa1d1eb6ead4799af0a1b1e8",
+      "phase": "confirmed",
+      "operation": "c53f8c7111d5bfdef0bcc09cab27848adb8b750789931b76047d1e44ffffbe18"
+    },
+    {
+      "version": 4,
+      "digest": "08c6df5822618d3810a62d824ac4fd1943e2f59227faa4df0760f625ae4cde97",
+      "phase": "approved",
+      "operation": "89e54da09f17cf6a0468f82afb86f9c354329e22f13bf5ae31105b962db5b814"
+    },
+    {
+      "version": 5,
+      "digest": "d9ee93eb3313f237b65aef0ccca0e04567160dc6d4df5080461012c50bec4393",
+      "phase": "activation_pending",
+      "operation": "89e54da09f17cf6a0468f82afb86f9c354329e22f13bf5ae31105b962db5b814"
+    },
+    {
+      "version": 6,
+      "digest": "0a1b5658960b7b91dc7ec6cb8a96212b3aae51ae1f22b001b13a437bdc37a293",
+      "phase": "confirmed",
+      "operation": "89e54da09f17cf6a0468f82afb86f9c354329e22f13bf5ae31105b962db5b814"
+    }
+  ],
+  "head.json": [
+    {
+      "version": 6,
+      "digest": [
+        10,
+        27,
+        86,
+        88,
+        150,
+        11,
+        123,
+        145,
+        220,
+        126,
+        198,
+        203,
+        138,
+        150,
+        33,
+        43,
+        58,
+        174,
+        81,
+        174,
+        31,
+        34,
+        176,
+        1,
+        177,
+        58,
+        67,
+        123,
+        220,
+        55,
+        162,
+        147
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+EXPLICIT network-preview package verification failed: capability approval mismatch
+EXPLICIT preview-withdrawn enable denied
+LEGACY phase=restore visible=['network-preview', 'preview-withdrawn'] activations=[('separate-revision', 4)] draft_equal=true

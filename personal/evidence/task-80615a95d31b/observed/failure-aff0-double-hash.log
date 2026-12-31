@@ -1,0 +1,28 @@
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `nsh-personal-offline-model` (test "protected_reopen") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 0.46s
+     Running tests/protected_reopen.rs (/private/tmp/pawko-act-target/debug/deps/protected_reopen-c4f3cce59dc6ab52)
+
+running 1 test
+TEST_CERT now=1798564399 not_before=1798564339 not_after=1798567999
+NORMAL_VERSION_REOPEN verified
+DEFAULT_DENIES_PENDING actual committed fixture and changed request
+EXPERIMENT_DENIES_PENDING no page started
+CONFIRMED_DEFAULT_DENIED missing/mismatched head, operation marker, package and revoked ticket denied; failed starts=0
+
+thread 'committed_fixture_blocks_pending_and_reopens_confirmed' (48579418) panicked at tests/protected_reopen.rs:446:18:
+called `Result::unwrap()` on an `Err` value: "pending record unavailable"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test committed_fixture_blocks_pending_and_reopens_confirmed ... FAILED
+
+failures:
+
+failures:
+    committed_fixture_blocks_pending_and_reopens_confirmed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `--test protected_reopen`

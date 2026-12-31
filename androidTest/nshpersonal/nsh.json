@@ -1,1 +1,0 @@
-{"name":"Pawko personal authorization probe","id":"local.pawko.personalprobe","version":"1.0.0","build":1,"entry":"App.tsx","capabilities":{"host":["fixture.write"]}}

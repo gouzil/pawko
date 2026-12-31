@@ -1,5 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pawko.nshsplit">
-  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
-  <application android:label="Pawko offline import test" android:allowBackup="false"><activity android:name="pawko.nshsplit.SplitActivity" android:exported="false"/></application>
-  <instrumentation android:name="pawko.nshsplit.OfflineProbe" android:targetPackage="local.pawko.nshsplit"/>
-</manifest>

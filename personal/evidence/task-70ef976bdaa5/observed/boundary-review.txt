@@ -1,0 +1,11 @@
+running 1 test
+QUEUE phase=review pid=57388
+PENDING ids=["network-preview"]
+PENDING ids=["network-preview"]
+REPLAY enqueue_twice=one_row fresh_preview_twice=policy_denied stale_preview=denied network_enable_ticket=absent
+CLAIM ordinary_as_chat=invalid queued request dispatched=0
+PENDING ids=["network-preview", "preview-withdrawn"]
+WITHDRAW verified=3 host_revoke_before_prepare=true late_prepare=denied late_resume=denied candidate_retained=1 intent=0 user_cancel=unavailable
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s

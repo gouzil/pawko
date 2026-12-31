@@ -1,0 +1,2 @@
+P09_OK phases=2 build1_starts=3 build2_starts=0 writes=2
+LIST_OK rust_processes=21 python_reopens=3 callbacks=1 ordinary_enabled=1 old_enabled=0

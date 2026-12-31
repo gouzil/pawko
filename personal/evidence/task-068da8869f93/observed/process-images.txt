@@ -1,0 +1,466 @@
+shared-default PID 14588 PPID 14587 COMM (cargo) ARGS (cargo)
+shared-default PID 14588 PPID 14587 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib
+shared-default PID 14588 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+shared-default PID 14588 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+shared-default PID 14588 TEXT /usr/lib/dyld
+shared-default PID 14590 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name typenum --edition=2018 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="const-generics" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("const-generics", "i128", "scale-info", "scale_info", "strict")) -C metadata=cdc23a77bba0e725 -C extra-filename=-59cb72346f89bd16 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow
+shared-default PID 14590 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14590 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14590 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14590 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14590 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14590 TEXT /usr/lib/dyld
+shared-default PID 14591 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14593 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14594 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name pkg_config --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pkg-config-0.3.34/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values()) -C metadata=3b9c09d958b3cc2d -C extra-filename=-12a19f5122f0f3c8 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow
+shared-default PID 14596 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14597 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14598 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14599 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14600 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14601 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14604 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14608 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14609 PPID 14600 COMM (clang) ARGS (clang)
+shared-default PID 14610 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name vcpkg --edition=2015 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/vcpkg-0.2.15/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values()) -C metadata=46e3aa1f2e96d854 -C extra-filename=-e8e169b0acb5b439 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow
+shared-default PID 14611 PPID 14601 COMM (clang) ARGS (clang)
+shared-default PID 14613 PPID 14593 COMM (clang) ARGS (clang)
+shared-default PID 14614 PPID 14598 COMM (clang) ARGS (clang)
+shared-default PID 14615 PPID 14609 COMM (ld) ARGS (ld)
+shared-default PID 14617 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name build_script_build --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --cfg feature="default" --cfg feature="derive" --cfg feature="serde_derive" --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("alloc", "default", "derive", "rc", "serde_derive", "std", "unstable")) -C metadata=95f1e1784a088c50 -C extra-filename=-e49c6513c285762c --out-dir /private/tmp/lib5-068d-run2/target/debug/build/serde-e49c6513c285762c -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow
+shared-default PID 14618 PPID 14611 COMM (ld) ARGS (ld)
+shared-default PID 14619 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14620 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name build_script_build --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("std", "wasm_js")) -C metadata=91a91663688a9b68 -C extra-filename=-b0578b3229f30b8b --out-dir /private/tmp/lib5-068d-run2/target/debug/build/getrandom-b0578b3229f30b8b -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow
+shared-default PID 14621 PPID 14613 COMM (ld) ARGS (ld)
+shared-default PID 14623 PPID 14614 COMM (ld) ARGS (ld)
+shared-default PID 14624 PPID 14599 COMM (clang) ARGS (clang)
+shared-default PID 14625 PPID 14591 COMM (cc) ARGS (cc)
+shared-default PID 14627 PPID 14608 COMM (rustc) ARGS (rustc)
+shared-default PID 14628 PPID 14624 COMM (ld) ARGS (ld)
+shared-default PID 14717 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name serde_core --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.230/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="result" --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("alloc", "default", "rc", "result", "std", "unstable")) -C metadata=2a5eaa1145a67011 -C extra-filename=-1df53ee69653e6ed --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow --check-cfg cfg(if_docsrs_then_no_serde_core) --check-cfg cfg(no_core_error) --check-cfg cfg(no_core_net) --check-cfg cfg(no_core_num_saturating) --check-cfg cfg(no_diagnostic_namespace)
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-default PID 14717 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-default PID 14717 TEXT /usr/lib/dyld
+shared-default PID 14720 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14720 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name zerocopy --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.66/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="simd" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("__internal_use_only_features_that_work_on_stable", "alloc", "derive", "float-nightly", "simd", "simd-nightly", "std", "zerocopy-derive")) -C metadata=c7dace0345684565 -C extra-filename=-ee8453fc4d442068 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --cap-lints allow --cfg no_zerocopy_allocator_api_1_100_0 --check-cfg cfg(no_zerocopy_allocator_api_1_100_0) --check-cfg cfg(rust, values("1.100.0")) --check-cfg cfg(no_zerocopy_simd_x86_avx12_1_89_0) --check-cfg cfg(rust, values("1.89.0")) --check-cfg cfg(no_zerocopy_core_error_1_81_0) --check-cfg cfg(rust, values("1.81.0")) --check-cfg cfg(no_zerocopy_slice_ptr_len_1_79_0) --check-cfg cfg(rust, values("1.79.0")) --check-cfg cfg(no_zerocopy_diagnostic_on_unimplemented_1_78_0) --check-cfg cfg(rust, values("1.78.0")) --check-cfg cfg(no_zerocopy_generic_bounds_in_const_fn_1_61_0) --check-cfg cfg(rust, values("1.61.0")) --check-cfg cfg(no_zerocopy_target_has_atomics_1_60_0) --check-cfg cfg(rust, values("1.60.0")) --check-cfg cfg(no_zerocopy_aarch64_simd_1_59_0) --check-cfg cfg(rust, values("1.59.0")) --check-cfg cfg(no_zerocopy_aarch64_simd_be_1_87_0) --check-cfg cfg(rust, values("1.87.0")) --check-cfg cfg(no_zerocopy_panic_in_const_and_vec_try_reserve_1_57_0) --check-cfg cfg(rust, values("1.57.0")) --check-cfg cfg(doc_cfg) --check-cfg cfg(kani) --check-cfg cfg(kani_slow) --check-cfg cfg(__ZEROCOPY_INTERNAL_USE_ONLY_NIGHTLY_FEATURES_IN_TESTS) --check-cfg cfg(__ZEROCOPY_INTERNAL_USE_ONLY_TOOLCHAIN, values("msrv", "stable", "nightly")) --check-cfg cfg(__ZEROCOPY_INTERNAL_USE_ONLY_DEV_MODE) --check-cfg cfg(coverage_nightly) --check-cfg cfg(zerocopy_inline_always) --check-cfg cfg(zerocopy_unstable_ptr) --check-cfg cfg(zerocopy_unstable_linux) --check-cfg cfg(no_fp_fmt_parse) --check-cfg cfg(no_zerocopy_codegen_docs)
+shared-default PID 14720 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14720 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14720 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14720 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14720 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14720 TEXT /usr/lib/dyld
+shared-default PID 14772 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name syn --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-3.0.12/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="clone-impls" --cfg feature="default" --cfg feature="derive" --cfg feature="parsing" --cfg feature="printing" --cfg feature="proc-macro" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("clone-impls", "default", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "test", "visit", "visit-mut")) -C metadata=eb53a5e94098943b -C extra-filename=-57e69724a07795fc --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern proc_macro2=/private/tmp/lib5-068d-run2/target/debug/deps/libproc_macro2-56aca1904e55b5e0.rmeta --extern quote=/private/tmp/lib5-068d-run2/target/debug/deps/libquote-ba12cf1f947778a0.rmeta --extern unicode_ident=/private/tmp/lib5-068d-run2/target/debug/deps/libunicode_ident-df4da6eb9c38d819.rmeta --cap-lints allow
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libproc_macro-977a81cadb47f16e.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_literal_escaper-ff6df5519f382782.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-default PID 14772 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-default PID 14772 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libproc_macro2-56aca1904e55b5e0.rmeta
+shared-default PID 14772 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libquote-ba12cf1f947778a0.rmeta
+shared-default PID 14772 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libunicode_ident-df4da6eb9c38d819.rmeta
+shared-default PID 14772 TEXT /usr/lib/dyld
+shared-default PID 14777 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name cc --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cc-1.16.0/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="parallel" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("compile-commands", "jobserver", "parallel")) -C metadata=d8c35d9404daf60a -C extra-filename=-6670700fb16e5efe --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern find_msvc_tools=/private/tmp/lib5-068d-run2/target/debug/deps/libfind_msvc_tools-c7b412c06c05e6a9.rmeta --extern jobserver=/private/tmp/lib5-068d-run2/target/debug/deps/libjobserver-e3524fd316504de8.rmeta --extern libc=/private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rmeta --extern shlex=/private/tmp/lib5-068d-run2/target/debug/deps/libshlex-5440d7413ea04e4e.rmeta --cap-lints allow
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-default PID 14777 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-default PID 14777 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcc-6670700fb16e5efe.rmeta
+shared-default PID 14777 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libfind_msvc_tools-c7b412c06c05e6a9.rmeta
+shared-default PID 14777 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libjobserver-e3524fd316504de8.rmeta
+shared-default PID 14777 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rmeta
+shared-default PID 14777 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libshlex-5440d7413ea04e4e.rmeta
+shared-default PID 14777 TEXT /usr/lib/dyld
+shared-default PID 14781 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name curve25519_dalek --edition=2024 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/curve25519-dalek-5.1.1/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="digest" --cfg feature="precomputed-tables" --cfg feature="zeroize" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("alloc", "default", "digest", "ff", "group", "legacy_compatibility", "lizard", "precomputed-tables", "rand_core", "serde", "zeroize")) -C metadata=fcc6e3e11333be4f -C extra-filename=-9fb33c0c829b2f71 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern cfg_if=/private/tmp/lib5-068d-run2/target/debug/deps/libcfg_if-7b609ad2e60fe4a5.rmeta --extern digest=/private/tmp/lib5-068d-run2/target/debug/deps/libdigest-9458b031fb7ea334.rmeta --extern subtle=/private/tmp/lib5-068d-run2/target/debug/deps/libsubtle-342c91c401329d4b.rmeta --extern zeroize=/private/tmp/lib5-068d-run2/target/debug/deps/libzeroize-b0dca3949d1a17a8.rmeta --cap-lints allow --cfg curve25519_dalek_bits="64" --cfg curve25519_dalek_backend="serial"
+shared-default PID 14782 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14806 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name serde_json --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="default" --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("alloc", "arbitrary_precision", "default", "float_roundtrip", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth")) -C metadata=9bb700e7cdde6c53 -C extra-filename=-ec4edf24dec1a06f --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern itoa=/private/tmp/lib5-068d-run2/target/debug/deps/libitoa-8a67fc203d49eb15.rmeta --extern memchr=/private/tmp/lib5-068d-run2/target/debug/deps/libmemchr-bd7d4d5c514e2b14.rmeta --extern serde_core=/private/tmp/lib5-068d-run2/target/debug/deps/libserde_core-1df53ee69653e6ed.rmeta --extern zmij=/private/tmp/lib5-068d-run2/target/debug/deps/libzmij-68b3ecf3143a8c2a.rmeta --cap-lints allow --cfg fast_arithmetic="64" --check-cfg cfg(fast_arithmetic, values("32", "64"))
+shared-default PID 14815 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name build_script_build --edition=2018 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/build.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("bindgen", "cmake", "debug", "default", "experimental", "fat-lto", "legacy", "no_asm", "no_wasm_shim", "non-cargo", "pkg-config", "rust-backend", "seekable", "std", "thin", "thin-lto", "vendored", "zdict_builder", "zstdmt")) -C metadata=f79172e34dc654ca -C extra-filename=-2043b241d510d524 --out-dir /private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-2043b241d510d524 -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern cc=/private/tmp/lib5-068d-run2/target/debug/deps/libcc-6670700fb16e5efe.rlib --extern pkg_config=/private/tmp/lib5-068d-run2/target/debug/deps/libpkg_config-12a19f5122f0f3c8.rlib --cap-lints allow
+shared-default PID 14816 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name serde_derive --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.230/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type proc-macro --emit=dep-info,link -C prefer-dynamic -C embed-bitcode=no --cfg feature="default" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("default", "deserialize_in_place")) -C metadata=bc8437fcd1618281 -C extra-filename=-aff399705c390e67 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern proc_macro2=/private/tmp/lib5-068d-run2/target/debug/deps/libproc_macro2-56aca1904e55b5e0.rlib --extern quote=/private/tmp/lib5-068d-run2/target/debug/deps/libquote-ba12cf1f947778a0.rlib --extern syn=/private/tmp/lib5-068d-run2/target/debug/deps/libsyn-57e69724a07795fc.rlib --extern proc_macro --cap-lints allow
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libproc_macro-977a81cadb47f16e.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_literal_escaper-ff6df5519f382782.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-default PID 14816 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-default PID 14816 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libproc_macro2-56aca1904e55b5e0.rlib
+shared-default PID 14816 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libquote-ba12cf1f947778a0.rlib
+shared-default PID 14816 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsyn-57e69724a07795fc.rlib
+shared-default PID 14816 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libunicode_ident-df4da6eb9c38d819.rlib
+shared-default PID 14816 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/rmetajVSNSj/full.rmeta
+shared-default PID 14816 TEXT /usr/lib/dyld
+shared-default PID 14817 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name thiserror_impl --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.26/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type proc-macro --emit=dep-info,link -C prefer-dynamic -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values()) -C metadata=1440b51721bf30c3 -C extra-filename=-f596e0f9440b7ea8 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern proc_macro2=/private/tmp/lib5-068d-run2/target/debug/deps/libproc_macro2-56aca1904e55b5e0.rlib --extern quote=/private/tmp/lib5-068d-run2/target/debug/deps/libquote-ba12cf1f947778a0.rlib --extern syn=/private/tmp/lib5-068d-run2/target/debug/deps/libsyn-57e69724a07795fc.rlib --extern proc_macro --cap-lints allow
+shared-default PID 14817 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14817 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14817 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14817 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/rmeta9jT3sh/full.rmeta
+shared-default PID 14817 TEXT /usr/lib/dyld
+shared-default PID 14824 PPID 14588 COMM /private/tmp/lib ARGS /private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-2043b241d510d524/build-script-build
+shared-default PID 14824 TEXT /private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-2043b241d510d524/build-script-build
+shared-default PID 14824 TEXT /usr/lib/dyld
+shared-default PID 14839 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name thiserror --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.26/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="default" --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("default", "std")) -C metadata=807e91c0f44992ca -C extra-filename=-e828d1a422287366 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern thiserror_impl=/private/tmp/lib5-068d-run2/target/debug/deps/libthiserror_impl-f596e0f9440b7ea8.dylib --cap-lints allow --check-cfg cfg(error_generic_member_access) --check-cfg cfg(thiserror_nightly_testing) --check-cfg cfg(thiserror_no_backtrace_type)
+shared-default PID 14896 PPID 14824 COMM /Applications/Xc ARGS /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -O0 -ffunction-sections -fdata-sections -fPIC --target=arm64-apple-macosx -mmacosx-version-min=27.3 -I zstd/lib/ -I zstd/lib/common -w -ffunction-sections -fdata-sections -fvisibility=hidden -DZSTD_DISABLE_ASM= -DZSTD_LIB_DEPRECATED=0 -DXXH_PRIVATE_API= -DZSTDLIB_VISIBILITY= -DZSTDERRORLIB_VISIBILITY= -o /private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-b85a9c95ad2a3e1a/out/7c9960efb53c0b35-zstd_lazy.o -c zstd/lib/compress/zstd_lazy.c
+shared-default PID 14896 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+shared-default PID 14896 TEXT /usr/lib/dyld
+shared-default PID 14903 PPID 14896 COMM /Applications/Xc ARGS /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -cc1 -triple arm64-apple-macosx27.3.0 -O0 -Wundef-prefix=TARGET_OS_ -Wdeprecated-objc-isa-usage -Werror=deprecated-objc-isa-usage -Werror=implicit-function-declaration -emit-obj -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name zstd_lazy.c -mrelocation-model pic -pic-level 2 -mframe-pointer=non-leaf -fno-strict-return -ffp-contract=on -fno-rounding-math -funwind-tables=1 -fobjc-msgsend-selector-stubs -fno-sized-deallocation -target-sdk-version=27.3 -fdepfile-entry=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/SDKSettings.json -fvisibility-inlines-hidden-static-local-var -fno-modulemap-allow-subdirectory-search -fdefine-target-os-macros -fno-assume-unique-vtables -fno-modulemap-allow-subdirectory-search -enable-tlsdesc -target-cpu apple-m1 -target-feature +v8.5a -target-feature +aes -target-feature +altnzcv -target-feature +ccdp -target-feature +ccpp -target-feature +complxnum -target-feature +crc -target-feature +dotprod -target-feature +flagm -target-feature +fp-armv8 -target-feature +fp16fml -target-feature +fptoint -target-feature +fullfp16 -target-feature +jsconv -target-feature +lse -target-feature +neon -target-feature +pauth -target-feature +perfmon -target-feature +predres -target-feature +ras -target-feature +rcpc -target-feature +rdm -target-feature +sb -target-feature +sha2 -target-feature +sha3 -target-feature +specrestrict -target-feature +ssbs -target-abi darwinpcs -debugger-tuning=lldb -fdebug-compilation-dir=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0 -target-linker-version 27033.1 -ffunction-sections -fdata-sections -fcoverage-compilation-dir=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0 -resource-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -I zstd/lib/ -I zstd/lib/common -D ZSTD_DISABLE_ASM= -D ZSTD_LIB_DEPRECATED=0 -D XXH_PRIVATE_API= -D ZSTDLIB_VISIBILITY= -D ZSTDERRORLIB_VISIBILITY= -I/usr/local/include -internal-isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/local/include -internal-isystem /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include -internal-externc-isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include -internal-externc-isystem /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include -internal-iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks -internal-iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/SubFrameworks -internal-iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/Library/Frameworks -Wno-elaborated-enum-base -w -ferror-limit 19 -fvisibility=hidden -stack-protector 1 -fstack-check -mdarwin-stkchk-strong-link -fblocks -fencode-extended-block-signature -fregister-global-dtors-with-atexit -fgnuc-version=4.2.1 -fskip-odr-check-in-gmf -fmax-type-align=16 -fcommon -clang-vendor-feature=+disableNonDependentMemberExprInCurrentInstantiation -fno-odr-hash-protocols -clang-vendor-feature=+enableAggressiveVLAFolding -clang-vendor-feature=+revert09abecef7bbf -clang-vendor-feature=+thisNoAlignAttr -clang-vendor-feature=+thisNoNullAttr -clang-vendor-feature=+disableAtImportPrivateFrameworkInImplementationError -Wno-error=allocator-wrappers -fdwarf2-cfi-asm -o /private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-b85a9c95ad2a3e1a/out/7c9960efb53c0b35-zstd_lazy.o -x c zstd/lib/compress/zstd_lazy.c
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/Availability.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/AvailabilityInternal.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/AvailabilityInternalLegacy.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/AvailabilityVersions.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/_stdlib.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/arm/_structs.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/_symbol_aliasing.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/cdefs.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/resource.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/signal.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/arm_neon.h
+shared-default PID 14903 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/stdint.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/common/bitstream.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/common/compiler.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/common/fse.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/common/xxhash.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/compress/zstd_compress_internal.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/compress/zstd_cwksp.h
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/compress/zstd_lazy.c
+shared-default PID 14903 TEXT /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/zstd.h
+shared-default PID 14903 TEXT /usr/lib/dyld
+shared-default PID 14912 PPID 14824 COMM (clang) ARGS (clang)
+shared-default PID 14913 PPID 14824 COMM (clang) ARGS (clang)
+shared-default PID 14917 PPID 14913 COMM (clang) ARGS (clang)
+shared-default PID 14918 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 14927 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name serde --edition=2021 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="default" --cfg feature="derive" --cfg feature="serde_derive" --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("alloc", "default", "derive", "rc", "serde_derive", "std", "unstable")) -C metadata=034f481294455b64 -C extra-filename=-5e799626367efbdf --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern serde_core=/private/tmp/lib5-068d-run2/target/debug/deps/libserde_core-1df53ee69653e6ed.rmeta --extern serde_derive=/private/tmp/lib5-068d-run2/target/debug/deps/libserde_derive-aff399705c390e67.dylib --cap-lints allow --cfg if_docsrs_then_no_serde_core --check-cfg cfg(feature, values("result")) --check-cfg cfg(if_docsrs_then_no_serde_core) --check-cfg cfg(no_core_error) --check-cfg cfg(no_core_net) --check-cfg cfg(no_core_num_saturating) --check-cfg cfg(no_diagnostic_namespace)
+shared-default PID 14958 PPID 14588 COMM /private/tmp/lib ARGS /private/tmp/lib5-068d-run2/target/debug/build/zstd-safe-cb61b12402b068ea/build-script-build
+shared-default PID 14981 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name zstd_safe --edition=2018 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.5.0/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --cfg feature="alloc" --cfg feature="std" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("alloc", "arrays", "bindgen", "cmake", "debug", "default", "doc-cfg", "experimental", "fat-lto", "legacy", "no_asm", "pkg-config", "rust-backend", "seekable", "std", "thin", "thin-lto", "vendored", "with-rust-allocator", "zdict_builder", "zstdmt")) -C metadata=2d849b2176712beb -C extra-filename=-99ecad4b1f371f6a --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern zstd_sys=/private/tmp/lib5-068d-run2/target/debug/deps/libzstd_sys-48d13cb9b5708c10.rmeta --cap-lints allow -L native=/private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-b85a9c95ad2a3e1a/out
+shared-default PID 14993 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name nsh_package --edition=2024 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo/registry/src/index.crates.io-1949cf8c6b5b557f/nsh-package-0.11.1/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values()) -C metadata=faed2b610670ef04 -C extra-filename=-af23bacb56952e6b --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern base64=/private/tmp/lib5-068d-run2/target/debug/deps/libbase64-11c9245924910ffa.rmeta --extern ed25519_dalek=/private/tmp/lib5-068d-run2/target/debug/deps/libed25519_dalek-e4fa840b534ebd22.rmeta --extern getrandom=/private/tmp/lib5-068d-run2/target/debug/deps/libgetrandom-3f6844d443cb1f31.rmeta --extern serde=/private/tmp/lib5-068d-run2/target/debug/deps/libserde-5e799626367efbdf.rmeta --extern serde_json=/private/tmp/lib5-068d-run2/target/debug/deps/libserde_json-ec4edf24dec1a06f.rmeta --extern sha2=/private/tmp/lib5-068d-run2/target/debug/deps/libsha2-8b5d1417a8ff06e0.rmeta --extern thiserror=/private/tmp/lib5-068d-run2/target/debug/deps/libthiserror-e828d1a422287366.rmeta --extern zstd=/private/tmp/lib5-068d-run2/target/debug/deps/libzstd-5cfb40a3a53dfb5e.rmeta --cap-lints allow -L native=/private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-b85a9c95ad2a3e1a/out
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-default PID 14993 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libbase64-11c9245924910ffa.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libblock_buffer-63ddea09e3d7e706.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcfg_if-7b609ad2e60fe4a5.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libconst_oid-989a4166c1686915.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcpufeatures-1c12685209843f36.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcrypto_common-2a5a35ef5bc68ff6.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcurve25519_dalek-9fb33c0c829b2f71.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libdigest-9458b031fb7ea334.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libed25519-8d4419b0cc1109a6.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libed25519_dalek-e4fa840b534ebd22.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libgetrandom-3f6844d443cb1f31.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhybrid_array-2fe58d11e93a8cd2.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libitoa-8a67fc203d49eb15.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libmemchr-bd7d4d5c514e2b14.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde-5e799626367efbdf.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_core-1df53ee69653e6ed.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_derive-aff399705c390e67.dylib
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_json-ec4edf24dec1a06f.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsha2-8b5d1417a8ff06e0.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsignature-29d11f9c9a1744cc.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsubtle-342c91c401329d4b.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libthiserror-e828d1a422287366.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libthiserror_impl-f596e0f9440b7ea8.dylib
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libtypenum-59cb72346f89bd16.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzeroize-b0dca3949d1a17a8.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzmij-68b3ecf3143a8c2a.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd-5cfb40a3a53dfb5e.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd_safe-99ecad4b1f371f6a.rmeta
+shared-default PID 14993 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd_sys-48d13cb9b5708c10.rmeta
+shared-default PID 14993 TEXT /usr/lib/dyld
+shared-default PID 15005 PPID 14588 COMM (rustc) ARGS (rustc)
+shared-default PID 15005 PPID 14588 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name pawko_personal_shared --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C embed-bitcode=no --test --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("experimental-build-activation", "json-preserve-order-test", "offline-model-test", "recovery-test-hooks", "startup-test")) -C metadata=7c59ac6cfa9e9d6b -C extra-filename=-b38448150b2c6837 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern libc=/private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rlib --extern nsh_package=/private/tmp/lib5-068d-run2/target/debug/deps/libnsh_package-af23bacb56952e6b.rlib --extern pawko_personal_trust=/private/tmp/lib5-068d-run2/target/debug/deps/libpawko_personal_trust-fb61c9ca6cbfbed8.rlib --extern rusqlite=/private/tmp/lib5-068d-run2/target/debug/deps/librusqlite-e68b459d35b958b7.rlib --extern serde_json=/private/tmp/lib5-068d-run2/target/debug/deps/libserde_json-ec4edf24dec1a06f.rlib --extern sha2=/private/tmp/lib5-068d-run2/target/debug/deps/libsha2-d9502d8f0b735745.rlib -L native=/private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-b85a9c95ad2a3e1a/out
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgetopts-7b4cf10fb0e02c69.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_std-e2d0d2db8f40be79.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libtest-90fc19920763074e.rmeta
+shared-default PID 15005 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libahash-da317d4f3af4a436.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libbase64-11c9245924910ffa.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libbitflags-840c1571b13f668b.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libblock_buffer-30fc35dc727c0313.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libblock_buffer-63ddea09e3d7e706.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcfg_if-7b609ad2e60fe4a5.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libconst_oid-989a4166c1686915.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcpufeatures-1c12685209843f36.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcrypto_common-2a5a35ef5bc68ff6.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcrypto_common-b4eec6edf9bf81ea.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcurve25519_dalek-9fb33c0c829b2f71.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libdigest-9458b031fb7ea334.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libdigest-e09c01c9f198443d.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libed25519-8d4419b0cc1109a6.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libed25519_dalek-e4fa840b534ebd22.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libfallible_iterator-67ff08932758d912.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libfallible_streaming_iterator-e6f10e7b382a939c.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libgeneric_array-210c8dc21bb3e471.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libgetrandom-3f6844d443cb1f31.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhashbrown-5d01da3a8d3bbc6b.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhashlink-0d0198e3833ed115.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhybrid_array-2fe58d11e93a8cd2.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libitoa-8a67fc203d49eb15.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/liblibsqlite3_sys-a85822fe2a1cedd4.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libmemchr-bd7d4d5c514e2b14.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libnsh_package-af23bacb56952e6b.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libonce_cell-c75c9e9ca2cc9beb.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libpawko_personal_trust-fb61c9ca6cbfbed8.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/librusqlite-e68b459d35b958b7.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde-5e799626367efbdf.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_core-1df53ee69653e6ed.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_derive-aff399705c390e67.dylib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_json-ec4edf24dec1a06f.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsha2-8b5d1417a8ff06e0.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsha2-d9502d8f0b735745.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsignature-29d11f9c9a1744cc.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsmallvec-f843ceba34d714eb.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsubtle-342c91c401329d4b.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libthiserror-e828d1a422287366.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libthiserror_impl-f596e0f9440b7ea8.dylib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libtypenum-59cb72346f89bd16.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzerocopy-ee8453fc4d442068.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzeroize-b0dca3949d1a17a8.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzmij-68b3ecf3143a8c2a.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd-5cfb40a3a53dfb5e.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd_safe-99ecad4b1f371f6a.rlib
+shared-default PID 15005 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd_sys-48d13cb9b5708c10.rlib
+shared-default PID 15005 TEXT /usr/lib/dyld
+shared-default PID 15042 PPID 15005 COMM (cc) ARGS (cc)
+shared-default PID 15047 PPID 14588 COMM (pawko_personal_ ARGS (pawko_personal_s)
+shared-default PID 15047 PPID 14588 COMM /private/tmp/lib ARGS /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-b38448150b2c6837
+shared-default PID 15047 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-b38448150b2c6837
+shared-default PID 15047 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+shared-default PID 15047 TEXT /usr/lib/dyld
+shared-default PID 15058 PPID 15047 COMM (pawko_personal_ ARGS (pawko_personal_s)
+shared-default PID 15059 PPID 15047 COMM (pawko_personal_ ARGS (pawko_personal_s)
+shared-default PID 15060 PPID 15047 COMM (pawko_personal_ ARGS (pawko_personal_s)
+shared-experimental PID 15094 PPID 15093 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --features experimental-build-activation --lib
+shared-experimental PID 15094 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+shared-experimental PID 15094 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+shared-experimental PID 15094 TEXT /usr/lib/dyld
+shared-experimental PID 15096 PPID 15094 COMM /Users/gouzi/.ru ARGS /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name pawko_personal_shared --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C embed-bitcode=no --test --cfg feature="experimental-build-activation" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values("experimental-build-activation", "json-preserve-order-test", "offline-model-test", "recovery-test-hooks", "startup-test")) -C metadata=d92d6e019bdb13a1 -C extra-filename=-1d5f9ed60c7d9b42 --out-dir /private/tmp/lib5-068d-run2/target/debug/deps -C strip=debuginfo -L dependency=/private/tmp/lib5-068d-run2/target/debug/deps --extern libc=/private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rlib --extern nsh_package=/private/tmp/lib5-068d-run2/target/debug/deps/libnsh_package-af23bacb56952e6b.rlib --extern pawko_personal_trust=/private/tmp/lib5-068d-run2/target/debug/deps/libpawko_personal_trust-fb61c9ca6cbfbed8.rlib --extern rusqlite=/private/tmp/lib5-068d-run2/target/debug/deps/librusqlite-e68b459d35b958b7.rlib --extern serde_json=/private/tmp/lib5-068d-run2/target/debug/deps/libserde_json-ec4edf24dec1a06f.rlib --extern sha2=/private/tmp/lib5-068d-run2/target/debug/deps/libsha2-d9502d8f0b735745.rlib -L native=/private/tmp/lib5-068d-run2/target/debug/build/zstd-sys-b85a9c95ad2a3e1a/out
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/libLLVM.dylib
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/librustc_driver-451a19fa7a19fc36.dylib
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libaddr2line-08f0edee42a4c49b.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libadler2-54c19590125dd9e2.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liballoc-2ce5006d2257bd69.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcfg_if-bbfe70cbecdf7ce8.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcompiler_builtins-a927747ff7623fdf.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libcore-3e4eb39a5fe4e537.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgetopts-7b4cf10fb0e02c69.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libgimli-1079be98f2838d30.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libhashbrown-639f7d199d9c8267.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/liblibc-579e11f86ada60ba.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libmemchr-b0b55649f474dca6.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libminiz_oxide-9ee848d4774d78c4.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libobject-4b3070f37e07e40b.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libpanic_unwind-0d2a8d932c521e40.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_demangle-8e926a16fd9d545f.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_alloc-9832aa6c943fd4b0.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_core-192a9e0e4496d7f1.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/librustc_std_workspace_std-e2d0d2db8f40be79.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd-c8df3f17af30326b.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libstd_detect-d1fe2d3a6ae07ab4.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libtest-90fc19920763074e.rmeta
+shared-experimental PID 15096 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib/libunwind-3351a02e98833bd4.rmeta
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libahash-da317d4f3af4a436.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libbase64-11c9245924910ffa.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libbitflags-840c1571b13f668b.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libblock_buffer-30fc35dc727c0313.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libblock_buffer-63ddea09e3d7e706.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcfg_if-7b609ad2e60fe4a5.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libconst_oid-989a4166c1686915.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcpufeatures-1c12685209843f36.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcrypto_common-2a5a35ef5bc68ff6.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcrypto_common-b4eec6edf9bf81ea.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libcurve25519_dalek-9fb33c0c829b2f71.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libdigest-9458b031fb7ea334.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libdigest-e09c01c9f198443d.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libed25519-8d4419b0cc1109a6.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libed25519_dalek-e4fa840b534ebd22.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libfallible_iterator-67ff08932758d912.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libfallible_streaming_iterator-e6f10e7b382a939c.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libgeneric_array-210c8dc21bb3e471.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libgetrandom-3f6844d443cb1f31.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhashbrown-5d01da3a8d3bbc6b.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhashlink-0d0198e3833ed115.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libhybrid_array-2fe58d11e93a8cd2.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libitoa-8a67fc203d49eb15.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/liblibc-f83c24cbd8d90c55.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/liblibsqlite3_sys-a85822fe2a1cedd4.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libmemchr-bd7d4d5c514e2b14.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libnsh_package-af23bacb56952e6b.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libonce_cell-c75c9e9ca2cc9beb.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libpawko_personal_trust-fb61c9ca6cbfbed8.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/librusqlite-e68b459d35b958b7.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde-5e799626367efbdf.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_core-1df53ee69653e6ed.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_derive-aff399705c390e67.dylib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libserde_json-ec4edf24dec1a06f.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsha2-8b5d1417a8ff06e0.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsha2-d9502d8f0b735745.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsignature-29d11f9c9a1744cc.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsmallvec-f843ceba34d714eb.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libsubtle-342c91c401329d4b.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libthiserror-e828d1a422287366.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libthiserror_impl-f596e0f9440b7ea8.dylib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libtypenum-59cb72346f89bd16.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzerocopy-ee8453fc4d442068.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzeroize-b0dca3949d1a17a8.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzmij-68b3ecf3143a8c2a.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd-5cfb40a3a53dfb5e.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd_safe-99ecad4b1f371f6a.rlib
+shared-experimental PID 15096 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/libzstd_sys-48d13cb9b5708c10.rlib
+shared-experimental PID 15096 TEXT /usr/lib/dyld
+shared-experimental PID 15125 PPID 15094 COMM /private/tmp/lib ARGS /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42
+shared-experimental PID 15125 TEXT /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42
+shared-experimental PID 15125 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+shared-experimental PID 15125 TEXT /usr/lib/dyld
+default-exclusive PID 15205 PPID 15204 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib exclusive::tests::failed_marker_owner_crash_and_takeover -- --ignored --exact --nocapture --test-threads=1
+default-dispatch PID 15212 PPID 15211 COMM <defunct> ARGS <defunct>
+default-dispatch PID 15212 PPID 15211 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib handoff::tests::host_dispatch_saved_revision_and_denial -- --ignored --exact --nocapture --test-threads=1
+default-dispatch PID 15212 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+default-dispatch PID 15212 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+default-dispatch PID 15212 TEXT /usr/lib/dyld
+default-selected-inputs PID 15228 PPID 15227 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib handoff::tests::selected_inputs_between_independent_installations -- --ignored --exact --nocapture --test-threads=1
+default-selected-inputs PID 15228 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+default-selected-inputs PID 15228 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+default-selected-inputs PID 15228 TEXT /usr/lib/dyld
+default-selected-inputs PID 15230 PPID 15228 COMM /private/tmp/lib ARGS /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-b38448150b2c6837 handoff::tests::selected_inputs_between_independent_installations --ignored --exact --nocapture --test-threads=1
+default-local-rule PID 15244 PPID 15240 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib handoff::tests::target_version_and_local_rule_without_input_transfer -- --ignored --exact --nocapture --test-threads=1
+default-recovery PID 15258 PPID 15257 COMM (cargo) ARGS (cargo)
+default-recovery PID 15258 PPID 15257 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib recovery::tests::host_plan_restart_and_concurrent_recovery -- --ignored --exact --nocapture --test-threads=1
+default-recovery PID 15258 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+default-recovery PID 15258 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+default-recovery PID 15258 TEXT /usr/lib/dyld
+default-recovery PID 15260 PPID 15258 COMM (pawko_personal_ ARGS (pawko_personal_s)
+experimental-exclusive PID 15275 PPID 15274 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --features experimental-build-activation --lib exclusive::tests::failed_marker_owner_crash_and_takeover -- --ignored --exact --nocapture --test-threads=1
+experimental-dispatch PID 15282 PPID 15281 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --features experimental-build-activation --lib handoff::tests::host_dispatch_saved_revision_and_denial -- --ignored --exact --nocapture --test-threads=1
+experimental-dispatch PID 15282 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+experimental-dispatch PID 15282 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+experimental-dispatch PID 15282 TEXT /usr/lib/dyld
+experimental-selected-inputs PID 15289 PPID 15288 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --features experimental-build-activation --lib handoff::tests::selected_inputs_between_independent_installations -- --ignored --exact --nocapture --test-threads=1
+experimental-selected-inputs PID 15289 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+experimental-selected-inputs PID 15289 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+experimental-selected-inputs PID 15289 TEXT /usr/lib/dyld
+experimental-selected-inputs PID 15291 PPID 15289 COMM /private/tmp/lib ARGS /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42 handoff::tests::selected_inputs_between_independent_installations --ignored --exact --nocapture --test-threads=1
+experimental-local-rule PID 15298 PPID 15297 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --features experimental-build-activation --lib handoff::tests::target_version_and_local_rule_without_input_transfer -- --ignored --exact --nocapture --test-threads=1
+experimental-recovery PID 15303 PPID 15302 COMM (cargo) ARGS (cargo)
+experimental-recovery PID 15303 PPID 15302 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --features experimental-build-activation --lib recovery::tests::host_plan_restart_and_concurrent_recovery -- --ignored --exact --nocapture --test-threads=1
+experimental-recovery PID 15303 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+experimental-recovery PID 15303 TEXT /private/var/db/diagnostics/logd/.plist-cache.z4vzeMEO
+experimental-recovery PID 15303 TEXT /usr/lib/dyld
+experimental-recovery PID 15313 PPID 15303 COMM (pawko_personal_ ARGS (pawko_personal_s)
+control-missing-fixture PID 15330 PPID 15329 COMM (sandbox-exec) ARGS (sandbox-exec)
+control-expired-fixture PID 15337 PPID 15336 COMM cargo ARGS cargo test --offline --locked --manifest-path /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.toml --lib handoff::tests::selected_inputs_between_independent_installations -- --ignored --exact --nocapture --test-threads=1

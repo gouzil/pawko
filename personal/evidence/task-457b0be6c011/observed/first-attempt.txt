@@ -1,0 +1,4 @@
+START_FAILURE real_node_limit=the app threw: the app created more than 1 nodes and was stopped held=1
+thread 'signed_pages_without_model' (44301785) panicked at tests/offline_model.rs:52:6:
+called `Result::unwrap()` on an `Err` value: "host recovery required"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.40s

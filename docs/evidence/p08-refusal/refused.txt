@@ -1,0 +1,9 @@
+direct revision 2 rejected durable=1 duplicate=1 stale=denied sends=1 replay=0 exports=0
+switch revision 4 rejected durable=1 duplicate=1 stale=denied sends=1 replay=0 exports=0
+wrong-round superseded receipt denied pending exports=0
+damaged indeterminate pending exports=0
+uncommitted blocked pending exports=0
+lost verified exports=1
+missing unknown no_refusal=1 writes=1 retries=0
+approved verified exports=1
+P08 refusal cases passed

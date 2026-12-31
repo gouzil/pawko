@@ -1,0 +1,11 @@
+/tmp/pawko-aff-target/debug/deps/protected_reopen-055461fe8da9a4c4: Mach-O 64-bit executable arm64
+44ee4340f20b7c36895fc1bd3a93ba93e4b66926a858172b6b4d07897d50d652  /tmp/pawko-aff-target/debug/deps/protected_reopen-055461fe8da9a4c4
+/tmp/pawko-aff-target/debug/deps/protected_reopen-055461fe8da9a4c4:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

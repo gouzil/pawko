@@ -1,0 +1,7 @@
+Exploratory phase-order control, trial1, prior to the complete run.
+After deny, the harness incorrectly ran review before reopen.
+review: write_audit count left=1 right=2, exit 101
+reopen after out-of-order review: authority_grants count left=1 right=0, exit 101
+The second assertion saw the draft.read inspection grant created by the premature review.
+The fixture was set aside. Both final installations start fresh and run deny then reopen before review/retry.
+No queue or grant rows were edited to satisfy this control.

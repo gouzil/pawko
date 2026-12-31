@@ -1,0 +1,2 @@
+legacy_record new_query=unknown phone=pending
+new_record old_query=unknown old_phone=closed new_phone=rejected rollback_send=closed

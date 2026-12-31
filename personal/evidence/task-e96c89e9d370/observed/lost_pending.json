@@ -1,0 +1,128 @@
+{
+  "publishes.log": [
+    {
+      "pid": 85776,
+      "phase": "approved",
+      "kind": "approved",
+      "next_version": 1,
+      "written_digest": "a9683b85d2ac47803da1227ce0391d93d320eb06b1c447380f6fe61cade7f41c",
+      "outcome": "provision",
+      "fault": null
+    },
+    {
+      "pid": 85777,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 1,
+      "expected_digest": "a9683b85d2ac47803da1227ce0391d93d320eb06b1c447380f6fe61cade7f41c",
+      "next_version": 2,
+      "written_digest": "46d7bd544ce62550ebe1a468bfe1d8f8c88396939a8dd0c9135946f1d1c89050",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85777,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 2,
+      "expected_digest": "46d7bd544ce62550ebe1a468bfe1d8f8c88396939a8dd0c9135946f1d1c89050",
+      "next_version": 3,
+      "written_digest": "dc6ddb761129d28432d3fffa29278eeff734d9bf47863c20068a6602b6e072be",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "approved",
+      "kind": "other",
+      "expected_version": 3,
+      "expected_digest": "dc6ddb761129d28432d3fffa29278eeff734d9bf47863c20068a6602b6e072be",
+      "next_version": 4,
+      "written_digest": "5de53e42df78427815813cb4938e96d2447441e66ab100155198b58b69b6aa65",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 4,
+      "expected_digest": "5de53e42df78427815813cb4938e96d2447441e66ab100155198b58b69b6aa65",
+      "next_version": 5,
+      "written_digest": "fde673d8aa13a0848ce4c789234f71dbf8b1a63bc3cbd4eb2ea3bbc825a536d2",
+      "outcome": "unknown",
+      "fault": "unknown-write"
+    }
+  ],
+  "accepted.log": [
+    {
+      "version": 1,
+      "digest": "a9683b85d2ac47803da1227ce0391d93d320eb06b1c447380f6fe61cade7f41c",
+      "phase": "approved",
+      "operation": "7caf04dfa8249cfafef40d69a354674ce6dcb867caa90992274171b84832b49f"
+    },
+    {
+      "version": 2,
+      "digest": "46d7bd544ce62550ebe1a468bfe1d8f8c88396939a8dd0c9135946f1d1c89050",
+      "phase": "activation_pending",
+      "operation": "7caf04dfa8249cfafef40d69a354674ce6dcb867caa90992274171b84832b49f"
+    },
+    {
+      "version": 3,
+      "digest": "dc6ddb761129d28432d3fffa29278eeff734d9bf47863c20068a6602b6e072be",
+      "phase": "confirmed",
+      "operation": "7caf04dfa8249cfafef40d69a354674ce6dcb867caa90992274171b84832b49f"
+    },
+    {
+      "version": 4,
+      "digest": "5de53e42df78427815813cb4938e96d2447441e66ab100155198b58b69b6aa65",
+      "phase": "approved",
+      "operation": "bc1e10b05cab08611ad0d1da42e93a123734e21efbd7247240b17857cef4ba5b"
+    },
+    {
+      "version": 5,
+      "digest": "fde673d8aa13a0848ce4c789234f71dbf8b1a63bc3cbd4eb2ea3bbc825a536d2",
+      "phase": "activation_pending",
+      "operation": "bc1e10b05cab08611ad0d1da42e93a123734e21efbd7247240b17857cef4ba5b"
+    }
+  ],
+  "head.json": [
+    {
+      "version": 5,
+      "digest": [
+        253,
+        230,
+        115,
+        216,
+        170,
+        19,
+        160,
+        132,
+        140,
+        228,
+        199,
+        137,
+        35,
+        79,
+        113,
+        219,
+        248,
+        177,
+        166,
+        59,
+        195,
+        203,
+        212,
+        235,
+        46,
+        163,
+        187,
+        200,
+        37,
+        165,
+        54,
+        210
+      ]
+    }
+  ]
+}

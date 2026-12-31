@@ -1,0 +1,5 @@
+GUARD_SEED pid=76073 claimed=1; no build receipt or approval
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.73s
+thread 'signed_pages_without_model' (44571608) panicked at tests/offline_model/view.rs:1646:17:
+called `Result::unwrap_err()` on an `Ok` value: ()
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s

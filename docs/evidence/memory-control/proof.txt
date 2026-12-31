@@ -1,0 +1,30 @@
+memory exit=0 observed_processes=104 java_matches=0 elapsed_s=11.74 sampling_error=None
+test memory::durable::tests::control::emergency_stop_during_migration ... MEMORY_SWITCH control=EmergencyStop order=prepare>control>regrant>release result=Err(Denied) prepare=1 advances=0 reconciliation_writes=0 other_task=ok explicit_after_recovery=2 rollback=ok
+MEMORY_SWITCH control=EmergencyStop order=publish>unknown>control>reopen result=Err(Unknown) prepare=1 advances=1 reconciliation_writes=0 other_task=ok explicit_after_recovery=1 rollback=ok
+MEMORY_SWITCH control=EmergencyStop order=publish>control>late_receipt result=Err(Unknown) prepare=1 advances=1 reconciliation_writes=0 other_task=ok explicit_after_recovery=1 rollback=ok
+test memory::durable::tests::control::revocation_during_migration ... MEMORY_SWITCH control=Revoke order=prepare>control>regrant>release result=Err(Denied) prepare=1 advances=0 reconciliation_writes=0 other_task=ok explicit_after_recovery=2 rollback=ok
+MEMORY_SWITCH control=Revoke order=publish>unknown>control>reopen result=Err(Unknown) prepare=1 advances=1 reconciliation_writes=0 other_task=ok explicit_after_recovery=1 rollback=ok
+MEMORY_SWITCH control=Revoke order=publish>control>late_receipt result=Err(Unknown) prepare=1 advances=1 reconciliation_writes=0 other_task=ok explicit_after_recovery=1 rollback=ok
+test memory::durable::tests::idle_switch_fences_old_executor_and_reopens_new_provider ... MEMORY_SWITCH idle=applied provider=memory-indexed old_executor=stale replay=rejected objects=3
+test memory::durable::tests::incompatible_reopen_reports_reason_without_mutating_anchor_or_candidates ... MEMORY_SWITCH incompatible_reopen=reason_only selected=memory-future effective=unknown mutations=0
+test memory::durable::tests::pending_migration_switch_and_reopen_keep_original_provider_and_new_write ... MEMORY_SWITCH pending_migration=unavailable provider_kept=memory-ordered newer_write=updated reopen=consistent retry=applied
+test memory::durable::tests::pending_write_switch_and_reopen_fence_old_executor ... MEMORY_SWITCH pending_write=blocked_by_switch old_cas=unavailable old_executor=stale provider=memory-indexed preference=confirmed orphan_not_published=1
+test memory::durable::tests::rollback_after_reopen_keeps_deleted_and_revoked_hidden ... MEMORY_SWITCH rollback_provider=memory-ordered deleted_hidden=1 revoked_record_hidden=1 revoked_permission_hidden=1 reopen=consistent
+test memory::durable::tests::unknown_switch_blocks_then_read_only_reopen_never_prepares_or_advances ... MEMORY_SWITCH unknown=blocked read_only_reopen=ok prepare_calls=3 advance_calls=3 duplicate_submit=rejected
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 2.95s
+native exit=0 observed_processes=10 java_matches=0 elapsed_s=2.06 sampling_error=None
+isolation exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+MEMORY_ISOLATION default_artifacts=2 markers_absent=6
+native-test exit=0 observed_processes=128 java_matches=0 elapsed_s=12.41 sampling_error=None
+test result: ok. 159 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.74s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+memory-feature exit=0 observed_processes=8 java_matches=0 elapsed_s=7.37 sampling_error=None
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 146 filtered out; finished in 3.11s
+features exit=0 observed_processes=44 java_matches=0 elapsed_s=2.51 sampling_error=None
+deps-compare exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+MEMORY_DEPS java_markers=0
+MEMORY_DEPS default_equals_experimental_memory=1

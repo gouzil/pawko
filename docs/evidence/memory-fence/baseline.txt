@@ -1,0 +1,16 @@
+151742b detached policy after prepare, before CAS.
+memory exit=101 observed_processes=117 java_matches=0 sampling_error=None
+BASELINE child=Ok(()) published=Ok(true)
+BASELINE late=true exit=Some(42) published=true
+BASELINE child=Ok(()) published=Ok(true)
+BASELINE late=false exit=Some(42) published=true
+cancelled operation published
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.14s
+
+Negative control on new fixture: replace the three .with_operation(operation, |policy| dispatches with .with_policy(|policy|.
+memory exit=101 observed_processes=7 java_matches=0 sampling_error=None
+  left: Ok(())
+ right: Err(Denied)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.02s
+assertion failed: spawn(&dir, recovery).wait().unwrap().success()
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.32s

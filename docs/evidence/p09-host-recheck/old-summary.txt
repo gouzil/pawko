@@ -1,0 +1,6 @@
+example exit=0 observed_processes=117 java_matches=0 elapsed_s=4.46 sampling_error=None
+relay exit=0 observed_processes=11 java_matches=0 elapsed_s=1.07 sampling_error=None
+outside exit=0 observed_processes=21 java_matches=0 elapsed_s=1.32 sampling_error=None
+revoke exit=0 observed_processes=9 java_matches=0 elapsed_s=2.51 sampling_error=None
+prior exit=0 observed_processes=1 java_matches=0 elapsed_s=0.08 sampling_error=None
+native-test exit=0 observed_processes=51 java_matches=0 elapsed_s=4.55 sampling_error=None

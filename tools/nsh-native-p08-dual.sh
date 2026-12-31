@@ -113,6 +113,7 @@ if [ "$mode" = native-index ]; then
         tests::rejects_expired_certificate_even_when_official_signature_verifies \
         tests::verifies_and_preserves_monotonic_floor_and_revocation
     run_exact pawko_personal_shared "$out/source/personal/shared/Cargo.toml" \
+        policy::tests::scope_and_revocation_are_checked_on_every_use \
         page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes
     exit 0
 fi

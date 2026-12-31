@@ -1,0 +1,2 @@
+   Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.15s

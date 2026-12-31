@@ -1,0 +1,5 @@
+GUARD_SEED pid=92991 claimed=1; no build receipt or approval
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.71s
+LIVE_reopen Object {"inputs": Object {"total": Number(30000), "ids": Array [String("adult1"), String("adult2"), String("child")], "weights": Array [Number(5), Number(6), Number(7)]}, "amounts": Array [Number(8333), Number(10000), Number(11667)]}
+GUARD_CHECK pid=93048 signed candidate and alternate request denied at preview/prepare/resume even with injected intent; corrupt/missing denied; no duplicate claim or activation; old page/input/title intact
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s

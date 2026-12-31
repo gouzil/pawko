@@ -1,0 +1,72 @@
+ahash v0.8.15
+base64 v0.22.1
+bitflags v2.13.2
+block-buffer v0.10.4
+block-buffer v0.12.3
+cc v1.16.0
+cfg-if v1.0.5
+const-oid v0.10.3
+cpufeatures v0.2.17
+cpufeatures v0.3.2
+crypto-common v0.1.7
+crypto-common v0.2.2
+curve25519-dalek v5.1.1
+digest v0.10.7
+digest v0.11.3
+digest v0.11.3 (*)
+ed25519 v3.0.0
+ed25519-dalek v3.0.0
+fallible-iterator v0.3.0
+fallible-streaming-iterator v0.1.9
+find-msvc-tools v0.1.18
+generic-array v0.14.7
+generic-array v0.14.7 (*)
+getrandom v0.3.4
+hashbrown v0.14.5
+hashlink v0.9.1
+hybrid-array v0.4.16
+hybrid-array v0.4.16 (*)
+itoa v1.0.19
+jobserver v0.1.36
+libc v0.2.192
+libsqlite3-sys v0.30.1
+memchr v2.8.4
+nsh-package v0.11.1
+nsh-package v0.11.1 (*)
+once_cell v1.21.4
+pawko-personal-shared v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared)
+pawko-personal-trust v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/trust)
+pkg-config v0.3.34
+proc-macro2 v1.0.113
+proc-macro2 v1.0.113 (*)
+quote v1.0.47
+quote v1.0.47 (*)
+rusqlite v0.32.1
+rustc_version v0.4.1
+semver v1.0.28
+serde v1.0.230
+serde_core v1.0.230
+serde_derive v1.0.230 (proc-macro)
+serde_json v1.0.154
+serde_json v1.0.154 (*)
+sha2 v0.10.9
+sha2 v0.11.3
+sha2 v0.11.3 (*)
+shlex v2.0.1
+signature v3.0.0
+smallvec v1.16.7
+subtle v2.6.1
+syn v3.0.12
+syn v3.0.12 (*)
+thiserror v2.0.26
+thiserror-impl v2.0.26 (proc-macro)
+typenum v1.20.1
+unicode-ident v1.0.27
+vcpkg v0.2.15
+version_check v0.9.5
+zerocopy v0.8.66
+zeroize v1.9.2
+zmij v1.0.23
+zstd v0.14.6
+zstd-safe v8.5.0
+zstd-sys v2.2.1+zstd.1.6.0

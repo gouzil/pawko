@@ -1,16 +1,20 @@
 import AppKit
 import Foundation
 
+@_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
+
 final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
     private var window: NSWindow!
     private let draft = NSTextField(string: "")
+    private let send = NSButton(title: "发送", target: nil, action: nil)
     private let status = NSTextField(labelWithString: "语音未开启")
     private let title = NSTextField(labelWithString: "Pawko · 主对话")
     private let history = NSTextField(wrappingLabelWithString: "")
     private let mute = NSButton(title: "静音 / 继续", target: nil, action: nil)
     private let end = NSButton(title: "结束语音", target: nil, action: nil)
     private let result = NSTextField(wrappingLabelWithString: "")
-    private var updating = false
+    private var updating = false, editable = false
+    private var contextId = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 420),
@@ -22,7 +26,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         draft.isEnabled = false
         draft.delegate = self
         title.font = .boldSystemFont(ofSize: 18)
-        let send = NSButton(title: "发送", target: self, action: #selector(sendText))
+        send.target = self; send.action = #selector(sendText); send.isEnabled = false
         mute.target = self; mute.action = #selector(muteVoice); mute.isEnabled = false
         end.target = self; end.action = #selector(endVoice); end.isEnabled = false
         let open = NSButton(title: "打开主窗口", target: self, action: #selector(openMain))
@@ -60,23 +64,31 @@ final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         switch kind {
         case "draft":
             if draft.stringValue != value { updating = true; draft.stringValue = value; updating = false }
-            draft.isEnabled = true
+            draft.isEnabled = editable; send.isEnabled = editable
+        case "editable": editable = value == "1"; draft.isEnabled = editable; send.isEnabled = editable
+        case "yield":
+            emit("draft", contextId + "\t" + draft.stringValue)
+            editable = false; draft.isEnabled = false; send.isEnabled = false; emit("yielded", value)
         case "status": status.stringValue = value
+        case "contextId": contextId = value; draft.isEnabled = false; send.isEnabled = false
         case "voicecontrols": mute.isEnabled = value == "1"; end.isEnabled = value == "1"
         case "result": result.stringValue = value
         case "context": title.stringValue = "Pawko · " + value; draft.placeholderString = value + "草稿"
         case "history": history.stringValue = value
         case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_TESTING
-        case "test-edit": draft.stringValue = value; emit("draft", value)
+        case "test-edit": if editable { draft.stringValue = value; emit("draft", contextId + "\t" + value) }
         case "test-close": window.performClose(nil)
+        case "test-open": openMain()
+        case "test-draft-state": emit("test-report", draft.stringValue)
+        case "test-voice-state": emit("test-report", status.stringValue + "|" + (mute.isEnabled ? "1" : "0") + "|" + (end.isEnabled ? "1" : "0"))
         #endif
         default: break
         }
     }
-    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", draft.stringValue) } }
-    @objc private func sendText() { emit("send", draft.stringValue) }
-    @objc private func muteVoice() { emit("mute", "") }
+    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + draft.stringValue) } }
+    @objc private func sendText() { if editable && pawkoRoute(1, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + draft.stringValue) } }
+    @objc private func muteVoice() { emit("mute", status.stringValue == "语音已静音" ? "resume" : "mute") }
     @objc private func endVoice() { emit("end", "") }
     @objc private func openMain() { emit("open", "") }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }

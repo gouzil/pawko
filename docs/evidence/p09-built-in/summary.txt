@@ -1,0 +1,8 @@
+prior exit=0 observed_processes=9 java_matches=0 elapsed_s=2.84 sampling_error=None
+p09 exit=0 observed_processes=7 java_matches=0 elapsed_s=0.47 sampling_error=None
+supervisor exit=0 observed_processes=13 java_matches=0 elapsed_s=0.98 sampling_error=None
+native exit=0 observed_processes=11 java_matches=0 elapsed_s=1.56 sampling_error=None
+native-test exit=0 observed_processes=68 java_matches=0 elapsed_s=5.37 sampling_error=None
+features exit=0 observed_processes=44 java_matches=0 elapsed_s=1.93 sampling_error=None
+p10-feature exit=0 observed_processes=18 java_matches=0 elapsed_s=4.00 sampling_error=None
+m03 exit=0 observed_processes=13 java_matches=0 elapsed_s=1.31 sampling_error=None

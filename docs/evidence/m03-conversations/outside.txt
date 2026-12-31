@@ -1,0 +1,10 @@
+case deny
+case revoked
+case reject
+case approve-loss
+case approve
+case missing
+case interrupted
+case duplicate
+case damaged
+P08 external scenarios passed

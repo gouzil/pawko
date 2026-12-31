@@ -1,0 +1,247 @@
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[10807]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/reopen-0b7.lzAx6c9j/target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-macros` (lib) generated 1 warning
+   Compiling nsh-personal-offline-model v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-a0b854a2883a/native)
+warning: fields `caps_json` and `source2` are never read
+   --> tests/activation_transaction.rs:617:5
+    |
+615 | struct Artifacts {
+    |        --------- fields in this struct
+616 |     root: PublicKey,
+617 |     caps_json: String,
+    |     ^^^^^^^^^
+...
+624 |     source2: String,
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[51570]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/reopen-0b7.lzAx6c9j/target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-personal-offline-model` (test "activation_transaction") generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 1.94s
+     Running tests/activation_transaction.rs (/private/tmp/reopen-0b7.lzAx6c9j/target/debug/deps/activation_transaction-f5e028f7f843704d)
+
+running 1 test
+BUILDER_OK pid=51671 signed=false signer_only_denied=true
+SIGNER_OK pid=51672 packages_signed=4 keys_persisted=false v1=ff4011cbdca3300165331a3ebff42c3565150ffdb721e5ffd64669cfa2e499a3 v2=23b7180b2a5b0de75312d46264549ef7737ba03124b6ea1591f8fddeb168aa57
+SIGNER_ISOLATION packages_signed=4 keys_persisted=false signer_pid=51672 builder_pid=51671 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg,v3.nshpkg
+UPGRADE_PROCESS pid=51572 loaded_text=2 jvm_images=0
+APPROVED pid=51681 version=1 digest=d0af86068c68aea8ff7f28cf8d4fbbde3246a30d1015e6daf009d2520740f7c8 operation=3970641da7aaf005f35c03ecaf8be9f57cc4cdee929ec4c912b25843d110096e
+UPGRADE_DENIED offline reason=upgrade not approved old=2 draft=preserved
+APPROVED pid=51690 version=1 digest=b2d5fcc261cc89ffb81a1327c6a8ce32d252f52c0da238306d18e0984f43bb20 operation=dc09c602c797ff224036e97f677c9e10f3b4a5ca6ce2abf449179217d0149866
+UPGRADE_OK reconnect build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+APPROVED pid=51698 version=1 digest=d4aa708a3db0b77d57882a2d4ff67d0019bf1f9d9d05195dd2e47bf9579737d2 operation=7238a4c97afb3e862d7a578b15ce3aceda3187796b816e9923b536d3c1af97bb
+UPGRADE_DENIED decline reason=upgrade not approved old=2 draft=preserved
+APPROVED pid=51701 version=1 digest=264267ea01b47f6886b0bfb84277f9262b9ee57a558d6e085697c7038a4d6fb4 operation=85a6ec78b68c0e25c90f8849910540a0a0061fd50dd51c0610994038ae935ab4
+UPGRADE_DENIED wrong_base reason=protected base mismatch old=2 draft=preserved
+APPROVED pid=51712 version=1 digest=48c33077ef912ab4be59671f49a4fad6e3ec027e2ba8af03e41d5356df2b1d3f operation=5c86f61f3b7c4341e369dd2b364386f2ec101cd3651f0ede6a143a1ca863d0b1
+UPGRADE_DENIED capabilities reason=protected candidate mismatch old=2 draft=preserved
+APPROVED pid=51715 version=1 digest=192b883db2b30688dc3e13335085829137de50b72c002a65430b21c4661ec9e0 operation=1f302c6fc5365c4eff4f286922f43ce266037bbbefd978ec261622728f8d1ded
+UPGRADE_DENIED corrupt reason=the signature does not verify old=2 draft=preserved
+APPROVED pid=51718 version=1 digest=497615acb2a8ac1bc14aa0e6c810fd1045db91620cc691101927729f81af670d operation=a1d8b84df8c81d4c9080770b6c5e6d90c4e4f5e55fb1a24672430775073527a1
+UPGRADE_DENIED replay reason=upgrade approval version mismatch old=2 draft=preserved
+APPROVED pid=51721 version=1 digest=5a2088a7849c7d7183a4f1496c8e84a6a4e3ab684a14b8196396b9a4268cfa20 operation=edaa4c41f61abd8c6f9c2a2f43ab7da0e1bf5c1063b7a71d4e9dd66c7efd9df1
+UPGRADE_DENIED revoked reason=stale or denied old=2 draft=preserved
+APPROVED pid=51724 version=1 digest=58ee3bf873ba63b268e4fb702ba855238c7a1942dd874be093183ffb8a30279c operation=dc622b1094d1e7bd21ce41819ecc1f4f0d77db78fa73c60e687e9de0e4b590b9
+UPGRADE_DENIED pending reason=activation outcome unconfirmed old=2 draft=preserved
+APPROVED pid=51726 version=1 digest=def12404e1e2c6cba9f2471a800f26ac1db507bfa1c74884e77b6c3a6f36f1b7 operation=51b2a29a465e9e4d9e67501238310aad6a47c0f4a29ce50d046813e850ae058d
+UPGRADE_DENIED started reason=activation attempt mismatch old=2 draft=preserved
+APPROVED pid=51728 version=1 digest=4e633a79664ad7122401197210820232eb40082301bee7391cbcb3c35abae48e operation=992782731b1c741d97a123f5ce5ae9a80c72697242be35e94b578d76c91a4095
+UPGRADE_DENIED marker reason=activation evidence unavailable old=2 draft=preserved
+APPROVED pid=51730 version=1 digest=fedd564fffcb8e69d7dcb09990587da700e2f70cd1f1db7be062a04ecd088d5a operation=83a83e9c91b4500afbf1f76897252c7fee8dbb660d27cac74e05e26374b6d1a9
+UPGRADE_DENIED floor reason=current trust mismatch old=2 draft=preserved
+APPROVED pid=51738 version=1 digest=120d59093abdd288a6dd37b7030d6d80b086c64733962724dcacd598207bf8cd operation=4bdb52af26091e010955bdf9dcf8ee0e9c3c364f9905e907b4e9c078fd6378ff
+UPGRADE_DENIED lost_approval reason=activation head outcome unknown old=2 draft=preserved
+APPROVED pid=51746 version=1 digest=8a46108668c5c403fa7abc0a4cba0369bc4ae5f37d3a042361b1301a1dd4243f operation=bdcb047bbaf2936fc2d7b9bce2bd8ee5c3f7d41c0fe30191ae186b93b6aafa7d
+UPGRADE_DENIED interrupted reason=activation head outcome unknown old=2 draft=preserved
+APPROVED pid=51748 version=1 digest=26f35a2353a05603104387ee4d5934937f2926d7c648ab59a304714b15baca03 operation=a19fa8b68f97233136fbfd1824e1d97c302b9ac18e4768a013edb19960a2d9e5
+UPGRADE_REVOKED_AFTER_PREPARE blocked=true old=2
+APPROVED pid=51750 version=1 digest=e4956b12dfb192e90ec839b2edc56b579086fad7644c7abd0abf64fd1461fce3 operation=3c0d54ecbdc4611661197ce59ff2734ea340a969e14ab8b8b49e3835ad0aa9d3
+UPGRADE_OK pending_commit build=3 head=6 attempts=7 accepted=6 activations=2 replay=false draft=preserved
+APPROVED pid=51752 version=1 digest=8e3524bf8f9145a6ac88c867e768093ae2dc18ee206166ff3d744ef39b21b41c operation=eb8d33af5d9e61a494a5b683adfe5377442270191278135818c3097ac7e50afa
+UPGRADE_HISTORY_MISSING_BLOCKED old=2
+APPROVED pid=51754 version=1 digest=cfaf3e0de0884f4a550116465ce3d19b30689f03bf5f67f43d6b0dc0c24a2924 operation=53b8ee8dcc07374957e519788af349ac93f5fe58d9cfd458be570e24d3c31f89
+UPGRADE_PENDING_LOST blocked=true old=2 no_retry=true
+APPROVED pid=51756 version=1 digest=720ed1c359803b4754ee6be7ccda99349ce516853377faf550421a2c92b5b9b1 operation=884715b31bd719278ab6079ab3c3c2c89b2179bf0d7d9e5ffbbf950e6f5d8182
+UPGRADE_OK lost_confirmation build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+APPROVED pid=51765 version=1 digest=d7a79e14a6fba7cfb565f3d85a8c84772670cb58b8421b668a7ce02577f5734c operation=f63573a65461a0a02f616f883e8a44555b6115e1399fa569dae87c3a21f9c04d
+UPGRADE_LATE_CALLBACK_DENIED stale_start=true
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+APPROVED pid=51852 version=1 digest=465117683894247456023a526be67a743833b2b5c3e88d6dc58c10114f98f53f operation=ae6e9f346dfdaa47e0ef41ded91340b6247fea5fb85520fd5ae8c647df997312
+DEFAULT_CONVERSATION_DENIED preview_prepare_resume=conversation build authority unavailable
+APPROVED pid=51854 version=1 digest=4f9c31c87d32d6ffecb1aef773c334f4b216d9b638f9887f81148fa90a1359ae operation=f72ef654ce33a71b74f6f31028c75623e7144dfdc5594339bf3ddd781eb61a85
+ACTIVATED changed=true
+INSPECT_CONFIRMED version=3 digest=e1392aed6a10b68007e28d2258698315d1b3c4431564729639abeab07d2b1420 build=2 pending_digest=04d95f7bd2cbd56ee6b397f067961ec116985522e5f515d0d9c48a9486d63fa7 pid=51862
+INSPECT_BUSY_DENIED installation busy
+HAPPY confirmed version=3 pending_publish=1 confirm_publish=1 activation_rows=1 floor=2
+ACTIVATED changed=false
+CONFIRMED changed=false
+RECOVERED confirmed version=3 digest=e1392aed6a10b68007e28d2258698315d1b3c4431564729639abeab07d2b1420 build=2 pending_digest=04d95f7bd2cbd56ee6b397f067961ec116985522e5f515d0d9c48a9486d63fa7 fence_changed=false
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+REOPENED bytes=2904
+ORDINARY_CHANGE_DENIED preview=confirmed experimental activation requires protected upgrade resume=denied
+PAGE_OK pid=51874 title=Local_title healthy=1 slider_equal=true signer_only_denied=true source_from_prepared=true
+APPROVED pid=51875 version=1 digest=869224217f6d42e92bde8ad067a76bc0250eec2b1c5a8b9b00bc3a7324043284 operation=d99c88eb780b1bfe0daa6229f0c9c5168772e948b3a5ce86154c1fcc73f8dc3c
+INSPECT_PENDING_COMMITTED version=2 digest=965456f3965fae81dc5a78bc8ba5fff8d42ac6922532aee4691f79b35516a9d4 build=2 pending_digest=965456f3965fae81dc5a78bc8ba5fff8d42ac6922532aee4691f79b35516a9d4 pid=51877
+LOST_RECEIPT_ORDINARY_CHANGE_DENIED ORDINARY_CHANGE_DENIED preview=protected activation requires recovery resume=denied
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+CONFIRMED changed=true
+INSPECT_CONFIRMED version=3 digest=585bef3a9e4ca0779be472d902abd4f82dcad48bb0c1d4d13b1f595a68bd4df5 build=2 pending_digest=965456f3965fae81dc5a78bc8ba5fff8d42ac6922532aee4691f79b35516a9d4 pid=51883
+REOPENED bytes=2904
+CONFIRMED changed=false
+LOST_RECEIPT_PENDING_AND_CONFIRMED_OK readonly_inspect=2 visible
+APPROVED pid=51891 version=1 digest=f2061439af60eecf34c3a6b5c1fba053bfe826b3e23f2964832783cc359cfd73 operation=46c0081d6fa70265fe77d54c4d1c1d323243b1c1a0314ecc8634c96ec3617568
+RECOVERED pending_confirmed version=3 digest=92c9b80f92fd31121dfaf3ce1e1b0db3a290a63444373a247a4d88b603baa010 build=2 pending_digest=ebde36912b6a2aa433bdab90424221db4ec1d285140726f12240aa6a68b66cfb changed=true
+LOST_RECEIPT_RETRY_RECONCILED ordinary_retry_blocked=true recover_confirmed_once=true activation=1
+APPROVED pid=51895 version=1 digest=a37534e43467048bebae0887476a00c0d3caa93c1433b7fa242cfcca9307f2b3 operation=20b6c922b680f8de47ecf43c9b562075633261958e7c29857ec43d9d70f542ed
+INSPECT_ERROR pid=51897 activation evidence unavailable
+AFTER_ACCEPT_UNKNOWN_BLOCKED no_republish=true no_activation=true attempts=0
+TRUST_AHEAD_SQLITE_UNCOMMITTED_CONFLICT_BLOCKED recover=conflict clear=denied
+APPROVED pid=51904 version=1 digest=cd2247796aaebd9c637f45483b0d4c5866149fc4edea9cae553a06296ce5fd97 operation=04c7cb5efcbf67cf648cec6d2d86751a5f1ea1c677542019a94ddcce141ada37
+INSPECT_ERROR pid=51906 activation evidence unavailable
+CAS_PENDING_CONFLICT_DENIED floor=1 activation=0 competing_head=v2
+APPROVED pid=51908 version=1 digest=4ae25d83a80482aa0c52bf57777ce09f132c0684b96b73b1d24cf0772210fd3c operation=6bab9371fc3054fa40efe276c9d395e830310d20e7123c2dbf0f35ac186c51cb
+INSPECT_ERROR pid=51910 protected record scope mismatch
+CAS_CONFIRM_CONFLICT_DENIED committed_pending=true activation=1 no_confirmed=true
+APPROVED pid=51913 version=1 digest=e0a29f666dbb701a55065d2e7ef57df991a1ffecaacce6ae19797a7e715022dc operation=6d5782486b61292e1022a9f69199464569ddb41b678700e865e946220788a83c
+INSPECT_ERROR pid=51915 activation evidence unavailable
+UNKNOWN_PENDING_WRITE_BLOCKED head_pending=true no_republish=true activation=0
+APPROVED pid=51918 version=1 digest=5c474122f13d42cf5bafcc91d9cfd6850f7c31c8c9153307c1a3a14ffa00ee01 operation=a15cd7f29b08a63e56c025f67056a019a44bbf391508b4a06644f65a79b286a8
+INSPECT_ERROR pid=51921 activation evidence unavailable
+UNKNOWN_NOWRITE_FENCED blocked=true no_republish=true no_activation=true fence=started
+APPROVED pid=51922 version=1 digest=db5b7851a8ac62b34f6389d860f4bb8c88491b7ccb278ce8d4ddacbbd1af7dad operation=be35b259e7acde5313e195bd0325a5d7b4764e3d9f241b05703374c7e82dbb1e
+INSPECT_CONFIRMED version=3 digest=db193e6cce036031b066a11ab28139c0f0a782cd22bcbb71147b3b4d7efd9547 build=2 pending_digest=f65b45756a9ff9cc48b0b501b798e73866e0197ab0476e83eb9b8010b1ba84e0 pid=51973
+REOPENED bytes=2904
+UNKNOWN_CONFIRM_WRITE_READONLY_CONFIRMED publish_once=true activation=1
+APPROVED pid=51982 version=1 digest=55712d3c2e7eb5e50554486cb895fd56bc78cfa364ce266bfdb6c3269e863095 operation=56d1ced4c5fd4074355e38aa66c5c131a3430653fe5ef76f04728bd08f69a01b
+INSPECT_PENDING_COMMITTED version=2 digest=9e7833a26d7444065cccea764c10df5d329897a9aa284190dba8d78ef7655053 build=2 pending_digest=9e7833a26d7444065cccea764c10df5d329897a9aa284190dba8d78ef7655053 pid=51985
+CONFIRMED changed=true
+CONFIRM_WRITE_FAILURE_BEFORE_PUBLISH pending_preserved=true retry_confirmed_once=true
+APPROVED pid=51988 version=1 digest=09fbf634b929b7856ecd95349126c049b1384b53a90b8e0d95fffd5915da361a operation=0f1062f71724545565e09ee978aca8ffa54211882787b32244c73e455c482b42
+INSPECT_PENDING_COMMITTED version=2 digest=cc304dc8f4545e3c8d6b16408f5ad83214ed33857cfca93a05cc934954ce772a build=2 pending_digest=cc304dc8f4545e3c8d6b16408f5ad83214ed33857cfca93a05cc934954ce772a pid=51993
+CONFIRMED changed=true
+CONFIRM_UNKNOWN_NOWRITE pending_preserved=true retry_confirmed_once=true
+APPROVED pid=51995 version=1 digest=8d03d8cbdc0d11b8a80afe4664df0257e2fe5564d2b9296d5aba8bed850edfaf operation=273f1ad5c29ffae6f0baa8a7c2224ad8c17000f0a8d7954e69d393aa1bca025c
+INSPECT_ERROR pid=51997 pending record unavailable
+TORN_CONFIRMATION_DENIED pending_binding_rejected=true attempts=0 activation=1
+APPROVED pid=52005 version=1 digest=3677f6098bec9a1a4c7cb535ff4aa8d4478c1101e69f29dc358d50f9be29e63d operation=1a4d8296f41ad02a4ab988e19ed08c149f5b32f2315f284554614ff48e2676ec
+INSPECT_ERROR pid=52019 activation evidence unavailable
+TORN_PENDING_DENIED malformed_pending=1 publish=0 activation=0 clear=denied
+APPROVED pid=52023 version=1 digest=4352e85d1ea75d7d4088700ff75d84d41632525f44e10b211dd167a7fa8e80e7 operation=9d80483813cef16d8b89617f41d4431d61b8ff517521bbc1d0b4842c4975b3fc
+INSPECT_ERROR pid=52025 candidate missing
+COMMITTED_MISSING_CANDIDATE_DENIED inspect_confirm_reopen_start=rejected attempts=0
+APPROVED pid=52030 version=1 digest=925b9c9d37f845bf93c9cd8022e447eb52af4d4001d0224b53dafe5d1c3642a0 operation=d71e57af4d9a8023cdf6796b23b70be7777cf1c2366781bae193dd0284006341
+INSPECT_ERROR pid=52032 protected activation mismatch
+COMMITTED_MISSING_ACTIVATION_DENIED inspect_confirm_reopen_start=rejected attempts=0
+APPROVED pid=52040 version=1 digest=3e30a5a0db2363fe7743c581c54afef818f299395111bb87005670c04de115f7 operation=01a38b9f5cca857d947e83ebbdd4e241a7ceb09c6361dd9beb4d3c9a5a675f1d
+INSPECT_ERROR pid=52042 activation attempt mismatch
+INSPECT_ERROR pid=52047 activation attempt mismatch
+INSPECT_ERROR pid=52052 activation attempt mismatch
+INSPECT_ERROR pid=52057 activation attempt missing
+CONFIRMED changed=true
+INSPECT_CONFIRMED version=3 digest=ad467d5bc4de4dd852838b4a3a02e6bd532bd00a59a18533ca7d7c20e7427881 build=2 pending_digest=d0d52ce46042e5c29eb208652fe16bfa81b16017084f616f8598899f893b97ef pid=52068
+ATTEMPT_FENCE_TAMPER_REJECTED confirmed_before_pending=1 bogus=1 wrong_operation=1 missing=1 republish=0 recovered_confirm=1
+APPROVED pid=52069 version=1 digest=5d7e683722981c0f9bf4d375e0df084b4df63d01969ca71acddd7f1c262874de operation=dd2cdfa10d97ddea759ad83cd9ebaaa6e4e9bff0fa07981b9c3978678c1b4b5b
+INSPECT_ERROR pid=52071 pending record mismatch
+TORN_BINDING_DENIED approved_predecessor_rejected=true attempts=0
+APPROVED pid=52081 version=1 digest=0772795a7d7147c279e561263e360b764ccdd4f82ab068ceb2e018e034127513 operation=7cd98e29d13e9aa3474ee8fd4a0ddd7f8576baa87398db0924823917589f508e
+MISMATCH_REJECTED missing-request error=request missing publishes=1 activation=0
+APPROVED pid=52085 version=1 digest=118347f34c5f65a492bd5b1017ec24b665e03551b4978cc6eb1f6234b4c91be4 operation=5d6affd37f58c5254af874ef578956151670d60687de431178109e9ca3936cf4
+MISMATCH_REJECTED missing-candidate error=candidate missing publishes=1 activation=0
+APPROVED pid=52087 version=1 digest=b936e915780cc00790f8d6acf2e2d6653bff2b80cd2a84120e80919dca7db582 operation=c9776e5d325eeee49ac192f0b14b14562fadb412ad8507190c76a511c6364080
+MISMATCH_REJECTED missing-intent error=intent mismatch publishes=1 activation=0
+APPROVED pid=52089 version=1 digest=f064a28dbb626ce463bbcac84e036a2a3bee0afd18ed4992b5fde8dd79eb50f6 operation=f14648c00b5f344af4fba5fca1f0a82320fb0b043d982716c5caf207f5f226f9
+MISMATCH_REJECTED unclaimed-request error=protected request mismatch publishes=1 activation=0
+APPROVED pid=52156 version=1 digest=50115563799fc187bf376980ccce6fea3ca746ac76c7cce56b5286871a682987 operation=11f5ec9842c49ffe78cdc1ea43061a28d664a6e19235a3c08ea3f293b8f591b1
+MISMATCH_REJECTED other-unresolved error=other build unresolved publishes=1 activation=0
+APPROVED pid=52158 version=1 digest=97c6583b8744d08a6da65227a807077bde91f421dc09bd3bbddc44ebd6152b62 operation=a8f5d5cf4679e50527b360add27dab6f15b2bfb8eb94eec88d5001486b750eb0
+MISMATCH_REJECTED wrong-base-current error=protected base mismatch publishes=1 activation=0
+APPROVED pid=52160 version=1 digest=ddae8c367a77ef488d4f6d59b8760dfbb451beb517ecdf4d87d27cbc8d61c975 operation=0b8a982a7873c6bd4fcbac56b717a1b1b4d58d2800fa0fd983e5d0ceeb546e4e
+MISMATCH_REJECTED unexpected-floor error=protected base mismatch publishes=1 activation=0
+APPROVED pid=52162 version=1 digest=c84932198e6ffd6232a4eb7ef499ea534be7ccf2ff459ba2bbc780a3b2957dd6 operation=493fe219e68b2fa802e1e52ade3bc58e0055ee7ae15760b0f5bce31e30f3ef2d
+MISMATCH_REJECTED missing-head error=protected head unavailable publishes=1 activation=0
+APPROVED pid=52164 version=1 digest=5301817b064f53100b290b873c0d98700ba9561803e8a907edb3f33774075fe6 operation=c2e37e282ea22b80f84bbbd175afd98c57ef807dd9960d366ff4cbd738d78732
+MISMATCH_REJECTED head-scope-mismatch error=protected record scope mismatch publishes=1 activation=0
+APPROVED pid=52166 version=1 digest=f7c7fbb9aa385794a5f728f20fd807200b3918247cb8ed3e0553dd54d188a121 operation=c13e44bc871b8f68bc5dcbbb9a00f8e3901479785000cafdc3f0ca4acd1c75d3
+MISMATCH_REJECTED head-operation-mismatch error=protected operation mismatch publishes=1 activation=0
+APPROVED pid=52168 version=1 digest=a3533a2e7bc161397c536f291820f7f7bc79c9052e0ab33e9f79a7852401e662 operation=714b50307b1ce3c979422bd162ab59d5f61269d1d9907b352527a11ebf6d91be
+MISMATCH_REJECTED head-output-mismatch error=protected candidate mismatch publishes=1 activation=0
+APPROVED pid=52172 version=1 digest=380d3494a6a94af1d73847ddefa9691cd1b6cf1a6e3efbb9734647ec260efd66 operation=0616ce8c43f8ece650767048c559624c49549354a937c9db1a48ab4f9ba33a8f
+MISMATCH_REJECTED head-torn-pending-digest error=protected record invalid publishes=1 activation=0
+APPROVED pid=52185 version=1 digest=991df8283f24da1c7e77e6b1cbc030a79d51d44daf62d680b58ddbcd66371fc6 operation=0398ed50279cf286ef06abd489f6022217cb5d1697728d75eb735425f52b024f
+MISMATCH_REJECTED wrong-attestation error=candidate attestation mismatch publishes=1 activation=0
+APPROVED pid=52188 version=1 digest=2ecedcbb180a5ef2811b42bf102e71c4131e00bc1082947e76ee73389419ba15 operation=ad11609b09a7b49b5b0cdfc8095a9c33eb72920046eaf2616b8bdde985ef2a94
+MISMATCH_REJECTED revoked-ticket publishes=1 activation=0
+APPROVED pid=52191 version=1 digest=bcd7d59543248cb7d15fff1248723c6b03fd2992aa7f8ad1489529482355f900 operation=f85960fbf5617e183aa16aa41778e96e7bad42dabaa9f27a0e8a3afcfcbc42f7
+INSPECT_ERROR pid=52193 pending record unavailable
+REOPENED bytes=2904
+INSPECT_ERROR pid=52197 activation evidence unavailable
+INSPECT_ERROR pid=52200 installation authority blocked
+INSPECT_ERROR pid=52201 installation identity mismatch
+TAMPER_CONFIRMED_DENIED missing-pending-record marker-mismatch blocked-gate identity-mismatch rejected attempts=0
+APPROVED pid=52202 version=1 digest=9749cbdb6cc519fe6d185b6840207272ffc5df4822f8e314a3480ebe4a8aa47d operation=f919d5b00fb26c4b8b3e2a5699a528b388a6b6794dbccefd6e4f596ad5cdeccd
+RECOVERED confirmed version=3 digest=bd55cfde6a81421f3720b04e645caa9ebb959132fc6324b17f114e2ee78e0fc7 build=2 pending_digest=fe8e755bb0ea52a99d25c73f655d8241f9d536886298c59beae5d3555b350941 fence_changed=true
+RECOVERED confirmed version=3 digest=bd55cfde6a81421f3720b04e645caa9ebb959132fc6324b17f114e2ee78e0fc7 build=2 pending_digest=fe8e755bb0ea52a99d25c73f655d8241f9d536886298c59beae5d3555b350941 fence_changed=false
+RECOVER_CONFIRMED_FENCE_ONLY publish=0 fence_changed=true idempotent=true
+APPROVED pid=52207 version=1 digest=658c7fc245f990e033d7cf8009453d92d0f3ba0e899a7200e257dff1a06334f6 operation=51fa02b7dd6b7d6ca0ab9d15edffe3269c28ba9afa8b1579af5b99d50afb19eb
+RECOVER_UNCOMMITTED_APPROVED_BLOCKED publish=0 fence_unchanged=true
+CLEARED
+CLEAR_FENCE_AUDIT_OK rows=1 floor_unchanged=1 head_unchanged=true activation=0
+ACTIVATED changed=true
+CLEAR_THEN_NORMAL_RETRY_OK pending_plus_confirm=2 activation=1 floor=2 audit=1 immutable=true
+APPROVED pid=52218 version=1 digest=a6cb8921935b1120ee0471e6108b22e286408ec13e7fdb8cdb62557c52f12b6b operation=87a346984fc3682075a55e528ba68b12d1fcab827da8a4619e36f98083ff9e13
+RECOVER_UNCOMMITTED_PENDING_BLOCKED publish=0 activation=0 clear=denied
+APPROVED pid=52222 version=1 digest=2db0995c1ceef49b9a5d4cf22ddc5f35866b185bd73ddd2bbe08896c2fdb0b55 operation=876c5b04e9b8ac3eff785ebde2533ad1f11ec14676b2e51919a676640838b5ac
+RECOVER_MISSING_HEAD_DENIED publish=0 fence=started clear=denied
+APPROVED pid=52226 version=1 digest=21202ce46304b55542916dc521959b4d68500c52ed51f941ab69e9ce566e6c0e operation=952ae4f55bfaaac140fb6b72233ef6caa43d67d9078e3a83e6380e279420adf1
+CLEAR_PROOF_ROLLBACK_HISTORY_DENIED rollback=accepted missing=history fence=started audit=0
+APPROVED pid=52230 version=1 digest=37240c2c64432f5b3e6e42d00e3fbefc03dc218dbc331dac85b2f81d257c5395 operation=3c60b032e422edb26a3eb8c2556b18203ea452062d8f2ebbc72254240bd8fe91
+CLEAR_PROOF_UNAVAILABLE_DENIED fence=started audit=0 publish=2
+APPROVED pid=52233 version=1 digest=f93e65a944c24be68507e773c85c5e1af73eae8be9e237557c687e4a133208e7 operation=08ce677f0c755536abc7aaaed9fb8d3db566cf0b1ed6c66e7b401db6469672b6
+CLEAR_PROOF_DENIED default_deny=true error=head proof unsupported
+APPROVED pid=52244 version=1 digest=fe7546955d3d7ac6f4245d218984d3e0891acaca9c55778acc3d997ec09f9e81 operation=bfc98d772bb9746489622ed58f2193a43b1b7d4c8ac304081370e99c047621d3
+CLEAR_PROOF_CONCURRENT_DENIED exclusion_held=true error=head proof pointer mismatch
+CLEAR_PROOF_CONCURRENT_ROLLBACK fence=started audit=0 publish=2
+APPROVED pid=52247 version=1 digest=19f240e8d7b7e035991a7c53b3b5efda68df30fd38424df055d3995d03220694 operation=f1c5460126615309ed6fbe7e0cf8aab34276b97a27b4a3d897423697a337f44f
+CLEAR_AUDIT_FAILURE_ROLLBACK fence_preserved=true audit_rows=0 publish=2
+APPROVED pid=52250 version=1 digest=60f15d63a3372bd4c883476f95cdc21b21b788feecf729b6fcfc02ee52d055a2 operation=31ba51b7072d298aff2d88fd00198e14583adbe074a4a8e86ed9c44028c9d003
+CLEAR_AUDIT_IGNORE_ROLLBACK fence_preserved=true audit_rows=0 publish=2
+APPROVED pid=52253 version=1 digest=ee7c536232ca2c8346e0e51912278e5b4369052d267f1578274111e0d5bc6a80 operation=460851b0b92d37d7d240577f3ea86fc81facce39a5e3abcad1513a0f76ae8080
+RECOVER_AUTH_DENIED action=version.open error=stale or denied
+CLEAR_AUTH_DENIED action=version.enable error=stale or denied
+CLEAR_AUTH_DENIED revoked=true error=stale or denied
+CLEAR_SCOPE_DENIED error=clear scope mismatch
+CLEAR_AUTH_DENIED wrong_action=true revoked=true wrong_scope=true fence=started audit=0
+APPROVED pid=52259 version=1 digest=0348575c0b59e9eea1fc88e0c72ce13c33b17f6e0b9465b80b9bf469a9f0135a operation=4ef114875b8ff30c11cc61d7bec67a526514735f1724b297b19bfa45a70d96f9
+ACTIVATED changed=true
+TRUST_BEHIND_SQLITE_CONFLICT_BLOCKED simulated=true publish=0 trust=1 activation=1 clear=denied
+APPROVED pid=52263 version=1 digest=01ee3e4e2f3f00eeba371954eb57848bc07fe281ae8d4b828ba52f8109a36061 operation=adb4bed6ad353dbde88b94c564eead21d21551addc33946688e0de3008473bd6
+FENCE_TAMPER_RECOVERY_CLEAR_DENIED wrong_op=1 bogus=1 premature_confirmed=1 missing=1 repaired_clear=1
+APPROVED pid=52275 version=1 digest=02fbdfafd2047e47a0959626482208b51601a49fb816033148a8bdc4415e5d0f operation=61f5ce36d860369405527b27aecd6fce9eeacea476834b2c014cecba16d6bf08
+ACTIVATED changed=true
+INSPECT_ERROR pid=52280 activation attempt mismatch
+INSPECT_ERROR pid=52284 activation attempt mismatch
+INSPECT_ERROR pid=52288 activation attempt missing
+REOPENED bytes=2904
+RECOVERED confirmed version=3 digest=6376a69fae6b96116bf6dec8cd6b80e6756cd174329f866db8cfb1fa7616bee9 build=2 pending_digest=6f9445aca3efa76316856e6b5fc8e6e226d7ba18fbcab3ce3cbc608f39a92a9c fence_changed=false
+CONFIRMED_FENCE_TAMPER_REOPEN_START_DENIED bogus=1 wrong_op=1 missing=1 repaired_reopen=1
+SIGNER_REPORT_UNCHANGED packages_signed=4 no_resign=true public_artifacts_same=true
+EXPERIMENTAL_MATRIX_COMPLETE
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.76s

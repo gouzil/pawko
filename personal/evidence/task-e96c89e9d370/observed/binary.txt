@@ -1,0 +1,24 @@
+/private/tmp/n08-e96.AhyjCSnp/target/debug/deps/activation_transaction-f5e028f7f843704d: Mach-O 64-bit executable arm64
+06892bfbee6bfd63f8418fa0219116a08488135079cb3ae600cb7530f99886cd  /private/tmp/n08-e96.AhyjCSnp/target/debug/deps/activation_transaction-f5e028f7f843704d
+/private/tmp/n08-e96.AhyjCSnp/target/debug/deps/activation_transaction-f5e028f7f843704d:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+7719965308a1c273a5ed7a545f10aeaeb7a6d843d7bb52270535565d48f846aa  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/bootstrap.nshpkg
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/bundle-1.js
+f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/bundle-2.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/capabilities.json
+d14ea59c70e3af9b4f8ef4985536ce4084bed9e0407775fd15445df1a72bd0c2  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/root.pub
+a0d72f48d2d6f1ce90a0293b0b93decff583c48c4ed76a7a1838bd5477c88f76  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/signer-report.json
+c1c50988b016b8076d50a22a432067a794c0f8009c3117741d77677b48228946  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/v1.nshpkg
+a8f7027fb4cf60e3a51b284dbd93aa146d7c70e03f620d84c5273520316f2379  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/v2.nshpkg
+cdaff92e3da70a2b49c9dee85d663bbf531c01acae158ef30fc2201850346fe5  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/public/v3.nshpkg
+0e2b68982a400335237e8186d0697c9af700cf0f9a2208762700240faa892573  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/unsigned/builder-report.json
+f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/unsigned/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/n08-e96.AhyjCSnp/verified/experimental-job/unsigned/capabilities.json
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-a0b854a2883a/native/Cargo.lock

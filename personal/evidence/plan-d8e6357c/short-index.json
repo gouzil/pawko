@@ -1,0 +1,28 @@
+[
+  {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You design an interactive personal application. Return only a JSON plan matching the schema. Each member has a unique stable id, display name and integer weight 1..10. layout is ordered and includes one total control and exactly one member control for each member; member indices are zero-based. Set bar true when that member needs a visual amount graph. A total node uses index 0 and bar false. The host implements editable total, draggable member weights, computed currency amounts, bars, and private per-user persistence. All data are synthetic; no external data or credentials."
+      },
+      {
+        "role": "user",
+        "content": "Plan a bill for four people: Ada, Bo, Cy and Dee. Total 240.00 currency units; all pay equal shares. Show a graph for each person and make every share adjustable."
+      }
+    ],
+    "payload_sha256": "c4809458fa1ad63f595bce8e1815ed0f410f547da66b8ebcdcb97c17e5558276",
+    "seconds": 22.16,
+    "usage": {
+      "completion_tokens": 278,
+      "prompt_tokens": 174,
+      "total_tokens": 452,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish_reason": "stop",
+    "raw": "{\n  \"title\": \"Bill for Ada, Bo, Cy and Dee\",\n  \"total_cents\": 24000,\n  \"members\": [\n    {\n      \"id\": \"user:1\",\n      \"name\": \"Ada\",\n      \"weight\": 25\n    },\n    {\n      \"id\": \"user:2\",\n      \"name\": \"Bo\",\n      \"weight\": 25\n    },\n    {\n      \"id\": \"user:3\",\n      \"name\": \"Cy\",\n      \"weight\": 25\n    },\n    {\n      \"id\": \"user:4\",\n      \"name\": \"Dee\",\n      \"weight\": 25\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"index\": 0,\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"index\": 1,\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"index\": 2,\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"index\": 3,\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"index\": 4,\n      \"bar\": true\n    }\n  ]\n}",
+    "plan": null,
+    "error": "member id"
+  }
+]

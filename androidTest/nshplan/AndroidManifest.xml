@@ -1,5 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pawko.nshplan2">
-  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
-  <application android:label="Pawko plan test" android:allowBackup="false"><activity android:name="pawko.nshplan.PlanActivity" android:exported="false"/></application>
-  <instrumentation android:name="pawko.nshplan.PlanProbe" android:targetPackage="local.pawko.nshplan2"/>
-</manifest>

@@ -1,0 +1,31 @@
+SIGNER_ISOLATION builder sandbox denied test root read; page sandbox denies signer directory
+CROSS_JSON_QUEUE pid=30776 preserve_order=off claim=1
+BUILDER_RESPONSE_UNKNOWN no success receipt
+BUILDER_LOST_RECEIPT pid=30771 exit=73
+UNKNOWN_INSPECT pid=30910 old page title/input valid; retry not delivered; claim=1 approval=0 activation=0
+REAL_SIGN_MISSING_REFUSED no signature before reconciled head
+REAL_TEST_CERT now=1798526806 not_before=1798526746 not_after=1798530406
+REAL_LOST_SIGN pid=30912 builder_pid=30771 claim=1 controlled_sign=1 simulated_approval=1 activation=0 default_rejected title/input retained
+REAL_LOST_REOPEN pid=30922 anchored signed result verified, no resign/claim/activation, default refused
+BUILD_LOSS_RESULT controlled test signing and separate reopen completed; default host activation denied
+SIGNER_ISOLATION builder sandbox denied test root read; page sandbox denies signer directory
+BUILDER_RESPONSE_UNKNOWN no success receipt
+BUILDER_LOST_RECEIPT pid=30984 exit=73
+UNKNOWN_INSPECT pid=31017 old page title/input valid; retry not delivered; claim=1 approval=0 activation=0
+REAL_SIGN_MISSING_REFUSED no signature before reconciled head
+REAL_TEST_CERT now=1798526809 not_before=1798526749 not_after=1798530409
+REAL_LOST_SIGN pid=31019 builder_pid=30984 claim=1 controlled_sign=1 simulated_approval=1 activation=0 default_rejected title/input retained
+REAL_LOST_REOPEN pid=31038 anchored signed result verified, no resign/claim/activation, default refused
+BUILD_LOSS_RESULT controlled test signing and separate reopen completed; default host activation denied
+SIGNER_ISOLATION builder sandbox denied test root read; page sandbox denies signer directory
+LEGACY_FIXTURE pid=31088 inserted synthetic historic preserve-order bytes
+BUILDER_RESPONSE_UNKNOWN no success receipt
+BUILDER_LOST_RECEIPT pid=31082 exit=73
+UNKNOWN_INSPECT pid=31121 old page title/input valid; retry not delivered; claim=1 approval=0 activation=0
+LEGACY_UNCHANGED signer read original bytes and digest
+REAL_SIGN_MISSING_REFUSED no signature before reconciled head
+REAL_TEST_CERT now=1798526811 not_before=1798526751 not_after=1798530411
+REAL_LOST_SIGN pid=31158 builder_pid=31082 claim=1 controlled_sign=1 simulated_approval=1 activation=0 default_rejected title/input retained
+LEGACY_UNCHANGED reopen retained original bytes and digest
+REAL_LOST_REOPEN pid=31183 anchored signed result verified, no resign/claim/activation, default refused
+BUILD_LOSS_RESULT controlled test signing and separate reopen completed; default host activation denied

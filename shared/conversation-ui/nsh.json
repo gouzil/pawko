@@ -1,0 +1,8 @@
+{
+  "name": "Pawko Conversation",
+  "id": "local.pawko.conversation",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "capabilities": { "host": ["conversation.snapshot", "conversation.select"] }
+}

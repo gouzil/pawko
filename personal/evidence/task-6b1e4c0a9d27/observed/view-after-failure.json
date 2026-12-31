@@ -1,0 +1,1 @@
+{"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[4,7,7]},"amounts":[6667,11667,11666],"calls":2,"texts":["旅行费用分摊","Ready","Total 300.00","成人A 66.67","成人B 116.67","儿童 116.66"]}

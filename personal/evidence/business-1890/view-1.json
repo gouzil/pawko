@@ -1,0 +1,25 @@
+{
+  "payload_sha256": "0b474f97124a5c218fddd042ffe2f4514dcf6f27861651ef1ac3c74dcf420061",
+  "prompt_messages": [
+    {
+      "role": "system",
+      "content": "Generate an original Native Shell 0.11.1 TSX UI component, not React or web HTML. All data are synthetic. Use any compatible NSH components; do not call network, filesystem, storage, or host APIs. The trusted host owns all calculation and persisted user data. NSH exports View and Text from nsh, and Slider from nsh/base; Slider value is numeric, onChange receives {value}, and it needs visible track and thumb styles. Return a complete TSX module with a default exported component only, no markdown."
+    },
+    {
+      "role": "user",
+      "content": "Create the full UI of a travel expense split page as default function BillPage(p). Its typed props are total: number, weights: number[], amounts: number[], setWeight: (index: number, value: number) => void, setTotal: (value: number) => void. Show total, each of two adults and one child with separate draggable weight control, payable amount in cents divided by 100 and a proportional colored bar. Each drag calls setWeight with the right index. Offer an editable total. The amounts are supplied by the existing host and must not be hardcoded. Use visible accessible labels."
+    }
+  ],
+  "seconds": 65.4,
+  "finish_reason": "stop",
+  "usage": {
+    "completion_tokens": 773,
+    "prompt_tokens": 253,
+    "total_tokens": 1026,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "classification": "not_tsx",
+  "postcheck_classification": "incompatible_nsh_api"
+}

@@ -1,0 +1,85 @@
+{
+  "current_build_status": [
+    [
+      1,
+      "enabled"
+    ]
+  ],
+  "attempts": [
+    [
+      "baseline",
+      1,
+      "healthy"
+    ],
+    [
+      "after-policy",
+      1,
+      "healthy"
+    ],
+    [
+      "reopen",
+      1,
+      "healthy"
+    ]
+  ],
+  "review_status": [
+    [
+      "pending"
+    ]
+  ],
+  "distinct_actions_after_baseline_reset": [
+    [
+      "draft.enqueue"
+    ],
+    [
+      "draft.read"
+    ],
+    [
+      "draft.write"
+    ],
+    [
+      "split.calculate"
+    ],
+    [
+      "version.open"
+    ],
+    [
+      "version.preview"
+    ],
+    [
+      "version.start"
+    ],
+    [
+      "version.status"
+    ]
+  ],
+  "draft_updates": 2,
+  "retained_snapshot_before_next_edit_file": true,
+  "approved_capabilities_current_version": {
+    "network": {
+      "hosts": [],
+      "http": []
+    },
+    "process": {
+      "execute": [],
+      "exit": false,
+      "env": []
+    },
+    "fs": {
+      "read": [],
+      "write": []
+    },
+    "statusBar": false,
+    "clipboard": false,
+    "picker": false,
+    "host": [
+      "pawko.split.open",
+      "pawko.split.update"
+    ],
+    "openUrl": false
+  },
+  "candidates_build_2": 0,
+  "recovery_intents_build_2": 0,
+  "activations_build_2": 0,
+  "startup_attempts_build_2": 0
+}

@@ -1,0 +1,94 @@
+example exit=0 observed_processes=148 java_matches=0 elapsed_s=6.37 sampling_error=None
+gap exit=0 observed_processes=6 java_matches=0 elapsed_s=0.72 sampling_error=None
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+agent-rebind 48529 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+P034 incomplete review blocked stale_approval=denied redelivery=0 {'checkpoints': 2, 'exports': 0}
+staged exit=0 observed_processes=3 java_matches=0 elapsed_s=0.22 sampling_error=None
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+agent-staged 48558 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+P034 incomplete review blocked stale_approval=denied redelivery=0 {'checkpoints': 2, 'exports': 0}
+cut exit=0 observed_processes=12 java_matches=0 elapsed_s=0.77 sampling_error=None
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+agent-checkpoint 48588 exit=75 stdout=empty {'checkpoints': 3, 'exports': 0}
+after_agent_restart date-first round-robin ready 4 {'checkpoints': 3, 'exports': 0}
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+review_reopened new_credential=1 stale_revision=denied repeated_view_writes=0
+output-synced 48611 exit=75 stdout=empty {'checkpoints': 7, 'exports': 1}
+export_synced stale_agent_write=denied before_host_readback=1
+after_export_restart date-first round-robin submitted 7 {'checkpoints': 7, 'exports': 1}
+scheduler-rebind 48616 exit=75 stdout=empty {'checkpoints': 8, 'exports': 1}
+scheduler_uncommitted date-first round-robin submitted 8 {'checkpoints': 8, 'exports': 1}
+after_scheduler_restart date-first priority submitted 10 {'checkpoints': 10, 'exports': 1}
+scheduler submitted_unchanged=1 original_dispatch=stale old_execute=denied dispatch=blocked
+same_request_replays agent=2 scheduler=1 checkpoint_delta=0 export_delta=0
+unknown date-first priority submitted 11 {'checkpoints': 11, 'exports': 1}
+unknown date-first priority submitted 12 {'checkpoints': 12, 'exports': 1}
+absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0
+done date-first priority verified 15 {'checkpoints': 15, 'exports': 1}
+delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0
+late=4 stale=4 readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 interrupt passed 62 processes dropped_switch_responses=0 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 15, 'exports': 1}
+restart exit=0 observed_processes=11 java_matches=0 elapsed_s=0.71 sampling_error=None
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+mac 48676 switch-agent exit=0 response=discarded {'checkpoints': 3, 'exports': 0}
+after_agent_restart date-first round-robin ready 4 {'checkpoints': 3, 'exports': 0}
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+review_reopened new_credential=1 stale_revision=denied repeated_view_writes=0
+export_loss exit=73 stale_agent_write=denied write_calls=1
+after_export_restart date-first round-robin submitted 7 {'checkpoints': 7, 'exports': 1}
+mac 48705 switch-scheduler exit=0 response=discarded {'checkpoints': 9, 'exports': 1}
+after_scheduler_restart date-first priority submitted 9 {'checkpoints': 9, 'exports': 1}
+scheduler submitted_unchanged=1 original_dispatch=stale old_execute=denied dispatch=blocked
+same_request_replays agent=2 scheduler=1 checkpoint_delta=0 export_delta=0
+unknown date-first priority submitted 10 {'checkpoints': 10, 'exports': 1}
+unknown date-first priority submitted 11 {'checkpoints': 11, 'exports': 1}
+absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0
+done date-first priority verified 14 {'checkpoints': 14, 'exports': 1}
+delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0
+late=4 stale=4 readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 switch loss passed 56 processes dropped_switch_responses=2 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 14, 'exports': 1}
+relay exit=0 observed_processes=11 java_matches=0 elapsed_s=0.65 sampling_error=None
+P034 independent roles passed {'checkpoints': 14, 'exports': 1}
+outside exit=0 observed_processes=20 java_matches=0 elapsed_s=1.41 sampling_error=None
+case deny
+case revoked
+case reject
+case approve-loss
+case approve
+case missing
+case interrupted
+case duplicate
+case damaged
+P08 external scenarios passed
+refused exit=0 observed_processes=28 java_matches=0 elapsed_s=1.85 sampling_error=None
+direct revision 2 rejected durable=1 duplicate=1 stale=denied sends=1 replay=0 exports=0
+switch revision 4 rejected durable=1 duplicate=1 stale=denied sends=1 replay=0 exports=0
+wrong-round superseded receipt denied pending exports=0
+damaged indeterminate pending exports=0
+uncommitted blocked pending exports=0
+lost verified exports=1
+missing unknown no_refusal=1 writes=1 retries=0
+approved verified exports=1
+P08 refusal cases passed
+native exit=0 observed_processes=12 java_matches=0 elapsed_s=1.55 sampling_error=None
+native-test exit=0 observed_processes=80 java_matches=0 elapsed_s=9.31 sampling_error=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered outok
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+features exit=0 observed_processes=48 java_matches=0 elapsed_s=1.96 sampling_error=None
+fixture-test exit=0 observed_processes=33 java_matches=0 elapsed_s=7.12 sampling_error=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.00s
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+default-example exit=101 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+error: target `p08-isolated` in package `pawko-album` requires the features: `experimental-p08-fixture`
+release-example exit=101 observed_processes=109 java_matches=0 elapsed_s=4.14 sampling_error=None
+error: P08 synthetic hosts require a debug build
+2 | compile_error!("P08 synthetic hosts require a debug build");

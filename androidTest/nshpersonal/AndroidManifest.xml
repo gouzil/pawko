@@ -1,5 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pawko.nshpersonal">
-  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
-  <application android:label="Pawko personal policy test" android:allowBackup="false"><activity android:name="pawko.nshpersonal.PersonalActivity" android:exported="false"/></application>
-  <instrumentation android:name="pawko.nshpersonal.PersonalProbe" android:targetPackage="local.pawko.nshpersonal"/>
-</manifest>

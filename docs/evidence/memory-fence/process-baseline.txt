@@ -1,0 +1,19 @@
+snapshot=151742b60799252723b3c91087bdc8c32875bb0a
+memory exit=101 observed_processes=72 java_matches=0 elapsed_s=10.51 sampling_error=None
+BASELINE child=Ok(()) published=Ok(true)
+BASELINE late=true exit=Some(42) published=true
+BASELINE child=Ok(()) published=Ok(true)
+BASELINE late=false exit=Some(42) published=true
+cancelled operation published
+cancelled operation published
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    memory::durable::tests::detached_process_probe
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `--lib`
