@@ -1,0 +1,17 @@
+sh tools/android-shell-test.sh
+✓ Checked pawko-android-native (98ms)
+✓ Built the Rust crate pawko-android-native (124ms)
+✓ No type errors in android
+✓ Android/native/src/lib.rs › shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens
+✓ Android/native/src/lib.rs › shell::tests::map_keeps_the_paw_hidden_until_folded_or_answering
+✓ Android/native/src/lib.rs › shell::tests::folding_voice_exposes_the_collapsed_floating_paw
+✓ Android/native/src/lib.rs › shell::tests::default_snapshot_matches_the_shell_baseline
+✓ Android/native/src/lib.rs › shell::tests::paw_hide_keeps_voice_answering_and_can_reopen
+✓ Android/native/src/lib.rs › shell::tests::nav_and_task_pause_are_rust_state
+✓ Android/native/src/lib.rs › shell::tests::route_answering_and_paw_controls_share_voice_state
+✓ Bundled android/App.tsx (48195 B in 5.7 ms)
+✓ Android/App.test.tsx › home uses the shared shell tokens and omits prototype controls (12ms)
+✓ Android/App.test.tsx › voice, map and floating paw share one Rust state (7ms)
+✓ Android/App.test.tsx › map listening hides the paw until navigation answers (3ms)
+✓ Android/App.test.tsx › task pause and appearance are Rust-driven (6ms)
+✓ 11 tests: 11 passed, 0 failed (242ms)

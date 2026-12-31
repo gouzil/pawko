@@ -71,3 +71,12 @@ build-pawko-main: build-libdesktop-state build-libpawko-nsh-macos-host
 
 build-pawko-companion: build-libdesktop-state
     for source in mac/Companion.swift build/libdesktop_state.a; do [ -f "$source" ] || exit 2; done; if [ ! -f build/PawkoCompanion ] || [ mac/Companion.swift -nt build/PawkoCompanion ] || [ build/libdesktop_state.a -nt build/PawkoCompanion ]; then mkdir -p build && swiftc -swift-version 5 -target "$(uname -m)-apple-macosx15.2" -O mac/Companion.swift build/libdesktop_state.a -o build/PawkoCompanion; fi
+
+android-shell-test:
+    sh tools/android-shell-test.sh
+
+android-shell-build:
+    sh tools/android-shell-build.sh
+
+android-shell-screenshot:
+    sh tools/android-shell-screenshot.sh

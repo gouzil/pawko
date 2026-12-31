@@ -1,0 +1,14 @@
+{
+  "name": "Pawko",
+  "id": "local.pawko.android",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "theme": "../shared/theme/pawko-shell.json",
+  "rust": "native",
+  "appearance": "light",
+  "android": {
+    "screenOrientation": "portrait",
+    "allowBackup": false
+  }
+}
