@@ -1,0 +1,29 @@
+# Mac 壳层按钮与头像逐元素对照
+
+基于本轮重新采集的 `A-menu.png`、`B-main.png`、`C-companion.png`，对照图 3/4/5。归属分为壳层自有与共享页面内部；共享页面只补裸控件样式，不重做整体视觉。
+
+| 入口/元素 | 设计图对应物 | 当前实拍 | 仍存在差异 | 归属 |
+| --- | --- | --- | --- | --- |
+| B 左栏品牌猫头像（30pt） | 图 3：橙色圆角方形猫脸，双耳、胡须、微笑 | 代码绘制的橙色渐变圆角底、双耳与内耳、奶油脸、眼睛高光、胡须、微笑曲线 | 插画比例相对设计图简化；小尺寸下胡须较细 | 壳层自有 `PawkoCatAvatarView` |
+| A/C header 品牌猫头像（25pt） | 图 4/5：同一橙色猫脸缩小版 | 与 B 品牌头像共用 `PawkoCatAvatarView` | 同 B 品牌头像的插画比例差异 | 壳层自有 `PawkoCatAvatarView` |
+| B 左下个人头像（26pt） | 图 3：左下个人入口头像 | 改为 `PawkoCatAvatarView`，不再是蓝底字面“我” | 设计图 3 为带用户首字的圆形头像；真实账号头像未接入 | 壳层自有 `PawkoNavView` |
+| A/B 顶部对话图标按钮 | 图 3/4：对话气泡图标按钮 | `ellipsis.bubble` + 29pt 圆形 `soft` 胶囊，带 hover/pressed | 静态设计图更接近裸图标，本轮按反馈补胶囊底；SF Symbol 线条与设计略有差异 | 壳层自有 `pawkoIconButton` |
+| A/C header 展开按钮 | 图 4/5：对角展开双箭头 | `arrow.up.left.and.arrow.down.right` + 圆形 `soft` 胶囊，带 hover/pressed | SF Symbol 箭头线宽与设计图标略有差异 | 壳层自有 `pawkoIconButton` |
+| B 顶部右侧伴随按钮 | 图 3：右上通知铃铛图标 | `sidebar.right` + 圆形 `soft` 胶囊，带 hover/pressed，行为是打开伴随侧栏 | 设计图对应物是通知铃铛；当前功能为伴随侧栏，语义和图标不同，通知功能未实现 | 壳层自有 `PawkoTopBarView` |
+| A/C header 关闭按钮 | 图 4/5：右上关闭 X | `xmark` + 圆形 `soft` 胶囊，带 hover/pressed | 设计图静态态更接近无底 X | 壳层自有 `pawkoIconButton` |
+| A/B/C 语音空闲胶囊 | 图 3/4/5：圆角语音状态胶囊 | 16px 圆角 `soft` 底、1px 描边、灰色波形 + “语音空闲”；无编造计时 | 设计图活跃态含橙色波形、计时、静音/停止；当前音频与 Rust 语音控制未接线，仅显示真实空闲态 | 壳层自有 `PawkoVoiceBar` |
+| A 菜单任务行（5 项） | 图 4：卡片行、图标块、标题/副标题、箭头或暂停 | 圆角卡片、13px 标题、分组标题、选中橙边、hover/active、右箭头 | 无 30px 图标块、副标题、进度环和单项暂停 | 共享页面 `shared/task-ui` |
+| B 中部任务行（5 项） | 图 3：卡片行、图标块、标题/副标题、进度/暂停 | 与 A 共用同一套卡片行和选中态 | 同 A：无图标块、副标题、进度环和单项暂停 | 共享页面 `shared/task-ui` |
+| B 相册封面缩略图块（12 项） | 图 3：横向缩略图带、圆角、选中橙边与勾 | 56×40、11px 圆角、底色/描边、hover/active、选中橙边与勾；不再是系统描边按钮网格 | 带编号的占位块，不是真实照片缩略图；无右侧“第 N 张”文字、封面叠字和图片内角标 | 共享页面 `shared/album-ui` |
+| B 当前封面预览 | 图 3：圆角照片封面，带标题叠字 | 11px 圆角裁切，显示合成渐变封面 | 无标题/副标题叠字；证据使用合成图，真实照片未验 | 共享页面 `shared/album-ui` |
+| B 底栏“补充要求” | 图 3：气泡图标 + 文字 | 透明按钮、图标 + 文字，带 hover/pressed | 间距与设计图略有差异 | 壳层自有 `PawkoBottomBar` |
+| B 底栏“确认导出” | 图 3：橙色主按钮、深色勾 + 文字 | 橙色 `accent` 主按钮、深色勾 + 文字、hover/按下加深；唯一入口经 Rust `album.intent` | 尺寸与设计图略有差异；真实导出链路未验 | 壳层自有 `PawkoBottomBar` |
+| B 左栏导航行（首页/主对话/任务记录/设备/自动化） | 图 3：圆角行、图标 + 13px 标签、选中橙色 | 圆角行、13px 标签、选中橙底/橙字、hover；已移除重复的“我的”行 | 设计图的“我的设备”列表与在线点因无真实 Rust 状态继续隐藏 | 壳层自有 `PawkoNavView` |
+| B 左下个人入口整行 | 图 3：头像 + “我的” + 齿轮 | 猫头像 + “我的” + 齿轮，整行带 hover/pressed | 无真实用户名/账号头像 | 壳层自有 `PawkoNavView` |
+| A 菜单“打开首页” | 图 4：右下文字 + 右箭头 | 文字 + 右箭头，带 hover/pressed | 页脚内边距与设计图略有差异 | 壳层自有 `PawkoMenuContentView` |
+| C header“待确认 2” | 图 5：右上小字待确认数 | 文字按钮，带 hover/pressed；无待确认时隐藏 | 证据中的 2 是合成任务数，真实任务数未验 | 壳层自有 `PawkoCompanionContentView` |
+| C 对话 header“拆分任务” | 图 5：加号 + 文字 | 加号 + 文字，带 hover/pressed | 图标线宽略有差异 | 壳层自有 `PawkoCompanionContentView` |
+| C 搜索图标按钮 | 图 5：放大镜图标 | `magnifyingglass` + 圆形 `soft` 胶囊，带 hover/pressed | 静态设计图更接近裸图标 | 壳层自有 `pawkoIconButton` |
+| C 会话按钮（主对话/旅行相册） | 图 5 无独立会话 chip 行 | 圆角胶囊、底色/描边、选中橙边、hover/active | 共享页面仍保留独立会话行；设计图将对话直接铺在消息区 | 共享页面 `shared/conversation-ui` |
+| C 输入栏发送按钮 | 图 5：橙色圆形按钮 + 深色上箭头 | 29pt 橙色圆形、深色上箭头、hover/pressed | 尺寸与设计图略有差异 | 壳层自有 `PawkoInputBar` |
+| C 消息旁猫头像（设计有、实拍无） | 图 5：消息旁橙色猫头像 | 未渲染，共享对话页仍输出纯文本历史 | 无消息气泡、消息头像、相册引用卡和进度卡，属于第二阶段 | 共享页面 `shared/conversation-ui` |

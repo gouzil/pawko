@@ -29,7 +29,10 @@ function Conversation() {
       <View class="flex-row flex-wrap gap-2">
         <Each of={value().sessions}>{(session) =>
           <Button accessibilityLabel={`会话 ${session().title}`} selected={session().id === value().current}
-            onPress={() => select(value(), session().id)}><Text>{session().title}</Text></Button>}
+            onPress={() => select(value(), session().id)}
+            class="group rounded-full border border-border bg-secondary px-3 py-1 hover:bg-[#ffffff12] active:bg-[#ff99491f] selected:border-[#ffae72] selected:bg-[#ff99491f] disabled:opacity-50">
+            <Text class="text-[12px] text-foreground group-selected:text-[#ffae72]">{session().title}</Text>
+          </Button>}
         </Each>
       </View>
       <Scroll style={{ height: 240 }}><Text accessibilityLabel="对话历史">{value().history || "暂无对话"}</Text></Scroll>

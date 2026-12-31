@@ -18,7 +18,6 @@ enum PawkoTheme {
     static let panel = NSColor(pawkoHex: 0x1e1e20)
     static let ink = NSColor(pawkoHex: 0xf4f3f1)
     static let sub = NSColor(pawkoHex: 0xaaa9a8)
-    static let third = NSColor(pawkoHex: 0x908e8e)
     static let line = NSColor(pawkoHex: 0xffffff, alpha: 0x14 / 255)
     static let sel = NSColor(pawkoHex: 0xff9949, alpha: 0x1f / 255)
     static let soft = NSColor(pawkoHex: 0xffffff, alpha: 0x0c / 255)
@@ -27,9 +26,7 @@ enum PawkoTheme {
     static let accent = NSColor(pawkoHex: 0xff9b55)
     static let key = NSColor(pawkoHex: 0x2b180b)
     static let green = NSColor(pawkoHex: 0x60d5a0)
-    static let blue = NSColor(pawkoHex: 0x86b8ff)
     static let danger = NSColor(pawkoHex: 0xff837e)
-    static let shadow = NSColor(pawkoHex: 0x080710, alpha: 0x50 / 255)
 
     static let brandFont = NSFont.systemFont(ofSize: 19, weight: .bold)
     static let headingFont = NSFont.systemFont(ofSize: 15, weight: .semibold)
@@ -37,7 +34,6 @@ enum PawkoTheme {
     static let taskFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
     static let photoFont = NSFont.systemFont(ofSize: 20, weight: .semibold)
     static let bodyFont = NSFont.systemFont(ofSize: 13, weight: .regular)
-    static let metaFont = NSFont.systemFont(ofSize: 11.5, weight: .regular)
     static let buttonFont = NSFont.systemFont(ofSize: 12.5, weight: .medium)
     static let rowHeight: CGFloat = 53
     static let coverRadius: CGFloat = 11
@@ -108,8 +104,14 @@ final class PawkoCatAvatarView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let rect = bounds.insetBy(dx: 0.5, dy: 0.5)
         let background = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.28, yRadius: rect.width * 0.28)
-        NSColor(pawkoHex: 0xffb25f).setFill()
-        background.fill()
+        NSGraphicsContext.saveGraphicsState()
+        background.addClip()
+        if let gradient = NSGradient(starting: PawkoTheme.hot, ending: PawkoTheme.accent) {
+            gradient.draw(in: background, angle: -55)
+        } else {
+            PawkoTheme.hot.setFill()
+            background.fill()
+        }
 
         let earLeft = NSBezierPath()
         earLeft.move(to: NSPoint(x: rect.minX + rect.width * 0.18, y: rect.maxY - rect.height * 0.30))
@@ -121,40 +123,89 @@ final class PawkoCatAvatarView: NSView {
         earRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.28, y: rect.maxY - rect.height * 0.04))
         earRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.43, y: rect.maxY - rect.height * 0.25))
         earRight.close()
-        NSColor(pawkoHex: 0xf38a37).setFill()
+        PawkoTheme.accent.setFill()
         earLeft.fill()
         earRight.fill()
+
+        let innerEarLeft = NSBezierPath()
+        innerEarLeft.move(to: NSPoint(x: rect.minX + rect.width * 0.24, y: rect.maxY - rect.height * 0.24))
+        innerEarLeft.line(to: NSPoint(x: rect.minX + rect.width * 0.28, y: rect.maxY - rect.height * 0.11))
+        innerEarLeft.line(to: NSPoint(x: rect.minX + rect.width * 0.36, y: rect.maxY - rect.height * 0.23))
+        innerEarLeft.close()
+        let innerEarRight = NSBezierPath()
+        innerEarRight.move(to: NSPoint(x: rect.maxX - rect.width * 0.24, y: rect.maxY - rect.height * 0.24))
+        innerEarRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.28, y: rect.maxY - rect.height * 0.11))
+        innerEarRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.36, y: rect.maxY - rect.height * 0.23))
+        innerEarRight.close()
+        let innerEarColor = PawkoTheme.ink.blended(withFraction: 0.55, of: PawkoTheme.hot) ?? PawkoTheme.hot
+        innerEarColor.setFill()
+        innerEarLeft.fill()
+        innerEarRight.fill()
 
         let faceRect = NSRect(x: rect.minX + rect.width * 0.19, y: rect.minY + rect.height * 0.14,
                               width: rect.width * 0.62, height: rect.height * 0.58)
         let face = NSBezierPath(ovalIn: faceRect)
-        NSColor(pawkoHex: 0xfff0d2).setFill()
+        let faceColor = PawkoTheme.ink.blended(withFraction: 0.14, of: PawkoTheme.hot) ?? PawkoTheme.ink
+        faceColor.setFill()
         face.fill()
 
-        let eyeColor = NSColor(pawkoHex: 0x3b291e)
+        let eyeColor = PawkoTheme.key
         eyeColor.setFill()
-        NSBezierPath(ovalIn: NSRect(x: faceRect.minX + faceRect.width * 0.23, y: faceRect.midY + faceRect.height * 0.04,
-                                    width: max(2, rect.width * 0.075), height: max(2.5, rect.height * 0.11))).fill()
-        NSBezierPath(ovalIn: NSRect(x: faceRect.maxX - faceRect.width * 0.30, y: faceRect.midY + faceRect.height * 0.04,
-                                    width: max(2, rect.width * 0.075), height: max(2.5, rect.height * 0.11))).fill()
+        let eyeLeft = NSRect(x: faceRect.minX + faceRect.width * 0.23, y: faceRect.midY + faceRect.height * 0.04,
+                             width: max(2, rect.width * 0.075), height: max(2.5, rect.height * 0.11))
+        let eyeRight = NSRect(x: faceRect.maxX - faceRect.width * 0.30, y: faceRect.midY + faceRect.height * 0.04,
+                              width: max(2, rect.width * 0.075), height: max(2.5, rect.height * 0.11))
+        NSBezierPath(ovalIn: eyeLeft).fill()
+        NSBezierPath(ovalIn: eyeRight).fill()
+        NSColor.white.withAlphaComponent(0.85).setFill()
+        NSBezierPath(ovalIn: NSRect(x: eyeLeft.minX + eyeLeft.width * 0.25, y: eyeLeft.minY + eyeLeft.height * 0.58,
+                                    width: max(0.7, eyeLeft.width * 0.28), height: max(0.7, eyeLeft.height * 0.28))).fill()
+        NSBezierPath(ovalIn: NSRect(x: eyeRight.minX + eyeRight.width * 0.25, y: eyeRight.minY + eyeRight.height * 0.58,
+                                    width: max(0.7, eyeRight.width * 0.28), height: max(0.7, eyeRight.height * 0.28))).fill()
 
         let nose = NSBezierPath()
         nose.move(to: NSPoint(x: rect.midX - rect.width * 0.055, y: faceRect.midY - faceRect.height * 0.02))
         nose.line(to: NSPoint(x: rect.midX + rect.width * 0.055, y: faceRect.midY - faceRect.height * 0.02))
         nose.line(to: NSPoint(x: rect.midX, y: faceRect.midY - faceRect.height * 0.12))
         nose.close()
-        NSColor(pawkoHex: 0xe77d54).setFill()
+        PawkoTheme.danger.setFill()
         nose.fill()
 
+        let whiskerColor = PawkoTheme.key.withAlphaComponent(0.72)
+        let whisker = NSBezierPath()
+        let leftBase = faceRect.minX + faceRect.width * 0.04
+        let rightBase = faceRect.maxX - faceRect.width * 0.04
+        let whiskerY = faceRect.midY - faceRect.height * 0.02
+        for (index, offset) in [CGFloat(0.11), 0.02, -0.07].enumerated() {
+            let outerY = whiskerY + offset
+            let innerY = outerY + (index == 1 ? 0 : (index == 0 ? 0.05 : -0.04)) * faceRect.height
+            whisker.move(to: NSPoint(x: leftBase, y: innerY))
+            whisker.line(to: NSPoint(x: rect.minX + rect.width * 0.055, y: outerY))
+            whisker.move(to: NSPoint(x: rightBase, y: innerY))
+            whisker.line(to: NSPoint(x: rect.maxX - rect.width * 0.055, y: outerY))
+        }
+        whisker.lineWidth = max(0.8, rect.width * 0.025)
+        whisker.lineCapStyle = .round
+        whiskerColor.setStroke()
+        whisker.stroke()
+
         let mouth = NSBezierPath()
-        mouth.move(to: NSPoint(x: rect.midX, y: faceRect.midY - faceRect.height * 0.12))
-        mouth.line(to: NSPoint(x: rect.midX - rect.width * 0.10, y: faceRect.minY + faceRect.height * 0.18))
-        mouth.move(to: NSPoint(x: rect.midX, y: faceRect.midY - faceRect.height * 0.12))
-        mouth.line(to: NSPoint(x: rect.midX + rect.width * 0.10, y: faceRect.minY + faceRect.height * 0.18))
-        mouth.lineWidth = 1.4
+        let mouthCenter = NSPoint(x: faceRect.midX, y: faceRect.midY - faceRect.height * 0.12)
+        let leftCorner = NSPoint(x: faceRect.midX - faceRect.width * 0.16, y: faceRect.midY - faceRect.height * 0.05)
+        let rightCorner = NSPoint(x: faceRect.midX + faceRect.width * 0.16, y: faceRect.midY - faceRect.height * 0.05)
+        mouth.move(to: mouthCenter)
+        mouth.curve(to: leftCorner,
+                    controlPoint1: NSPoint(x: mouthCenter.x - faceRect.width * 0.04, y: mouthCenter.y - faceRect.height * 0.07),
+                    controlPoint2: NSPoint(x: leftCorner.x + faceRect.width * 0.04, y: leftCorner.y - faceRect.height * 0.06))
+        mouth.move(to: mouthCenter)
+        mouth.curve(to: rightCorner,
+                    controlPoint1: NSPoint(x: mouthCenter.x + faceRect.width * 0.04, y: mouthCenter.y - faceRect.height * 0.07),
+                    controlPoint2: NSPoint(x: rightCorner.x - faceRect.width * 0.04, y: rightCorner.y - faceRect.height * 0.06))
+        mouth.lineWidth = max(1.0, rect.width * 0.045)
         mouth.lineCapStyle = .round
         eyeColor.setStroke()
         mouth.stroke()
+        NSGraphicsContext.restoreGraphicsState()
     }
 }
 
@@ -201,6 +252,7 @@ final class PawkoButton: NSButton {
     }
     var horizontalPadding: CGFloat = 10
     private var hovering = false
+    private var pressed = false
     private var tracking: NSTrackingArea?
 
     init(title: String = "", image: NSImage? = nil, style: PawkoButtonStyle = .plain,
@@ -236,20 +288,20 @@ final class PawkoButton: NSButton {
         let background: NSColor?
         switch style {
         case .plain:
-            textColor = hovering ? PawkoTheme.ink : PawkoTheme.sub
-            background = hovering ? PawkoTheme.hover : nil
+            textColor = pressed ? PawkoTheme.hot : (hovering ? PawkoTheme.ink : PawkoTheme.sub)
+            background = pressed ? PawkoTheme.sel : (hovering ? PawkoTheme.hover : nil)
         case .soft:
-            textColor = PawkoTheme.ink
-            background = hovering ? PawkoTheme.hover : PawkoTheme.soft
+            textColor = pressed ? PawkoTheme.hot : PawkoTheme.ink
+            background = pressed ? PawkoTheme.sel : (hovering ? PawkoTheme.hover : PawkoTheme.soft)
         case .primary:
             textColor = PawkoTheme.key
-            background = hovering ? NSColor(pawkoHex: 0xffad67) : PawkoTheme.accent
+            background = pressed ? NSColor(pawkoHex: 0xff8a42) : (hovering ? NSColor(pawkoHex: 0xffad67) : PawkoTheme.accent)
         case .selected:
             textColor = PawkoTheme.hot
-            background = PawkoTheme.sel
+            background = pressed ? PawkoTheme.hover : PawkoTheme.sel
         case .danger:
             textColor = PawkoTheme.danger
-            background = hovering ? PawkoTheme.hover : nil
+            background = pressed ? PawkoTheme.sel : (hovering ? PawkoTheme.hover : nil)
         }
         contentTintColor = tintOverride ?? textColor
         layer?.backgroundColor = background?.cgColor
@@ -278,4 +330,17 @@ final class PawkoButton: NSButton {
         hovering = false
         refresh()
     }
+
+    override func highlight(_ flag: Bool) {
+        pressed = flag
+        super.highlight(flag)
+        refresh()
+    }
+
+    #if PAWKO_TESTING
+    func setHoveringForTesting(_ value: Bool) {
+        hovering = value
+        refresh()
+    }
+    #endif
 }

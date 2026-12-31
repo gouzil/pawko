@@ -117,6 +117,18 @@ def assert_product_source():
     for token in ("taskFont", "photoFont", "rowHeight", "coverRadius"):
         assert text.count(token) >= 2, f"theme token is declared but not applied: {token}"
     assert "pawko_nsh_confirm" in (ROOT / "mac/nsh-host/lib.rs").read_text()
+    theme_source = (ROOT / "mac/PawkoTheme.swift").read_text()
+    assert "whisker" in theme_source
+    assert "curve(to:" in theme_source
+    avatar_source = theme_source.split("final class PawkoCatAvatarView", 1)[1].split("final class PawkoWaveformView", 1)[0]
+    for token in ("PawkoTheme.hot", "PawkoTheme.accent", "PawkoTheme.key"):
+        assert token in avatar_source, f"avatar is not using theme token: {token}"
+    album = (ROOT / "shared/album-ui/App.tsx").read_text()
+    assert "rounded-[11px]" in album and "selected:border-[#ffae72]" in album
+    task = (ROOT / "shared/task-ui/App.tsx").read_text()
+    assert "rounded-lg" in task and "selected:bg-[#ff99491f]" in task
+    conversation = (ROOT / "shared/conversation-ui/App.tsx").read_text()
+    assert "rounded-full" in conversation and "selected:bg-[#ff99491f]" in conversation
 
 
 def main():
@@ -196,6 +208,12 @@ def main():
         assert driver.report() == "off||2|5|1"
         driver.send("test-voice-bars")
         assert driver.report() == "off|;off|;off|"
+        driver.send("test-avatar-state")
+        assert driver.report() == "4|0"
+        driver.send("test-bordered-buttons")
+        assert driver.report() == "0"
+        driver.send("test-button-style")
+        assert driver.report() == "false|29|1|1|1|16|1|1"
         time.sleep(0.5)
         driver.send("test-confirm-entries")
         assert driver.report() == "1"

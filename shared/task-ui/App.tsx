@@ -26,17 +26,24 @@ function Tasks() {
     <If when={state()}>{(value) => <View class="gap-2">
       <If when={value().mode === "list"}>
         <Each of={value().cards}>{(card, index) => <View class="gap-1">
-          <If when={card().group}><Text class="text-sm font-semibold">{card().group}</Text></If>
+          <If when={card().group}><Text class="px-1 text-[12px] font-semibold text-muted-foreground">{card().group}</Text></If>
           <Button accessibilityLabel={`任务 ${card().title}`} selected={value().selected === index()}
-            onPress={() => invoke("tasks.select", value(), index())}><Text>{card().title}</Text></Button>
+            onPress={() => invoke("tasks.select", value(), index())}
+            class="group w-full rounded-lg border border-border bg-secondary px-3 py-2 hover:bg-[#ffffff12] active:bg-[#ff99491f] selected:border-[#ffae72] selected:bg-[#ff99491f] disabled:opacity-50">
+            <View class="w-full flex-row items-center justify-between gap-2">
+              <Text class="text-[13px] font-semibold text-foreground group-selected:text-[#ffae72]">{card().title}</Text>
+              <Text class="text-[16px] text-muted-foreground">›</Text>
+            </View>
+          </Button>
         </View>}</Each>
       </If>
       <If when={value().mode === "detail" && value().cards[value().selected]}>{(card) => <View class="gap-3">
         <Text class="text-xl font-semibold">{card().title}</Text>
         <Text>{card().body}</Text>
         <Each of={card().actions}>{(action, index) =>
-          <Button accessibilityLabel={`操作 ${action()}`} onPress={() => invoke("tasks.action", value(), value().selected, index())}>
-            <Text>{action()}</Text>
+          <Button accessibilityLabel={`操作 ${action()}`} onPress={() => invoke("tasks.action", value(), value().selected, index())}
+            class="rounded-lg border border-border bg-secondary px-3 py-2 hover:bg-[#ffffff12] active:bg-[#ff99491f] disabled:opacity-50">
+            <Text class="text-[13px] text-foreground">{action()}</Text>
           </Button>}
         </Each>
       </View>}</If>

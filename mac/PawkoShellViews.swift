@@ -24,10 +24,12 @@ private func pawkoLabel(_ text: String, font: NSFont, color: NSColor) -> NSTextF
 }
 
 private func pawkoIconButton(_ symbol: String, target: AnyObject?, action: Selector?,
-                             tint: NSColor = PawkoTheme.sub, size: CGFloat = 29) -> PawkoButton {
-    let button = PawkoButton(image: pawkoSymbol(symbol, size: 15), style: .plain, target: target, action: action)
+                             tint: NSColor = PawkoTheme.sub, size: CGFloat = 29,
+                             style: PawkoButtonStyle = .soft) -> PawkoButton {
+    let button = PawkoButton(image: pawkoSymbol(symbol, size: 15), style: style, target: target, action: action)
     button.horizontalPadding = 6
     button.tintOverride = tint
+    button.layer?.cornerRadius = size / 2
     button.widthAnchor.constraint(equalToConstant: size).isActive = true
     button.heightAnchor.constraint(equalToConstant: size).isActive = true
     return button
@@ -40,25 +42,29 @@ final class PawkoVoiceBar: NSView {
     var onEnd: (() -> Void)?
     var onEnable: (() -> Void)?
 
-    private let statusArea = PawkoRoundedView(background: PawkoTheme.soft, radius: 9)
+    private let statusArea = PawkoRoundedView(background: .clear, radius: 0)
     private let waveform = PawkoWaveformView()
     private let statusLabel = pawkoLabel("", font: .systemFont(ofSize: 12, weight: .medium), color: PawkoTheme.ink)
     private let timerLabel = pawkoLabel("", font: .systemFont(ofSize: 11, weight: .regular), color: PawkoTheme.sub)
     private let divider = NSView()
     private let interrupt = PawkoButton(title: "打断", style: .plain)
-    private let mute = pawkoIconButton("mic.slash", target: nil, action: nil)
-    private let end = pawkoIconButton("stop.fill", target: nil, action: nil, tint: PawkoTheme.danger)
+    private let mute = pawkoIconButton("mic.slash", target: nil, action: nil, style: .plain)
+    private let end = pawkoIconButton("stop.fill", target: nil, action: nil, tint: PawkoTheme.danger, style: .plain)
     private let enable = PawkoButton(title: "开启语音", image: pawkoSymbol("mic", size: 14), style: .soft)
-    private let unavailable = pawkoLabel("语音空闲", font: .systemFont(ofSize: 12), color: PawkoTheme.third)
     private(set) var currentState = PawkoVoiceState()
 
     init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.backgroundColor = PawkoTheme.soft.cgColor
+        layer?.cornerRadius = 16
+        layer?.borderWidth = 1
+        layer?.borderColor = PawkoTheme.line.cgColor
+        heightAnchor.constraint(equalToConstant: 34).isActive = true
 
         statusArea.translatesAutoresizingMaskIntoConstraints = false
-        statusArea.widthAnchor.constraint(equalToConstant: 132).isActive = true
-        statusArea.heightAnchor.constraint(equalToConstant: 33).isActive = true
+        statusArea.heightAnchor.constraint(equalToConstant: 30).isActive = true
         waveform.translatesAutoresizingMaskIntoConstraints = false
         let statusStack = NSStackView(views: [waveform, statusLabel, timerLabel])
         statusStack.orientation = .horizontal
@@ -73,9 +79,10 @@ final class PawkoVoiceBar: NSView {
             statusStack.topAnchor.constraint(equalTo: statusArea.topAnchor),
             statusStack.bottomAnchor.constraint(equalTo: statusArea.bottomAnchor)
         ])
-        let statusButton = NSButton(title: "", target: self, action: #selector(openChat))
-        statusButton.isBordered = false
-        statusButton.isTransparent = true
+        let statusButton = PawkoButton(style: .plain, target: self, action: #selector(openChat))
+        statusButton.horizontalPadding = 0
+        statusButton.layer?.cornerRadius = 15
+        statusButton.setAccessibilityLabel("打开语音所在对话")
         statusButton.translatesAutoresizingMaskIntoConstraints = false
         statusArea.addSubview(statusButton)
         NSLayoutConstraint.activate([
@@ -107,14 +114,14 @@ final class PawkoVoiceBar: NSView {
         enable.setAccessibilityLabel("开启语音")
         enable.horizontalPadding = 10
         enable.heightAnchor.constraint(equalToConstant: 29).isActive = true
-        unavailable.setAccessibilityLabel("语音空闲")
 
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let stack = NSStackView(views: [statusArea, divider, spacer, interrupt, mute, end, enable, unavailable])
+        let stack = NSStackView(views: [statusArea, divider, spacer, interrupt, mute, end, enable])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 6
+        stack.edgeInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 9)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -131,15 +138,14 @@ final class PawkoVoiceBar: NSView {
     func apply(_ value: PawkoVoiceState) {
         currentState = value
         let active = value.mode != .off
-        statusArea.isHidden = !active
+        statusArea.isHidden = !active && value.controlsEnabled
         divider.isHidden = !active
         interrupt.isHidden = !(value.mode == .speaking)
         mute.isHidden = !active
         end.isHidden = !active
         enable.isHidden = active || !value.controlsEnabled
-        unavailable.isHidden = active || value.controlsEnabled
-        waveform.active = value.mode == .listening || value.mode == .speaking
-        statusLabel.stringValue = value.mode == .muted ? "已静音" : (value.mode == .speaking ? "播报中" : (value.mode == .listening ? "正在听" : ""))
+        waveform.active = active
+        statusLabel.stringValue = value.mode == .muted ? "已静音" : (value.mode == .speaking ? "播报中" : (value.mode == .listening ? "正在听" : "语音空闲"))
         timerLabel.stringValue = value.elapsed
         timerLabel.isHidden = value.elapsed.isEmpty
         mute.image = pawkoSymbol(value.mode == .muted ? "mic" : "mic.slash", size: 15)
@@ -164,6 +170,9 @@ final class PawkoNavRow: NSView {
     private let label: NSTextField
     private let badge = NSTextField(labelWithString: "")
     private let badgeBackground = PawkoRoundedView(background: PawkoTheme.soft, radius: 6)
+    private var hovering = false
+    private var selected = false
+    private var tracking: NSTrackingArea?
     let button = NSButton(title: "", target: nil, action: nil)
     let page: Int
 
@@ -219,17 +228,43 @@ final class PawkoNavRow: NSView {
     required init?(coder: NSCoder) { nil }
 
     func setSelected(_ selected: Bool) {
-        layer?.backgroundColor = selected ? PawkoTheme.sel.cgColor : NSColor.clear.cgColor
-        badgeBackground.layer?.backgroundColor = (selected ? PawkoTheme.sel : PawkoTheme.soft).cgColor
-        label.textColor = selected ? PawkoTheme.hot : PawkoTheme.sub
-        label.font = .systemFont(ofSize: 13, weight: selected ? .semibold : .medium)
-        icon.tint = selected ? PawkoTheme.hot : PawkoTheme.sub
+        self.selected = selected
+        refresh()
     }
 
     func setBadge(_ count: Int) {
         badgeBackground.isHidden = count == 0
         badge.stringValue = String(count)
-        badge.textColor = layer?.backgroundColor == PawkoTheme.sel.cgColor ? PawkoTheme.hot : PawkoTheme.sub
+        refresh()
+    }
+
+    private func refresh() {
+        let active = selected || hovering
+        layer?.backgroundColor = selected ? PawkoTheme.sel.cgColor : (hovering ? PawkoTheme.hover.cgColor : NSColor.clear.cgColor)
+        badgeBackground.layer?.backgroundColor = (selected ? PawkoTheme.sel : PawkoTheme.soft).cgColor
+        label.textColor = selected ? PawkoTheme.hot : (hovering ? PawkoTheme.ink : PawkoTheme.sub)
+        label.font = .systemFont(ofSize: 13, weight: selected ? .semibold : .medium)
+        icon.tint = active ? (selected ? PawkoTheme.hot : PawkoTheme.ink) : PawkoTheme.sub
+        badge.textColor = selected ? PawkoTheme.hot : PawkoTheme.sub
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseEnteredAndExited],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        hovering = true
+        refresh()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hovering = false
+        refresh()
     }
 }
 
@@ -281,11 +316,10 @@ final class PawkoNavView: NSView {
 
         let items: [(String, String, Int)] = [
             ("house", "首页", 0),
-            ("bubble.left", "主对话", 1),
+            ("ellipsis.bubble", "主对话", 1),
             ("clock.arrow.circlepath", "任务记录", 2),
             ("desktopcomputer", "设备", 4),
-            ("square.stack.3d.up", "自动化", 5),
-            ("person.crop.circle", "我的", 6)
+            ("square.stack.3d.up", "自动化", 5)
         ]
         for (symbol, title, page) in items {
             let row = page == 0 ? home : PawkoNavRow(symbol: symbol, title: title, page: page, target: nil, action: nil)
@@ -310,9 +344,9 @@ final class PawkoNavView: NSView {
         flexible.setContentHuggingPriority(.defaultLow, for: .vertical)
         stack.addArrangedSubview(flexible)
 
-        let profile = NSButton(title: "", target: self, action: #selector(openProfile))
-        profile.isBordered = false
-        profile.isTransparent = true
+        let profile = PawkoButton(style: .plain, target: self, action: #selector(openProfile))
+        profile.horizontalPadding = 0
+        profile.setAccessibilityLabel("我的")
         profile.translatesAutoresizingMaskIntoConstraints = false
         profile.widthAnchor.constraint(equalToConstant: 174).isActive = true
         profile.heightAnchor.constraint(equalToConstant: 43).isActive = true
@@ -322,16 +356,7 @@ final class PawkoNavView: NSView {
         profileRow.spacing = 8
         profileRow.edgeInsets = NSEdgeInsets(top: 9, left: 5, bottom: 0, right: 0)
         profileRow.translatesAutoresizingMaskIntoConstraints = false
-        let avatar = NSTextField(labelWithString: "我")
-        avatar.font = .systemFont(ofSize: 12, weight: .semibold)
-        avatar.textColor = PawkoTheme.key
-        avatar.alignment = .center
-        avatar.wantsLayer = true
-        avatar.layer?.backgroundColor = PawkoTheme.blue.cgColor
-        avatar.layer?.cornerRadius = 13
-        avatar.translatesAutoresizingMaskIntoConstraints = false
-        avatar.widthAnchor.constraint(equalToConstant: 26).isActive = true
-        avatar.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        let avatar = PawkoCatAvatarView(size: 26)
         let name = pawkoLabel("我的", font: .systemFont(ofSize: 13, weight: .semibold), color: PawkoTheme.ink)
         let gear = PawkoIconView(symbol: "gearshape", size: 15, tint: PawkoTheme.sub)
         profileRow.addArrangedSubview(avatar)
@@ -367,8 +392,8 @@ final class PawkoTopBarView: NSView {
     let voiceBar = PawkoVoiceBar()
     private let titleLabel = pawkoLabel("首页", font: PawkoTheme.headingFont, color: PawkoTheme.ink)
     private let dateLabel = pawkoLabel("", font: .systemFont(ofSize: 12), color: PawkoTheme.sub)
-    private let chatButton = pawkoIconButton("bubble.left", target: nil, action: nil)
-    private let companionButton = pawkoIconButton("arrow.up.right.square", target: nil, action: nil)
+    private let chatButton = pawkoIconButton("ellipsis.bubble", target: nil, action: nil)
+    private let companionButton = pawkoIconButton("sidebar.right", target: nil, action: nil)
 
     init() {
         super.init(frame: .zero)
@@ -483,8 +508,8 @@ final class PawkoMenuContentView: NSView {
         layer?.borderColor = PawkoTheme.line.cgColor
         layer?.masksToBounds = true
 
-        let chat = pawkoIconButton("bubble.left", target: self, action: #selector(chatTapped))
-        let expand = pawkoIconButton("arrow.up.right.square", target: self, action: #selector(expandTapped))
+        let chat = pawkoIconButton("ellipsis.bubble", target: self, action: #selector(chatTapped))
+        let expand = pawkoIconButton("arrow.up.left.and.arrow.down.right", target: self, action: #selector(expandTapped))
         let close = pawkoIconButton("xmark", target: self, action: #selector(closeTapped))
         expand.setAccessibilityLabel("打开主窗口")
         close.setAccessibilityLabel("收起菜单栏")
@@ -620,7 +645,7 @@ final class PawkoCompanionContentView: NSView {
         waitingButton.horizontalPadding = 4
         waitingButton.isHidden = true
         waitingButton.setAccessibilityLabel("查看待确认任务")
-        let expand = pawkoIconButton("arrow.up.right.square", target: self, action: #selector(expandTapped))
+        let expand = pawkoIconButton("arrow.up.left.and.arrow.down.right", target: self, action: #selector(expandTapped))
         let close = pawkoIconButton("xmark", target: self, action: #selector(closeTapped))
         expand.setAccessibilityLabel("展开伴随侧栏")
         close.setAccessibilityLabel("关闭伴随侧栏")
@@ -643,7 +668,7 @@ final class PawkoCompanionContentView: NSView {
         chatHeader.edgeInsets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 12)
         chatHeader.translatesAutoresizingMaskIntoConstraints = false
         chatHeader.heightAnchor.constraint(equalToConstant: 40).isActive = true
-        let chatIcon = PawkoIconView(symbol: "bubble.left", size: 15, tint: PawkoTheme.green)
+        let chatIcon = PawkoIconView(symbol: "ellipsis.bubble", size: 15, tint: PawkoTheme.green)
         let chatTitle = pawkoLabel("主对话", font: .systemFont(ofSize: 12, weight: .medium), color: PawkoTheme.sub)
         let split = PawkoButton(title: "拆分任务", image: pawkoSymbol("plus", size: 13), style: .plain)
         split.target = self

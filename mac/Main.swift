@@ -829,6 +829,64 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "test-show-c": showCompanion()
         case "test-hide-c": hideCompanion()
         case "test-voice-state": emit("test-report", "\(voice.mode.rawValue)|\(voice.elapsed)|\(waitingCount)|\(cards.count)|\(generation)")
+        case "test-avatar-state":
+            func scan(_ view: NSView) -> (Int, Int) {
+                var cats = view is PawkoCatAvatarView ? 1 : 0
+                var placeholders = (view as? NSTextField)?.stringValue == "我" ? 1 : 0
+                for child in view.subviews {
+                    let result = scan(child)
+                    cats += result.0
+                    placeholders += result.1
+                }
+                return (cats, placeholders)
+            }
+            var cats = 0, placeholders = 0
+            for root in [window.contentView, menuPanel.contentView, companionPanel.contentView].compactMap({ $0 }) {
+                let result = scan(root)
+                cats += result.0
+                placeholders += result.1
+            }
+            emit("test-report", "\(cats)|\(placeholders)")
+        case "test-bordered-buttons":
+            func borderedCount(_ view: NSView) -> Int {
+                if view.isHidden { return 0 }
+                let own = (view as? NSButton)?.isBordered == true ? 1 : 0
+                return own + view.subviews.reduce(0) { $0 + borderedCount($1) }
+            }
+            var count = 0
+            for root in [window.contentView, menuPanel.contentView, companionPanel.contentView].compactMap({ $0 }) {
+                count += borderedCount(root)
+            }
+            emit("test-report", String(count))
+        case "test-button-style":
+            func findButton(_ view: NSView, _ label: String) -> PawkoButton? {
+                if let button = view as? PawkoButton, button.accessibilityLabel() == label { return button }
+                for child in view.subviews {
+                    if let found = findButton(child, label) { return found }
+                }
+                return nil
+            }
+            func findVoice(_ view: NSView) -> PawkoVoiceBar? {
+                if let bar = view as? PawkoVoiceBar { return bar }
+                for child in view.subviews {
+                    if let found = findVoice(child) { return found }
+                }
+                return nil
+            }
+            let chat = findButton(topBar, "打开主对话")
+            let bordered = chat?.isBordered ?? true
+            let chatFill = chat?.layer?.backgroundColor == PawkoTheme.soft.cgColor
+            chat?.highlight(true)
+            let pressed = chat?.layer?.backgroundColor == PawkoTheme.sel.cgColor
+            chat?.highlight(false)
+            chat?.setHoveringForTesting(true)
+            let hover = chat?.layer?.backgroundColor == PawkoTheme.hover.cgColor
+            chat?.setHoveringForTesting(false)
+            let voiceBar = findVoice(topBar)
+            let voiceFill = voiceBar?.layer?.backgroundColor == PawkoTheme.soft.cgColor
+            let voiceRadius = voiceBar?.layer?.cornerRadius ?? 0
+            let voiceBorder = voiceBar?.layer?.borderWidth ?? 0
+            emit("test-report", "\(bordered)|\(Int((chat?.layer?.cornerRadius ?? 0) * 2))|\(chatFill ? 1 : 0)|\(pressed ? 1 : 0)|\(hover ? 1 : 0)|\(Int(voiceRadius))|\(voiceFill ? 1 : 0)|\(Int(voiceBorder))")
         case "test-voice-bars":
             emit("test-report", voiceBars.map { "\($0.currentState.mode.rawValue)|\($0.currentState.elapsed)" }.joined(separator: ";"))
         case "test-window-ids": emit("test-report", "A:\(menuPanel.isVisible ? menuPanel.windowNumber : 0)|B:\(window.isVisible ? window.windowNumber : 0)|C:\(companionPanel.isVisible ? companionPanel.windowNumber : 0)|S:\(statusItem?.button?.window?.windowNumber ?? 0)")
