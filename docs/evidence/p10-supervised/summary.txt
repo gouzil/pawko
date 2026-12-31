@@ -1,0 +1,15 @@
+p10 exit=0 observed_processes=13 java_matches=0 elapsed_s=2.87 sampling_error=None
+quarantine exit=0 observed_processes=9 java_matches=0 elapsed_s=0.65 sampling_error=None
+p08 exit=0 observed_processes=4 java_matches=0 elapsed_s=0.20 sampling_error=None
+handoff exit=0 observed_processes=4 java_matches=0 elapsed_s=0.13 sampling_error=None
+native exit=0 observed_processes=14 java_matches=0 elapsed_s=1.50 sampling_error=None
+native-test exit=0 observed_processes=63 java_matches=0 elapsed_s=5.51 sampling_error=None
+features exit=0 observed_processes=37 java_matches=0 elapsed_s=1.73 sampling_error=None
+p10-feature exit=0 observed_processes=18 java_matches=0 elapsed_s=3.21 sampling_error=None
+m03 exit=0 observed_processes=9 java_matches=0 elapsed_s=1.25 sampling_error=None
+libpawko_album.a fixture_hits=0 bytes=23761200
+libpawko_album.rlib fixture_hits=0 bytes=5499568
+libpawko_album.dylib fixture_hits=0 bytes=738264
+test binary fixture positive control matched
+reaped=16 counts={74: 2, 75: 4, 0: 9, 73: 1}
+whitelist=ar,as,awk,cc,clang,env,ld,perl,ranlib,sed,sh,strip,uname,xcrun

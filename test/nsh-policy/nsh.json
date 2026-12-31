@@ -1,0 +1,1 @@
+{"name":"Pawko host policy test","id":"local.pawko.policytest","version":"1.0.0","build":1,"entry":"App.tsx","capabilities":{"host":["probe.denied","probe.report"]}}

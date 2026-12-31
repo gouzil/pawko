@@ -1,0 +1,39 @@
+snapshot=3fb1c9e44d9fcd9bf9c91c81c9f337c6e7ce1387
+voice exit=0 observed_processes=115 java_matches=0 elapsed_s=13.74 sampling_error=None
+test voice_service::tests::mac_stop_versus_same_package_switch ... VOICE_BASELINE stop=true automatic_active=false old_capture=stale old_playback=stale old_switch=stale
+VOICE_BASELINE stop=false automatic_active=true old_capture=stale old_playback=stale old_switch=stale
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 141 filtered out; finished in 3.92s
+snapshot=c0b486e0b5aa76034eb5b4a686fbf0b1515e2592
+voice exit=0 observed_processes=123 java_matches=0 elapsed_s=14.77 sampling_error=None
+test voice_service::tests::mute::dual_route_mute_waits_for_both_receipts_then_resumes_explicitly_once ... VOICE_MUTE dual=waiting>partial>muted>explicit_active previous_ticket=stale duplicate_resume=stale old_played=1 draft_stores=0
+test voice_service::tests::mute::idle_or_one_route_uses_only_live_resources_and_keeps_other_tasks_running ... VOICE_MUTE idle=direct single_capture=1 single_playback=1 journal_busy_fence=immediate unrelated_steps=3 paused_steps_added=0
+test voice_service::tests::mute::missing_result_remains_blocked_and_readback_does_not_restore_terminal_voice ... VOICE_MUTE missing_result=blocked emergency_after_read=terminal regenerated=0
+test voice_service::tests::mute::mute_cancels_handoff_even_after_partial_receipt_and_retains_the_source ... VOICE_MUTE handoff=cancelled partial_ack_retained=1 target_activated=0 resumed_source=1
+test voice_service::tests::mute::session_and_stop_credentials_reject_cross_instance_and_previous_cycles ... VOICE_MUTE pending_resume=busy cross_instance=stale cross_policy=denied old_stop=stale rounds=2
+test voice_service::tests::mute::stop_emergency_revoke_and_external_regrant_cannot_restore_muted_authority ... VOICE_MUTE terminal=end+emergency+revoke+regrant old_resume_rejected=4 foreign_rejected=4
+test voice_service::tests::mute::terminal_control_during_mute_wait_cannot_arm_a_late_resume ... VOICE_MUTE terminal_while_waiting=3 late_activation=0
+test voice_service::tests::mute::terminal_stop_and_same_binding_switch_are_distinct_from_explicit_mute ... VOICE_BASELINE stop=true automatic_active=false old_capture=stale old_playback=stale old_switch=stale
+VOICE_BASELINE stop=false automatic_active=true old_capture=stale old_playback=stale old_switch=stale
+test voice_service::tests::mute::uncertain_audio_stays_blocked_until_read_only_reconciliation_and_confirmation ... VOICE_MUTE unknown=capture+playback reads_each=1 stores_each=1 confirmations_each=1 extra_playback=0
+test voice_service::tests::mute::uncertain_stop_or_resume_log_cannot_enable_retry ... VOICE_MUTE journal_faults=before+after stop_and_result_uncertain=blocked activation_retries=0
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 141 filtered out; finished in 6.29s
+native exit=0 observed_processes=14 java_matches=0 elapsed_s=2.14 sampling_error=None
+native-test exit=0 observed_processes=137 java_matches=0 elapsed_s=12.49 sampling_error=None
+test result: ok. 169 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+features exit=0 observed_processes=46 java_matches=0 elapsed_s=2.91 sampling_error=None
+all-tests exit=0 observed_processes=108 java_matches=0 elapsed_s=13.87 sampling_error=None
+test result: ok. 173 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.60s
+tree-default exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+tree exit=0 observed_processes=1 java_matches=0 elapsed_s=0.08 sampling_error=None
+isolation exit=0 observed_processes=2 java_matches=0 elapsed_s=0.15 sampling_error=None
+tree-default dependency_lines= 32 java_markers=0
+tree dependency_lines= 197 java_markers=0
+libpawko_album.rlib absent_markers= 5
+libpawko_album.dylib absent_markers= 5
+libpawko_album.a absent_markers= 5
+test_binary_positive=1

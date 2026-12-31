@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<scratch>/rc/shared/album/tests/p08_refusal.py", line 137, in <module>
+    final(frame)
+    ~~~~~^^^^^^^
+  File "<scratch>/rc/shared/album/tests/p08_refusal.py", line 49, in final
+    assert phone("accept", frame=frame) == done
+           ~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/rc/shared/album/tests/p08_refusal.py", line 28, in phone
+    return call("phone", *args, **kwargs)
+  File "<scratch>/rc/shared/album/tests/p08_refusal.py", line 20, in call
+    assert result.returncode == code and len(result.stdout) <= 4096, (role, action, result.returncode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('phone', 'accept', 2)

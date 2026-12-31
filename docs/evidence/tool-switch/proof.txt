@@ -1,0 +1,23 @@
+tool exit=0 observed_processes=125 java_matches=0 elapsed_s=10.16 sampling_error=None
+test tool_service::tests::builtin_contract_binds_capability_and_version_with_two_deterministic_implementations ... TOOL_SWITCH capability=tool.execute@1 builtins=2 deterministic=true network=false real_filesystem=false real_system_side_effects=false identity_recognition=false
+test tool_service::tests::confirm_and_stop_receipt_uncertainty_require_reconciliation_without_duplicates ... TOOL_SWITCH confirm_failure=re_reconcile_required stop_receipt_uncertain=blocked duplicate_receipt=0 result_files=0
+test tool_service::tests::durable_claims_survive_restart_and_two_processes_claim_once ... TOOL_SWITCH durable_claims=restart_duplicate_and_two_process_races one_fresh_one_duplicate=1
+test tool_service::tests::emergency_stop_during_unknown_result_can_stop_and_still_reconcile ... TOOL_SWITCH unknown_emergency_stop=stopped reconcile_confirm=ok result_files=1
+test tool_service::tests::idle_switch_activates_new_tool_builtin_and_rejects_old_ticket_or_bad_binding ... TOOL_SWITCH idle_switch=ok old_ticket=stale capability_mismatch=rejected version_mismatch=rejected third_party=rejected
+test tool_service::tests::inflight_switch_completion_receipt_fences_old_ticket_callbacks_and_late_events ... TOOL_SWITCH inflight_completion=waited receipt=completed result_files=1 old_ticket=stale old_callback=stale late_event=stale duplicate_event=duplicate
+test tool_service::tests::inflight_switch_safe_stop_records_trusted_receipt_and_produces_no_old_result ... TOOL_SWITCH inflight_safe_stop=waited receipt=stopped old_binding=synthetic-count result_files=0 old_callback=stale next_generation=1
+test tool_service::tests::record_failure_blocks_without_partial_switch_and_emergency_stop_still_fences ... TOOL_SWITCH log_failure=blocked partial_switch=0 emergency_stop=immediate result_files=0
+test tool_service::tests::revocation_and_emergency_stop_fence_immediately_without_waiting_switch ... TOOL_SWITCH revoke=immediate pending_cancelled=1 old_ticket=denied old_event=denied old_callback=denied regrant_no_resurrect=1 emergency_stop=immediate result_files=0
+TOOL_SWITCH task_lock=held_by_child switch_event_begin_listen=locked emergency_stop=immediate revoke=immediate callback_panic=lock_released
+test tool_service::tests::unknown_missing_and_mismatched_results_cannot_be_confirmed ... TOOL_SWITCH unknown_missing=not_found unknown_mismatch=mismatch confirm=rejected blocked=1
+test tool_service::tests::unknown_result_requires_read_only_reconcile_then_confirm_without_duplicate_output ... TOOL_SWITCH unknown=stored reconcile=read_only_matching confirm=ok extra_result_writes=0 result_files=1
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.93s
+native exit=0 observed_processes=14 java_matches=0 elapsed_s=2.25 sampling_error=None
+native-test exit=0 observed_processes=112 java_matches=0 elapsed_s=10.52 sampling_error=None
+test result: ok. 150 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.14s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+features exit=0 observed_processes=41 java_matches=0 elapsed_s=2.48 sampling_error=None

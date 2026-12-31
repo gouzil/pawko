@@ -1,0 +1,51 @@
+inspect 0 offer .
+send 0 submitted .
+receive 0 review P034 checkpoints checkpoints=1 exports=0
+stats 0 stats .
+request 0 request .
+switch-agent 0 review P034 checkpoints checkpoints=2 exports=0
+P034 checkpoints checkpoints=3 exports=0
+P03 {'after': '交接核对：第 2 张封面，2 / 2 张，草稿：合成旅行草稿；待确认。草稿：合成旅行草稿', 'agent': 'date-first', 'before': '草稿：合成旅行草稿 请确认后再导出。', 'checkpoints': 3, 'confirmed': False, 'cover': 2, 'draft': '合成旅行草稿', 'exports': 0, 'extra_permissions': False, 'interview': 2, 'old_token': 'stale', 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'review': 'gjnfCJ2hF-Dl06GCMBdCxAkx-aNv_5WdcAgtJM0Qyho', 'revision': 4, 'scheduler': 'round-robin', 'state': 'ready', 'status': 'review', 'task': '01234567-89ab-cdef-0123-456789abcdef', 'write_calls': 0}
+approve 2 - P08 rejected command or unavailable fixture state
+stats 0 stats .
+stats 0 stats .
+recover 0 pending .
+query 0 unknown .
+interview 0 active .
+interview 0 active .
+P03 interview {'duplicate': False, 'revision': 3, 'segments': ['a1', 'b1', 'a2'], 'status': 'active', 'write_calls': 0}
+approve-loss 73 - P034 checkpoints checkpoints=4 exports=0
+P034 checkpoints checkpoints=5 exports=0
+P034 checkpoints checkpoints=6 exports=0
+P03 stale_agent_write=denied
+P034 checkpoints checkpoints=7 exports=0
+P034 exports checkpoints=7 exports=1
+P08 mac_pid=69245 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+stats 0 stats .
+request 0 request .
+switch-scheduler 2 - P08 rejected command or unavailable fixture state
+switch-scheduler 0 pending P034 checkpoints checkpoints=8 exports=1
+P034 checkpoints checkpoints=9 exports=1
+P04 {'agent': 'date-first', 'checkpoints': 9, 'confirmed': True, 'cover': 2, 'dispatch': 'blocked', 'draft': '合成旅行草稿', 'executor': 'fixture-mac', 'exports': 1, 'old_dispatch': 'stale', 'old_execute': 'denied', 'operation': 'p08-synthetic-second-cover', 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'revision': 9, 'scheduler': 'priority', 'state': 'submitted', 'status': 'pending', 'task': '01234567-89ab-cdef-0123-456789abcdef', 'write_calls': 0}
+stats 0 stats .
+late 0 stale .
+late 0 stale .
+stats 0 stats .
+recover 0 pending .
+query 0 verified P034 checkpoints checkpoints=10 exports=1
+P034 checkpoints checkpoints=11 exports=1
+P08 mac_pid=69262 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+recover 0 pending .
+query 0 verified P034 checkpoints checkpoints=12 exports=1
+P08 mac_pid=69264 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+late 0 stale .
+late 0 stale .
+accept 0 verified .
+accept 0 verified .
+recover 0 verified .
+stats 0 stats .
+interview 0 active .
+P034 verified {'agent': 'date-first', 'checkpoints': 12, 'confirmed': True, 'cover': 2, 'draft': '合成旅行草稿', 'exports': 1, 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'revision': 12, 'scheduler': 'priority', 'state': 'verified', 'status': 'stats', 'task': '01234567-89ab-cdef-0123-456789abcdef', 'write_calls': 0}
+local hosts with 6ea0657 transport.exchange verified

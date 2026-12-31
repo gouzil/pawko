@@ -1,0 +1,51 @@
+Compiling pawko-album v0.3.0 (<repo>/shared/album)
+warning: unused imports: `BufRead`, `BufReader`, and `File`
+ --> src/supervisor/tests/business.rs:5:15
+  |
+5 |     fs::{self,File,DirBuilder},
+  |               ^^^^
+6 |     io::{BufRead, BufReader, Read, Write as _},
+  |          ^^^^^^^  ^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `pawko-album` (lib test) generated 1 warning (run `cargo fix --lib -p pawko-album --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.00s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 2 tests
+test supervisor::tests::business::owned_album_worker ... ok
+test supervisor::tests::business::supervised_review_and_lost_receipt_survive_real_builtin_exit ... P10 pid=16960 built_in=画册 task=01234567-89ab-cdef-0123-456789abcdef review=1 cover=2 progress=2 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 confirmed=false
+P10 owned_exit=16960 code=74 confirmed=false
+P10 pid=16967 package=画册 injected_boot_invalid_cover=2
+P10 reaped=16967 status=75
+P10 pid=16959 package=画册 rendered=figure bytes=696
+P10 reaped=16959 status=0
+P10 pid=16968 package=紧凑 rendered=small bytes=671
+P10 reaped=16968 status=0
+P10 reopen revision=6 fenced=true peer_ok=true recovery_preview_only=true permissions_added=0 task_changed=false
+P10 pid=16971 built_in=画册 task=01234567-89ab-cdef-0123-456789abcdef review=1 cover=2 progress=2 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 confirmed=false
+P08 mac_pid=16971 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+P10 owned_exit=16971 code=73 confirmed=true
+P10 pid=16973 package=画册 injected_boot_invalid_cover=2
+P10 reaped=16973 status=75
+P10 pid=16970 package=画册 rendered=figure bytes=696
+P10 reaped=16970 status=0
+P10 pid=16975 package=紧凑 rendered=small bytes=671
+P10 reaped=16975 status=0
+P10 reopen revision=6 fenced=true peer_ok=true recovery_preview_only=true permissions_added=0 task_changed=false
+P08 mac_pid=16932 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+
+thread 'supervisor::tests::business::supervised_review_and_lost_receipt_survive_real_builtin_exit' (44307167) panicked at src/vault/p08.rs:651:10:
+called `Result::unwrap()` on an `Err` value: Denied
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    supervisor::tests::business::supervised_review_and_lost_receipt_survive_real_builtin_exit
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.28s
+
+error: test failed, to rerun pass `--lib`

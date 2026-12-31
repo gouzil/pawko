@@ -15,15 +15,26 @@ final class Desk implements Closeable {
         void later(Runnable block);
         void confirm(String description,Step onYes);
         void operation(String action,String id) throws Exception;
+        default void operationAt(String action,String id,long term,long revision,String view) throws Exception {
+            throw new IOException("此平台尚未接入安全另存");
+        }
         void silence();
         void speak(String text);
         void stopCapture();
+        default void heard(String text) throws IOException {}
+        default void taskStarted(String id,String text) throws IOException {}
+        default boolean voiceSession(){return false;}
+        default boolean voiceMuted(){return false;}
     }
     static final String[] TABS={"对话","任务","设备","隐私","技能"};
     final class Card {
-        final String title,body;
+        final String title,body,taskKind;
+        String jobId="",stamp="";
         final LinkedHashMap<String,Step> actions=new LinkedHashMap<>();
-        Card(String title,String body){this.title=title;this.body=body;}
+        Card(String title,String body){this(title,body,"");}
+        Card(String title,String body,String kind){
+            this.title=title;this.body=body;this.taskKind=ALBUM.equals(kind)||LIST.equals(kind)?kind:"";
+        }
         Card add(String label,Step action){actions.put(label,action);return this;}
         Card button(String name){ return add(name,()->ui.operation(name,"")); }
         Card buttonFor(String label,String id){return add(label,()->ui.operation(label,id));}
@@ -31,7 +42,7 @@ final class Desk implements Closeable {
             String value=e.setting(key).equals("是")?"否":"是";
             return add(label,()->e.configure(key,value));
         }
-        public String toString(){return title+body+actions.keySet();}
+        public String toString(){return jobId+stamp+title+body+taskKind+actions.keySet();}
     }
     final UI ui;
     final Engine e;
@@ -50,7 +61,8 @@ final class Desk implements Closeable {
     private final Set<String> offered=new HashSet<>();
     int page;
     Desk(Engine e,UI ui,Link.Approval approval){
-        this.e=e; this.ui=ui; c=new Commands(e);
+        this.e=e; this.ui=ui; c=new Commands(e,!e.side.equals(MAC));
+        if(e.side.equals(MAC))notice="请先选择输入文件并确认副本来源。";
         link=new Link(e,approval,Link.PORT);
         e.stopSensors=()->{
             mic=false;
@@ -66,6 +78,7 @@ final class Desk implements Closeable {
         e.voice.heard=(n,text)->ui.later(()->{
             if(closed||!mic||!e.voice.current(n)) return;
             execute(()->{
+                ui.heard(text);
                 notice="听到「"+text+"」";
                 String s=Commands.normalized(text);
                 boolean preview=Commands.isPreview(s);
@@ -109,7 +122,11 @@ final class Desk implements Closeable {
             ex.getMessage():"操作未完成，请检查选择、空间与授权"; }
     }
     private String issue(String text,boolean spoken) throws IOException {
+        Set<String> before=new HashSet<>();
+        if(e.side.equals(MAC))for(Row j:e.rows("job"))before.add(j.s("id"));
         String answer=c.command(text,spoken);
+        if(e.side.equals(MAC)&&!c.focus.isEmpty()&&!before.contains(c.focus))
+            for(Row j:e.rows("job"))if(j.is("id",c.focus)&&j.is("by",e.me))ui.taskStarted(j.s("id"),text);
         track(answer);
         if(!c.preview.isEmpty()){
             String id=c.preview;
@@ -120,10 +137,6 @@ final class Desk implements Closeable {
     }
     private void track(String answer){
         waitingFor=answer.equals("尚未确认停止")||answer.equals("待接收")?e.lastSent():"";
-    }
-    private void control(String id,String op) throws IOException {
-        notice=e.control(id,op);
-        track(notice);
     }
     private void respond(long n,String text) throws IOException {
         String answer;
@@ -177,8 +190,8 @@ final class Desk implements Closeable {
         return notice;
     }
     String scope(){
-        return e.user+" · "+e.side+" · "+(c.photos==null?"编号示例图":c.photos.size()+" 张选定图片")+"、"+
-            (c.items==null?"示例清单":c.items.size()+" 行选定清单")+
+        return e.user+" · "+e.side+" · "+(c.photos==null?(e.side.equals(MAC)?"未选图片":"编号示例图"):c.photos.size()+" 张选定图片")+"、"+
+            (c.items==null?(e.side.equals(MAC)?"未选清单":"示例清单"):c.items.size()+" 行选定清单")+
             "\n读取选中输入并在本机私有目录制作副本，有效 1 小时。"+(c.review?"导出前等待继续。":"自动导出到本机。");
     }
     String previewInfo(String id){
@@ -229,9 +242,9 @@ final class Desk implements Closeable {
             .add("忽略",()->{onAccept=null;suggestion="";})
             .add("不再建议",()->{onAccept=null;suggestion="";e.configure("mode","仅指令");}));
         if(page==0){
-            cards.add(new Card("旅行工作台",scope())
-                .button("选照片").button("选清单").add("用示例副本",()->{c.photos=null;c.items=null;})
-                .add(c.review?"改为自动导出":"改为导出前复核",()->c.review=!c.review));
+            Card inputs=new Card("旅行工作台",scope()).button("选照片").button("选清单");
+            if(!e.side.equals(MAC))inputs.add("用示例副本",()->{c.photos=null;c.items=null;});
+            cards.add(inputs.add(c.review?"改为自动导出":"改为导出前复核",()->c.review=!c.review));
             Card create=new Card("从这里开始","同一身份，可两端各做一项。默认只在执行端保留原料和结果。");
             for(String kind:new String[]{ALBUM,LIST}) create.add("本机"+kind,()->ui.confirm(scope(),()->{
                 notice=c.start(kind);page=1;
@@ -240,9 +253,11 @@ final class Desk implements Closeable {
                 type("Mac做旅行相册，手机整理清单");page=1;
             }));
             cards.add(create);
-            cards.add(new Card("指令与语音","可说“暂停相册”“换第二张做封面”“别说话”“全部停下”。明确指定任务，交接在卡片上确认。"+
-                "\n已选 "+(c.focus.isEmpty()?"无":c.focus.substring(0,6))+" · 麦克风仅当次，云推理关闭")
-                .button(mic?"退出语音":"语音会话").add("先别说话",()->type("别说话"))
+            Card voiceCard=new Card("指令与语音","可说“暂停相册”“换第二张做封面”“别说话”“全部停下”。明确指定任务，交接在卡片上确认。"+
+                "\n已选 "+(c.focus.isEmpty()?"无":c.focus.substring(0,6))+" · 麦克风仅当次，云推理关闭");
+            if(e.side.equals(MAC)&&ui.voiceSession())voiceCard.button(ui.voiceMuted()?"继续语音":"静音语音").button("结束语音");
+            else voiceCard.button(mic?"退出语音":"语音会话");
+            cards.add(voiceCard.add("先别说话",()->type("别说话"))
                 .add("解除选中",()->c.focus="").add("查看进度",()->type("进度")));
         } else if(page==1){
             for(Row r:e.rows("request")) cards.add(new Card(peer()+" 请求本机制作"+r.s("kind"),scope())
@@ -252,7 +267,7 @@ final class Desk implements Closeable {
             List<Row> jobs=e.rows("job");
             Collections.reverse(jobs);
             for(Row j:jobs) cards.add(jobCard(j));
-            if(cards.isEmpty()) cards.add(new Card("还没有任务","在对话页选照片或直接使用编号示例。").add("去对话",()->page=0));
+            if(cards.isEmpty()) cards.add(new Card("还没有任务",e.side.equals(MAC)?"在首页选择输入文件。":"在对话页选照片或直接使用编号示例。").add("去对话",()->page=0));
         } else if(page==2){
             cards.add(new Card("我的设备 · "+e.setting("name"),e.side+" · "+link.note+"\n"+peer()+" · "+deviceRoute()+
                     " · 最近导出插件 "+e.setting("remoteExport")+" · Mac 推理授权 "+e.setting("remoteModel"))
@@ -295,7 +310,8 @@ final class Desk implements Closeable {
         return cards;
     }
     private Card jobCard(Row j){
-        String id=j.s("id"),kind=j.s("kind");
+        String id=j.s("id"),kind=j.s("kind"),view=e.viewId;
+        long term=j.n("term"),revision=j.n("v");
         boolean mine=j.is("exec",e.me);
         String owner=mine?e.side:peer();
         String details=e.user+" · 执行 "+owner+" · 发起 "+(j.is("by",e.me)?e.side:peer())+" · "+time(j.s("time"))+
@@ -304,30 +320,44 @@ final class Desk implements Closeable {
             (j.s("sha").isEmpty()?"":"\nSHA-256 "+j.s("sha"))+
             (mine&&!j.s("until").isEmpty()?"\n副本授权至 "+time(j.s("until")):"")+
             (mine&&j.is("state",DONE)?"\n本机私有目录 / out_"+id+" · 加密保存":"");
-        Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details);
+        Card card=new Card((id.equals(c.focus)?"● ":"")+kind+"  "+id.substring(0,6)+" · "+e.status(j),details,kind);
+        card.jobId=id;card.stamp=term+"/"+revision+"/"+view;
         if(j.is("state",DONE)){
-            if(mine) card.buttonFor("预览",id).buttonFor("另存副本",id);
+            if(e.side.equals(MAC))card.add("查看原话",()->ui.operation("补充要求",id));
+            if(mine){
+                card.buttonFor("预览",id);
+                if(kind.equals(ALBUM))card.add("另存副本",()->ui.operationAt("另存副本",id,term,revision,view));
+                else card.buttonFor("另存副本",id);
+            }
             return card;
         }
         if(j.is("state",CHECK)||j.is("state",CANCEL)){
             if(mine&&j.is("state",CHECK)) card.add("核实结果",()->e.verify(id));
             return card;
         }
+        if(e.side.equals(MAC)&&mine&&j.is("state",REVIEW)){
+            if(kind.equals(ALBUM)){
+                card.add("选第一张封面",()->e.chooseCover(id,1,term,revision,view));
+                if(j.n("count")>=2) card.add("选第二张封面",()->e.chooseCover(id,2,term,revision,view));
+            }
+            card.add("确认导出",()->e.confirmReview(id,term,revision,view));
+        }
+        if(e.side.equals(MAC))card.add("补充要求",()->ui.operation("补充要求",id));
         card.add("选中",()->{c.focus=id;notice="已选中"+kind;});
         for(String op:new String[]{"暂停","继续","接管","取消"}) card.add(op,()->{
-            if(op.equals("取消")) ui.confirm("取消此任务后续步骤，保留已发生动作。",()->control(id,op));
-            else control(id,op);
+            if(op.equals("取消")) ui.confirm("取消此任务后续步骤，保留已发生动作。",()->{notice=e.controlAt(id,op,term,revision,view);track(notice);});
+            else {notice=e.controlAt(id,op,term,revision,view);track(notice);}
         });
-        if(kind.equals(ALBUM)) card.add("暂停换第二张",()->control(id,"暂停换封面"));
+        if(kind.equals(ALBUM)) card.add("暂停换第二张",()->{notice=e.controlAt(id,"暂停换封面",term,revision,view);track(notice);});
         String size=" · "+(j.n("size")+1023)/1024+" KiB · "+deviceRoute();
         if(mine){
-            card.add(j.is("state",AUTH)?"补授权":"撤权",()->notice=e.control(id,j.is("state",AUTH)?"补授权":"撤权"));
+            card.add(j.is("state",AUTH)?"补授权":"撤权",()->notice=e.controlAt(id,j.is("state",AUTH)?"补授权":"撤权",term,revision,view));
             if(!e.setting("peer").isEmpty()) card.add(j.is("state",WAIT)?"重新交接":"交接",()->ui.confirm("暂停并授权将"+kind+
-                "副本（可能含图片元数据）交给 "+peer()+size+"。可点暂停取消待确认交接。",()->notice=e.control(id,"交接")));
+                "副本（可能含图片元数据）交给 "+peer()+size+"。可点暂停取消待确认交接。",()->notice=e.controlAt(id,"交接",term,revision,view)));
         } else if(j.is("state",WAIT)) card.add("接手",()->ui.confirm("接收 "+peer()+" "+kind+size+"，在本机继续执行一小时内有效。",()->{
-            e.accept(id);notice="已确认，正在检查素材和写入权";
+            e.acceptAt(id,term,revision,view);notice="已确认，正在检查素材和写入权";
         }));
-        else card.add("请求接手",()->control(id,"请求交接"));
+        else card.add("请求接手",()->{notice=e.controlAt(id,"请求交接",term,revision,view);track(notice);});
         return card;
     }
     public void close() throws IOException {

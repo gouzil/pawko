@@ -1,0 +1,16 @@
+--- gap-before ---
+agent-rebind 68239 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+before_fix old_task_only_rollback accepted_previous_review=1 {'checkpoints': 2, 'exports': 0}
+--- staged-before ---
+agent-staged 68293 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+before_fix old_task_only_rollback accepted_previous_review=1 {'checkpoints': 2, 'exports': 0}
+--- rollback-before ---
+agent-rebind 73159 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+AssertionError: ('mac', 'resume-review', 0)
+--- mode-guard ---
+agent-rebind 76245 exit=75 stdout=empty {'checkpoints': 2, 'exports': 0}
+agent_uncommitted original-first round-robin ready 3 {'checkpoints': 2, 'exports': 0}
+AssertionError: ('mac', 'stats', 2)

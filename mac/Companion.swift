@@ -1,0 +1,101 @@
+import AppKit
+import Foundation
+
+@_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
+
+final class Companion: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
+    private var window: NSWindow!
+    private let draft = NSTextField(string: "")
+    private let send = NSButton(title: "发送", target: nil, action: nil)
+    private let status = NSTextField(labelWithString: "语音未开启")
+    private let title = NSTextField(labelWithString: "Pawko · 主对话")
+    private let history = NSTextField(wrappingLabelWithString: "")
+    private let mute = NSButton(title: "静音 / 继续", target: nil, action: nil)
+    private let end = NSButton(title: "结束语音", target: nil, action: nil)
+    private let result = NSTextField(wrappingLabelWithString: "")
+    private var updating = false, editable = false
+    private var contextId = ""
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 420),
+                          styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        window.title = "Pawko · 伴随对话"
+        window.minSize = NSSize(width: 290, height: 300)
+        window.delegate = self
+        draft.placeholderString = "主对话草稿"
+        draft.isEnabled = false
+        draft.delegate = self
+        title.font = .boldSystemFont(ofSize: 18)
+        send.target = self; send.action = #selector(sendText); send.isEnabled = false
+        mute.target = self; mute.action = #selector(muteVoice); mute.isEnabled = false
+        end.target = self; end.action = #selector(endVoice); end.isEnabled = false
+        let open = NSButton(title: "打开主窗口", target: self, action: #selector(openMain))
+        let stack = NSStackView(views: [title, status, history, result, draft, send, mute, end, open])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 14
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        window.contentView!.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: window.contentView!.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: window.contentView!.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: window.contentView!.topAnchor),
+            draft.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
+            result.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
+            history.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40)
+        ])
+        window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.global(qos: .userInitiated).async {
+            while let line = readLine() {
+                let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
+                guard fields.count == 2, let data = Data(base64Encoded: String(fields[1])), let value = String(data: data, encoding: .utf8) else { continue }
+                DispatchQueue.main.async { self.update(String(fields[0]), value) }
+            }
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+        emit("ready", "")
+    }
+    private func emit(_ kind: String, _ value: String) {
+        let encoded = Data(value.utf8).base64EncodedString()
+        FileHandle.standardOutput.write(Data("\(kind)\t\(encoded)\n".utf8))
+    }
+    private func update(_ kind: String, _ value: String) {
+        switch kind {
+        case "draft":
+            if draft.stringValue != value { updating = true; draft.stringValue = value; updating = false }
+            draft.isEnabled = editable; send.isEnabled = editable
+        case "editable": editable = value == "1"; draft.isEnabled = editable; send.isEnabled = editable
+        case "yield":
+            emit("draft", contextId + "\t" + draft.stringValue)
+            editable = false; draft.isEnabled = false; send.isEnabled = false; emit("yielded", value)
+        case "status": status.stringValue = value
+        case "contextId": contextId = value; draft.isEnabled = false; send.isEnabled = false
+        case "voicecontrols": mute.isEnabled = value == "1"; end.isEnabled = value == "1"
+        case "result": result.stringValue = value
+        case "context": title.stringValue = "Pawko · " + value; draft.placeholderString = value + "草稿"
+        case "history": history.stringValue = value
+        case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        #if PAWKO_TESTING
+        case "test-edit": if editable { draft.stringValue = value; emit("draft", contextId + "\t" + value) }
+        case "test-close": window.performClose(nil)
+        case "test-open": openMain()
+        case "test-draft-state": emit("test-report", draft.stringValue)
+        case "test-voice-state": emit("test-report", status.stringValue + "|" + (mute.isEnabled ? "1" : "0") + "|" + (end.isEnabled ? "1" : "0"))
+        #endif
+        default: break
+        }
+    }
+    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + draft.stringValue) } }
+    @objc private func sendText() { if editable && pawkoRoute(1, contextId.isEmpty ? 0 : 1) == 1 { emit("send", contextId + "\t" + draft.stringValue) } }
+    @objc private func muteVoice() { emit("mute", status.stringValue == "语音已静音" ? "resume" : "mute") }
+    @objc private func endVoice() { emit("end", "") }
+    @objc private func openMain() { emit("open", "") }
+    func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
+}
+
+let app = NSApplication.shared
+let delegate = Companion()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

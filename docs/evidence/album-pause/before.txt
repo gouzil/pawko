@@ -1,0 +1,13 @@
+snapshot=999296587d54a0d8e816d330476d03c7fc400027
+album exit=101 observed_processes=111 java_matches=0 elapsed_s=11.88 sampling_error=None
+legacy_checkpoint_bytes_match=1
+ALBUM_BASE state=Running queue=Some(0) direct=Written writes=1
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.00s
+snapshot=c0b486e0b5aa76034eb5b4a686fbf0b1515e2592
+album exit=101 observed_processes=123 java_matches=0 elapsed_s=19.81 sampling_error=None
+ALBUM_BASE state=Running queue=Some(0) direct=Written writes=1
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.01s
+snapshot=c3dc68368783407a6c24e4c9820f44b4b91f447d
+album exit=101 observed_processes=124 java_matches=0 elapsed_s=34.56 sampling_error=None
+ALBUM_BASE state=Running queue=Some(0) direct=Written writes=1
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 170 filtered out; finished in 0.01s

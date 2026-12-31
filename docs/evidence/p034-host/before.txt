@@ -1,0 +1,9 @@
+Whole-vault-directory rollback failure control (same installation; rev2 task/counts files restored after rev4 Agent switch):
+baseline d266e16ca9c01a51008de14f26df6901886d748b: rev2_stats_rc=0 rev2_stats_revision=2 old_review_rc=0 old_review_status=review verify_rc=2 outputs=0
+  -> stats accepted the rolled-back snapshot and resume-review(revision=2) accepted the obsolete review because no independent anchor existed.
+fixed 4590f0a0e1d10af643df60e29f14588078a28da0: rev2_stats_rc=2 rev2_stats_revision=- old_review_rc=2 old_review_status=- verify_rc=0 verify_status=unknown verify_conflict=True outputs=0
+  -> the anchor file stays at revision 4 outside the reverted vault directory; stats and resume-review fail closed and verify-handoff stays unknown with zero output.
+
+Earlier task-only rollback (task file restored, counts retained) was accepted before d5cc545 and blocked after it; see ../p034-verify/before.txt. That control remains separately recorded and is not reclassified here.
+
+Missing or conflicting host inputs in the new contract are expected blocked controls, not regressions: they are printed in proof.txt as missing_or_conflicting_blocked=9 with checkpoints=2 exports=0 and no new material.

@@ -12,9 +12,12 @@ final class Commands {
     List<Row> photos,items;
     private long lastAt;
     private String last="";
-    Commands(Engine e){ engine=e; }
+    private final boolean examples;
+    Commands(Engine e){this(e,true);}
+    Commands(Engine e,boolean examples){engine=e;this.examples=examples;}
     List<Row> input(String kind) throws IOException {
         List<Row> copies=kind.equals(ALBUM)?photos:items;
+        if(copies==null&&!examples)throw new IOException("请先选择输入文件");
         return copies==null?sample(kind):copies;
     }
     String start(String kind) throws IOException {
@@ -70,6 +73,7 @@ final class Commands {
         if(s.matches("mac做旅行相册手机整理清单|电脑做旅行相册手机整理清单")){
             if(engine.route().equals(Engine.OFF)) throw new IOException("需要已配对的在线设备");
             String local=engine.side.equals(Engine.MAC)?ALBUM:LIST;
+            if(engine.side.equals(Engine.MAC))input(local);
             engine.request(local.equals(ALBUM)?LIST:ALBUM);
             return start(local)+"，另一端待本人确认";
         }
@@ -103,6 +107,8 @@ final class Commands {
     }
     synchronized String command(String text,boolean fromVoice) throws IOException {
         preview="";
+        if(fromVoice&&engine.side.equals(Engine.MAC)&&normalized(text).matches("停一下|等一下|暂停|暂停一下|继续|取消|接管"))
+            throw new IOException("请明确指定任务");
         long now=System.currentTimeMillis();
         if(fromVoice&&last.equals(text)&&now-lastAt<3000) return "已处理本次语音";
         if(fromVoice){last=text;lastAt=now;}

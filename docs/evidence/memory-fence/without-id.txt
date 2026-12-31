@@ -1,0 +1,16 @@
+snapshot=fa2fa461074eaa50a4126e56208c9e1177efd253
+memory exit=101 observed_processes=113 java_matches=0 elapsed_s=13.82 sampling_error=None
+  left: Ok(())
+ right: Err(Denied)
+assertion failed: spawn(&dir, recovery).wait().unwrap().success()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    memory::durable::tests::control::process::migration_across_processes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.35s
+
+error: test failed, to rerun pass `--lib`

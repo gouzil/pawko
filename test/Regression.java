@@ -119,7 +119,10 @@ public final class Regression {
             String html=new String(phone.result(a),UTF_8);
             check(html.contains("封面 · 第 2 张")&&html.indexOf("第 2 张")<html.indexOf("第 1 张")&&html.contains(sample(ALBUM).get(1).s("img")));
             check(html.split("<img ",-1).length==13);
-            phone.saveCopy(a,home); denied(()->phone.saveCopy(a,home));
+            Row done=get(phone,a);
+            Engine.CopyRequest request=phone.beginCopy(a,done.n("term"),done.n("v"),phone.viewId);
+            Engine.CopyPermit permit=phone.bindCopy(request,home);phone.saveCopy(permit);
+            denied(()->phone.saveCopy(permit));
         });
         test("D06",()->{
             String a=add(mac,ALBUM,false);
@@ -127,6 +130,31 @@ public final class Regression {
             run(mac,1);check(get(mac,a).is("state",AUTH)&&get(mac,a).s("why").contains("缺少"));
             mac.configure("exporter","紧凑");mac.control(a,"继续");run(mac,15);
             check(new String(mac.result(a),UTF_8).contains("<small>#2</small>"));
+            mac.configure("exporter","画册");
+            String second=add(mac,ALBUM,false);run(mac,15);
+            check(new String(mac.result(second),UTF_8).contains("<figcaption>旅行 · 2</figcaption>"));
+            check(writes(mac,a)==1&&writes(mac,second)==1);
+            String pending=add(mac,ALBUM,true);run(mac,12);
+            mac.chooseCover(pending,2);
+            Row old=get(mac,pending);String view=mac.viewId;
+            mac.configure("exporter","紧凑");
+            denied(()->mac.confirmReview(pending,old.n("term"),old.n("v"),view));
+            check(writes(mac,pending)==0&&get(mac,pending).is("state",REVIEW));
+            mac.confirmReview(pending);run(mac,2);
+            String html=new String(mac.result(pending),UTF_8);
+            check(html.contains("封面 · 第 2 张")&&html.contains("<small>#2</small>")&&!html.contains("<figcaption>"));
+            check(writes(mac,pending)==1);
+            String checkpoint=add(mac,ALBUM,true);run(mac,12);
+            Row before=get(mac,checkpoint);
+            Path root=mac.vault.root, moved=root.resolveSibling(root.getFileName()+"-moved");
+            Files.move(root,moved);
+            try { denied(()->mac.configure("exporter","画册")); }
+            finally { Files.move(moved,root); }
+            mac=new Engine(home,"甲Mac",pass(),MAC,false);
+            check(mac.setting("exporter").equals("紧凑")&&get(mac,checkpoint).n("v")==before.n("v"));
+            check(get(mac,checkpoint).is("state",REVIEW)&&writes(mac,checkpoint)==0);
+            mac.confirmReview(checkpoint);run(mac,2);
+            check(writes(mac,checkpoint)==1&&new String(mac.result(checkpoint),UTF_8).contains("<small>#2</small>"));
         });
         test("D07",()->{
             String a=add(mac,ALBUM,false);

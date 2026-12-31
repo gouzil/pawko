@@ -1,0 +1,22 @@
+model exit=0 observed_processes=141 java_matches=0 elapsed_s=8.74 sampling_error=None
+test model_service::tests::builtin_contract_binds_name_and_interface_version_with_two_deterministic_models ... MODEL_SWITCH capability=model.generate@1 builtins=2 deterministic=true network=false identity_recognition=false
+test model_service::tests::durable_claims_survive_restart_and_two_processes_claim_once ... MODEL_SWITCH durable_claims=restart_duplicate_and_two_process_race one_fresh_one_duplicate=1
+test model_service::tests::idle_switch_activates_new_builtin_and_rejects_old_ticket_or_bad_binding ... MODEL_SWITCH idle_switch=ok old_ticket=stale capability_mismatch=rejected version_mismatch=rejected third_party=rejected
+test model_service::tests::inflight_switch_safe_stop_records_trusted_receipt_and_produces_no_old_result ... MODEL_SWITCH inflight_safe_stop=waited receipt=stopped old_binding=synthetic-brief result_files=0 old_callback=stale next_generation=1
+test model_service::tests::inflight_switch_waits_for_single_completion_then_fences_old_callbacks_and_duplicate_output ... MODEL_SWITCH inflight_completion=waited receipt=completed result_files=1 old_ticket=stale old_callback=stale duplicate_callback=duplicate next_generation=1
+test model_service::tests::record_failure_blocks_without_partial_switch_and_emergency_stop_still_fences ... MODEL_SWITCH log_failure=blocked partial_switch=0 emergency_stop=stopped_without_restart
+test model_service::tests::revocation_and_emergency_stop_fence_immediately_without_lock_or_restart ... MODEL_SWITCH revoke=immediate pending_cancelled=1 old_ticket=denied old_callback=denied regrant_no_resurrect=1 emergency_stop=immediate result_files=0
+test model_service::tests::task_lock_contention_rejects_transitions_while_emergency_stop_stays_immediate ... MODEL_SWITCH task_lock=held_by_child switch_begin_listen=locked emergency_stop=immediate revoke=immediate
+test model_service::tests::unknown_missing_result_is_blocked_and_cannot_be_confirmed_or_regenerated ... MODEL_SWITCH unknown_missing=not_found confirm=rejected blocked=1 result_files=0
+test model_service::tests::unknown_result_during_inflight_switch_confirms_pending_handoff_once ... MODEL_SWITCH unknown_during_switch=reconciled_confirmed pending_activated=1 old_ticket=stale result_files=1
+test model_service::tests::unknown_result_requires_read_only_reconcile_then_confirm_without_second_output ... MODEL_SWITCH unknown=stored reconcile=read_only_matching_confirm=ok extra_result_writes=0 result_files=1
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.30s
+native exit=0 observed_processes=13 java_matches=0 elapsed_s=1.76 sampling_error=None
+native-test exit=0 observed_processes=90 java_matches=0 elapsed_s=5.76 sampling_error=None
+test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+features exit=0 observed_processes=45 java_matches=0 elapsed_s=2.26 sampling_error=None
