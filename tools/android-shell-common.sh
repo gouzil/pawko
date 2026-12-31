@@ -24,20 +24,36 @@ prepare_nsh_patches() {
   [ -n "${NSH_SOURCE:-}" ] || return 0
   [ -f "$NSH_SOURCE/crates/nsh-core/Cargo.toml" ] || fail 'NSH_SOURCE is not an NSH checkout'
   mkdir -p "$ROOT/android/.cargo" "$ROOT/android/native/.cargo"
+  field_offset=${NSH_FIELD_OFFSET_PATCH:-}
+  if [ -z "$field_offset" ]; then
+    cargo_home=${CARGO_HOME:-$HOME/.cargo}
+    crate=$(find "$cargo_home/registry/cache" -type f -name 'field-offset-0.3.6.crate' -print -quit 2>/dev/null || true)
+    if [ -n "$crate" ]; then
+      patch_dir=$(mktemp -d "${TMPDIR:-/tmp}/pawko-field-offset.XXXXXX")
+      tar -xzf "$crate" -C "$patch_dir"
+      field_offset="$patch_dir/field-offset-0.3.6"
+      NSH_PATCH_DIR=$patch_dir
+      export NSH_PATCH_DIR
+    fi
+  fi
   python3 - "$NSH_SOURCE" \
     "$ROOT/android/.cargo/config.toml" \
-    "$ROOT/android/native/.cargo/config.toml" <<'PY'
+    "$ROOT/android/native/.cargo/config.toml" \
+    "$field_offset" <<'PY'
 from pathlib import Path
 import re
 import sys
 
 source = Path(sys.argv[1])
-outputs = [Path(value) for value in sys.argv[2:]]
+outputs = [Path(value) for value in sys.argv[2:4]]
+field_offset = sys.argv[4]
 lines = ["[patch.crates-io]"]
 for manifest in sorted((source / "crates").glob("*/Cargo.toml")):
     match = re.search(r'(?m)^name\s*=\s*"([^"]+)"', manifest.read_text())
     if match and match.group(1).startswith("nsh-"):
         lines.append(f'{match.group(1)} = {{ path = "{manifest.parent}" }}')
+if field_offset:
+    lines.append(f'field-offset = {{ path = "{field_offset}" }}')
 text = "\n".join(lines) + "\n"
 for output in outputs:
     output.write_text(text)
@@ -53,6 +69,9 @@ cleanup_nsh_patches() {
     [ -f "$path" ] && rm -f "$path"
   done
   rmdir "$ROOT/android/.cargo" "$ROOT/android/native/.cargo" 2>/dev/null || true
+  if [ -n "${NSH_PATCH_DIR:-}" ] && [ -d "$NSH_PATCH_DIR" ]; then
+    find "$NSH_PATCH_DIR" -depth -delete
+  fi
 }
 
 rust_bin_dir() {

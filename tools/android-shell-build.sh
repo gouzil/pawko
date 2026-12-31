@@ -21,12 +21,15 @@ else
   offline_flag=
 fi
 
-run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
-  PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-  CARGO="$cargo" \
-  RUSTC="$rustc" \
-  CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}" \
-  "$NSH_BIN" build "$ROOT/android/App.tsx" $offline_flag --out "$out/bundle"
+(
+  cd "$ROOT/android"
+  run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
+    PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    CARGO="$cargo" \
+    RUSTC="$rustc" \
+    CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}" \
+    "$NSH_BIN" build "$ROOT/android/App.tsx" $offline_flag --out "$out/bundle"
+)
 
 if [ -z "${NSH_RUNTIME:-}" ]; then
   [ -n "${NSH_AAR:-}" ] || fail 'Set NSH_AAR to the official nsh.aar or NSH_RUNTIME to a prepared runtime'
@@ -51,19 +54,22 @@ if [ ! -f "$keystore" ]; then
     -dname 'CN=Pawko Android Shell' >/dev/null 2>&1
 fi
 
-env \
-  CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}" \
-  ANDROID_HOME="$ANDROID_HOME" \
-  ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/27.1.12297006}" \
-  JAVA_HOME="$jdk" \
-  PATH="$jdk/bin:$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-  CARGO="$cargo" \
-  RUSTC="$rustc" \
-  NSH_RUNTIME="$NSH_RUNTIME" \
-  NSH_KEYSTORE_PASSWORD="$password" \
-  "$NSH_BIN" package "$ROOT/android" \
-    $offline_flag --target android --abi arm64-v8a \
-    --keystore "$keystore" --key-alias "$alias" --out "$out/apk"
+(
+  cd "$ROOT/android"
+  env \
+    CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}" \
+    ANDROID_HOME="$ANDROID_HOME" \
+    ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/27.1.12297006}" \
+    JAVA_HOME="$jdk" \
+    PATH="$jdk/bin:$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    CARGO="$cargo" \
+    RUSTC="$rustc" \
+    NSH_RUNTIME="$NSH_RUNTIME" \
+    NSH_KEYSTORE_PASSWORD="$password" \
+    "$NSH_BIN" package "$ROOT/android" \
+      $offline_flag --target android --abi arm64-v8a \
+      --keystore "$keystore" --key-alias "$alias" --out "$out/apk"
+)
 
 apk="$out/apk/Pawko.apk"
 [ -f "$apk" ] || fail "Packaged APK missing: $apk"

@@ -1,17 +1,22 @@
 sh tools/android-shell-test.sh
-✓ Checked pawko-android-native (98ms)
-✓ Built the Rust crate pawko-android-native (124ms)
-✓ No type errors in android
-✓ Android/native/src/lib.rs › shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens
-✓ Android/native/src/lib.rs › shell::tests::map_keeps_the_paw_hidden_until_folded_or_answering
-✓ Android/native/src/lib.rs › shell::tests::folding_voice_exposes_the_collapsed_floating_paw
-✓ Android/native/src/lib.rs › shell::tests::default_snapshot_matches_the_shell_baseline
-✓ Android/native/src/lib.rs › shell::tests::paw_hide_keeps_voice_answering_and_can_reopen
-✓ Android/native/src/lib.rs › shell::tests::nav_and_task_pause_are_rust_state
-✓ Android/native/src/lib.rs › shell::tests::route_answering_and_paw_controls_share_voice_state
-✓ Bundled android/App.tsx (48195 B in 5.7 ms)
-✓ Android/App.test.tsx › home uses the shared shell tokens and omits prototype controls (12ms)
-✓ Android/App.test.tsx › voice, map and floating paw share one Rust state (7ms)
-✓ Android/App.test.tsx › map listening hides the paw until navigation answers (3ms)
-✓ Android/App.test.tsx › task pause and appearance are Rust-driven (6ms)
-✓ 11 tests: 11 passed, 0 failed (242ms)
+✓ justfile keeps the macOS and Android shell entry points
+✓ Android shell theme tokens are wired and match the prototype
+✓ Checked pawko-android-native (90ms)
+✓ Built the Rust crate pawko-android-native (136ms)
+✓ No type errors in .
+✓ Built the Rust crate pawko-android-native (129ms)
+✓ Native/src/lib.rs › shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens
+✓ Native/src/lib.rs › shell::tests::default_snapshot_has_no_fabricated_data
+✓ Native/src/lib.rs › shell::tests::folding_voice_exposes_the_collapsed_floating_paw
+✓ Native/src/lib.rs › shell::tests::map_keeps_the_paw_hidden_until_folded_or_answering
+✓ Native/src/lib.rs › shell::tests::nav_and_appearance_are_rust_state
+✓ Native/src/lib.rs › shell::tests::paw_hide_keeps_voice_answering_and_can_reopen
+✓ Native/src/lib.rs › shell::tests::removed_demo_actions_are_rejected
+✓ Native/src/lib.rs › shell::tests::voice_answering_and_paw_controls_share_state
+✓ Built the headless runner of pawko-android-native (230ms, 3 warnings: -v shows them)
+✓ Bundled App.tsx (40721 B in 7.4 ms)
+✓ App.test.tsx › home uses shared tokens, shows honest empty states, and omits demo data (39ms)
+✓ App.test.tsx › tasks opens the empty map and folded voice exposes the paw (43ms)
+✓ App.test.tsx › appearance toggles the shared shell tokens (18ms)
+✓ App.test.tsx › brand avatar and paw draw the prototype geometry (0ms)
+✓ 12 tests: 12 passed, 0 failed (2.3s)

@@ -71,31 +71,39 @@ shot() {
 }
 
 shot home-light.png
-"$ADB" -s "$serial" shell input swipe 540 1500 540 700 300
-sleep 1
-shot home-bottom-light.png
-"$ADB" -s "$serial" shell input swipe 540 700 540 1500 300
-sleep 1
 tap_node content-desc '切换到深色外观'
 shot home-dark.png
 tap_node content-desc '切换到浅色外观'
-tap_node resource-id task-offline-map
+tap_node content-desc '任务'
+shot tasks-empty-light.png
+tap_node content-desc '打开地图'
 shot map-listening-light.png
+"$ADB" -s "$serial" shell input keyevent 4
+sleep 1
 "$ADB" -s "$serial" shell input keyevent 4
 sleep 1
 tap_node content-desc '收起语音控制'
 shot home-folded-light.png
-tap_node resource-id task-offline-map
+tap_node content-desc '任务'
+tap_node content-desc '打开地图'
 shot map-folded-listening-light.png
-tap_node resource-id route-start
-shot map-answering-light.png
+tap_node content-desc '展开或收起语音控制'
+shot map-paw-expanded-light.png
+tap_node content-desc '静音'
+shot map-muted-light.png
+tap_node content-desc '继续'
+"$ADB" -s "$serial" shell input keyevent 4
+sleep 1
 "$ADB" -s "$serial" shell input keyevent 4
 sleep 1
 tap_node content-desc '切换到深色外观'
-shot home-answering-dark.png
-tap_node resource-id task-offline-map
-shot map-answering-dark.png
-tap_node resource-id paw-mute
+shot home-folded-dark.png
+tap_node content-desc '任务'
+tap_node content-desc '打开地图'
+shot map-folded-listening-dark.png
+tap_node content-desc '展开或收起语音控制'
+shot map-paw-expanded-dark.png
+tap_node content-desc '静音'
 shot map-muted-dark.png
 
 printf 'SCREENSHOTS=%s\n' "$out"

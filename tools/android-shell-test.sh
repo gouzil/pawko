@@ -7,6 +7,60 @@ trap cleanup_nsh_patches EXIT HUP INT TERM
 resolve_nsh
 prepare_nsh_patches
 
+for recipe in \
+  native-test \
+  window-test \
+  build-pawko-main \
+  build-pawko-companion \
+  mac-shell-test \
+  android-shell-test \
+  android-shell-build \
+  android-shell-screenshot; do
+  grep -Eq "^${recipe}:" "$ROOT/justfile" || fail "justfile is missing recipe: $recipe"
+done
+printf '✓ justfile keeps the macOS and Android shell entry points\n'
+
+python3 - "$ROOT" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+theme = json.loads((root / "shared/theme/pawko-shell.json").read_text())["cssVars"]
+light, dark = theme["light"], theme["dark"]
+required = {
+    ("light", "paper"): "#f9f5ef",
+    ("light", "cardP"): "#fffefa",
+    ("light", "ink"): "#302922",
+    ("light", "orange"): "#c9521b",
+    ("light", "brand"): "#ef6e2d",
+    ("light", "rose"): "#fce6df",
+    ("light", "red"): "#c14731",
+    ("dark", "rose"): "#422824",
+    ("dark", "red"): "#ff8277",
+    ("dark", "softgreen"): "#213a30",
+    ("dark", "green"): "#79d6a8",
+}
+for (scheme, name), expected in required.items():
+    actual = (light if scheme == "light" else dark).get(name)
+    if actual != expected:
+        raise SystemExit(f"{scheme}.{name}: expected {expected}, got {actual}")
+if theme["theme"].get("mapAction") != "#147a64":
+    raise SystemExit("theme.mapAction must be #147a64")
+
+source = (root / "android/App.tsx").read_text()
+used = set(re.findall(r'token\("([^"]+)"\)', source))
+declared = set(theme["theme"]) | set(light) | set(dark)
+unused = sorted(declared - used)
+missing = sorted(used - declared)
+if unused:
+    raise SystemExit(f"unused Android shell theme tokens: {unused}")
+if missing:
+    raise SystemExit(f"undeclared Android shell theme tokens: {missing}")
+print("✓ Android shell theme tokens are wired and match the prototype")
+PY
+
 rust_bin=$(rust_bin_dir)
 cargo="$rust_bin/cargo"
 rustc="$rust_bin/rustc"
@@ -18,16 +72,22 @@ else
   offline_flag=
 fi
 
-run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
-  PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-  CARGO="$cargo" \
-  RUSTC="$rustc" \
-  CARGO_TARGET_DIR="$target" \
-  "$NSH_BIN" check "$ROOT/android/App.tsx" $offline_flag
+(
+  cd "$ROOT/android"
+  run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
+    PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    CARGO="$cargo" \
+    RUSTC="$rustc" \
+    CARGO_TARGET_DIR="$target" \
+    "$NSH_BIN" check "$ROOT/android/App.tsx" $offline_flag
+)
 
-run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
-  PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-  CARGO="$cargo" \
-  RUSTC="$rustc" \
-  CARGO_TARGET_DIR="$target" \
-  "$NSH_BIN" test "$ROOT/android" $offline_flag
+(
+  cd "$ROOT/android"
+  run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
+    PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    CARGO="$cargo" \
+    RUSTC="$rustc" \
+    CARGO_TARGET_DIR="$target" \
+    "$NSH_BIN" test "$ROOT/android" $offline_flag
+)

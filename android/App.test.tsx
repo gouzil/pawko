@@ -1,33 +1,105 @@
 import { expect, open, test } from "nsh/test";
+import {
+  FACE_PATHS,
+  ICON_PATHS,
+  PAW_PAD,
+  drawBrandFace,
+  drawPaw,
+} from "./shell-art";
 
 const phone = { width: 390, height: 844, platform: "android", colorScheme: "light" } as const;
 
-test("home uses the shared shell tokens and omits prototype controls", async () => {
+function recordingCanvas() {
+  const calls: { op: string; color?: string; width?: number; d?: string; args?: number[] }[] = [];
+  const cx: any = {
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 0,
+    lineCap: "",
+    lineJoin: "",
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    rotate() {},
+    beginPath() {},
+    roundRect() {},
+    moveTo() {},
+    lineTo() {},
+    ellipse(...args: number[]) {
+      calls.push({ op: "ellipse", args });
+    },
+    arc(...args: number[]) {
+      calls.push({ op: "arc", args });
+    },
+    fill(path?: any) {
+      calls.push({ op: "fill", color: this.fillStyle, d: path?.d });
+    },
+    stroke(path?: any) {
+      calls.push({ op: "stroke", color: this.strokeStyle, width: this.lineWidth, d: path?.d });
+    },
+  };
+  return { cx, calls };
+}
+
+class TestPath {
+  d: string;
+  constructor(d: string) {
+    this.d = d;
+  }
+}
+
+const forbiddenPrototypeControls = [
+  "模拟开口",
+  "模拟断网",
+  "模拟插话",
+  "重置",
+  "切到地图",
+  "通知栏",
+  "锁屏",
+  "开始模拟导航",
+];
+
+const forbiddenDemoData = [
+  "周五日程冲突",
+  "报销单导出",
+  "访谈录音转写",
+  "下载文件分类",
+  "离线地图下载",
+  "MacBook Pro",
+  "Redmi K30",
+  "Mac mini",
+  "2 / 3 在线",
+  "2 条启用",
+  "21:00 整理桌面",
+  "01:23",
+  "沙坡尾",
+  "厦门大学",
+  "厦门湾",
+  "14 分钟",
+  "960 米",
+  "沿大学路",
+];
+
+test("home uses shared tokens, shows honest empty states, and omits demo data", async () => {
   const app = await open("./App.tsx", phone);
   await app.waitFor("text:Pawko");
 
-  expect(app.shows("text:等你确认")).toBe(true);
-  expect(app.shows("text:正在做")).toBe(true);
-  expect(app.shows("text:设备")).toBe(true);
-  expect(app.shows("text:自动化")).toBe(true);
-  expect(app.shows("text:周五日程冲突")).toBe(true);
-  expect(app.shows("text:访谈录音转写")).toBe(true);
-  expect(app.shows("text:MacBook Pro")).toBe(true);
-  expect(app.shows("text:首页")).toBe(true);
-  expect(app.shows("text:任务")).toBe(true);
-  expect(app.shows("text:对话")).toBe(true);
-  expect(app.shows("text:我的")).toBe(true);
-
-  for (const forbidden of [
-    "模拟开口",
-    "模拟断网",
-    "模拟插话",
-    "重置",
-    "切到地图",
-    "通知栏",
-    "锁屏",
-    "开始模拟导航",
+  for (const heading of ["等你确认", "正在做", "设备", "自动化"]) {
+    expect(app.shows(`text:${heading}`)).toBe(true);
+  }
+  for (const empty of [
+    "尚未同步待确认事项",
+    "尚未同步进行中的任务",
+    "尚未同步设备状态",
+    "尚未同步自动化状态",
   ]) {
+    expect(app.shows(`text:${empty}`)).toBe(true);
+  }
+  for (const label of ["首页", "任务", "对话", "设备", "我的"]) {
+    expect(app.shows(`text:${label}`)).toBe(true);
+  }
+  for (const forbidden of [...forbiddenPrototypeControls, ...forbiddenDemoData]) {
     expect(app.shows(`text:${forbidden}`)).toBe(false);
   }
 
@@ -38,80 +110,137 @@ test("home uses the shared shell tokens and omits prototype controls", async () 
   expect(app.viewStyle("id:pending-card")!.cornerRadii).toEqual([17, 17, 17, 17]);
   expect(app.viewStyle("id:app-shell")!.backgroundColor).toBe("#f9f5efff");
   expect(app.viewStyle("id:voice-bar")!.backgroundColor).toBe("#fffefaff");
+  expect(app.viewStyle("id:pending-card")!.backgroundColor).toBe("#fffefaff");
+  expect(app.spanStyle("text:Pawko").color).toBe("#302922ff");
+  expect(app.spanStyle("text:正在听").color).toBe("#c9521bff");
+
+  expect(app.layout("id:brand-face")!.width).toBe(35);
+  expect(app.layout("id:brand-face")!.height).toBe(35);
+  expect(app.viewStyle("id:brand-face")!.cornerRadii).toEqual([13, 13, 13, 13]);
+  expect(app.viewStyle("id:brand-face")!.backgroundColor).toBe("#ffdda5ff");
+
+  expect(app.layout("id:voice-fold")!.width).toBe(38);
+  expect(app.layout("id:voice-fold")!.height).toBe(39);
+  expect(app.spanStyle("text:收起").fontSize).toBe(11);
+  expect(app.spanStyle("text:收起").color).toBe("#796e64ff");
+  expect(app.layout("id:voice-mute")!.height).toBe(40);
+  expect(app.layout("id:voice-mute")!.width).toBeGreaterThanOrEqual(37);
+  expect(app.viewStyle("id:voice-mute")!.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(app.spanStyle("text:静音").fontSize).toBe(13);
+  expect(app.spanStyle("text:静音").color).toBe("#302922ff");
+  expect(app.shows("id:voice-mute-icon")).toBe(true);
+  expect(app.layout("id:voice-end")!.height).toBe(34);
+  expect(app.viewStyle("id:voice-end")!.cornerRadii).toEqual([12, 12, 12, 12]);
+  expect(app.viewStyle("id:voice-end")!.backgroundColor).toBe("#fce6dfff");
+  expect(app.spanStyle("text:结束").fontSize).toBe(13);
+  expect(app.spanStyle("text:结束").color).toBe("#c14731ff");
+
+  expect(app.layout("id:automation-icon")!.width).toBe(21);
+  expect(app.shows("id:automation-icon")).toBe(true);
+  expect(app.layout("id:nav-home")!.width).toBe(60);
+  expect(app.layout("id:nav-home")!.height).toBeGreaterThanOrEqual(51);
+  expect(app.viewStyle("id:nav-home")!.cornerRadii).toEqual([15, 15, 15, 15]);
+  expect(app.spanStyle("text:首页").fontSize).toBe(11);
+  expect(app.spanStyle("text:首页").color).toBe("#c9521bff");
+  expect(app.spanStyle("text:对话").color).toBe("#796e64ff");
 });
 
-test("voice, map and floating paw share one Rust state", async () => {
+test("tasks opens the empty map and folded voice exposes the paw", async () => {
   const app = await open("./App.tsx", phone);
   await app.waitFor("text:Pawko");
+  await app.press("id:nav-tasks");
+  await app.waitFor("text:任务状态尚未同步。");
+  expect(app.shows("text:打开地图")).toBe(true);
+
+  await app.press("id:open-map");
+  await app.waitFor("text:尚未选择目的地");
+  expect(app.shows("text:路线信息尚未同步")).toBe(true);
+  expect(app.shows("text:搜索目的地")).toBe(true);
+  expect(app.shows("text:开始导航")).toBe(true);
+  expect(app.shows("id:floating-paw")).toBe(false);
+  for (const forbidden of ["沙坡尾", "厦门大学", "厦门湾", "14 分钟", "960 米", "沿大学路"]) {
+    expect(app.shows(`text:${forbidden}`)).toBe(false);
+  }
+  expect(app.viewStyle("id:route-disabled")!.backgroundColor).toBe("#147a64ff");
+  expect(app.viewStyle("id:route-disabled")!.opacity).toBeCloseTo(0.45, 5);
+
+  await app.back();
+  await app.waitFor("text:任务状态尚未同步。");
+  await app.press("id:nav-home");
+  await app.waitFor("text:正在听");
   await app.press("id:voice-fold");
   await app.waitFor("id:voice-pill");
-  expect(app.shows("id:voice-bar")).toBe(false);
 
-  await app.press("id:task-offline-map");
-  await app.waitFor("text:沙坡尾");
-  expect(app.shows("text:我的位置 → 沙坡尾")).toBe(true);
-  expect(app.shows("text:14 分钟")).toBe(true);
-  expect(app.shows("text:步行 · 960 米 · 沿大学路")).toBe(true);
-  expect(app.shows("text:开始导航")).toBe(true);
-  expect(app.shows("id:floating-paw")).toBe(true);
+  await app.press("id:nav-tasks");
+  await app.waitFor("text:任务状态尚未同步。");
+  await app.press("id:open-map");
+  await app.waitFor("id:floating-paw");
   expect(app.shows("text:正在听")).toBe(true);
   expect(app.shows("text:打断")).toBe(false);
+  expect(app.layout("id:paw-icon")!.width).toBe(19);
+  expect(app.viewStyle("id:floating-paw")!.cornerRadii).toEqual([24, 24, 24, 24]);
+  expect(app.viewStyle("id:floating-paw")!.backgroundColor).toBe("#26252aff");
 
-  await app.press("id:route-start");
-  await app.waitFor("id:voice-answer");
-  expect(app.shows("text:正在回答")).toBe(true);
-  expect(app.shows("text:打断")).toBe(true);
-  expect(app.shows("text:静音")).toBe(true);
+  await app.press("id:paw-toggle");
+  await app.waitFor("text:静音");
   expect(app.shows("text:结束")).toBe(true);
   expect(app.shows("text:隐藏")).toBe(true);
-  expect(app.shows("text:结束导航")).toBe(true);
-
-  await app.press("id:paw-interrupt");
-  await app.waitUntil(() => app.shows("text:正在听") && !app.shows("text:打断"));
-  expect(app.shows("text:静音")).toBe(true);
-
+  expect(app.spanStyle("text:静音").color).toBe("#ffffffff");
+  expect(app.spanStyle("text:结束").color).toBe("#ffc3baff");
+  expect(app.spanStyle("text:隐藏").color).toBe("#e4dfdcff");
   await app.press("id:paw-mute");
   await app.waitFor("text:已静音");
   expect(app.shows("text:继续")).toBe(true);
-
   await app.press("id:paw-mute");
   await app.waitFor("text:正在听");
-
-  await app.press("id:paw-hide");
-  await app.waitUntil(() => !app.shows("id:floating-paw"));
-  expect(app.shows("text:沙坡尾")).toBe(true);
 });
 
-test("map listening hides the paw until navigation answers", async () => {
+test("appearance toggles the shared shell tokens", async () => {
   const app = await open("./App.tsx", phone);
   await app.waitFor("text:Pawko");
-  await app.press("id:task-offline-map");
-  await app.waitFor("text:沙坡尾");
-
-  expect(app.shows("id:floating-paw")).toBe(false);
-  expect(app.shows("text:打断")).toBe(false);
-
-  await app.press("id:route-start");
-  await app.waitFor("id:floating-paw");
-  expect(app.shows("text:正在回答")).toBe(true);
-  expect(app.shows("text:打断")).toBe(true);
-});
-
-test("task pause and appearance are Rust-driven", async () => {
-  const app = await open("./App.tsx", phone);
-  await app.waitFor("text:Pawko");
-  await app.press("id:pause-download-classify");
-  await app.waitFor("text:已暂停 · Mac · 已分类 36 / 52 个");
-  expect(app.shows("text:2")).toBe(true);
-
   await app.press("id:appearance-button");
   await app.waitUntil(
     () => app.viewStyle("id:app-shell")!.backgroundColor === "#111211ff",
   );
   expect(app.viewStyle("id:voice-bar")!.backgroundColor).toBe("#1d1e1dff");
+  expect(app.viewStyle("id:voice-end")!.backgroundColor).toBe("#422824ff");
+  expect(app.spanStyle("text:结束").color).toBe("#ff8277ff");
+  expect(app.spanStyle("text:静音").color).toBe("#f6f3eeff");
+  expect(app.spanStyle("text:首页").color).toBe("#ff9b5fff");
+  expect(app.viewStyle("id:brand-face")!.backgroundColor).toBe("#ffdda5ff");
 
   await app.press("id:appearance-button");
   await app.waitUntil(
     () => app.viewStyle("id:app-shell")!.backgroundColor === "#f9f5efff",
   );
+});
+
+test("brand avatar and paw draw the prototype geometry", () => {
+  const avatar = recordingCanvas();
+  drawBrandFace(avatar.cx, "#ef6e2d", TestPath as any);
+  const avatarFills = avatar.calls.filter((c) => c.op === "fill").map((c) => c.color);
+  for (const color of ["#ffdda5", "#ff9a41", "#fff1cd", "#538ac0", "#3b291e", "#ef6e2d"]) {
+    expect(avatarFills).toContain(color);
+  }
+  const avatarStrokes = avatar.calls.filter((c) => c.op === "stroke").map((c) => c.color);
+  for (const color of ["#452a1e", "#b85625", "#b34c23", "#f6e8c9"]) {
+    expect(avatarStrokes).toContain(color);
+  }
+  expect(avatar.calls.some((c) => c.d === FACE_PATHS.head)).toBe(true);
+  expect(avatar.calls.some((c) => c.d === FACE_PATHS.muzzle)).toBe(true);
+  expect(FACE_PATHS.head).toContain("M129 205");
+  expect(FACE_PATHS.outerWhiskers).toContain("m135 228-22-6");
+
+  expect(ICON_PATHS.home).toBe(
+    "m3 10 9-7.4 9 7.4v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z",
+  );
+  expect(ICON_PATHS.tasksCheck).toBe("M8.5 13l2.2 2.2 4.8-5");
+  expect(ICON_PATHS.phone).toContain("M15.7 9h4.6");
+  expect(ICON_PATHS.mute).toContain("M3 3l18 18");
+
+  const paw = recordingCanvas();
+  drawPaw(paw.cx, 19, "#ffbe84", TestPath as any);
+  expect(paw.calls.filter((c) => c.op === "ellipse")).toHaveLength(4);
+  expect(paw.calls.filter((c) => c.op === "fill").map((c) => c.color)).toContain("#ffbe84");
+  expect(paw.calls.some((c) => c.d === PAW_PAD)).toBe(true);
 });

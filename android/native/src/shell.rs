@@ -1,8 +1,5 @@
 use nsh_core::prelude::*;
 
-const PENDING: [&str; 2] = ["schedule-conflict", "expense-export"];
-const ACTIVE: [&str; 3] = ["interview-transcript", "download-classify", "offline-map"];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
     Home,
@@ -65,12 +62,8 @@ pub struct ShellState {
     pub appearance: Appearance,
     pub voice: VoicePhase,
     pub voice_folded: bool,
-    pub voice_scope: String,
-    pub elapsed_secs: u32,
     pub paw_visible: bool,
     pub paw_expanded: bool,
-    pub paused: Vec<String>,
-    pub route_started: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -79,21 +72,9 @@ pub struct ShellSnapshot {
     pub map_open: bool,
     pub appearance: String,
     pub voice_phase: String,
-    pub voice_elapsed_secs: u32,
     pub voice_folded: bool,
-    pub voice_scope: String,
     pub paw_visible: bool,
     pub paw_expanded: bool,
-    pub pending: Vec<String>,
-    pub active: Vec<String>,
-    pub paused: Vec<String>,
-    pub pending_count: u32,
-    pub active_count: u32,
-    pub online_count: u32,
-    pub device_total: u32,
-    pub automation_enabled: u32,
-    pub next_automation: String,
-    pub route_started: bool,
 }
 
 impl Default for ShellSnapshot {
@@ -110,12 +91,8 @@ impl Default for ShellState {
             appearance: Appearance::Light,
             voice: VoicePhase::Listening,
             voice_folded: false,
-            voice_scope: "主对话".into(),
-            elapsed_secs: 83,
             paw_visible: false,
             paw_expanded: false,
-            paused: Vec::new(),
-            route_started: false,
         }
     }
 }
@@ -127,21 +104,9 @@ impl ShellState {
             map_open: self.map_open,
             appearance: self.appearance.as_str().into(),
             voice_phase: self.voice.as_str().into(),
-            voice_elapsed_secs: self.elapsed_secs,
             voice_folded: self.voice_folded,
-            voice_scope: self.voice_scope.clone(),
             paw_visible: self.paw_visible,
             paw_expanded: self.paw_expanded,
-            pending: PENDING.iter().map(|id| (*id).into()).collect(),
-            active: ACTIVE.iter().map(|id| (*id).into()).collect(),
-            paused: self.paused.clone(),
-            pending_count: PENDING.len() as u32,
-            active_count: ACTIVE.len().saturating_sub(self.paused.len()) as u32,
-            online_count: 2,
-            device_total: 3,
-            automation_enabled: 2,
-            next_automation: "21:00 整理桌面".into(),
-            route_started: self.route_started,
         }
     }
 
@@ -235,49 +200,6 @@ impl ShellState {
                 self.paw_visible = false;
                 self.paw_expanded = false;
             }
-            "route.start" => {
-                self.route_started = true;
-                if self.voice == VoicePhase::Listening {
-                    self.voice = VoicePhase::Answering;
-                }
-                if self.voice != VoicePhase::Ended {
-                    self.paw_visible = true;
-                    self.paw_expanded = true;
-                }
-            }
-            "route.stop" => {
-                self.route_started = false;
-                if self.voice == VoicePhase::Answering {
-                    self.voice = VoicePhase::Listening;
-                }
-            }
-            _ if action.starts_with("task.open:") => {
-                let id = &action["task.open:".len()..];
-                let scope = match id {
-                    "interview-transcript" => "访谈录音转写",
-                    "download-classify" => "下载文件分类",
-                    "offline-map" => "离线地图下载",
-                    _ => return Err(format!("unknown task: {id}")),
-                };
-                self.voice_scope = scope.into();
-                if id == "offline-map" {
-                    self.map_open = true;
-                    self.paw_visible = self.voice != VoicePhase::Ended
-                        && (self.voice_folded || self.voice == VoicePhase::Answering);
-                    self.paw_expanded = self.voice == VoicePhase::Answering;
-                }
-            }
-            _ if action.starts_with("task.toggle:") => {
-                let id = &action["task.toggle:".len()..];
-                if !ACTIVE.contains(&id) {
-                    return Err(format!("unknown task: {id}"));
-                }
-                if let Some(index) = self.paused.iter().position(|paused| paused == id) {
-                    self.paused.remove(index);
-                } else {
-                    self.paused.push(id.to_owned());
-                }
-            }
             _ => return Err(format!("unknown shell action: {action}")),
         }
         Ok(())
@@ -289,24 +211,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_snapshot_matches_the_shell_baseline() {
+    fn default_snapshot_has_no_fabricated_data() {
         let snapshot = ShellState::default().snapshot();
         assert_eq!(snapshot.tab, "home");
         assert_eq!(snapshot.appearance, "light");
         assert_eq!(snapshot.voice_phase, "listening");
-        assert_eq!(snapshot.pending_count, 2);
-        assert_eq!(snapshot.active_count, 3);
-        assert_eq!(snapshot.online_count, 2);
-        assert_eq!(snapshot.device_total, 3);
         assert!(!snapshot.map_open);
         assert!(!snapshot.paw_visible);
+        let debug = format!("{snapshot:?}");
+        for forbidden in [
+            "MacBook",
+            "Redmi",
+            "沙坡尾",
+            "厦门",
+            "21:00",
+            "主对话",
+            "01:23",
+            "pending",
+            "active",
+        ] {
+            assert!(!debug.contains(forbidden), "unexpected demo data: {forbidden}");
+        }
     }
 
     #[test]
-    fn route_answering_and_paw_controls_share_voice_state() {
+    fn removed_demo_actions_are_rejected() {
         let mut state = ShellState::default();
-        state.apply("1|task.open:offline-map").unwrap();
-        state.apply("2|route.start").unwrap();
+        for action in [
+            "task.open:offline-map",
+            "task.toggle:download-classify",
+            "route.start",
+            "route.stop",
+        ] {
+            assert!(state.apply(action).is_err(), "demo action accepted: {action}");
+        }
+    }
+
+    #[test]
+    fn voice_answering_and_paw_controls_share_state() {
+        let mut state = ShellState::default();
+        state.apply("1|map.open").unwrap();
+        state.apply("2|voice.answer").unwrap();
         assert!(state.map_open);
         assert_eq!(state.voice, VoicePhase::Answering);
         assert!(state.paw_visible);
@@ -324,17 +269,13 @@ mod tests {
     }
 
     #[test]
-    fn nav_and_task_pause_are_rust_state() {
+    fn nav_and_appearance_are_rust_state() {
         let mut state = ShellState::default();
         state.apply("1|nav.tasks").unwrap();
         assert_eq!(state.tab, Tab::Tasks);
-        state.apply("2|task.toggle:download-classify").unwrap();
-        assert_eq!(state.paused, ["download-classify"]);
-        assert_eq!(state.snapshot().active_count, 2);
-        state.apply("3|task.toggle:download-classify").unwrap();
-        assert!(state.paused.is_empty());
-        assert!(state.apply("4|task.toggle:missing").is_err());
-        assert!(state.apply("5|not-a-shell-action").is_err());
+        state.apply("2|appearance.toggle").unwrap();
+        assert_eq!(state.snapshot().appearance, "dark");
+        assert!(state.apply("3|not-a-shell-action").is_err());
     }
 
     #[test]
@@ -373,7 +314,7 @@ mod tests {
         assert!(state.paw_visible);
         assert!(!state.paw_expanded);
 
-        state.apply("4|route.start").unwrap();
+        state.apply("4|voice.answer").unwrap();
         assert!(state.paw_visible);
         assert!(state.paw_expanded);
     }

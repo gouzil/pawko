@@ -11,6 +11,11 @@ import {
   token,
 } from "nsh";
 import { Shell } from "pawko/android";
+import {
+  ICON_PATHS,
+  drawBrandFace,
+  drawPaw,
+} from "./shell-art";
 
 type Tab = "home" | "tasks" | "conversation" | "devices" | "me";
 type VoicePhase = "listening" | "answering" | "muted" | "ended";
@@ -21,33 +26,20 @@ type IconName =
   | "fold"
   | "unfold"
   | "chevron"
-  | "chevron-up"
-  | "back"
-  | "arrow"
   | "mic"
   | "mic-off"
-  | "pause"
-  | "play"
   | "home"
   | "tasks"
   | "chat"
   | "devices"
   | "me"
   | "auto"
-  | "route"
-  | "spinner"
   | "up";
 
 const state = await Shell.snapshot();
 
 function dispatch(action: string) {
   void Shell.dispatch(action);
-}
-
-function clock(total: number) {
-  const minutes = Math.floor(total / 60).toString().padStart(2, "0");
-  const seconds = Math.floor(total % 60).toString().padStart(2, "0");
-  return `${minutes}:${seconds}`;
 }
 
 function phaseLabel(phase: VoicePhase) {
@@ -71,48 +63,38 @@ function phaseTone(phase: VoicePhase) {
 
 const paths = {
   chevron: new Path2D("M9 6l6 6-6 6"),
-  chevronUp: new Path2D("M5 15l7-7 7 7"),
-  back: new Path2D("M11 5 4 12l7 7M4 12h16"),
-  arrow: new Path2D("M5 12h14M13 6l6 6-6 6"),
+  chevronUp: new Path2D("M6 15l6-6 6 6"),
+  chevronDown: new Path2D("M6 9l6 6 6-6"),
   moon: new Path2D("M20.8 14A9.4 9.4 0 0 1 10 3a9.3 9.3 0 1 0 10.8 11Z"),
-  play: new Path2D("M7 4.5 19 12 7 19.5Z"),
-  home: new Path2D("M3 11.5 12 3l9 8.5V21h-6v-6H9v6H3Z"),
-  tasks: new Path2D("M8 4h8v3h4v13H4V7h4ZM8 4v3m8-3v3M8 12l1.5 1.5L12 11m-4 5 1.5 1.5L12 15m2-2h3m-3 4h3"),
-  chat: new Path2D("M5 17.8A8.6 8.6 0 0 1 2.7 12C2.7 6.9 6.8 3 12 3s9.3 3.9 9.3 9S17 21 12 21c-1.4 0-2.9-.3-4-.8L3.2 21Z"),
-  devices: new Path2D("M3 5h18v12H3zM8 21h8M12 17v4"),
-  me: new Path2D("M4 21v-1a8 6 0 0 1 16 0v1M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0"),
-  auto: new Path2D("M5 5h14v16H5zM8 3v4m8-4v4M5 10h14"),
-  route: new Path2D("m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"),
+  home: new Path2D(ICON_PATHS.home),
+  tasksBody: new Path2D(ICON_PATHS.tasksBody),
+  tasksClip: new Path2D(ICON_PATHS.tasksClip),
+  tasksCheck: new Path2D(ICON_PATHS.tasksCheck),
+  chat: new Path2D(ICON_PATHS.chat),
+  chatDots: new Path2D(ICON_PATHS.chatDots),
+  laptop: new Path2D(ICON_PATHS.laptop),
+  laptopStand: new Path2D(ICON_PATHS.laptopStand),
+  phone: new Path2D(ICON_PATHS.phone),
+  phoneDot: new Path2D(ICON_PATHS.phoneDot),
+  meBody: new Path2D(ICON_PATHS.meBody),
+  mute: new Path2D(ICON_PATHS.mute),
   up: new Path2D("M5 19 19 5H7m12 0v12"),
   mic: new Path2D("M5 11.5a7 7 0 0 0 14 0M12 19v3"),
-  fold: new Path2D("M5 15l7-7 7 7"),
 };
 
-function drawPaw(cx: any, size: number, color: string) {
-  cx.save();
-  cx.scale(size / 32, size / 32);
-  cx.translate(16, 16);
-  cx.rotate((-12 * Math.PI) / 180);
-  cx.translate(-16, -16);
-  cx.fillStyle = color;
-  cx.ellipse(5, 13, 3.4, 4.8, (-24 * Math.PI) / 180, 0, Math.PI * 2);
-  cx.fill();
-  cx.ellipse(12.4, 7.5, 3.45, 5.3, (-9 * Math.PI) / 180, 0, Math.PI * 2);
-  cx.fill();
-  cx.ellipse(21, 8, 3.5, 5, (9 * Math.PI) / 180, 0, Math.PI * 2);
-  cx.fill();
-  cx.ellipse(27, 14, 3.3, 4.7, (27 * Math.PI) / 180, 0, Math.PI * 2);
-  cx.fill();
-  const pad = new Path2D("M8 20Q16 8 24 20C30 27 25 31 19 29Q16 28 13 29C6 31 2 26 8 20Z");
-  cx.fill(pad);
-  cx.restore();
-}
-
-function Icon(props: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
+function Icon(props: {
+  name: IconName;
+  size?: number;
+  color?: string;
+  fill?: string;
+  strokeWidth?: number;
+  testID?: string;
+}) {
   const size = props.size ?? 21;
   const color = props.color ?? token("text2");
   return (
     <Canvas
+      testID={props.testID}
       style={{ width: size, height: size }}
       draw={(cx) => {
         cx.save();
@@ -148,36 +130,26 @@ function Icon(props: { name: IconName; size?: number; color?: string; strokeWidt
           cx.moveTo(17.7, 6.3);
           cx.lineTo(19, 5);
           cx.stroke();
-        } else if (props.name === "mic" || props.name === "mic-off") {
+        } else if (props.name === "mic") {
           cx.beginPath();
           cx.roundRect(8.5, 2, 7, 13, 3.5);
           cx.stroke();
           cx.stroke(paths.mic);
-          if (props.name === "mic-off") {
-            cx.beginPath();
-            cx.moveTo(4, 4);
-            cx.lineTo(20, 20);
-            cx.stroke();
-          }
-        } else if (props.name === "pause") {
-          cx.beginPath();
-          cx.moveTo(8.5, 5.5);
-          cx.lineTo(8.5, 18.5);
-          cx.moveTo(15.5, 5.5);
-          cx.lineTo(15.5, 18.5);
-          cx.lineWidth = 3;
-          cx.stroke();
-        } else if (props.name === "spinner") {
-          cx.beginPath();
-          cx.arc(12, 12, 7, 0.55, Math.PI * 2 - 0.2);
-          cx.lineWidth = 2.5;
-          cx.stroke();
+        } else if (props.name === "mic-off") {
+          cx.stroke(paths.mute);
         } else if (props.name === "auto") {
           cx.beginPath();
           cx.roundRect(3, 5, 17, 16, 3);
           cx.stroke();
-          cx.stroke(paths.auto);
-          cx.fillStyle = token("tint");
+          cx.beginPath();
+          cx.moveTo(8, 3);
+          cx.lineTo(8, 7);
+          cx.moveTo(15, 3);
+          cx.lineTo(15, 7);
+          cx.moveTo(3, 10);
+          cx.lineTo(13, 10);
+          cx.stroke();
+          cx.fillStyle = token("cardP");
           cx.beginPath();
           cx.arc(17, 16.5, 5, 0, Math.PI * 2);
           cx.fill();
@@ -189,49 +161,60 @@ function Icon(props: { name: IconName; size?: number; color?: string; strokeWidt
           cx.lineTo(18.5, 17.5);
           cx.stroke();
         } else if (props.name === "devices") {
-          cx.beginPath();
-          cx.roundRect(4, 4, 16, 13, 1.8);
-          cx.stroke();
-          cx.beginPath();
-          cx.moveTo(2, 18);
-          cx.lineTo(22, 18);
-          cx.lineTo(20, 20);
-          cx.lineTo(4, 20);
-          cx.closePath();
-          cx.stroke();
+          if (props.fill) {
+            cx.fillStyle = props.fill;
+            cx.fill(paths.laptop);
+          }
+          cx.stroke(paths.laptop);
+          cx.stroke(paths.laptopStand);
+          cx.fillStyle = token("paper");
+          cx.fill(paths.phone);
+          cx.stroke(paths.phone);
+          cx.stroke(paths.phoneDot);
         } else if (props.name === "chat") {
+          if (props.fill) {
+            cx.fillStyle = props.fill;
+            cx.fill(paths.chat);
+          }
           cx.stroke(paths.chat);
-          cx.beginPath();
-          cx.arc(8, 12, 0.6, 0, Math.PI * 2);
-          cx.arc(12, 12, 0.6, 0, Math.PI * 2);
-          cx.arc(16, 12, 0.6, 0, Math.PI * 2);
-          cx.fill();
-        } else if (props.name === "play") {
-          cx.fill(paths.play);
+          cx.lineWidth = 2.5;
+          cx.stroke(paths.chatDots);
         } else if (props.name === "moon") {
           cx.stroke(paths.moon);
         } else if (props.name === "chevron") {
           cx.stroke(paths.chevron);
-        } else if (props.name === "chevron-up" || props.name === "fold") {
+        } else if (props.name === "fold") {
           cx.stroke(paths.chevronUp);
         } else if (props.name === "unfold") {
-          cx.save();
-          cx.rotate(Math.PI);
-          cx.translate(-24, -24);
-          cx.stroke(paths.chevronUp);
-          cx.restore();
-        } else if (props.name === "back") {
-          cx.stroke(paths.back);
-        } else if (props.name === "arrow") {
-          cx.stroke(paths.arrow);
+          cx.stroke(paths.chevronDown);
         } else if (props.name === "home") {
+          if (props.fill) {
+            cx.fillStyle = props.fill;
+            cx.fill(paths.home);
+          }
           cx.stroke(paths.home);
         } else if (props.name === "tasks") {
-          cx.stroke(paths.tasks);
+          if (props.fill) {
+            cx.fillStyle = props.fill;
+            cx.fill(paths.tasksBody);
+          }
+          cx.stroke(paths.tasksBody);
+          cx.fillStyle = token("paper");
+          cx.fill(paths.tasksClip);
+          cx.stroke(paths.tasksClip);
+          cx.stroke(paths.tasksCheck);
         } else if (props.name === "me") {
-          cx.stroke(paths.me);
-        } else if (props.name === "route") {
-          cx.stroke(paths.route);
+          if (props.fill) {
+            cx.fillStyle = props.fill;
+            cx.beginPath();
+            cx.arc(12, 7.6, 4.1, 0, Math.PI * 2);
+            cx.fill();
+            cx.fill(paths.meBody);
+          }
+          cx.beginPath();
+          cx.arc(12, 7.6, 4.1, 0, Math.PI * 2);
+          cx.stroke();
+          cx.stroke(paths.meBody);
         } else if (props.name === "up") {
           cx.stroke(paths.up);
         }
@@ -245,74 +228,14 @@ function BrandFace() {
   return (
     <Canvas
       testID="brand-face"
-      style={{ width: 35, height: 35, borderRadius: 13 }}
+      style={{
+        width: 35,
+        height: 35,
+        borderRadius: 13,
+        backgroundColor: "#ffdda5",
+      }}
       draw={(cx) => {
-        cx.fillStyle = "#ffdda5";
-        cx.beginPath();
-        cx.roundRect(0, 0, 35, 35, 13);
-        cx.fill();
-        cx.save();
-        cx.translate(17.5, 18.5);
-        cx.fillStyle = "#f28b37";
-        cx.beginPath();
-        cx.moveTo(-10, -5);
-        cx.lineTo(-7, -14);
-        cx.lineTo(-2, -7);
-        cx.closePath();
-        cx.fill();
-        cx.beginPath();
-        cx.moveTo(10, -5);
-        cx.lineTo(7, -14);
-        cx.lineTo(2, -7);
-        cx.closePath();
-        cx.fill();
-        cx.beginPath();
-        cx.ellipse(0, 1, 11.5, 9.5, 0, 0, Math.PI * 2);
-        cx.fill();
-        cx.fillStyle = "#ffba88";
-        cx.beginPath();
-        cx.moveTo(-8, -6);
-        cx.lineTo(-6.5, -11);
-        cx.lineTo(-4, -7);
-        cx.closePath();
-        cx.fill();
-        cx.beginPath();
-        cx.moveTo(8, -6);
-        cx.lineTo(6.5, -11);
-        cx.lineTo(4, -7);
-        cx.closePath();
-        cx.fill();
-        cx.fillStyle = "#3b291e";
-        cx.beginPath();
-        cx.ellipse(-4.5, 0, 1.7, 2.4, 0, 0, Math.PI * 2);
-        cx.fill();
-        cx.beginPath();
-        cx.ellipse(4.5, 0, 1.7, 2.4, 0, 0, Math.PI * 2);
-        cx.fill();
-        cx.fillStyle = "#fff1cd";
-        cx.beginPath();
-        cx.ellipse(0, 5, 6.2, 4.4, 0, 0, Math.PI * 2);
-        cx.fill();
-        cx.fillStyle = "#c95a2f";
-        cx.beginPath();
-        cx.moveTo(-1.5, 3);
-        cx.lineTo(1.5, 3);
-        cx.lineTo(0, 4.8);
-        cx.closePath();
-        cx.fill();
-        cx.strokeStyle = "#b85625";
-        cx.lineWidth = 1.2;
-        cx.beginPath();
-        cx.moveTo(-9, 4);
-        cx.lineTo(-14, 3);
-        cx.moveTo(-9, 6);
-        cx.lineTo(-14, 7);
-        cx.moveTo(9, 4);
-        cx.lineTo(14, 3);
-        cx.moveTo(9, 6);
-        cx.lineTo(14, 7);
-        cx.stroke();
-        cx.restore();
+        drawBrandFace(cx, token("brand"), Path2D);
       }}
     />
   );
@@ -450,16 +373,6 @@ function VoiceBar() {
         >
           {phaseLabel(phase())}
         </Text>
-        <Text
-          style={{
-            fontSize: 11.5,
-            color: token("text2"),
-            fontVariant: ["tabular-nums"],
-            numberOfLines: 1,
-          }}
-        >
-          {clock(current().voiceElapsedSecs)}
-        </Text>
       </View>
       {phase() === "answering" ? (
         <PressButton
@@ -482,17 +395,24 @@ function VoiceBar() {
         label={off() ? "继续" : "静音"}
         onPress={() => dispatch(off() ? "voice.resume" : "voice.mute")}
         style={{
-          minWidth: 43,
+          minWidth: 37,
           height: 40,
-          paddingHorizontal: 6,
+          paddingHorizontal: 7,
           borderRadius: 14,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 4,
+          gap: 3,
         }}
       >
-        {off() ? null : <Icon name="mic" size={15} color={token("ink")} />}
+        {off() ? null : (
+          <Icon
+            testID="voice-mute-icon"
+            name="mic-off"
+            size={15}
+            color={token("ink")}
+          />
+        )}
         <Text style={{ fontSize: 13, fontWeight: "550", color: token("ink") }}>
           {off() ? "继续" : "静音"}
         </Text>
@@ -512,7 +432,9 @@ function VoiceBar() {
           justifyContent: "center",
         }}
       >
-        <Text style={{ fontSize: 12.5, fontWeight: "570", color: token("red") }}>结束</Text>
+        <Text style={{ fontSize: 13, fontWeight: "570", color: token("red") }}>
+          结束
+        </Text>
       </PressButton>
     </View>
   );
@@ -614,11 +536,7 @@ function TopBar() {
   );
 }
 
-function SectionHead(props: {
-  title: string;
-  count?: number | (() => number);
-  note?: string;
-}) {
+function SectionHead(props: { title: string }) {
   return (
     <View
       style={{
@@ -626,264 +544,31 @@ function SectionHead(props: {
         paddingTop: 9,
         paddingBottom: 6,
         paddingHorizontal: 3,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
+        justifyContent: "center",
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Text style={{ fontSize: 14.5, fontWeight: "655", color: token("ink") }}>{props.title}</Text>
-        {props.count === undefined ? null : (
-          <Text style={{ fontSize: 12, fontWeight: "580", color: token("lite") }}>
-            {typeof props.count === "function" ? props.count() : props.count}
-          </Text>
-        )}
-      </View>
-      {props.note ? (
-        <Text style={{ fontSize: 12, color: token("text2") }}>{props.note}</Text>
-      ) : null}
+      <Text style={{ fontSize: 14.5, fontWeight: "655", color: token("ink") }}>{props.title}</Text>
     </View>
   );
 }
 
-function PendingRow(props: {
-  title: string;
-  detail: string;
-  time: string;
-  last?: boolean;
-}) {
+function EmptyRow(props: { testID: string; text: string }) {
   return (
-    <>
-      <View
-        testID="pending-row"
-        style={{
-          minHeight: 57,
-          paddingHorizontal: 13,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 9,
-        }}
-      >
-        <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
-          <View
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: "#f16a50",
-            }}
-          />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text
-            style={{
-              fontSize: 15,
-              fontWeight: "575",
-              letterSpacing: -0.15,
-              color: token("ink"),
-              numberOfLines: 1,
-            }}
-          >
-            {props.title}
-          </Text>
-          <Text
-            style={{
-              marginTop: 3,
-              fontSize: 12.5,
-              color: token("text2"),
-              numberOfLines: 1,
-            }}
-          >
-            {props.detail}
-          </Text>
-        </View>
-        <Text
-          style={{
-            alignSelf: "flex-start",
-            marginTop: 11,
-            fontSize: 11.8,
-            color: token("lite"),
-            fontVariant: ["tabular-nums"],
-            numberOfLines: 1,
-          }}
-        >
-          {props.time}
-        </Text>
-        <Icon name="chevron" size={15} color={token("lite")} />
+    <View
+      testID={props.testID}
+      style={{
+        minHeight: 57,
+        paddingHorizontal: 13,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 9,
+      }}
+    >
+      <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: token("lite") }} />
       </View>
-      {!props.last ? (
-        <View style={{ height: 1, marginLeft: 37, backgroundColor: token("line") }} />
-      ) : null}
-    </>
-  );
-}
-
-function TaskRow(props: {
-  id: string;
-  title: string;
-  detail: string;
-  time: string;
-  progress?: number;
-  last?: boolean;
-}) {
-  const current = () => state();
-  const paused = () => current().paused.includes(props.id);
-  return (
-    <>
-      <View style={{ height: 57, flexDirection: "row", alignItems: "center" }}>
-        <PressButton
-          testID={`task-${props.id}`}
-          label={`打开任务 ${props.title}`}
-          onPress={() => dispatch(`task.open:${props.id}`)}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: 57,
-            paddingLeft: 13,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 9,
-          }}
-        >
-          <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
-            {paused() ? (
-              <Icon name="play" size={15} color={token("amber")} />
-            ) : (
-              <Icon name="spinner" size={15} color={token("amber")} />
-            )}
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              style={{
-                fontSize: 15,
-                fontWeight: "575",
-                letterSpacing: -0.15,
-                color: token("ink"),
-                numberOfLines: 1,
-              }}
-            >
-              {props.title}
-            </Text>
-            <Text
-              style={{
-                marginTop: 3,
-                fontSize: 12.5,
-                color: token("text2"),
-                numberOfLines: 1,
-              }}
-            >
-              {paused() ? "已暂停 · " : ""}
-              {props.detail}
-            </Text>
-          </View>
-          <View style={{ alignItems: "flex-end" }}>
-            <Text
-              style={{
-                fontSize: 11,
-                color: token("lite"),
-                fontVariant: ["tabular-nums"],
-                numberOfLines: 1,
-              }}
-            >
-              {props.time}
-            </Text>
-            {props.progress === undefined ? null : (
-              <View
-                style={{
-                  width: 37,
-                  height: 3,
-                  marginTop: 7,
-                  borderRadius: 9,
-                  backgroundColor: token("chip"),
-                  overflow: "hidden",
-                }}
-              >
-                <View
-                  style={{
-                    width: `${props.progress}%`,
-                    height: 3,
-                    borderRadius: 10,
-                    backgroundColor: token("brand"),
-                  }}
-                />
-              </View>
-            )}
-          </View>
-        </PressButton>
-        <PressButton
-          testID={`pause-${props.id}`}
-          label={paused() ? `继续${props.title}` : `暂停${props.title}`}
-          onPress={() => dispatch(`task.toggle:${props.id}`)}
-          style={{
-            width: 42,
-            height: 51,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon name={paused() ? "play" : "pause"} size={15} color={token("text2")} />
-        </PressButton>
-      </View>
-      {!props.last ? (
-        <View style={{ height: 1, marginLeft: 37, backgroundColor: token("line") }} />
-      ) : null}
-    </>
-  );
-}
-
-function DeviceRow(props: {
-  name: string;
-  detail: string;
-  online: boolean;
-  last?: boolean;
-}) {
-  return (
-    <>
-      <View
-        style={{
-          minHeight: 43,
-          paddingHorizontal: 13,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 9,
-        }}
-      >
-        <View style={{ width: 14, alignItems: "center", justifyContent: "center" }}>
-          <View
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: props.online ? "#39bf84" : token("lite"),
-            }}
-          />
-        </View>
-        <Text
-          style={{
-            flex: 1,
-            fontSize: 14,
-            fontWeight: "530",
-            color: token("ink"),
-            numberOfLines: 1,
-          }}
-        >
-          {props.name}
-        </Text>
-        <Text
-          style={{
-            fontSize: 12,
-            color: props.online ? token("text2") : token("text2"),
-            numberOfLines: 1,
-          }}
-        >
-          {props.detail}
-        </Text>
-        <Icon name="chevron" size={15} color={token("lite")} />
-      </View>
-      {!props.last ? (
-        <View style={{ height: 1, marginLeft: 37, backgroundColor: token("line") }} />
-      ) : null}
-    </>
+      <Text style={{ fontSize: 13.5, color: token("text2") }}>{props.text}</Text>
+    </View>
   );
 }
 
@@ -911,12 +596,17 @@ function AutomationRow() {
           justifyContent: "center",
         }}
       >
-        <Icon name="auto" size={21} color={token("orange")} />
+        <Icon
+          testID="automation-icon"
+          name="auto"
+          size={21}
+          color={token("orange")}
+        />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontSize: 14.5, fontWeight: "575", color: token("ink") }}>自动化</Text>
         <Text style={{ marginTop: 1, fontSize: 12, color: token("text2"), numberOfLines: 1 }}>
-          2 条启用 · 21:00 整理桌面
+          尚未同步自动化状态
         </Text>
       </View>
       <Icon name="chevron" size={15} color={token("lite")} />
@@ -937,7 +627,7 @@ function Home() {
         contentStyle={{ paddingHorizontal: 16, paddingBottom: 6 }}
       >
         <View testID="home-content">
-          <SectionHead title="等你确认" count={() => current().pendingCount} />
+          <SectionHead title="等你确认" />
           <View
             testID="pending-card"
             style={{
@@ -946,20 +636,10 @@ function Home() {
               overflow: "hidden",
             }}
           >
-            <PendingRow
-              title="周五日程冲突"
-              detail="两场会议重叠 · 日历"
-              time="2 分钟"
-            />
-            <PendingRow
-              title="报销单导出"
-              detail="选择保存位置 · 6 张票据"
-              time="8 分钟"
-              last
-            />
+            <EmptyRow testID="pending-empty" text="尚未同步待确认事项" />
           </View>
 
-          <SectionHead title="正在做" count={() => current().activeCount} />
+          <SectionHead title="正在做" />
           <View
             testID="active-card"
             style={{
@@ -968,34 +648,10 @@ function Home() {
               overflow: "hidden",
             }}
           >
-            <TaskRow
-              id="interview-transcript"
-              title="访谈录音转写"
-              detail="Mac · 已转写 18 / 32 分钟"
-              time="刚刚"
-              progress={56}
-            />
-            <TaskRow
-              id="download-classify"
-              title="下载文件分类"
-              detail="Mac · 已分类 36 / 52 个"
-              time="1 分钟"
-              progress={69}
-            />
-            <TaskRow
-              id="offline-map"
-              title="离线地图下载"
-              detail="手机 · 68 / 120 MB"
-              time="3 分钟"
-              progress={57}
-              last
-            />
+            <EmptyRow testID="active-empty" text="尚未同步进行中的任务" />
           </View>
 
-          <SectionHead
-            title="设备"
-            note={`${current().onlineCount} / ${current().deviceTotal} 在线`}
-          />
+          <SectionHead title="设备" />
           <View
             testID="device-card"
             style={{
@@ -1004,9 +660,7 @@ function Home() {
               overflow: "hidden",
             }}
           >
-            <DeviceRow name="MacBook Pro" detail="局域网直连 · 2 项运行" online />
-            <DeviceRow name="Redmi K30" detail="本机 · 1 项运行" online />
-            <DeviceRow name="Mac mini" detail="离线 · 昨天 22:14" online={false} last />
+            <EmptyRow testID="device-empty" text="尚未同步设备状态" />
           </View>
 
           <View style={{ height: 12 }} />
@@ -1038,12 +692,6 @@ const MAP_ROADS = new Path2D(
 );
 const MAP_COAST = new Path2D(
   "M-20 418Q54 393 114 452T240 469Q330 412 402 438",
-);
-const MAP_ROUTE = new Path2D(
-  "M92 412 161 386 151 350 214 324 198 283 262 253 246 209",
-);
-const MAP_PIN = new Path2D(
-  "M246 214q-15-17-15-26a15 15 0 0 1 30 0q0 9-15 26",
 );
 
 function MapArt() {
@@ -1097,47 +745,6 @@ function MapArt() {
         cx.strokeStyle = "#ffe099";
         cx.lineWidth = 10;
         cx.stroke(MAP_COAST);
-
-        cx.fillStyle = "#49665b";
-        cx.font = "13px sans-serif";
-        cx.textAlign = "center";
-        cx.fillText("艺术街区", 287, 155);
-        cx.fillText("大学路", 142, 205);
-        cx.fillText("演武公园", 76, 286);
-        cx.fillText("厦门大学", 310, 347);
-        cx.fillStyle = "#47778b";
-        cx.font = "18px sans-serif";
-        cx.fillText("厦门湾", 264, 533);
-
-        cx.strokeStyle = "#ffffff";
-        cx.lineWidth = 13;
-        cx.lineCap = "round";
-        cx.lineJoin = "round";
-        cx.stroke(MAP_ROUTE);
-        cx.strokeStyle = "#1279ed";
-        cx.lineWidth = 7;
-        cx.stroke(MAP_ROUTE);
-
-        cx.fillStyle = "#2379ee";
-        cx.globalAlpha = 0.21;
-        cx.beginPath();
-        cx.arc(92, 412, 20, 0, Math.PI * 2);
-        cx.fill();
-        cx.globalAlpha = 1;
-        cx.fillStyle = "#1675ed";
-        cx.beginPath();
-        cx.arc(92, 412, 9, 0, Math.PI * 2);
-        cx.fill();
-        cx.strokeStyle = "#ffffff";
-        cx.lineWidth = 3;
-        cx.stroke();
-
-        cx.fillStyle = "#eb5943";
-        cx.fill(MAP_PIN);
-        cx.fillStyle = "#ffffff";
-        cx.beginPath();
-        cx.arc(246, 188, 5, 0, Math.PI * 2);
-        cx.fill();
         cx.restore();
       }}
     />
@@ -1178,13 +785,14 @@ function FloatingPaw() {
         }}
       >
         <Canvas
+          testID="paw-icon"
           style={{ width: 19, height: 19 }}
-          draw={(cx) => drawPaw(cx, 19, "#ffbe84")}
+          draw={(cx) => drawPaw(cx, 19, "#ffbe84", Path2D)}
         />
         {off() ? (
           <Icon name="mic-off" size={18} color="#fff4e1" />
         ) : (
-          <Wave color={phase() === "answering" ? "#79d6a8" : "#ffae6c"} height={22} count={5} />
+          <Wave color="#ffac6a" height={22} count={5} />
         )}
         <Text
           testID={phase() === "answering" ? "voice-answer" : "paw-status"}
@@ -1202,8 +810,9 @@ function FloatingPaw() {
               onPress={() => dispatch("voice.interrupt")}
               style={{
                 height: 42,
-                paddingLeft: 7,
-                paddingRight: 7,
+                marginLeft: 4,
+                paddingLeft: 9,
+                paddingRight: 9,
                 borderLeftWidth: 1,
                 borderLeftColor: "rgba(255,255,255,0.21)",
                 alignItems: "center",
@@ -1219,8 +828,9 @@ function FloatingPaw() {
             onPress={() => dispatch(off() ? "voice.resume" : "voice.mute")}
             style={{
               height: 42,
-              paddingLeft: 7,
-              paddingRight: 7,
+              marginLeft: 4,
+              paddingLeft: 9,
+              paddingRight: 9,
               borderLeftWidth: 1,
               borderLeftColor: "rgba(255,255,255,0.21)",
               alignItems: "center",
@@ -1235,8 +845,9 @@ function FloatingPaw() {
             onPress={() => dispatch("voice.end")}
             style={{
               height: 42,
-              paddingLeft: 7,
-              paddingRight: 7,
+              marginLeft: 4,
+              paddingLeft: 9,
+              paddingRight: 9,
               borderLeftWidth: 1,
               borderLeftColor: "rgba(255,255,255,0.21)",
               alignItems: "center",
@@ -1251,6 +862,7 @@ function FloatingPaw() {
             onPress={() => dispatch("paw.hide")}
             style={{
               height: 42,
+              marginLeft: 4,
               paddingLeft: 9,
               paddingRight: 9,
               borderLeftWidth: 1,
@@ -1270,7 +882,6 @@ function FloatingPaw() {
 function MapView() {
   const current = () => state();
   const phase = () => current().voicePhase as VoicePhase;
-  const started = () => current().routeStarted;
   return (
     <View testID="map" style={{ flex: 1, backgroundColor: "#ebe7dd", overflow: "hidden" }}>
       <MapArt />
@@ -1292,38 +903,7 @@ function MapView() {
         }}
       >
         <Icon name="search" size={20} color="#26342e" />
-        <Text style={{ flex: 1, fontSize: 15, color: "#26342e" }}>沙坡尾</Text>
-        <View
-          style={{
-            width: 31,
-            height: 31,
-            borderRadius: 16,
-            backgroundColor: "#c4e4da",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ fontSize: 14, color: "#225046" }}>周</Text>
-        </View>
-      </View>
-      <View
-        testID="map-tip"
-        style={{
-          position: "absolute",
-          bottom: 220,
-          left: 16,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          borderRadius: 14,
-          backgroundColor: "#ffffff",
-          boxShadow: "0 3px 9px rgba(39, 53, 36, 0.13)",
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        <Icon name="route" size={17} color="#26342e" />
-        <Text style={{ fontSize: 13, fontWeight: "550", color: "#26342e" }}>步行路线示意</Text>
+        <Text style={{ flex: 1, fontSize: 15, color: token("lite") }}>搜索目的地</Text>
       </View>
       {current().pawVisible && phase() !== "ended" ? <FloatingPaw /> : null}
       <View
@@ -1352,18 +932,8 @@ function MapView() {
             marginBottom: 18,
           }}
         />
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 9,
-          }}
-        >
-          <Text style={{ fontSize: 18, fontWeight: "650", color: "#26342e" }}>
-            我的位置 → 沙坡尾
-          </Text>
-          <Text style={{ fontSize: 22, fontWeight: "650", color: "#087f62" }}>14 分钟</Text>
+        <View style={{ marginBottom: 9 }}>
+          <Text style={{ fontSize: 18, fontWeight: "650", color: "#26342e" }}>尚未选择目的地</Text>
         </View>
         <View
           style={{
@@ -1372,17 +942,16 @@ function MapView() {
             borderBottomColor: "#e7edea",
           }}
         >
-          <Text style={{ fontSize: 13, color: "#58635f" }}>步行 · 960 米 · 沿大学路</Text>
+          <Text style={{ fontSize: 13, color: "#58635f" }}>路线信息尚未同步</Text>
         </View>
-        <PressButton
-          testID="route-start"
-          label={started() ? "结束导航" : "开始导航"}
-          onPress={() => dispatch(started() ? "route.stop" : "route.start")}
+        <View
+          testID="route-disabled"
           style={{
             marginTop: 14,
             height: 46,
             borderRadius: 22,
-            backgroundColor: "#147a64",
+            backgroundColor: token("mapAction"),
+            opacity: 0.45,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
@@ -1390,16 +959,18 @@ function MapView() {
           }}
         >
           <Icon name="up" size={18} color="#ffffff" />
-          <Text style={{ fontSize: 13.5, fontWeight: "570", color: "#ffffff" }}>
-            {started() ? "结束导航" : "开始导航"}
-          </Text>
-        </PressButton>
+          <Text style={{ fontSize: 13.5, fontWeight: "570", color: "#ffffff" }}>开始导航</Text>
+        </View>
       </View>
     </View>
   );
 }
 
-function Placeholder(props: { title: string; detail: string }) {
+function Placeholder(props: {
+  title: string;
+  detail: string;
+  action?: { label: string; testID: string; onPress: () => void };
+}) {
   return (
     <View
       testID={`${props.title}-page`}
@@ -1419,6 +990,25 @@ function Placeholder(props: { title: string; detail: string }) {
         }}
       >
         <Text style={{ fontSize: 14, color: token("text2"), lineHeight: 21 }}>{props.detail}</Text>
+        {props.action ? (
+          <PressButton
+            testID={props.action.testID}
+            label={props.action.label}
+            onPress={props.action.onPress}
+            style={{
+              marginTop: 14,
+              height: 42,
+              borderRadius: 14,
+              backgroundColor: token("tint"),
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("orange") }}>
+              {props.action.label}
+            </Text>
+          </PressButton>
+        ) : null}
       </View>
     </View>
   );
@@ -1426,13 +1016,19 @@ function Placeholder(props: { title: string; detail: string }) {
 
 function SecondaryPage(props: { tab: Tab }) {
   if (props.tab === "tasks") {
-    return <Placeholder title="任务" detail="任务的完整记录会在共享任务页中继续。" />;
+    return (
+      <Placeholder
+        title="任务"
+        detail="任务状态尚未同步。"
+        action={{ label: "打开地图", testID: "open-map", onPress: () => dispatch("map.open") }}
+      />
+    );
   }
   if (props.tab === "conversation") {
     return <Placeholder title="对话" detail="语音对话和文字补充会在这里继续。" />;
   }
   if (props.tab === "devices") {
-    return <Placeholder title="设备" detail="已配对 3 台设备，2 台在线。" />;
+    return <Placeholder title="设备" detail="设备状态尚未同步。" />;
   }
   return <Placeholder title="我的" detail="外观、感知权限和持续语音设置会在这里管理。" />;
 }
@@ -1478,7 +1074,14 @@ function BottomNav() {
               borderRadius: 15,
             }}
           >
-            <Icon name={tab.icon} size={21} color={color()} />
+            <Icon
+              testID={`nav-${tab.id}-icon`}
+              name={tab.icon}
+              size={21}
+              color={color()}
+              fill={selected() ? token("tint") : undefined}
+              strokeWidth={selected() ? 2.1 : 1.75}
+            />
             <Text
               style={{
                 fontSize: 11,

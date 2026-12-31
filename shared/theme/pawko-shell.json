@@ -6,7 +6,8 @@
       "radius-voice": "16px",
       "voice-height": "46px",
       "nav-height": "79px",
-      "text-brand": "23px"
+      "text-brand": "23px",
+      "mapAction": "#147a64"
     },
     "light": {
       "paper": "#f9f5ef",
@@ -18,7 +19,6 @@
       "orange": "#c9521b",
       "brand": "#ef6e2d",
       "green": "#207559",
-      "amber": "#99600d",
       "red": "#c14731",
       "tint": "#ffe9d6",
       "softgreen": "#e8f4e9",
@@ -35,7 +35,6 @@
       "orange": "#ff9b5f",
       "brand": "#fa8746",
       "green": "#79d6a8",
-      "amber": "#ffbe5f",
       "red": "#ff8277",
       "tint": "#492f20",
       "softgreen": "#213a30",
