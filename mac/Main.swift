@@ -87,7 +87,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var chatFallback: NSStackView?
     func chatSelect(_ view: UInt64, _ text: String) {
         let parts = text.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
-        guard page == 1, view == chatId, parts.count == 2, String(parts[0]) == chatGeneration else { return }
+        guard parts.count == 2, String(parts[0]) == chatGeneration else { return }
+        guard (page == 1 && view == chatId) || view == companionChatId else { return }
         emit("chat-select", text)
     }
     private func updateChat() {
@@ -105,6 +106,42 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             }
             fallback.addArrangedSubview(NSTextField(wrappingLabelWithString: state["history"] as? String ?? ""))
         }
+        if companionChatId != 0, !chatPayload.isEmpty {
+            _ = chatPayload.withCString { chatUpdate(companionChatId, $0) }
+        }
+    }
+    private func ensureCompanionChat() {
+        guard companionChatId == 0, let host = companionContent?.chatHost else { return }
+        let view = NSView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            view.topAnchor.constraint(equalTo: host.topAnchor),
+            view.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+        ])
+        companionChatHost = view
+        companionChatId = chatCreate(Unmanaged.passUnretained(view).toOpaque(), chatCallback, Unmanaged.passUnretained(self).toOpaque())
+        if companionChatId == 0 {
+            view.removeFromSuperview()
+            companionChatHost = nil
+        } else if !chatPayload.isEmpty {
+            _ = chatPayload.withCString { chatUpdate(companionChatId, $0) }
+        }
+    }
+    private func refreshLegacyChat() {
+        guard chatPayload.isEmpty else { return }
+        let title = contextLabel.isEmpty ? "主对话" : contextLabel
+        let payload: [String: Any] = [
+            "generation": "1", "current": "", "title": title, "history": history,
+            "sessions": [["id": "", "title": title]]
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        chatPayload = json
+        chatGeneration = "1"
+        updateChat()
     }
     @objc private func fallbackChatSelect(_ sender: NSButton) {
         guard let data = chatPayload.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -120,8 +157,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let parts = text.split(separator: ",")
         guard parts.count >= 3, String(parts[1]) == generation,
               let index = Int(parts[2]), cards.indices.contains(index) else { return }
-        if parts[0] == "select", view == tasksId, parts.count == 3 {
+        if parts[0] == "select", (view == tasksId || view == menuTasksId), parts.count == 3 {
             pawkoSelect(UInt(page), UInt(index)); render()
+            if view == menuTasksId { showMain() }
         } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
                   index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
             emit("action", "\(generation),\(index),\(action)")
@@ -133,46 +171,173 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { if view == nshId { emit("nsh-action", "\(request)|\(text)") } }
     #endif
     private var window: NSWindow!
-    private let navigation = NSStackView(), list = NSStackView(), detail = NSStackView()
+    private let list = PawkoFlippedStackView(), detail = PawkoFlippedStackView()
     private let cover = NSImageView()
-    private var split: NSSplitView!, compact = false
-    private var navigationButtons: [NSButton] = []
+    private var navView: PawkoNavView!
+    private var topBar: PawkoTopBarView!
+    private var bottomBar: PawkoBottomBar!
+    private var detailContainer: NSView!
+    private var bottomHeight: NSLayoutConstraint!
+    private var statusItem: NSStatusItem?
+    private var menuPanel: PawkoFloatingPanel!
+    private var menuContent: PawkoMenuContentView!
+    private var companionPanel: PawkoFloatingPanel!
+    private var companionContent: PawkoCompanionContentView!
+    private var menuTasksId: UInt64 = 0
+    private var companionChatId: UInt64 = 0
+    private weak var companionChatHost: NSView?
+    private var voice = PawkoVoiceState()
+    private var voiceBars: [PawkoVoiceBar] = []
+    private var showingCompanion = false
+    private var compact = false
     private let status = NSTextField(wrappingLabelWithString: "")
     private let input = NSTextField(string: "")
     private let send = NSButton(title: "发送", target: nil, action: nil)
+    private var companionInput: NSTextField { companionContent.inputBar.field }
     private var contextId = "", contextLabel = "主对话", history = ""
     private var cards: [Card] = [], pending: [Card] = []
     private var selectedTasks: [Int: String] = [:]
     private var page = 0, generation = "", pendingGeneration = ""
     private var updating = false, editable = true, sendPending = ""
     private var sendSequence: UInt64 = 0
-    private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
+    private let pages = ["首页", "主对话", "任务记录", "记录", "设备", "自动化", "我的"]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Pawko"; window.minSize = NSSize(width: 650, height: 440); window.delegate = self
-        split = NSSplitView(); split.isVertical = true; split.dividerStyle = .thin
-        for stack in [navigation, list, detail] {
-            stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10
-            stack.edgeInsets = NSEdgeInsets(top: 20, left: 16, bottom: 20, right: 16)
-            let scroll = NSScrollView(); scroll.hasVerticalScroller = true; scroll.documentView = stack
-            stack.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([stack.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor)])
-            split.addArrangedSubview(scroll)
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+        window.title = "Pawko"; window.minSize = NSSize(width: 760, height: 520); window.delegate = self
+        window.titlebarAppearsTransparent = true; window.titleVisibility = .hidden
+        window.backgroundColor = PawkoTheme.paper; window.appearance = NSAppearance(named: .darkAqua)
+        let root = NSView()
+        root.wantsLayer = true
+        root.layer?.backgroundColor = PawkoTheme.paper.cgColor
+        window.contentView = root
+
+        navView = PawkoNavView()
+        navView.onSelect = { [weak self] value in self?.navigateTo(value) }
+        navView.onProfile = { [weak self] in self?.navigateTo(6) }
+        topBar = PawkoTopBarView()
+        topBar.onChat = { [weak self] in self?.navigateTo(1) }
+        topBar.onToggleCompanion = { [weak self] in self?.toggleCompanion() }
+        bottomBar = PawkoBottomBar()
+        bottomBar.onSupplement = { [weak self] in self?.showCompanion() }
+        bottomBar.onPrimary = { [weak self] in self?.performPrimaryAction() }
+        wireVoiceBar(topBar.voiceBar)
+
+        for stack in [list, detail] {
+            stack.orientation = .vertical
+            stack.alignment = .leading
+            stack.spacing = 8
+            stack.edgeInsets = NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
         }
-        window.contentView = split
-        split.setPosition(175, ofDividerAt: 0); split.setPosition(480, ofDividerAt: 1)
-        for (index, name) in pages.enumerated() {
-            let button = NSButton(title: name, target: self, action: #selector(navigate(_:))); button.tag = index
-            button.setAccessibilityLabel(name); navigation.addArrangedSubview(button); navigationButtons.append(button)
-        }
-        let companion = NSButton(title: "伴随侧栏", target: self, action: #selector(openCompanion))
-        navigation.addArrangedSubview(companion); navigation.addArrangedSubview(status)
-        cover.imageScaling = .scaleProportionallyDown; cover.setAccessibilityLabel("当前任务封面预览")
-        input.placeholderString = "主对话"; input.delegate = self
+        detail.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+        let shelf = PawkoRoundedView(background: PawkoTheme.panel, radius: 0, border: PawkoTheme.line)
+        shelf.layer?.borderWidth = 0
+        let shelfDivider = NSView()
+        shelfDivider.wantsLayer = true
+        shelfDivider.layer?.backgroundColor = PawkoTheme.line.cgColor
+        shelfDivider.translatesAutoresizingMaskIntoConstraints = false
+        shelf.addSubview(shelfDivider)
+        let shelfScroll = makeScrollView(list)
+        shelf.addSubview(shelfScroll)
+        detailContainer = PawkoRoundedView(background: PawkoTheme.main, radius: 0)
+        let detailScroll = makeScrollView(detail)
+        detailContainer.addSubview(detailScroll)
+        detailContainer.addSubview(bottomBar)
+        bottomHeight = bottomBar.heightAnchor.constraint(equalToConstant: 0)
+        bottomHeight.isActive = true
+        bottomBar.isHidden = true
+
+        let body = NSView()
+        body.translatesAutoresizingMaskIntoConstraints = false
+        body.addSubview(shelf)
+        body.addSubview(detailContainer)
+        let content = NSView()
+        content.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(topBar)
+        content.addSubview(body)
+        root.addSubview(navView)
+        root.addSubview(content)
+        NSLayoutConstraint.activate([
+            navView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            navView.topAnchor.constraint(equalTo: root.topAnchor),
+            navView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: navView.trailingAnchor),
+            content.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            content.topAnchor.constraint(equalTo: root.topAnchor),
+            content.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            topBar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            topBar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            topBar.topAnchor.constraint(equalTo: content.topAnchor),
+            body.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            body.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            body.topAnchor.constraint(equalTo: topBar.bottomAnchor),
+            body.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            shelf.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            shelf.topAnchor.constraint(equalTo: body.topAnchor),
+            shelf.bottomAnchor.constraint(equalTo: body.bottomAnchor),
+            shelf.widthAnchor.constraint(equalToConstant: 292),
+            detailContainer.leadingAnchor.constraint(equalTo: shelf.trailingAnchor),
+            detailContainer.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            detailContainer.topAnchor.constraint(equalTo: body.topAnchor),
+            detailContainer.bottomAnchor.constraint(equalTo: body.bottomAnchor),
+            shelfDivider.trailingAnchor.constraint(equalTo: shelf.trailingAnchor),
+            shelfDivider.topAnchor.constraint(equalTo: shelf.topAnchor),
+            shelfDivider.bottomAnchor.constraint(equalTo: shelf.bottomAnchor),
+            shelfDivider.widthAnchor.constraint(equalToConstant: 1),
+            shelfScroll.leadingAnchor.constraint(equalTo: shelf.leadingAnchor),
+            shelfScroll.trailingAnchor.constraint(equalTo: shelfDivider.leadingAnchor),
+            shelfScroll.topAnchor.constraint(equalTo: shelf.topAnchor),
+            shelfScroll.bottomAnchor.constraint(equalTo: shelf.bottomAnchor),
+            detailScroll.leadingAnchor.constraint(equalTo: detailContainer.leadingAnchor),
+            detailScroll.trailingAnchor.constraint(equalTo: detailContainer.trailingAnchor),
+            detailScroll.topAnchor.constraint(equalTo: detailContainer.topAnchor),
+            detailScroll.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
+            bottomBar.leadingAnchor.constraint(equalTo: detailContainer.leadingAnchor),
+            bottomBar.trailingAnchor.constraint(equalTo: detailContainer.trailingAnchor),
+            bottomBar.bottomAnchor.constraint(equalTo: detailContainer.bottomAnchor)
+        ])
+
+        cover.imageScaling = .scaleProportionallyDown
+        cover.setAccessibilityLabel("当前任务封面预览")
+        input.placeholderString = "主对话"
+        input.delegate = self
+        input.font = PawkoTheme.bodyFont
+        input.textColor = PawkoTheme.ink
+        input.backgroundColor = PawkoTheme.soft
+        input.isBordered = false
+        input.focusRingType = .none
+        input.wantsLayer = true
+        input.layer?.cornerRadius = 10
+        input.translatesAutoresizingMaskIntoConstraints = false
+        input.heightAnchor.constraint(equalToConstant: 36).isActive = true
         send.target = self; send.action = #selector(sendText)
+        send.isBordered = false
+        send.title = ""
+        send.image = pawkoSymbol("arrow.up", size: 15, weight: .semibold)
+        send.imagePosition = .imageOnly
+        send.imageScaling = .scaleProportionallyDown
+        send.wantsLayer = true
+        send.layer?.backgroundColor = PawkoTheme.accent.cgColor
+        send.layer?.cornerRadius = 18
+        send.contentTintColor = PawkoTheme.key
+        send.translatesAutoresizingMaskIntoConstraints = false
+        send.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        send.heightAnchor.constraint(equalToConstant: 36).isActive = true
         input.target = self; input.action = #selector(sendText)
-        window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        setupStatusItem()
+        setupCompanionPanel()
+        navView.setSelected(0)
+        updateTopBar()
+        applyVoice()
+        window.center()
+        #if PAWKO_COMPANION_ENTRY
+        window.orderOut(nil)
+        showCompanion()
+        #else
+        window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        #endif
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
                 let fields = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
@@ -183,8 +348,276 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         emit("ready", "")
     }
+
+    private func makeScrollView(_ stack: NSStackView) -> NSScrollView {
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        scroll.backgroundColor = .clear
+        scroll.borderType = .noBorder
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        let document = PawkoFlippedView()
+        document.translatesAutoresizingMaskIntoConstraints = false
+        scroll.documentView = document
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        document.addSubview(stack)
+        NSLayoutConstraint.activate([
+            document.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            document.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
+            document.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+            document.heightAnchor.constraint(greaterThanOrEqualTo: scroll.contentView.heightAnchor),
+            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: document.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: document.bottomAnchor)
+        ])
+        return scroll
+    }
+
+    private func wireVoiceBar(_ bar: PawkoVoiceBar) {
+        voiceBars.append(bar)
+        bar.onOpenChat = { [weak self] in self?.navigateTo(1) }
+        bar.onInterrupt = { [weak self] in self?.voiceAction("interrupt") }
+        bar.onMute = { [weak self] in self?.voiceAction(self?.voice.mode == .muted ? "resume" : "mute") }
+        bar.onEnd = { [weak self] in self?.voiceAction("end") }
+        bar.onEnable = { [weak self] in self?.voiceAction("enable") }
+    }
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            button.image = pawkoSymbol("pawprint.fill", size: 15, weight: .semibold)
+            button.imagePosition = .imageLeading
+            button.target = self
+            button.action = #selector(toggleMenuPanel(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.setAccessibilityLabel("Pawko 菜单栏")
+        }
+        statusItem = item
+
+        menuContent = PawkoMenuContentView()
+        menuContent.onChat = { [weak self] in self?.navigateTo(1); self?.showMain() }
+        menuContent.onExpand = { [weak self] in self?.showMain() }
+        menuContent.onClose = { [weak self] in self?.menuPanel.orderOut(nil) }
+        menuContent.onHome = { [weak self] in self?.navigateTo(0); self?.showMain() }
+        wireVoiceBar(menuContent.voiceBar)
+        let container = NSView()
+        container.autoresizingMask = [.width, .height]
+        container.addSubview(menuContent)
+        NSLayoutConstraint.activate([
+            menuContent.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            menuContent.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            menuContent.topAnchor.constraint(equalTo: container.topAnchor),
+            menuContent.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+        menuPanel = PawkoFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 354, height: 470),
+                                       styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        menuPanel.isOpaque = false
+        menuPanel.backgroundColor = .clear
+        menuPanel.hasShadow = true
+        menuPanel.level = .statusBar
+        menuPanel.isFloatingPanel = true
+        menuPanel.collectionBehavior = [.transient, .ignoresCycle]
+        menuPanel.hidesOnDeactivate = true
+        menuPanel.contentView = container
+    }
+
+    private func setupCompanionPanel() {
+        companionContent = PawkoCompanionContentView()
+        companionContent.onExpand = { [weak self] in self?.showMain() }
+        companionContent.onClose = { [weak self] in self?.hideCompanion() }
+        companionContent.onSplit = { [weak self] in self?.navigateTo(1); self?.showMain() }
+        companionContent.onSearch = { [weak self] in self?.showMain() }
+        wireVoiceBar(companionContent.voiceBar)
+        companionContent.inputBar.field.delegate = self
+        companionContent.inputBar.sendButton.target = self
+        companionContent.inputBar.sendButton.action = #selector(sendText)
+        let container = NSView()
+        container.autoresizingMask = [.width, .height]
+        container.addSubview(companionContent)
+        NSLayoutConstraint.activate([
+            companionContent.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            companionContent.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            companionContent.topAnchor.constraint(equalTo: container.topAnchor),
+            companionContent.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+        companionPanel = PawkoFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 354, height: 560),
+                                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        companionPanel.isOpaque = false
+        companionPanel.backgroundColor = .clear
+        companionPanel.hasShadow = true
+        companionPanel.level = .floating
+        companionPanel.isFloatingPanel = true
+        companionPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        companionPanel.hidesOnDeactivate = false
+        companionPanel.contentView = container
+    }
     private func emit(_ kind: String, _ value: String) {
         FileHandle.standardOutput.write(Data("\(kind)\t\(Data(value.utf8).base64EncodedString())\n".utf8))
+    }
+
+    private func parseVoice(_ value: String) {
+        if let data = value.data(using: .utf8),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let raw = (object["mode"] as? String) ?? (object["state"] as? String),
+               let mode = PawkoVoiceMode(rawValue: raw) { voice.mode = mode }
+            if let elapsed = object["elapsed"] as? String { voice.elapsed = elapsed }
+            if let waiting = object["waiting"] as? Int, waiting >= 0 { voice.waiting = waiting }
+            if let controls = object["controls"] as? Bool { voice.controlsEnabled = controls }
+            return
+        }
+        let parts = value.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        if let raw = parts.first, let mode = PawkoVoiceMode(rawValue: raw) { voice.mode = mode }
+        if parts.count > 1, !parts[1].isEmpty { voice.elapsed = parts[1] }
+        if parts.count > 2, let waiting = Int(parts[2]) { voice.waiting = max(0, waiting) }
+        if parts.count > 3 { voice.controlsEnabled = parts[3] != "0" }
+    }
+
+    private func isWaiting(_ card: Card) -> Bool {
+        card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ||
+            card.body.contains("选择封面") || card.body.contains("选择保存位置")
+    }
+
+    private var waitingCount: Int { cards.filter(isWaiting).count }
+
+    private func applyVoice() {
+        voiceBars.forEach { $0.apply(voice) }
+        if let button = statusItem?.button {
+            let count = waitingCount
+            button.title = count > 0 ? String(count) : ""
+            button.image = pawkoSymbol("pawprint.fill", size: 15, weight: .semibold)
+            button.imagePosition = .imageLeading
+            button.font = .systemFont(ofSize: 11, weight: .semibold)
+        }
+        navView?.setWaiting(waitingCount)
+        menuContent?.setWaiting(waitingCount)
+        companionContent?.setWaiting(waitingCount)
+    }
+
+    private func updateSendState() {
+        let canSend = editable && sendPending.isEmpty
+        input.isEnabled = editable
+        send.isEnabled = canSend
+        companionInput.isEnabled = editable
+        companionContent.inputBar.sendButton.isEnabled = canSend
+        send.alphaValue = canSend ? 1 : 0.42
+        companionContent.inputBar.sendButton.alphaValue = canSend ? 1 : 0.42
+    }
+
+    private func updateTopBar() {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "M 月 d 日 EEE"
+        topBar?.setTitle(pages[page], date: formatter.string(from: Date()), chatVisible: page != 1)
+    }
+
+    private func voiceAction(_ action: String) {
+        switch action {
+        case "mute":
+            voice.mode = .muted
+            emit("mute", "mute")
+        case "resume":
+            voice.mode = .listening
+            emit("mute", "resume")
+        case "end":
+            voice.mode = .off
+            emit("end", "")
+        case "interrupt":
+            if voice.mode == .speaking { voice.mode = .listening }
+            emit("interrupt", "")
+        case "enable":
+            voice.mode = .listening
+            emit("voice", "enable")
+        default:
+            return
+        }
+        applyVoice()
+    }
+
+    private func navigateTo(_ target: Int) {
+        guard pages.indices.contains(target) else { return }
+        page = target
+        navView.setSelected(target)
+        updateTopBar()
+        emit("nav", String(target))
+        render()
+    }
+
+    private func showMain() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        menuPanel?.orderOut(nil)
+    }
+
+    @objc private func toggleMenuPanel(_ sender: Any?) {
+        guard let panel = menuPanel else { return }
+        if panel.isVisible {
+            panel.orderOut(nil)
+            return
+        }
+        positionMenuPanel()
+        panel.orderFrontRegardless()
+        panel.makeKey()
+    }
+
+    private func positionMenuPanel(attempt: Int = 0) {
+        if attempt > 0, !menuPanel.isVisible { return }
+        let size = menuPanel.frame.size
+        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        var origin = NSPoint(x: screen.maxX - size.width - 18, y: screen.maxY - size.height - 8)
+        if let button = statusItem?.button, let hostWindow = button.window {
+            if hostWindow.frame.height > 0 {
+                let rect = hostWindow.convertToScreen(button.bounds)
+                origin = NSPoint(x: rect.maxX - size.width + 18, y: rect.minY - size.height - 4)
+            } else if attempt < 20 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                    self?.positionMenuPanel(attempt: attempt + 1)
+                }
+                return
+            }
+        }
+        origin.x = min(max(origin.x, screen.minX + 8), screen.maxX - size.width - 8)
+        origin.y = min(max(origin.y, screen.minY + 8), screen.maxY - size.height - 8)
+        menuPanel.setFrameOrigin(origin)
+    }
+
+    private func showCompanion() {
+        ensureCompanionChat()
+        positionCompanionPanel()
+        companionPanel.orderFrontRegardless()
+        companionPanel.makeKey()
+        showingCompanion = true
+    }
+
+    private func hideCompanion() {
+        companionPanel?.orderOut(nil)
+        showingCompanion = false
+    }
+
+    private func toggleCompanion() {
+        if showingCompanion { hideCompanion() } else { showCompanion() }
+    }
+
+    private func positionCompanionPanel() {
+        let size = companionPanel.frame.size
+        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        var origin = NSPoint(x: screen.maxX - size.width - 16, y: screen.maxY - size.height - 70)
+        if window.isVisible {
+            let frame = window.frame
+            let right = frame.maxX + 12
+            origin = NSPoint(x: right + size.width <= screen.maxX ? right : max(screen.minX + 8, frame.minX - size.width - 12),
+                             y: min(max(frame.maxY - size.height, screen.minY + 8), screen.maxY - size.height - 8))
+        }
+        origin.x = min(max(origin.x, screen.minX + 8), screen.maxX - size.width - 8)
+        companionPanel.setFrameOrigin(origin)
+    }
+
+    private func performPrimaryAction() {
+        guard page == 0, !cards.isEmpty else { return }
+        let index = Int(pawkoSelected(UInt(page), UInt(cards.count)))
+        guard cards.indices.contains(index), let action = cards[index].actions.firstIndex(of: "确认导出") else { return }
+        emit("action", "\(generation),\(index),\(action)")
     }
     private func update(_ kind: String, _ value: String) {
         switch kind {
@@ -199,6 +632,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 else { selectedTasks.removeValue(forKey: page); pawkoSelect(UInt(page), 0) }
             }
             render()
+            applyVoice()
         case "image":
             let fields = value.split(separator: ",", maxSplits: 2, omittingEmptySubsequences: false)
             if fields.count == 3, String(fields[0]) == generation, Int(fields[1]) == Int(pawkoSelected(UInt(page), UInt(cards.count))) {
@@ -218,22 +652,60 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let parts = value.split(separator: ","); if parts.count == 2, let request = UInt64(parts[0]), nshId != 0 { nshReply(nshId, request, parts[1] == "1") }
         #endif
         case "status": status.stringValue = value
-        case "contextId": contextId = value; sendPending = ""; input.isEnabled = false; send.isEnabled = false
-        case "context": contextLabel = value
-        case "history": history = value
+        case "voice":
+            parseVoice(value)
+            applyVoice()
+        case "voicecontrols":
+            voice.controlsEnabled = value == "1"
+            applyVoice()
+        case "contextId":
+            contextId = value; sendPending = ""
+            input.isEnabled = false; send.isEnabled = false
+            companionInput.isEnabled = false; companionContent.inputBar.sendButton.isEnabled = false
+        case "context":
+            contextLabel = value
+            refreshLegacyChat()
+        case "history":
+            history = value
+            refreshLegacyChat()
         #if PAWKO_NSH_CHAT
         case "chat-state":
             if let data = value.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let gen = state["generation"] as? String {
-                chatPayload = value; chatGeneration = gen; if page == 1 { updateChat() }
+                chatPayload = value; chatGeneration = gen; updateChat()
             }
         #endif
-        case "send-complete": if value == sendPending { sendPending = ""; send.isEnabled = editable }
-        case "editable": editable = value == "1"; input.isEnabled = editable; send.isEnabled = editable && sendPending.isEmpty
+        case "send-complete":
+            if value == sendPending {
+                sendPending = ""
+                updateSendState()
+            }
+        case "editable":
+            editable = value == "1"
+            updateSendState()
         case "draft":
-            if input.stringValue != value { updating = true; input.stringValue = value; updating = false }
-            input.isEnabled = editable; send.isEnabled = editable && sendPending.isEmpty
-        case "page": if let n = Int(value), pages.indices.contains(n) { page = n }
-        case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+            if input.stringValue != value { updating = true; input.stringValue = value; companionInput.stringValue = value; updating = false }
+            updateSendState()
+        case "page":
+            if let n = Int(value), pages.indices.contains(n) {
+                page = n
+                navView.setSelected(page)
+                updateTopBar()
+                render()
+            }
+        case "show":
+            #if PAWKO_COMPANION_ENTRY
+            showCompanion()
+            #else
+            showMain()
+            #endif
+        case "open": showMain()
+        case "companion": showCompanion()
+        case "result": status.stringValue = value
+        case "yield":
+            emit("draft", contextId + "\t" + (companionInput.stringValue.isEmpty ? input.stringValue : companionInput.stringValue))
+            editable = false
+            updateSendState()
+            emit("yielded", value)
         #if PAWKO_TESTING
         #if PAWKO_NSH
         #if PAWKO_NSH_PERSONAL_TEST
@@ -323,6 +795,29 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             emit("test-report", nshContainer.map(press) == true ? "nsh-pressed" : "nsh-not-found")
         #endif
         case "test-nav": if let n = Int(value), pages.indices.contains(n) { let b = NSButton(); b.tag = n; navigate(b) }
+        case "test-click-status": statusItem?.button?.performClick(nil)
+        case "test-show-a": toggleMenuPanel(nil)
+        case "test-show-b": showMain()
+        case "test-show-c": showCompanion()
+        case "test-hide-c": hideCompanion()
+        case "test-voice-state": emit("test-report", "\(voice.mode.rawValue)|\(voice.elapsed)|\(waitingCount)|\(cards.count)|\(generation)")
+        case "test-window-ids": emit("test-report", "A:\(menuPanel.isVisible ? menuPanel.windowNumber : 0)|B:\(window.isVisible ? window.windowNumber : 0)|C:\(companionPanel.isVisible ? companionPanel.windowNumber : 0)|S:\(statusItem?.button?.window?.windowNumber ?? 0)")
+        case "test-menu-frame":
+            if let button = statusItem?.button, let buttonWindow = button.window, menuPanel.isVisible {
+                let statusRect = buttonWindow.convertToScreen(button.bounds)
+                let union = statusRect.union(menuPanel.frame)
+                let screen = NSScreen.screens.first
+                let screenHeight = screen?.frame.maxY ?? union.maxY
+                let scale = screen?.backingScaleFactor ?? 1
+                emit("test-report", "\(Int(union.minX * scale)),\(Int((screenHeight - union.maxY) * scale)),\(Int(union.width * scale)),\(Int(union.height * scale))")
+            }
+        case "test-frame-debug":
+            let screens = NSScreen.screens.map { "\($0.frame)" }.joined(separator: ";")
+            let statusRect = statusItem?.button?.window.map { $0.convertToScreen(statusItem!.button!.bounds) } ?? .zero
+            emit("test-report", "screens=\(screens)|panel=\(menuPanel.frame)|status=\(statusRect)")
+        case "test-mute": voiceAction("mute")
+        case "test-resume": voiceAction("resume")
+        case "test-companion-input": if editable { companionInput.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: companionInput)) }
         case "test-send": emit("send", contextId + "\t" + value)
         case "test-native-send-twice":
             if page == 1 && editable {
@@ -366,7 +861,56 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
     }
     private func clear(_ stack: NSStackView) { for view in stack.arrangedSubviews { stack.removeArrangedSubview(view); view.removeFromSuperview() } }
+    private func taskPayload(mode: String, selected: Int, groups: [String]) -> [String: Any] {
+        ["generation": generation, "mode": mode, "selected": selected,
+         "cards": cards.enumerated().map { item in
+             ["id": item.element.id, "title": item.element.title, "group": groups[item.offset],
+              "body": mode == "detail" && item.offset == selected ? item.element.body : "",
+              "actions": mode == "detail" && item.offset == selected ? item.element.actions : [String]()] as [String: Any]
+         }]
+    }
+    private func renderMenuTasks(groups: [String]) {
+        #if PAWKO_NSH_TASKS
+        if menuTasksId != 0 { tasksDestroy(menuTasksId); menuTasksId = 0 }
+        menuContent.taskHost.subviews.forEach { $0.removeFromSuperview() }
+        guard !cards.isEmpty, !tasksUnavailable, cards.count <= 512 else {
+            let label = NSTextField(labelWithString: cards.isEmpty ? "暂无待处理任务" : "任务暂不可用")
+            label.font = PawkoTheme.bodyFont
+            label.textColor = PawkoTheme.sub
+            label.alignment = .center
+            label.translatesAutoresizingMaskIntoConstraints = false
+            menuContent.taskHost.addSubview(label)
+            NSLayoutConstraint.activate([
+                label.centerXAnchor.constraint(equalTo: menuContent.taskHost.centerXAnchor),
+                label.centerYAnchor.constraint(equalTo: menuContent.taskHost.centerYAnchor)
+            ])
+            return
+        }
+        let host = NSView()
+        host.translatesAutoresizingMaskIntoConstraints = false
+        menuContent.taskHost.addSubview(host)
+        NSLayoutConstraint.activate([
+            host.leadingAnchor.constraint(equalTo: menuContent.taskHost.leadingAnchor),
+            host.trailingAnchor.constraint(equalTo: menuContent.taskHost.trailingAnchor),
+            host.topAnchor.constraint(equalTo: menuContent.taskHost.topAnchor),
+            host.bottomAnchor.constraint(equalTo: menuContent.taskHost.bottomAnchor)
+        ])
+        menuTasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 0, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
+        let payload = taskPayload(mode: "list", selected: Int(pawkoSelected(UInt(page), UInt(cards.count))), groups: groups)
+        if menuTasksId == 0 || (try? JSONSerialization.data(withJSONObject: payload)).flatMap({ String(data: $0, encoding: .utf8) }).map({ json in json.withCString { tasksUpdate(menuTasksId, $0) } }) != true {
+            if menuTasksId != 0 { tasksDestroy(menuTasksId); menuTasksId = 0 }
+            host.removeFromSuperview()
+        }
+        #endif
+    }
+    private func setBottomAction(_ title: String?) {
+        bottomBar.isHidden = title == nil
+        bottomHeight.constant = title == nil ? 0 : 58
+        if let title { bottomBar.setPrimary(title) }
+    }
     private func render() {
+        navView.setSelected(page)
+        updateTopBar()
         #if PAWKO_NSH
         if nshId != 0 { nshDestroy(nshId); nshId = 0 }; nshContainer = nil
         #endif
@@ -383,22 +927,22 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         #else
         clear(detail)
         #endif
-        let heading = NSTextField(labelWithString: pages[page]); heading.font = .boldSystemFont(ofSize: 20); list.addArrangedSubview(heading)
+        setBottomAction(nil)
         var groups: [String] = [], group = ""
         for card in cards {
             let next = page == 0 ? (card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
                 card.title.contains("执行中") ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始") : ""
             groups.append(next != group ? next : ""); group = next
         }
+        renderMenuTasks(groups: groups)
         var listRendered = false
         #if PAWKO_NSH_TASKS
         if !tasksUnavailable, cards.count <= 512 {
             let host = NSView(); list.addArrangedSubview(host)
             host.widthAnchor.constraint(equalTo: list.widthAnchor, constant: -32).isActive = true
-            host.heightAnchor.constraint(equalToConstant: CGFloat(max(140, cards.count * 70 + 65))).isActive = true
+            host.heightAnchor.constraint(equalToConstant: CGFloat(max(220, cards.count * 68 + 70))).isActive = true
             tasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 0, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
-            let payload: [String: Any] = ["generation": generation, "mode": "list", "selected": Int(pawkoSelected(UInt(page), UInt(cards.count))),
-                "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": "", "actions": [String]()] as [String: Any] }]
+            let payload = taskPayload(mode: "list", selected: Int(pawkoSelected(UInt(page), UInt(cards.count))), groups: groups)
             if tasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(tasksId, $0) }) {
                 tasksContainer = host; listRendered = true
                 let view = tasksId
@@ -418,6 +962,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             }
         }
         if page == 1 {
+            setBottomAction(nil)
             #if PAWKO_NSH_CHAT
             if !chatMounted {
                 chatMounted = true
@@ -451,6 +996,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         if card.id.isEmpty { selectedTasks.removeValue(forKey: page) } else { selectedTasks[page] = card.id }
         #if PAWKO_NSH
         if card.kind == "相册" {
+            setBottomAction("确认导出")
             let host = NSView(); detail.addArrangedSubview(host)
             host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
             host.heightAnchor.constraint(equalToConstant: 520).isActive = true
@@ -472,8 +1018,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
             host.heightAnchor.constraint(equalToConstant: CGFloat(min(4000, max(180, 100 + card.body.count / 20 * 20 + card.actions.count * 55)))).isActive = true
             detailTasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 1, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
-            let payload: [String: Any] = ["generation": generation, "mode": "detail", "selected": index,
-                "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": $0.offset == index ? $0.element.body : "", "actions": $0.offset == index ? $0.element.actions : [String]()] as [String: Any] }]
+            let payload = taskPayload(mode: "detail", selected: index, groups: groups)
             if detailTasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(detailTasksId, $0) }) {
                 detailTasksContainer = host
                 let view = detailTasksId
@@ -497,32 +1042,51 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         }
         emit("select", "\(generation),\(index)")
     }
-    @objc private func navigate(_ sender: NSButton) { page = sender.tag; emit("nav", String(page)) }
+    @objc private func navigate(_ sender: NSButton) { navigateTo(sender.tag) }
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
     @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
-    @objc private func openCompanion() { emit("companion", "") }
+    @objc private func openCompanion() { showCompanion() }
     @objc private func sendText() {
-        guard editable, sendPending.isEmpty, !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        let field = companionInput.currentEditor() != nil || (companionPanel?.isVisible == true && companionPanel.isKeyWindow)
+            ? companionInput : input
+        guard editable, sendPending.isEmpty, !field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 else { return }
-        sendSequence &+= 1; sendPending = String(sendSequence); send.isEnabled = false
-        emit("send", contextId + "\t" + sendPending + "\t" + input.stringValue)
+        sendSequence &+= 1; sendPending = String(sendSequence)
+        input.isEnabled = false; companionInput.isEnabled = false
+        send.isEnabled = false; companionContent.inputBar.sendButton.isEnabled = false
+        emit("send", contextId + "\t" + sendPending + "\t" + field.stringValue)
     }
-    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + input.stringValue) } }
-    func windowDidResize(_ notification: Notification) {
-        let narrow = window.frame.width < 800
-        if narrow != compact {
-            compact = narrow
-            for (i, button) in navigationButtons.enumerated() { button.title = narrow ? String(pages[i].prefix(1)) : pages[i] }
-            split.setPosition(narrow ? 70 : 175, ofDividerAt: 0)
-            split.setPosition(narrow ? 330 : 480, ofDividerAt: 1)
+    func controlTextDidChange(_ notification: Notification) {
+        let field = notification.object as? NSTextField
+        let value = field?.stringValue ?? input.stringValue
+        if field === companionInput {
+            if input.stringValue != value { updating = true; input.stringValue = value; updating = false }
+        } else if companionInput.stringValue != value {
+            updating = true; companionInput.stringValue = value; updating = false
         }
+        if !updating { emit("draft", contextId + "\t" + value) }
+    }
+    func windowDidResize(_ notification: Notification) {
+        compact = window.frame.width < 800
     }
     #if PAWKO_NSH_PERSONAL_TEST
     func applicationWillTerminate(_ notification: Notification) {
         if personalId != 0 { personalDestroy(personalId); personalId = 0 }
     }
     #endif
-    func windowShouldClose(_ sender: NSWindow) -> Bool { window.orderOut(nil); emit("hide", ""); return false }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        window.orderOut(nil)
+        emit("hide", "")
+        return false
+    }
 }
-let app = NSApplication.shared
-let delegate = MainWindow(); app.delegate = delegate; app.setActivationPolicy(.regular); app.run()
+@main
+struct PawkoMainEntry {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = MainWindow()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        app.run()
+    }
+}
