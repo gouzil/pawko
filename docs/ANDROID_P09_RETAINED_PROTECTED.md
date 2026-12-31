@@ -38,6 +38,6 @@ NSH_SERIAL=emulator-5598 NSH_HEALTH=observe NSH_CROSS_TEST=travel NSH_N01_FIRST=
 
 与普通组复用同一离线现签批次的固定源码及签名包。证书窗口为 2026-12-30 23:57:42 UTC 至 2026-12-31 00:58:42 UTC。宿主与 AVD 初验都在 00:11:00 UTC，原包重装及重复复核均在有效期内。官方 NSH Android SDK 0.11.1（`9b9260c`）、Android 15 API 35 arm64、NDK 27.1.12297006。APK v2／v3 校验通过且权限申请零项。实际 DEX、Rust 原生库和 bundle 与构建输入比对，ELF 链接只含平台库。系统加载日志和进程抽样见轨迹。Java 执行来自官方 SDK 打包、D8 与签名工具。
 
-未验范围为正式平台批准与 Head、系统级卸载、换包、数据清除、提交后丢回执及真机。
+提交后不交付管理回执另见[Android 实窗补验](ANDROID_P09_REPLY_LOSS.md)。正式平台批准与 Head、系统级卸载、换包、数据清除及真机未验。
 
 测试专包、UI 目录和本轮构建目录已清，专属只读 AVD 进程已退出。固定输入、原 AVD 与缓存保留。

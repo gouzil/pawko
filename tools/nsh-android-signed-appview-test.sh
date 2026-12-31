@@ -9,6 +9,7 @@ first_recovery=${NSH_N01_RECOVERY:-off}
 management=${NSH_P09_MANAGEMENT:-0}
 retained=${NSH_P09_RETAINED:-off}
 stop_preview=${NSH_P09_STOP_PREVIEW:-off}
+reply_loss=${NSH_P09_REPLY_LOSS:-off}
 peer=
 case "$first" in
   0) ;;
@@ -35,6 +36,11 @@ esac
 case "$stop_preview" in
   off) ;;
   baseline|fixed) [ "$retained" = ordinary ] || exit 1 ;;
+  *) exit 1 ;;
+esac
+case "$reply_loss" in
+  off) ;;
+  baseline|check) [ "$retained" != off ] && [ "$stop_preview" = off ] || exit 1 ;;
   *) exit 1 ;;
 esac
 case "$n03" in
@@ -312,6 +318,7 @@ fi
 if [ "$retained" != off ]; then
   cp androidTest/nsh-rust-appview/retained.rs "$out/src/"
   sed -e "s/__RETAINED_MODE__/$retained/" -e "s/__STOP_PREVIEW_MODE__/$stop_preview/" \
+    -e "s/__REPLY_LOSS_MODE__/$reply_loss/" \
     androidTest/nsh-rust-appview/outer/Retained.tsx > "$out/outer/App.tsx"
   if [ "$stop_preview" != off ]; then
     cp androidTest/nsh-rust-appview/n06.rs "$out/src/"
@@ -427,6 +434,7 @@ if [ "$cross" = offline ] || [ "$cross" = equal-fresh ] || [ "$fresh_u" = 1 ]; t
 elif [ "$cross" = equal ]; then features=equal
 elif [ "$cross" != off ] && [ "$cross" != travel ]; then features=cross; fi
 export NSH_P09_STOP_PREVIEW="$stop_preview"
+export NSH_P09_REPLY_LOSS="$reply_loss"
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
 . tools/nsh-test-apk.inc.sh

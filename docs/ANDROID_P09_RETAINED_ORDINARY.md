@@ -46,4 +46,4 @@ NSH_SERIAL=emulator-5598 NSH_HEALTH=observe NSH_CROSS_TEST=travel \
 
 两个专包和其构建、UI 临时目录已清。本轮专属只读实例已退出，保留固定输入、原 AVD 与缓存。
 
-先停用再预览卸载的连续路径见[补验实窗](ANDROID_P09_STOP_PREVIEW.md)。正式平台批准、系统级卸载、数据清除、提交后丢回执及真机未验。
+另见[先停用再预览卸载](ANDROID_P09_STOP_PREVIEW.md)和[提交后不交付管理回执](ANDROID_P09_REPLY_LOSS.md)的 Android 补验。正式平台批准、系统级卸载、数据清除及真机未验。

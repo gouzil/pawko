@@ -7,6 +7,7 @@ const notice = signal("对话首发 · 测试安装");
 const confirming = signal(false);
 const protectedMode = "__RETAINED_MODE__" === "protected";
 const stopPreview = "__STOP_PREVIEW_MODE__" !== "off";
+const replyLoss = "__REPLY_LOSS_MODE__" !== "off";
 const detail = "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。";
 const button = (label: string, value: string) => (
   <View style={{ flex: 1, height: 28, justifyContent: "center", alignItems: "center" }}
@@ -27,6 +28,7 @@ mount(() => (
     </View>}
     <View style={{ flexDirection: "row" }}>
       {button("查看应用状态", "ret-status")}{button("查看分账应用卸载影响", "ret-preview")}
+      {replyLoss && button("交付迟到管理回执", "ret-late-reply")}
     </View>
     <View style={{ flexDirection: "row" }}>
       {button("保留下一更新", "ret-arm")}{button("交付在途更新", "ret-deliver")}

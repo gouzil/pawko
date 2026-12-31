@@ -16,6 +16,7 @@ REINSTALL = "重装分账应用"
 COLD_STATUS = "已移除当前安装 · 卸载回执 1"
 ERROR = "操作结果未确认，请核对应用状态"
 AUTH = "模拟授权并打开分账页"
+REPLY_LOSS = os.environ.get("NSH_P09_REPLY_LOSS", "off")
 
 
 def removed_notice(snapshot):
@@ -87,6 +88,52 @@ def no_page(notice=None, *, cold=False):
         assert not any("N01_PROTECTED_APPVIEW_LOAD" in line for line in d.events())
 
 
+def parked(label, stage, notice):
+    count = len(snapshots(stage))
+    committed = act(label, stage, notice)
+    d.control(label)
+    screen(notice)
+    assert len(snapshots(stage)) == count + 1
+    assert not any(
+        f"P09_RETAINED_RECEIPT action={stage} " in line for line in d.events()
+    )
+    events(f"P09_REPLY_PARKED action={stage}", f"P09_REPLY_REPEAT action={stage}")
+    print(
+        f"P09_REPLY_UI action={stage} pid={d.pid} taps=2 commits=1 success_visible=0 prior={notice!r}",
+        flush=True,
+    )
+    return committed
+
+
+def read_and_late(expected):
+    installed = bool(expected["registration"])
+    if installed:
+        status = f"应用已安装 · 保留已安装版本 {expected['floor']}"
+        old = "已重新安装，打开须重新授权"
+    else:
+        status = f"应用已卸载 · {removed_notice(expected)}"
+        old = status + " · 草稿和本地标题已保留 · 在途结果待核对"
+    status += " · 草稿和本地标题已保留"
+    assert act("查看应用状态", "ret-status", status) == expected
+    assert act("交付迟到管理回执", "ret-late-reply") == expected
+    events("P09_REPLY_READ", "P09_REPLY_LATE")
+    if REPLY_LOSS == "baseline":
+        screen(old)
+        print(f"P09_REPLY_STALE_UI pid={d.pid} caption={old!r}", flush=True)
+        raise RuntimeError("迟到的旧管理回执覆盖了同页刚核对的状态")
+    action = "ret-reinstall" if installed else "ret-remove"
+    assert any(
+        f"P09_REPLY_LATE action={action} status_checked=true forwarded=0 db_delta=0"
+        in line
+        for line in d.events()
+    )
+    screen(status)
+    print(
+        f"P09_REPLY_SAME_PAGE pid={d.pid} stale_applied=0 current={status!r}",
+        flush=True,
+    )
+
+
 def cold_removed(before):
     old = travel.restart()
     no_page(cold=True)
@@ -96,6 +143,8 @@ def cold_removed(before):
     assert state["business_grants"] == state["reinstall_grants"] == 0
     assert observe("cold") == state
     no_page(notice, cold=True)
+    if REPLY_LOSS != "off":
+        events("P09_REPLY_READ")
     print(
         f"P09_RETAINED_COLD_REMOVED pid={old}->{d.pid} registrations=0 receipts=1 starts=0 writes=0 same_apk=1",
         flush=True,
@@ -145,9 +194,14 @@ def remove(row, mode):
     assert receipts[-1] == row
     assert act(PREVIEW, "ret-preview", DETAIL) == before
 
-    removed = act(
-        REMOVE, "ret-remove", COLD_STATUS + " · 草稿和本地标题已保留 · 在途结果待核对"
-    )
+    if REPLY_LOSS != "off":
+        removed = parked(REMOVE, "ret-remove", DETAIL)
+    else:
+        removed = act(
+            REMOVE,
+            "ret-remove",
+            COLD_STATUS + " · 草稿和本地标题已保留 · 在途结果待核对",
+        )
     unchanged(
         before,
         removed,
@@ -168,11 +222,14 @@ def remove(row, mode):
     if mode == "protected":
         assert removed["head"]["version"] == 6 and len(removed["activations"]) == 2
         assert re.fullmatch(r"[0-9a-f]{64}", removed["protected_receipt"])
-    no_page(COLD_STATUS)
+    no_page(DETAIL if REPLY_LOSS != "off" else COLD_STATUS)
     after = act("交付在途更新", "ret-deliver", "在途和迟到回调均已拒绝")
     assert after == removed and travel.receipts() == receipts
-    assert act(PREVIEW, "ret-preview", DETAIL) == removed
-    assert act(REMOVE, "ret-remove", COLD_STATUS) == removed
+    if REPLY_LOSS != "off":
+        read_and_late(removed)
+    else:
+        assert act(PREVIEW, "ret-preview", DETAIL) == removed
+        assert act(REMOVE, "ret-remove", COLD_STATUS) == removed
     assert d.pid == pid and d.foreground() and travel.receipts() == receipts
     events(
         "P09_RETAINED_RECEIPT",
@@ -201,7 +258,7 @@ def run(row, mode):
     approved = act("模拟批准原包重装", "ret-approve", "本机已模拟批准原包重装")
     unchanged(removed, approved, "reinstall_grants")
     assert approved["reinstall_grants"] == 1
-    if mode == "ordinary" and not chain:
+    if mode == "ordinary" and not chain and REPLY_LOSS == "off":
         assert act("提交不同签名包", "ret-wrong", ERROR) == approved
         events("P09_RETAINED_DENIED")
         assert any(
@@ -213,7 +270,10 @@ def run(row, mode):
         unchanged(removed, approved, "reinstall_grants")
         assert approved["reinstall_grants"] == 1
 
-    restored = act(REINSTALL, "ret-reinstall", "已重新安装，打开须重新授权")
+    if REPLY_LOSS != "off":
+        restored = parked(REINSTALL, "ret-reinstall", "本机已模拟批准原包重装")
+    else:
+        restored = act(REINSTALL, "ret-reinstall", "已重新安装，打开须重新授权")
     unchanged(approved, restored, "registration", "receipts", "inserts")
     assert restored["registration"] == before["registration"]
     assert (
@@ -221,9 +281,25 @@ def run(row, mode):
         and restored["inserts"] == 1
     )
     assert restored["business_grants"] == 0
-    no_page("已重新安装，打开须重新授权", cold=True)
-    assert act("查看应用状态", "ret-status", "应用已安装") == restored
-    assert act(REINSTALL, "ret-reinstall", "已重新安装，打开须重新授权") == restored
+    if REPLY_LOSS != "off":
+        no_page("本机已模拟批准原包重装", cold=True)
+        read_and_late(restored)
+        old = travel.restart()
+        no_page(cold=True)
+        state = act("查看应用状态", "ret-status", "应用已安装")
+        assert state == restored | {"reinstall_grants": 0}
+        restored = state
+        no_page("应用已安装", cold=True)
+        events("P09_REPLY_READ")
+        print(
+            f"P09_REPLY_COLD_RESTORED pid={old}->{d.pid} starts_delta=0 writes_delta=0 "
+            "business_grants=0 registrations=1 same_apk=1",
+            flush=True,
+        )
+    else:
+        no_page("已重新安装，打开须重新授权", cold=True)
+        assert act("查看应用状态", "ret-status", "应用已安装") == restored
+        assert act(REINSTALL, "ret-reinstall", "已重新安装，打开须重新授权") == restored
     no_page(cold=True)
     events("P09_RETAINED_RECEIPT", "P09_RETAINED_DENIED")
 

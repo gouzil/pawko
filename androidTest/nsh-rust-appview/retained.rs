@@ -3,7 +3,7 @@ use super::*;
 use nsh_engine::{HostCall, HostChannel};
 use nsh_package::PublicKey;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
-use std::{fs, os::unix::fs::MetadataExt, path::Path};
+use std::{cell::RefCell, fs, os::unix::fs::MetadataExt, path::Path};
 
 #[path = "retained_adapter.rs"]
 mod adapter;
@@ -13,6 +13,7 @@ const USER: &str = "synthetic";
 const DEVICE: &str = "device";
 const PROTECTED: bool = cfg!(feature = "retained-protected");
 const BUILD: u64 = if PROTECTED { 2 } else { 1 };
+const REPLY_LOSS: &str = env!("NSH_P09_REPLY_LOSS");
 const PACKAGE_HASH: &str = if PROTECTED {
     offline::TWO_HASH
 } else {
@@ -29,6 +30,13 @@ pub(super) struct Controller {
     context: ComponentContext,
     preview: Mutex<Option<Ticket>>,
     cold: Option<ExclusiveHost>,
+    parked: RefCell<Option<ParkedReply>>,
+}
+
+struct ParkedReply {
+    action: String,
+    caption: String,
+    status_checked: bool,
 }
 
 impl Controller {
@@ -37,6 +45,7 @@ impl Controller {
             context: context.clone(),
             preview: Mutex::new(None),
             cold: None,
+            parked: RefCell::new(None),
         }
     }
 }
@@ -44,6 +53,31 @@ impl Controller {
 fn database(base: &Path) -> Connection {
     Connection::open_with_flags(base.join("state.sqlite"), OpenFlags::SQLITE_OPEN_READ_ONLY)
         .unwrap()
+}
+
+fn data_version(sql: &Connection) -> i64 {
+    sql.query_row("PRAGMA data_version", [], |r| r.get(0))
+        .unwrap()
+}
+
+fn late_reply(ctl: &Controller, base: &Path) {
+    let Some(reply) = ctl.parked.borrow_mut().take() else {
+        return;
+    };
+    let sql = database(base);
+    let version = data_version(&sql);
+    let forwarded = REPLY_LOSS == "baseline" || !reply.status_checked;
+    if forwarded {
+        ctl.context.emit("caption", json!(reply.caption));
+    }
+    assert_eq!(data_version(&sql), version);
+    log::warn!(
+        "P09_REPLY_LATE action={} status_checked={} forwarded={} db_delta=0 run={RUN_ID}",
+        reply.action,
+        reply.status_checked,
+        u8::from(forwarded)
+    );
+    record(base, "ret-late-reply");
 }
 
 fn table(sql: &Connection, name: &str) -> bool {
@@ -210,6 +244,15 @@ fn management(
     action: &str,
     channel: Option<HostChannel>,
 ) {
+    if ctl
+        .parked
+        .borrow()
+        .as_ref()
+        .is_some_and(|reply| reply.action == action)
+    {
+        log::warn!("P09_REPLY_REPEAT action={action} dispatched=0 run={RUN_ID}");
+        return;
+    }
     if action == "ret-approve" {
         grant(host, approval());
         ctl.context.emit("caption", json!("本机已模拟批准原包重装"));
@@ -270,7 +313,20 @@ fn management(
             .sum();
         log::warn!("P09_STOP_PREVIEW_CHANNEL pending={pending} run={RUN_ID}");
     }
+    let read = (REPLY_LOSS != "off" && action == "ret-status").then(|| database(base));
+    let version = read.as_ref().map(data_version);
     let result = perform(host, &selection, method, &ctl.preview);
+    if let Some(sql) = &read {
+        assert_eq!(Some(data_version(sql)), version);
+        let receipt = result.as_ref().unwrap();
+        if let Some(held) = ctl.parked.borrow_mut().as_mut() {
+            held.status_checked = true;
+        }
+        log::warn!(
+            "P09_REPLY_READ receipt={receipt} db_version={} writes=0 run={RUN_ID}",
+            data_version(sql)
+        );
+    }
     let caption = match result {
         Ok(receipt) => {
             assert_eq!(receipt["build"], BUILD);
@@ -307,8 +363,26 @@ fn management(
             } else {
                 String::new()
             };
+            let caption = format!("{title} · {registration} · 草稿和本地标题已保留{pending}");
+            if REPLY_LOSS != "off" && matches!(action, "ret-remove" | "ret-reinstall") {
+                assert!(
+                    ctl.parked
+                        .borrow_mut()
+                        .replace(ParkedReply {
+                            action: action.into(),
+                            caption,
+                            status_checked: false,
+                        })
+                        .is_none()
+                );
+                log::warn!(
+                    "P09_REPLY_PARKED action={action} receipt={receipt} delivered=0 run={RUN_ID}"
+                );
+                record(base, action);
+                return;
+            }
             log::warn!("P09_RETAINED_RECEIPT action={action} receipt={receipt} run={RUN_ID}");
-            format!("{title} · {registration} · 草稿和本地标题已保留{pending}")
+            caption
         }
         Err(error) => {
             log::warn!("P09_RETAINED_DENIED action={action} reason={error:?} run={RUN_ID}");
@@ -422,6 +496,10 @@ pub(super) fn control(page: &mut MiniApp, action: &str) -> bool {
     let base = storage_dir(&page.retained.context);
     if !action.starts_with("ret-") {
         return page.state.is_none() && has_receipt(&base);
+    }
+    if REPLY_LOSS != "off" && action == "ret-late-reply" {
+        late_reply(&page.retained, &base);
+        return true;
     }
     if let Some(state) = &page.state {
         let mut state = state.lock().unwrap();
