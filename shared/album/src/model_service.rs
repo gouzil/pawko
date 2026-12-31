@@ -314,6 +314,7 @@ pub struct ModelRuntime {
     callbacks: HashSet<String>,
     journal: Box<dyn Journal>,
     blocked: bool,
+    stop_uncertain: bool,
 }
 
 fn digest(bytes: &[u8]) -> String {
@@ -385,6 +386,7 @@ impl ModelRuntime {
                 callbacks: HashSet::new(),
                 journal,
                 blocked: false,
+                stop_uncertain: false,
             },
             ticket,
         ))
@@ -629,11 +631,12 @@ impl ModelRuntime {
 
     /// Trusted host acknowledgement that the in-flight generation was safely
     /// stopped. The durable log must accept the stop receipt before any pending
-    /// replacement is activated. This remains available after revocation, but a
-    /// revoked scope can never activate the replacement.
+    /// replacement is activated. An uncertain stop receipt blocks retries.
+    /// This remains available after revocation, but a revoked scope can never
+    /// activate the replacement.
     pub fn safe_stop(&mut self, policy: &Policy, stop: &StopTicket) -> Result<Settled, Error> {
         self.with_lock(|this| {
-            if this.unknown.is_some() {
+            if this.stop_uncertain || this.unknown.is_some() {
                 return Err(Error::Blocked);
             }
             if this.waiting.as_ref() != Some(stop) {
@@ -655,6 +658,7 @@ impl ModelRuntime {
                 .record(&this.scope, &Event::Stopped { receipt: receipt.clone() })
                 .map_err(|_| {
                     this.blocked = true;
+                    this.stop_uncertain = true;
                     Error::Journal
                 })?;
             this.blocked = false;
@@ -827,6 +831,7 @@ mod tests {
     const FAULT_STORE_AFTER: u8 = 2;
     const FAULT_RECORD_BEFORE: u8 = 3;
     const FAULT_RECORD_AFTER: u8 = 4;
+    const FAULT_READ: u8 = 5;
 
     #[derive(Default)]
     struct Counts {
@@ -961,6 +966,9 @@ mod tests {
         }
         fn read_result(&mut self, scope: &Scope, request: &str) -> Result<Option<String>, ()> {
             self.counts.reads.fetch_add(1, Ordering::SeqCst);
+            if self.fault.load(Ordering::SeqCst) == FAULT_READ {
+                return Err(());
+            }
             let path = self.root.join("results").join(Self::name(scope, "result", request));
             match fs::read_to_string(path) {
                 Ok(output) => Ok(Some(output)),
@@ -1229,6 +1237,31 @@ mod tests {
     }
 
     #[test]
+    fn uncertain_stop_receipt_cannot_be_retried_or_activate_replacement() {
+        let room = Room::new("stop-uncertain");
+        let (policy, mut runtime, old, fault, counts) = setup(&room, "synthetic-brief");
+        let generation = runtime.begin_generation(&policy, &old, "req-stop", "旅行").unwrap();
+        let Transition::Waiting { stop, .. } =
+            runtime.switch(&policy, &old, "synthetic-outline", CAPABILITY_NAME, INTERFACE_VERSION).unwrap()
+        else {
+            panic!("expected waiting for stop");
+        };
+        fault.store(FAULT_RECORD_AFTER, Ordering::SeqCst);
+        assert_eq!(runtime.safe_stop(&policy, &stop), Err(Error::Journal));
+        assert_eq!(events(&room.0).iter().filter(|e| matches!(e, Event::Stopped { .. })).count(), 1);
+        let before = fs::read(room.0.join("log")).unwrap();
+        let records_before = counts.records.load(Ordering::SeqCst);
+
+        fault.store(FAULT_NONE, Ordering::SeqCst);
+        assert_eq!(runtime.safe_stop(&policy, &stop), Err(Error::Blocked));
+        assert_eq!(runtime.status(&policy), Err(Error::Blocked));
+        assert_eq!(runtime.complete_generation(&policy, &generation), Err(Error::Blocked));
+        assert_eq!(counts.records.load(Ordering::SeqCst), records_before);
+        assert_eq!(fs::read(room.0.join("log")).unwrap(), before);
+        assert_eq!(result_count(&room.0), 0);
+    }
+
+    #[test]
     fn unknown_result_requires_read_only_reconcile_then_confirm_without_second_output() {
         let room = Room::new("unknown-found");
         let (policy, mut runtime, old, fault, counts) = setup(&room, "synthetic-brief");
@@ -1242,6 +1275,12 @@ mod tests {
         assert_eq!(runtime.confirm_reconciled(&policy), Err(Error::Invalid));
         assert_eq!(result_count(&room.0), 1);
         let before = fs::read(&room.0.join("log")).unwrap();
+        fault.store(FAULT_READ, Ordering::SeqCst);
+        assert_eq!(runtime.reconcile_read(&policy), Err(Error::Journal));
+        assert_eq!(runtime.confirm_reconciled(&policy), Err(Error::Invalid));
+        assert_eq!(counts.confirms.load(Ordering::SeqCst), 0);
+        assert_eq!(fs::read(&room.0.join("log")).unwrap(), before);
+        fault.store(FAULT_NONE, Ordering::SeqCst);
         let records_before = counts.records.load(Ordering::SeqCst);
         let confirms_before = counts.confirms.load(Ordering::SeqCst);
         let stores_before = counts.stores.load(Ordering::SeqCst);

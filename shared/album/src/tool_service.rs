@@ -747,7 +747,8 @@ impl ToolRuntime {
         })
     }
 
-    /// Confirm a previously reconciled result without writing a second result.
+    /// Confirm a previously reconciled result and settle a waiting completion
+    /// without writing a second result.
     pub fn confirm_reconciled(&mut self, policy: &Policy) -> Result<Completed, Error> {
         self.with_lock(|this| {
             if !policy.current(&this.permit, &this.scope) {
@@ -771,8 +772,13 @@ impl ToolRuntime {
             }
             this.unknown = None;
             this.reconciled = None;
-            this.blocked = false;
-            let transition = this.transition();
+            this.blocked = this.stop_uncertain;
+            // A completion cannot acknowledge a stop or resolve an uncertain stop receipt.
+            let transition = if !this.blocked && this.waiting.as_ref().is_some_and(|w| w.completion_allowed) {
+                this.finish(policy)
+            } else {
+                this.transition()
+            };
             Ok(Completed { receipt, output, transition })
         })
     }
@@ -1365,6 +1371,85 @@ mod tests {
         runtime.complete_call(&policy, &old, &next).unwrap();
         assert_eq!(result_count(&room.0), 2);
         println!("TOOL_SWITCH unknown=stored reconcile=read_only_matching confirm=ok extra_result_writes=0 result_files=1");
+    }
+
+    #[test]
+    fn confirmed_unknown_result_finishes_pending_switch_once() {
+        let room = Room::new("unknown-switch");
+        let (policy, mut runtime, old, fault, counts) = setup(&room, "synthetic-count");
+        let call = runtime.begin_call(&policy, &old, "req-switch", "旅行 相册").unwrap();
+        let Transition::Waiting { stop, target, .. } =
+            runtime.switch(&policy, &old, "synthetic-label", CAPABILITY, INTERFACE_VERSION).unwrap()
+        else {
+            panic!("expected pending switch");
+        };
+        assert_eq!(target.as_deref(), Some("synthetic-label"));
+        fault.store(FAULT_STORE_AFTER, Ordering::SeqCst);
+        assert_eq!(runtime.complete_call(&policy, &old, &call), Err(Error::Unknown));
+        assert_eq!(runtime.complete_call(&policy, &old, &call), Err(Error::Blocked));
+        assert_eq!(runtime.confirm_reconciled(&policy), Err(Error::Invalid));
+        let before = fs::read(room.0.join("log")).unwrap();
+        let Reconcile::Found { digest } = runtime.reconcile_read(&policy).unwrap() else {
+            panic!("expected matching result");
+        };
+        assert_eq!(fs::read(room.0.join("log")).unwrap(), before);
+        assert_eq!(counts.confirms.load(Ordering::SeqCst), 0);
+
+        let confirmed = runtime.confirm_reconciled(&policy).unwrap();
+        assert_eq!(confirmed.receipt.binding, *old.binding());
+        assert_eq!(confirmed.receipt.generation, old.generation());
+        assert_eq!(confirmed.receipt.digest, digest);
+        assert_eq!(confirmed.output, "计数[字符=5 词=2]");
+        assert_eq!(runtime.status(&policy), Ok(confirmed.transition.clone()));
+        let Transition::Active(next) = confirmed.transition else {
+            panic!("expected confirmed completion to activate the replacement");
+        };
+        assert_eq!(next.binding().package, "synthetic-label");
+        assert_eq!(next.generation(), 2);
+        assert_eq!(runtime.complete_call(&policy, &old, &call), Err(Error::Stale));
+        assert_eq!(runtime.safe_stop(&policy, &stop), Err(Error::Stale));
+        assert_eq!(runtime.confirm_reconciled(&policy), Err(Error::Stale));
+        assert_eq!(counts.stores.load(Ordering::SeqCst), 1);
+        assert_eq!(counts.confirms.load(Ordering::SeqCst), 1);
+        assert_eq!(result_count(&room.0), 1);
+        let log = events(&room.0);
+        assert_eq!(log.iter().filter(|e| matches!(e, Event::ResultStored { .. })).count(), 1);
+        assert_eq!(log.iter().filter(|e| matches!(e, Event::Confirmed { .. })).count(), 1);
+        assert!(!log.iter().any(|e| matches!(e, Event::Stopped { .. })));
+    }
+
+    #[test]
+    fn confirming_result_preserves_pending_or_uncertain_stop() {
+        for uncertain in [false, true] {
+            let room = Room::new("unknown-switch-stop");
+            let (policy, mut runtime, old, fault, counts) = setup(&room, "synthetic-count");
+            let call = runtime.begin_call(&policy, &old, "req", "旅行").unwrap();
+            let switching = runtime.switch(&policy, &old, "synthetic-label", CAPABILITY, INTERFACE_VERSION).unwrap();
+            fault.store(FAULT_STORE_AFTER, Ordering::SeqCst);
+            assert_eq!(runtime.complete_call(&policy, &old, &call), Err(Error::Unknown));
+            let waiting = if uncertain { switching } else { runtime.emergency_stop() };
+            let Transition::Waiting { stop, target, .. } = &waiting else {
+                panic!("expected waiting for stop");
+            };
+            assert_eq!(target.as_deref(), uncertain.then_some("synthetic-label"));
+            if uncertain {
+                fault.store(FAULT_RECORD_AFTER, Ordering::SeqCst);
+                assert_eq!(runtime.safe_stop(&policy, stop), Err(Error::Journal));
+            }
+            fault.store(FAULT_NONE, Ordering::SeqCst);
+            assert!(matches!(runtime.reconcile_read(&policy), Ok(Reconcile::Found { .. })));
+            assert_eq!(runtime.confirm_reconciled(&policy).unwrap().transition, waiting);
+            if uncertain {
+                assert_eq!(runtime.status(&policy), Err(Error::Blocked));
+                assert_eq!(runtime.safe_stop(&policy, stop), Err(Error::Blocked));
+            } else {
+                assert_eq!(runtime.status(&policy), Ok(waiting.clone()));
+                assert_eq!(runtime.safe_stop(&policy, stop).unwrap().transition, Transition::Stopped);
+            }
+            assert_eq!(counts.stores.load(Ordering::SeqCst), 1);
+            assert_eq!(counts.confirms.load(Ordering::SeqCst), 1);
+            assert_eq!(events(&room.0).iter().filter(|e| matches!(e, Event::Stopped { .. })).count(), 1);
+        }
     }
 
     #[test]
