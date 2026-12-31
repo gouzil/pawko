@@ -1,0 +1,6 @@
+native-test exit=0 observed_processes=49 java_matches=0 elapsed_s=3.85 sampling_error=None
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+native-test exit=0 observed_processes=33 java_matches=0 elapsed_s=2.43 sampling_error=None
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+m03-repeat exit=0 observed_processes=16 java_matches=0 elapsed_s=1.55 sampling_error=None
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s

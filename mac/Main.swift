@@ -1,24 +1,157 @@
 import AppKit
 import Foundation
 
+@_silgen_name("pawko_route") func pawkoRoute(_ source: Int32, _ task: Int32) -> Int32
 @_silgen_name("pawko_select") func pawkoSelect(_ page: UInt, _ index: UInt)
 @_silgen_name("pawko_selected") func pawkoSelected(_ page: UInt, _ count: UInt) -> UInt
 
-struct Card { let title: String; let body: String; let actions: [String] }
+#if PAWKO_NSH
+#if PAWKO_NSH_CHAT
+@_silgen_name("pawko_chat_create") func chatCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_chat_update") func chatUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
+@_silgen_name("pawko_chat_seen") func chatSeen(_ id: UInt64) -> Bool
+@_silgen_name("pawko_chat_destroy") func chatDestroy(_ id: UInt64)
+private func chatCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ value: UnsafePointer<CChar>?) {
+    guard let context = context, let value = value else { return }
+    let text = String(cString: value)
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().chatSelect(view, text) }
+}
+#endif
+#if PAWKO_NSH_TASKS
+@_silgen_name("pawko_tasks_create") func tasksCreate(_ parent: UnsafeMutableRawPointer, _ mode: UInt32, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_tasks_update") func tasksUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
+@_silgen_name("pawko_tasks_seen") func tasksSeen(_ id: UInt64) -> Bool
+@_silgen_name("pawko_tasks_destroy") func tasksDestroy(_ id: UInt64)
+private func tasksCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ value: UnsafePointer<CChar>?) {
+    guard let context = context, let value = value else { return }
+    let text = String(cString: value)
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().tasksSelect(view, text) }
+}
+#endif
+@_silgen_name("pawko_nsh_create") func nshCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_nsh_update") func nshUpdate(_ id: UInt64, _ json: UnsafePointer<CChar>) -> Bool
+@_silgen_name("pawko_nsh_reply") func nshReply(_ id: UInt64, _ request: UInt64, _ ok: Bool)
+#if PAWKO_NSH_PERSONAL_TEST
+@_silgen_name("pawko_nsh_test_personal_create") func personalCreate(_ parent: UnsafeMutableRawPointer, _ db: UnsafePointer<CChar>, _ user: UInt32, _ defaults: UInt32, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_nsh_test_personal_revoke") func personalRevoke(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal_switch") func personalSwitch(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal_destroy") func personalDestroy(_ id: UInt64)
+#if PAWKO_NSH_PERSONAL_EXCLUSIVE_TEST
+@_silgen_name("pawko_nsh_test_exclusive_hold") func exclusiveHold(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_exclusive_release") func exclusiveRelease(_ id: UInt64) -> Bool
+#endif
+#if PAWKO_NSH_PERSONAL65_TEST
+@_silgen_name("pawko_nsh_test_personal65_create") func personal65Create(_ parent: UnsafeMutableRawPointer, _ db: UnsafePointer<CChar>, _ user: UInt32, _ defaults: UInt32, _ initialize: Bool, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
+@_silgen_name("pawko_nsh_test_personal65_pause") func personal65Pause(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_resume") func personal65Resume(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_arm") func personal65Arm(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_refresh") func personal65Refresh(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_test_personal65_recover") func personal65Recover(_ db: UnsafePointer<CChar>, _ user: UInt32) -> Bool
+#endif
+private func personalCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ result: UInt32) {
+    guard let context = context else { return }
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().personalResult(view, result) }
+}
+#endif
+#if PAWKO_NSH_TRUST_TEST
+@_silgen_name("pawko_nsh_test_policy") func nshPolicy(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void, _ context: UnsafeMutableRawPointer?) -> Bool
+private func policyCallback(_ context: UnsafeMutableRawPointer?, _ result: UInt32) {
+    guard let context = context else { return }
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().policyResult(result) }
+}
+@_silgen_name("pawko_nsh_test_preflight") func nshPreflight(_ root: UnsafePointer<CChar>, _ package: UnsafePointer<CChar>, _ store: UnsafePointer<CChar>, _ mode: UInt32, _ fixture: UInt32) -> UInt32
+#endif
+@_silgen_name("pawko_nsh_seen") func nshSeen(_ id: UInt64) -> Bool
+@_silgen_name("pawko_nsh_destroy") func nshDestroy(_ id: UInt64)
+private func nshCallback(_ context: UnsafeMutableRawPointer?, _ view: UInt64, _ request: UInt64, _ value: UnsafePointer<CChar>?) {
+    guard let context = context, let value = value else { return }
+    let text = String(cString: value)
+    DispatchQueue.main.async { Unmanaged<MainWindow>.fromOpaque(context).takeUnretainedValue().nshIntent(view, request, text) }
+}
+#endif
+struct Card { let title: String; let body: String; let kind: String; let id: String; let actions: [String] }
 final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFieldDelegate {
+    #if PAWKO_NSH
+    #if PAWKO_NSH_PERSONAL_TEST
+    private var personalId: UInt64 = 0
+    private weak var personalContainer: NSView?
+    func personalResult(_ view: UInt64, _ result: UInt32) { if view == personalId { emit("test-report", "personal-result:\(result)") } }
+    #endif
+    #if PAWKO_NSH_TRUST_TEST
+    func policyResult(_ result: UInt32) { emit("test-report", "policy-\(result)") }
+    #endif
+    #if PAWKO_NSH_CHAT
+    private var chatId: UInt64 = 0
+    private var chatGeneration = "", chatPayload = "", chatMounted = false, chatUnavailable = false
+    private weak var chatContainer: NSView?
+    private var chatFallback: NSStackView?
+    func chatSelect(_ view: UInt64, _ text: String) {
+        let parts = text.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        guard page == 1, view == chatId, parts.count == 2, String(parts[0]) == chatGeneration else { return }
+        emit("chat-select", text)
+    }
+    private func updateChat() {
+        if chatId != 0 {
+            if !chatPayload.isEmpty && !chatPayload.withCString({ chatUpdate(chatId, $0) }) { chatUnavailable = true; chatMounted = false; render() }
+        } else if let fallback = chatFallback, let data = chatPayload.data(using: .utf8),
+                  let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            clear(fallback)
+            fallback.addArrangedSubview(NSTextField(labelWithString: (state["title"] as? String ?? "主对话") + " · 语音属于主对话"))
+            if let sessions = state["sessions"] as? [[String: String]] {
+                for (i, session) in sessions.enumerated() {
+                    let button = NSButton(title: session["title"] ?? "会话", target: self, action: #selector(fallbackChatSelect(_:)))
+                    button.tag = i; fallback.addArrangedSubview(button)
+                }
+            }
+            fallback.addArrangedSubview(NSTextField(wrappingLabelWithString: state["history"] as? String ?? ""))
+        }
+    }
+    @objc private func fallbackChatSelect(_ sender: NSButton) {
+        guard let data = chatPayload.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let sessions = state["sessions"] as? [[String: String]], sessions.indices.contains(sender.tag), let id = sessions[sender.tag]["id"] else { return }
+        emit("chat-select", chatGeneration + "|" + id)
+    }
+    #endif
+    #if PAWKO_NSH_TASKS
+    private var tasksId: UInt64 = 0, detailTasksId: UInt64 = 0
+    private var tasksUnavailable = false
+    private weak var tasksContainer: NSView?, detailTasksContainer: NSView?
+    func tasksSelect(_ view: UInt64, _ text: String) {
+        let parts = text.split(separator: ",")
+        guard parts.count >= 3, String(parts[1]) == generation,
+              let index = Int(parts[2]), cards.indices.contains(index) else { return }
+        if parts[0] == "select", view == tasksId, parts.count == 3 {
+            pawkoSelect(UInt(page), UInt(index)); render()
+        } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
+                  index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
+            emit("action", "\(generation),\(index),\(action)")
+        }
+    }
+    #endif
+    private var nshId: UInt64 = 0
+    private weak var nshContainer: NSView?
+    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { if view == nshId { emit("nsh-action", "\(request)|\(text)") } }
+    #endif
     private var window: NSWindow!
     private let navigation = NSStackView(), list = NSStackView(), detail = NSStackView()
+    private let cover = NSImageView()
+    private var split: NSSplitView!, compact = false
+    private var navigationButtons: [NSButton] = []
     private let status = NSTextField(wrappingLabelWithString: "")
     private let input = NSTextField(string: "")
+    private let send = NSButton(title: "发送", target: nil, action: nil)
+    private var contextId = "", contextLabel = "主对话", history = ""
     private var cards: [Card] = [], pending: [Card] = []
+    private var selectedTasks: [Int: String] = [:]
     private var page = 0, generation = "", pendingGeneration = ""
-    private var updating = false
-    private let pages = ["首页", "主对话", "任务", "设备", "隐私", "技能"]
+    private var updating = false, editable = true, sendPending = ""
+    private var sendSequence: UInt64 = 0
+    private let pages = ["首页", "主对话", "任务", "记录", "设备", "自动化", "设置"]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "Pawko"; window.minSize = NSSize(width: 650, height: 440); window.delegate = self
-        let split = NSSplitView(); split.isVertical = true; split.dividerStyle = .thin
+        split = NSSplitView(); split.isVertical = true; split.dividerStyle = .thin
         for stack in [navigation, list, detail] {
             stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10
             stack.edgeInsets = NSEdgeInsets(top: 20, left: 16, bottom: 20, right: 16)
@@ -31,11 +164,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         split.setPosition(175, ofDividerAt: 0); split.setPosition(480, ofDividerAt: 1)
         for (index, name) in pages.enumerated() {
             let button = NSButton(title: name, target: self, action: #selector(navigate(_:))); button.tag = index
-            button.setAccessibilityLabel(name); navigation.addArrangedSubview(button)
+            button.setAccessibilityLabel(name); navigation.addArrangedSubview(button); navigationButtons.append(button)
         }
         let companion = NSButton(title: "伴随侧栏", target: self, action: #selector(openCompanion))
         navigation.addArrangedSubview(companion); navigation.addArrangedSubview(status)
+        cover.imageScaling = .scaleProportionallyDown; cover.setAccessibilityLabel("当前任务封面预览")
         input.placeholderString = "主对话"; input.delegate = self
+        send.target = self; send.action = #selector(sendText)
+        input.target = self; input.action = #selector(sendText)
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.global(qos: .userInitiated).async {
             while let line = readLine() {
@@ -55,17 +191,175 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "begin": pending = []; pendingGeneration = value
         case "card":
             let parts = value.split(separator: "|", omittingEmptySubsequences: false).compactMap { Data(base64Encoded: String($0)).flatMap { String(data: $0, encoding: .utf8) } }
-            if parts.count >= 2 { pending.append(Card(title: parts[0], body: parts[1], actions: Array(parts.dropFirst(2)))) }
-        case "end": cards = pending; generation = pendingGeneration; render()
+            if parts.count >= 4 { pending.append(Card(title: parts[0], body: parts[1], kind: parts[2], id: parts[3], actions: Array(parts.dropFirst(4)))) }
+        case "end":
+            cards = pending; generation = pendingGeneration
+            if let id = selectedTasks[page] {
+                if let index = cards.firstIndex(where: { $0.id == id }) { pawkoSelect(UInt(page), UInt(index)) }
+                else { selectedTasks.removeValue(forKey: page); pawkoSelect(UInt(page), 0) }
+            }
+            render()
+        case "image":
+            let fields = value.split(separator: ",", maxSplits: 2, omittingEmptySubsequences: false)
+            if fields.count == 3, String(fields[0]) == generation, Int(fields[1]) == Int(pawkoSelected(UInt(page), UInt(cards.count))) {
+                cover.image = Data(base64Encoded: String(fields[2])).flatMap { NSImage(data: $0) }
+                cover.isHidden = cover.image == nil
+            }
+        #if PAWKO_NSH
+        case "album":
+            let parts = value.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
+            if parts.count == 2 {
+                let target = parts[0].split(separator: ",")
+                if target.count == 2, String(target[0]) == generation, Int(target[1]) == Int(pawkoSelected(UInt(page), UInt(cards.count))), nshId != 0 {
+                    _ = String(parts[1]).withCString { nshUpdate(nshId, $0) }
+                }
+            }
+        case "nsh-reply":
+            let parts = value.split(separator: ","); if parts.count == 2, let request = UInt64(parts[0]), nshId != 0 { nshReply(nshId, request, parts[1] == "1") }
+        #endif
         case "status": status.stringValue = value
-        case "draft": if input.stringValue != value { updating = true; input.stringValue = value; updating = false }
-        case "page": if let n = Int(value), pages.indices.contains(n) { page = n; render() }
+        case "contextId": contextId = value; sendPending = ""; input.isEnabled = false; send.isEnabled = false
+        case "context": contextLabel = value
+        case "history": history = value
+        #if PAWKO_NSH_CHAT
+        case "chat-state":
+            if let data = value.data(using: .utf8), let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let gen = state["generation"] as? String {
+                chatPayload = value; chatGeneration = gen; if page == 1 { updateChat() }
+            }
+        #endif
+        case "send-complete": if value == sendPending { sendPending = ""; send.isEnabled = editable }
+        case "editable": editable = value == "1"; input.isEnabled = editable; send.isEnabled = editable && sendPending.isEmpty
+        case "draft":
+            if input.stringValue != value { updating = true; input.stringValue = value; updating = false }
+            input.isEnabled = editable; send.isEnabled = editable && sendPending.isEmpty
+        case "page": if let n = Int(value), pages.indices.contains(n) { page = n }
         case "show": window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         #if PAWKO_TESTING
+        #if PAWKO_NSH
+        #if PAWKO_NSH_PERSONAL_TEST
+        case "test-personal-open":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 3, let user = UInt32(parts[1]), let defaults = UInt32(parts[2]), personalId == 0 {
+                let container = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 250)); window.contentView?.addSubview(container)
+                personalId = parts[0].withCString { personalCreate(Unmanaged.passUnretained(container).toOpaque(), $0, user, defaults, personalCallback, Unmanaged.passUnretained(self).toOpaque()) }
+                if personalId != 0 { personalContainer = container } else { container.removeFromSuperview(); emit("test-report", "personal-create-failed") }
+            }
+        #if PAWKO_NSH_PERSONAL65_TEST
+        case "test-personal65-open":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 4, let user = UInt32(parts[1]), let defaults = UInt32(parts[2]), let initFlag = UInt32(parts[3]), initFlag <= 1, personalId == 0 {
+                let container = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 250)); window.contentView?.addSubview(container)
+                personalId = parts[0].withCString { personal65Create(Unmanaged.passUnretained(container).toOpaque(), $0, user, defaults, initFlag == 1, personalCallback, Unmanaged.passUnretained(self).toOpaque()) }
+                if personalId != 0 { personalContainer = container } else { container.removeFromSuperview(); emit("test-report", "personal-create-failed") }
+            }
+        #if PAWKO_NSH_PERSONAL_EXCLUSIVE_TEST
+        case "test-exclusive-hold": emit("test-report", personalId != 0 && exclusiveHold(personalId) ? "exclusive-holding" : "exclusive-error")
+        case "test-exclusive-release": emit("test-report", personalId != 0 && exclusiveRelease(personalId) ? "exclusive-released" : "exclusive-error")
+        #endif
+        case "test-personal65-pause": emit("test-report", personalId != 0 && personal65Pause(personalId) ? "personal-paused" : "personal-error")
+        case "test-personal65-resume": emit("test-report", personalId != 0 && personal65Resume(personalId) ? "personal-resumed" : "personal-resume-denied")
+        case "test-personal65-arm": emit("test-report", personalId != 0 && personal65Arm(personalId) ? "personal-armed" : "personal-arm-failed")
+        case "test-personal65-refresh": emit("test-report", personalId != 0 && personal65Refresh(personalId) ? "personal-refreshed" : "personal-refresh-failed")
+        case "test-personal65-recover":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 2, let user = UInt32(parts[1]) {
+                let ok = parts[0].withCString { personal65Recover($0,user) }
+                emit("test-report", ok ? "personal-recovered" : "personal-recovery-denied")
+            }
+        #endif
+        case "test-personal-press":
+            func press(_ view: NSView) -> Bool {
+                if view.accessibilityLabel() == value && view.accessibilityPerformPress() { return true }
+                return view.subviews.contains(where: press)
+            }
+            emit("test-report", personalContainer.map(press) == true ? "personal-pressed" : "personal-not-ready")
+        #if PAWKO_NSH_PERSONAL65_TEST
+        case "test-personal-revoke": emit("test-report", personalId != 0 && personalRevoke(personalId) ? "personal-revoked" : "personal-revoke-failed")
+        #else
+        case "test-personal-revoke": emit("test-report", personalId != 0 && personalRevoke(personalId) ? "personal-revoked" : "personal-error")
+        #endif
+        #if PAWKO_NSH_PERSONAL65_TEST
+        case "test-personal-switch": emit("test-report", personalId != 0 && personalSwitch(personalId) ? "personal-switched" : "personal-switch-failed")
+        #else
+        case "test-personal-switch": emit("test-report", personalId != 0 && personalSwitch(personalId) ? "personal-switched" : "personal-error")
+        #endif
+        case "test-personal-close":
+            if personalId != 0 { personalDestroy(personalId); personalId = 0 }; personalContainer?.removeFromSuperview(); personalContainer = nil
+            emit("test-report", "personal-closed")
+        #endif
+        #if PAWKO_NSH_TRUST_TEST
+        case "test-policy":
+            let container = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 120))
+            window.contentView?.addSubview(container)
+            if !nshPolicy(Unmanaged.passUnretained(container).toOpaque(), policyCallback, Unmanaged.passUnretained(self).toOpaque()) { emit("test-report", "policy-failed") }
+        case "test-preflight":
+            let parts = value.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 5, let mode = UInt32(parts[3]), let fixture = UInt32(parts[4]) {
+                let result = parts[0].withCString { root in parts[1].withCString { package in parts[2].withCString { store in nshPreflight(root, package, store, mode, fixture) } } }
+                emit("test-report", result == 1 ? "verified-execution-denied" : "preflight-rejected")
+            }
+        #endif
+        #if PAWKO_NSH_TASKS
+        case "test-list-press", "test-detail-press", "test-detail-has":
+            func press(_ view: NSView) -> Bool {
+                if view.accessibilityLabel() == value && (kind == "test-detail-has" || view.accessibilityPerformPress()) { return true }
+                return view.subviews.contains(where: press)
+            }
+            let container = kind == "test-list-press" ? tasksContainer : detailTasksContainer
+            emit("test-report", container.map(press) == true ? "list-pressed" : "list-not-found")
+        #endif
+        case "test-nsh": emit("test-report", nshId != 0 && nshSeen(nshId) ? "nsh-snapshot-requested" : "nsh-pending")
+        case "test-nsh-has":
+            func contains(_ view: NSView) -> Bool {
+                if (view.accessibilityLabel() ?? "").contains(value) || String(describing: view.accessibilityValue() ?? "").contains(value) { return true }
+                return view.subviews.contains(where: contains)
+            }
+            emit("test-report", nshContainer.map(contains) == true ? "nsh-found" : "nsh-not-found")
+        case "test-nsh-press":
+            func press(_ view: NSView) -> Bool {
+                if view.accessibilityLabel() == value && view.accessibilityPerformPress() { return true }
+                return view.subviews.contains(where: press)
+            }
+            emit("test-report", nshContainer.map(press) == true ? "nsh-pressed" : "nsh-not-found")
+        #endif
         case "test-nav": if let n = Int(value), pages.indices.contains(n) { let b = NSButton(); b.tag = n; navigate(b) }
+        case "test-send": emit("send", contextId + "\t" + value)
+        case "test-native-send-twice":
+            if page == 1 && editable {
+                input.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+                send.performClick(nil); send.performClick(nil)
+            }
+        case "test-edit": if editable { input.stringValue = value; controlTextDidChange(Notification(name: NSControl.textDidChangeNotification)) }
+        case "test-resize":
+            if let width = Double(value) { window.setContentSize(NSSize(width: width, height: 600)) }
+        case "test-hide": window.performClose(nil)
+        case "test-visible": emit("test-report", window.isVisible ? "visible" : "hidden")
+        case "test-layout": emit("test-report", compact ? "compact" : "wide")
+        #if PAWKO_NSH_CHAT
+        case "test-chat-press", "test-chat-has":
+            func contains(_ view: NSView) -> Bool {
+                let matches = (view.accessibilityLabel() ?? "").contains(value) || String(describing: view.accessibilityValue() ?? "").contains(value)
+                if matches && (kind == "test-chat-has" || view.accessibilityPerformPress()) { return true }
+                return view.subviews.contains(where: contains)
+            }
+            emit("test-report", chatContainer.map(contains) == true ? "chat-found" : "chat-not-found")
+        #endif
+        case "test-input-visible": emit("test-report", input.superview == nil ? "input-hidden" : "input-visible")
+        case "test-report":
+            if !cards.isEmpty {
+                let i = Int(pawkoSelected(UInt(page), UInt(cards.count)))
+                emit("test-report", cards[i].title + "|" + (cover.image == nil ? "no" : "yes"))
+            }
+        case "test-sync": emit("test-report", "generation:" + generation)
+        case "test-select":
+            let parts = value.split(separator: ",")
+            if parts.count == 2, String(parts[0]) == generation, let index = Int(parts[1]), cards.indices.contains(index) {
+                let button = NSButton(); button.tag = index; selectCard(button)
+            }
         case "test-action":
             if let i = cards.firstIndex(where: { $0.actions.contains(value) }), let j = cards[i].actions.firstIndex(of: value) {
                 pawkoSelect(UInt(page), UInt(i)); let b = NSButton(); b.tag = j; performAction(b)
+                emit("test-report", "action:" + value)
             }
         #endif
         default: break
@@ -73,29 +367,161 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
     private func clear(_ stack: NSStackView) { for view in stack.arrangedSubviews { stack.removeArrangedSubview(view); view.removeFromSuperview() } }
     private func render() {
-        clear(list); clear(detail)
+        #if PAWKO_NSH
+        if nshId != 0 { nshDestroy(nshId); nshId = 0 }; nshContainer = nil
+        #endif
+        #if PAWKO_NSH_TASKS
+        if tasksId != 0 { tasksDestroy(tasksId); tasksId = 0 }; tasksContainer = nil
+        if detailTasksId != 0 { tasksDestroy(detailTasksId); detailTasksId = 0 }; detailTasksContainer = nil
+        #endif
+        clear(list)
+        #if PAWKO_NSH_CHAT
+        if page != 1 || !chatMounted {
+            if chatId != 0 { chatDestroy(chatId); chatId = 0 }; chatContainer = nil; chatFallback = nil; chatMounted = false
+            clear(detail)
+        }
+        #else
+        clear(detail)
+        #endif
         let heading = NSTextField(labelWithString: pages[page]); heading.font = .boldSystemFont(ofSize: 20); list.addArrangedSubview(heading)
-        for (i, card) in cards.enumerated() {
-            let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:))); b.tag = i; list.addArrangedSubview(b)
+        var groups: [String] = [], group = ""
+        for card in cards {
+            let next = page == 0 ? (card.title.contains("待确认") || card.title.contains("待核实") || card.title.contains("待接收") ? "等你确认" :
+                card.title.contains("执行中") ? "正在做" : card.title.contains("已暂停") ? "已暂停" : "开始") : ""
+            groups.append(next != group ? next : ""); group = next
+        }
+        var listRendered = false
+        #if PAWKO_NSH_TASKS
+        if !tasksUnavailable, cards.count <= 512 {
+            let host = NSView(); list.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: list.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: CGFloat(max(140, cards.count * 70 + 65))).isActive = true
+            tasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 0, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
+            let payload: [String: Any] = ["generation": generation, "mode": "list", "selected": Int(pawkoSelected(UInt(page), UInt(cards.count))),
+                "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": "", "actions": [String]()] as [String: Any] }]
+            if tasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(tasksId, $0) }) {
+                tasksContainer = host; listRendered = true
+                let view = tasksId
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                    if self.tasksId == view && !tasksSeen(view) { self.tasksUnavailable = true; self.render() }
+                }
+            } else {
+                if tasksId != 0 { tasksDestroy(tasksId); tasksId = 0 }
+                list.removeArrangedSubview(host); host.removeFromSuperview()
+            }
+        }
+        #endif
+        if !listRendered {
+            for (i, card) in cards.enumerated() {
+                if !groups[i].isEmpty { let label = NSTextField(labelWithString: groups[i]); label.font = .boldSystemFont(ofSize: 12); list.addArrangedSubview(label) }
+                let b = NSButton(title: card.title, target: self, action: #selector(selectCard(_:))); b.tag = i; list.addArrangedSubview(b)
+            }
         }
         if page == 1 {
-            detail.addArrangedSubview(input)
-            detail.addArrangedSubview(NSButton(title: "发送", target: self, action: #selector(sendText)))
+            #if PAWKO_NSH_CHAT
+            if !chatMounted {
+                chatMounted = true
+                if !chatUnavailable {
+                    let host = NSView(); detail.addArrangedSubview(host)
+                    host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+                    host.heightAnchor.constraint(equalToConstant: 380).isActive = true
+                    chatId = chatCreate(Unmanaged.passUnretained(host).toOpaque(), chatCallback, Unmanaged.passUnretained(self).toOpaque())
+                    if chatId != 0 {
+                        chatContainer = host; let view = chatId
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                            if self.chatId == view && !chatSeen(view) { self.chatUnavailable = true; self.chatMounted = false; self.render() }
+                        }
+                    } else { detail.removeArrangedSubview(host); host.removeFromSuperview(); chatUnavailable = true }
+                }
+                if chatUnavailable {
+                    let fallback = NSStackView(); fallback.orientation = .vertical; fallback.alignment = .leading; fallback.spacing = 8
+                    detail.addArrangedSubview(fallback); chatFallback = fallback
+                }
+                detail.addArrangedSubview(input); detail.addArrangedSubview(send)
+            }
+            updateChat(); return
+            #else
+            detail.addArrangedSubview(NSTextField(labelWithString: contextLabel + " · 语音属于主对话"))
+            detail.addArrangedSubview(NSTextField(wrappingLabelWithString: history))
+            detail.addArrangedSubview(input); detail.addArrangedSubview(send)
+            #endif
         }
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
         let index = Int(pawkoSelected(UInt(page), UInt(cards.count))), card = cards[index]
+        if card.id.isEmpty { selectedTasks.removeValue(forKey: page) } else { selectedTasks[page] = card.id }
+        #if PAWKO_NSH
+        if card.kind == "相册" {
+            let host = NSView(); detail.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: 520).isActive = true
+            nshId = nshCreate(Unmanaged.passUnretained(host).toOpaque(), nshCallback, Unmanaged.passUnretained(self).toOpaque())
+            if nshId != 0 {
+                nshContainer = host
+                for (i, action) in card.actions.enumerated() where !["选第一张封面", "选第二张封面", "确认导出"].contains(action) {
+                    let button = NSButton(title: action, target: self, action: #selector(performAction(_:)))
+                    button.tag = i; detail.addArrangedSubview(button)
+                }
+                emit("select", "\(generation),\(index)"); return
+            }
+            detail.removeArrangedSubview(host); host.removeFromSuperview()
+        }
+        #endif
+        #if PAWKO_NSH_TASKS
+        if !tasksUnavailable, cards.count <= 512 {
+            let host = NSView(); detail.addArrangedSubview(host)
+            host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
+            host.heightAnchor.constraint(equalToConstant: CGFloat(min(4000, max(180, 100 + card.body.count / 20 * 20 + card.actions.count * 55)))).isActive = true
+            detailTasksId = tasksCreate(Unmanaged.passUnretained(host).toOpaque(), 1, tasksCallback, Unmanaged.passUnretained(self).toOpaque())
+            let payload: [String: Any] = ["generation": generation, "mode": "detail", "selected": index,
+                "cards": cards.enumerated().map { ["id": $0.element.id, "title": $0.element.title, "group": groups[$0.offset], "body": $0.offset == index ? $0.element.body : "", "actions": $0.offset == index ? $0.element.actions : [String]()] as [String: Any] }]
+            if detailTasksId != 0, let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8), json.withCString({ tasksUpdate(detailTasksId, $0) }) {
+                detailTasksContainer = host
+                let view = detailTasksId
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                    if self.detailTasksId == view && !tasksSeen(view) { self.tasksUnavailable = true; self.render() }
+                }
+                emit("select", "\(generation),\(index)"); return
+            }
+            if detailTasksId != 0 { tasksDestroy(detailTasksId); detailTasksId = 0 }
+            detail.removeArrangedSubview(host); host.removeFromSuperview()
+        }
+        #endif
         let title = NSTextField(wrappingLabelWithString: card.title); title.font = .boldSystemFont(ofSize: 18); detail.addArrangedSubview(title)
+        cover.image = nil; cover.isHidden = true; detail.addArrangedSubview(cover)
+        cover.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor, constant: -32).isActive = true
+        cover.heightAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
         let body = NSTextField(wrappingLabelWithString: card.body); detail.addArrangedSubview(body)
+        body.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor, constant: -32).isActive = true
         for (i, action) in card.actions.enumerated() {
             let b = NSButton(title: action, target: self, action: #selector(performAction(_:))); b.tag = i; detail.addArrangedSubview(b)
         }
+        emit("select", "\(generation),\(index)")
     }
     @objc private func navigate(_ sender: NSButton) { page = sender.tag; emit("nav", String(page)) }
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
     @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
     @objc private func openCompanion() { emit("companion", "") }
-    @objc private func sendText() { emit("send", input.stringValue) }
-    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", input.stringValue) } }
+    @objc private func sendText() {
+        guard editable, sendPending.isEmpty, !input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              pawkoRoute(0, contextId.isEmpty ? 0 : 1) == 1 else { return }
+        sendSequence &+= 1; sendPending = String(sendSequence); send.isEnabled = false
+        emit("send", contextId + "\t" + sendPending + "\t" + input.stringValue)
+    }
+    func controlTextDidChange(_ notification: Notification) { if !updating { emit("draft", contextId + "\t" + input.stringValue) } }
+    func windowDidResize(_ notification: Notification) {
+        let narrow = window.frame.width < 800
+        if narrow != compact {
+            compact = narrow
+            for (i, button) in navigationButtons.enumerated() { button.title = narrow ? String(pages[i].prefix(1)) : pages[i] }
+            split.setPosition(narrow ? 70 : 175, ofDividerAt: 0)
+            split.setPosition(narrow ? 330 : 480, ofDividerAt: 1)
+        }
+    }
+    #if PAWKO_NSH_PERSONAL_TEST
+    func applicationWillTerminate(_ notification: Notification) {
+        if personalId != 0 { personalDestroy(personalId); personalId = 0 }
+    }
+    #endif
     func windowShouldClose(_ sender: NSWindow) -> Bool { window.orderOut(nil); emit("hide", ""); return false }
 }
 let app = NSApplication.shared

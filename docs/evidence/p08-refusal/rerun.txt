@@ -1,0 +1,17 @@
+example exit=0 observed_processes=111 java_matches=0 elapsed_s=7.49 sampling_error=None
+example exit=0 observed_processes=122 java_matches=0 elapsed_s=7.02 sampling_error=None
+native exit=0 observed_processes=73 java_matches=0 elapsed_s=5.12 sampling_error=None
+native-test exit=0 observed_processes=129 java_matches=0 elapsed_s=10.00 sampling_error=None
+example exit=0 observed_processes=10 java_matches=0 elapsed_s=2.31 sampling_error=None
+refused exit=0 observed_processes=27 java_matches=0 elapsed_s=2.75 sampling_error=None
+relay exit=0 observed_processes=11 java_matches=0 elapsed_s=0.89 sampling_error=None
+outside exit=0 observed_processes=19 java_matches=0 elapsed_s=1.59 sampling_error=None
+p09 exit=0 observed_processes=6 java_matches=0 elapsed_s=0.46 sampling_error=None
+fence exit=0 observed_processes=2 java_matches=0 elapsed_s=0.16 sampling_error=None
+revoke exit=0 observed_processes=3 java_matches=0 elapsed_s=0.22 sampling_error=None
+features exit=0 observed_processes=44 java_matches=0 elapsed_s=2.69 sampling_error=None
+fixture-test exit=0 observed_processes=22 java_matches=0 elapsed_s=7.96 sampling_error=None
+mixed exit=0 observed_processes=30 java_matches=0 elapsed_s=3.18 sampling_error=None
+rollback exit=0 observed_processes=7 java_matches=0 elapsed_s=0.78 sampling_error=None
+default-example exit=101 observed_processes=1 java_matches=0 elapsed_s=0.08 sampling_error=None
+release-example exit=101 observed_processes=105 java_matches=0 elapsed_s=4.81 sampling_error=None

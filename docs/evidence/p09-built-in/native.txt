@@ -1,0 +1,9 @@
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="<home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc" CARGO_TARGET_DIR="<scratch>/target" "<home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo" build --offline --locked --manifest-path shared/album/Cargo.toml --lib
+   Compiling typenum v1.20.1
+   Compiling generic-array v0.14.7
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.52s

@@ -1,67 +1,22 @@
 # Pawko · 旅行工作台
 
-**0.3.0 本地开发版，暂不发布。** 在 Mac 与 Android 上用自己的身份做旅行相册和清单。任一端都能单机处理输入、保存进度、暂停和生成离线 HTML。双端可从 Android 发起协作，Mac 负责选片，手机整理清单，再交换执行端。云账号、第三方插件和外网均非必需。
+Pawko 在本地处理旅行相册和清单。Rust 实现业务和权限边界，NSH 提供相册、任务与对话界面，平台宿主负责系统入口和授权。当前为本地开发阶段。
 
-[验收记录](docs/ACCEPTANCE.md) · [现场复测](docs/FIELD.md) · [传输与中转](docs/NETWORK.md) · [内置插件](docs/BUILTINS.md) · [贡献](CONTRIBUTING.md) · [私下报告](SECURITY.md) · [发布边界](docs/RELEASE.md)
+## 离线构建与测试
 
-## 可运行范围
-
-| 端 | 本轮环境 | 边界 |
-| --- | --- | --- |
-| Mac | Apple Silicon M3 Max、64 GiB、macOS 27.3，Homebrew OpenJDK 21 arm64 | 本地 ad hoc 签名的 .app，自带 Java 运行时。未公证，未测 Intel 与其他系统版本 |
-| Android | SDK 35、Build Tools 35.0.0，APK 声明 Android 11 以上，target 35 | Android 15 API 35 arm64 隔离 AVD 任务验证。Redmi K30 5G 真机独立任务、短暂后台恢复、双向接力和文件回读通过，最低版本与长期后台策略待测 |
-| 模型 | Mac 上独立启动 MiniCPM-o 4.5 Q4_0，手机可按次传给自己的 Mac | [双真机直连的合成中文口令 3/3 和停服对照通过](docs/evidence/lan-voice-20261227.txt)。[本人在 Mac 完成一次语音相册，仍有提前停播记录](docs/evidence/voice-live-20261227.txt)。无云推理实现，未装模型仍可用文字、按钮或快捷键 |
-| 网络 | 配对后有双向局域网 TCP，另有可选的 TLS 托管中转协议和服务源码 | [真实 Wi-Fi 直连两轮通过](docs/evidence/lan-20261227.txt)。另测过本机 TLS 回环。断外网、蜂窝、真实托管待验 |
-
-## 本地构建、安装与移除
-
-在仓库根目录使用 JDK 21、make、zip、OpenSSL。打包 Mac 版还需带 ScreenCaptureKit 的 macOS SDK、swiftc 与 codesign，单窗助手最低系统版本为 macOS 15.2。将 `JAVA_HOME/bin` 放在 PATH 最前，确认 `java`、`javac`、`jar`、`keytool`、`jpackage` 来自同一 JDK。Android 构建使用已安装的官方 Android SDK，无需 Gradle 或网络下载。脚本默认使用 macOS 常见 SDK 位置，也可设置 `ANDROID_HOME`。
+安装 Rust stable、make 和 C 编译器。Cargo 需要预先缓存锁定依赖。
 
 ```sh
-export PATH="$JAVA_HOME/bin:$PATH"
-make test
-make mac
-make android
+make native
+make native-test
+make native-example
+cargo test --offline --locked --manifest-path personal/shared/Cargo.toml
+cargo test --offline --locked --manifest-path personal/shared/Cargo.toml --features experimental-build-activation
 ```
 
-- 在本机打开 `build/mac/Pawko.app`，也可自行复制到应用程序目录的空位置。使用 `make run` 可从源码启动。若系统不信任签名，请在自己的 Mac 上重建并检查来源，勿全局关闭防护。
-- 在获授权的空白测试手机上，按[现场步骤](docs/FIELD.md)核对目标、旧包和签名。确认无旧包后用 `adb -t "$PAWKO_USB_TRANSPORT" install -R build/android/Pawko.apk` 明确禁止替换。测试签名只保存在本机的 `build/android`，从同一密钥升级前先导出本人副本。
-- 退出前暂停或取消活动任务，核实提交结果，关闭中转并撤销配对。隐私页可导出本人记录、删除本机记录和遗忘偏好。Mac 退出后移除 .app，私有存档在当前系统用户的 `~/Library/Application Support/Pawko`，多身份共用该目录，避免整目录误删。Android 在设置中卸载或用 `adb -s "$TEST_PHONE" uninstall local.pawko.travel`，这会移除该应用全部本地身份。已另存文件、另一端副本和独立模型须分别处理。
+- [共享相册库](shared/album/README.md)和 [Rust 宿主接口](shared/album/NATIVE.md)提供本机库、合成示例与回归。示例 HTML 写到 `build/native-album-example.html`。
+- [个人共享库](personal/shared/README.md)提供分账、草稿、授权和恢复逻辑。连续 N08 验收使用固定合成夹具、官方 NSH 工具及独立本机模型。见 [PR 1 验收与复跑](personal/evidence/task-6b1e4c0a9d27/PR1_RESULTS.md)。
+- macOS NSH 静态宿主由 `tools/build-nsh-macos.sh` 构建，使用固定的官方 NSH 0.11.1 源码及 CLI。完整原生 App 和 Android APK 入口各在对应平台开发分支。Android SDK 提供系统入口、DEX 转换和 APK 签名工具。
+- `tools/model.py` 仍可启动自行准备的回环模型。输入布局为 `runtime/tools/server/server-omni.cpp`、`build/bin/llama-omni-server`、`weights/MiniCPM-o-4_5-Q4_0.gguf` 及上游权重子目录。启动器校验回环绑定。
 
-## 第一次使用
-
-1. 每端各自创建本地身份，使用至少 10 位、独立且足够长的口令。没有找回服务。只在自己的设备上关联同一人。另一位用户需单独创建并单独配对。在“锁定”后换人，任务保留给原身份，重新解锁后继续。每个身份本版只绑定一个对端。
-2. **免密钥单机示例**。对话页直接点“本机相册”或“本机清单”，确认使用内置 12 张编号图和 16 行清单。任务卡会逐项处理，默认在导出前复核，点“继续”生成并回读。点击“预览”或“另存副本”。这些是本机真实文件操作。另有明确标记的模拟回归 `make test`。
-3. 实际使用时点“选照片”和“选清单”。只选可授权的本机 JPEG、PNG 和 UTF-8 文本。每项任务最多 60 项，照片原始字节合计最多 6 MiB。日期排序优先读取 JPEG EXIF DateTimeOriginal，缺失时用文件时间，提供方没有时间的条目按 0 排序。倒序只影响下一次本机相册。图片按原字节嵌入，可能含定位等元数据。
-4. **配对**。Mac 设备页点“配对”，选择实际局域网 IPv4。Android 输入 Mac 地址和三分钟临时码。双方对照名称与校验码，确认仅为本人的另一台设备。拒绝、过期或单边确认失败时重新生成，若一侧已有残余绑定先撤销。重启客户端后在设备页点“重连”。不配置中转也可独立直连。
-5. **双任务接力**。两端先选各自素材。在手机点“Mac 相册 + 手机清单”，确认本机副本，Mac 任务页确认选片。点“先别说话”只停止旧播报。手机输入“相册停一下，换第二张做封面”，等 Mac 回执，观察清单继续。再输入“交给手机继续”。Mac 点相册“交接”，核对设备、路径、大小，手机点“接手”。反向把未完成的清单交给 Mac 也用相同步骤。默认复核模式到末步需点“继续”。“暂停”可以取消仍未交出写权的交接。
-6. **核对产物**。私有目录保留加密副本和 SHA-256，预览只读本机产物。相册接手完成后说“给我看一下，先别发”，在本机核对私有保存位置、清单进度和封面。没有明确选中且存在多份已完成副本时，请点相应任务的“预览”。另存时 Mac 选择目录，Android 新文件进入 Download/Pawko，HTML 含图片或条目，可断网打开。检查封面为编号 2、12 图各一次、清单 16 项齐全。明文另存副本无法远程收回。
-7. **停与接管**。任务卡可选中、暂停、继续、接管、撤权或取消。接管后必须手动继续。“只教我”只显示文字。全部停下只发给本身份，离线端显示未确认。Mac 窗口内 Control + Shift + P 暂停选中项，Control + Shift + . 全停。感知暂停、停止播报和任务停止互相独立。
-
-## 本地语音
-
-独立准备 [OpenBMB GGUF 快照](https://huggingface.co/openbmb/MiniCPM-o-4_5-gguf/tree/47eeee5b877167846601d816a192f9a2ee62fc25) 与 [llama.cpp-omni a64932e](https://github.com/OpenBMB/llama.cpp-omni/tree/a64932ec615e1463158129feaf2f0752d0c07a2e)。保留权重快照的子目录结构，按上游条件自行获取，仓库不携带模型或安装脚本。复用已有本机探针目录时，设置 `MODEL_ROOT` 指向包含以下条目的父目录。
-
-```text
-runtime/tools/server/server-omni.cpp
-build/bin/llama-omni-server
-weights/MiniCPM-o-4_5-Q4_0.gguf
-weights/audio/  weights/vision/  weights/tts/  weights/token2wav-gguf/
-```
-
-该版上游服务的监听地址在源码中硬编码。使用经过检查、仅绑定 `127.0.0.1` 的构建。若自行构建，在独立源码目录把 `svr.listen("0.0.0.0", params.port);` 改成 `svr.listen("127.0.0.1", params.port);`，再用 CMake Release、Metal 编译 `llama-omni-server` 到上述 build。启动器检查源码和实际监听，不能代替二进制来源核验。
-
-```sh
-python3 tools/model.py "$MODEL_ROOT"
-```
-
-保持该进程运行。Mac “语音会话”授权当次麦克风。先安静半秒，看到「请说话」后再发问，说完停顿至少 0.6 秒。未配对时仍能用本机模型，顶部设备状态与模型状态分开。中文播报依赖系统离线音色 Tingting（婷婷），按系统标识查找。音色缺失或输出失败时可继续看文字回执。制作、交接、预览等语音操作要先核对待确认卡，再点「确认口令」。新语音或暂停感知会取消旧确认。手机还需 Mac 在设备页显式允许配对端语音，并在手机确认本次路径和接收端，安装离线中文 TTS。到 Mac 的输入是当次单声道录音，Mac 本机转写后仅回传文本。切网、退出或撤销后重新确认。用完按 Ctrl+C 关闭独立模型进程。
-
-建议佩戴耳机并说短句，如“制作旅行相册”“暂停相册”“换第二张做封面”“先别说话”。支持“相册停一下，换第二张做封面”“改用第一张做封面”“交给手机继续”“给我看一下，先别发”。交接仍需两端确认。选中任务后“停一下”只作用于该项。点“解除选中”后有多个候选会询问目标。“嗯”不触发动作。本地模型使用有限词表，遇到多选输出或较长音频只转成“嗯”时最多再听一次同一段，仍有误判和多秒延迟。紧急控制请直接用任务卡。识别走分轮音频，Mac 在内存中比对本次播报波形，过滤相似回放。播报时连续 5 个高音量帧、其他时候 2 帧触发让声并丢弃旧轮，模型取消不代表设备已停。噪声、回声、自由口述和真实扬声器延迟尚无现场结论，模型缺失请用文字或按钮。
-
-## 隐私和已知限制
-
-- 目录事件仅在选择建议或自动模式、再单独指定目录后启用 10 分钟。两端可按次读取应用内预览可见区。打包 Mac 版另有“隐私 → 单次选窗”，需已有系统授权。每次仅选一个窗口，限 60 秒，帧只在本机内存中检查，主程序只接收尺寸。来源变化、失效、未授权或锁屏时停止，不退回整屏。Android 只支持应用内预览。[人工选窗、邻窗隔离及菜单栏停止测试共享已有记录](docs/evidence/window-field-20261227.txt)。未撤销全局录屏权限。无摄像头、后台环境录制、全局键鼠代操作、分享、覆盖或删除原件。
-- 本版无需云端。托管中转默认关，须自行输入获授权的主机、端口与令牌。关闭后离网只等待。查看 [网络说明](docs/NETWORK.md) 后再选择。没有默认外网服务地址。
-- Android 任务可在进程存活时继续。系统回收、显式锁定或长时间离开需要重新解锁和重连。等待接手跨重启或换路径时，原端需重新确认传输。未知结果先核实。对端永久丢失时不会从旧端强行夺回写权。
-- 诊断不自动上传。仅内置组合与替换，GitHub 安装、用户自由组合、自主开发留到第二期。许可证、模型分发和托管条款待维护者确认，本地验证不构成公开发行许可。
+[原生能力验收](docs/V09_60_ITEM_EVIDENCE.md) · [首版历史验收](docs/ACCEPTANCE.md) · [贡献说明](CONTRIBUTING.md) · [安全问题](SECURITY.md)

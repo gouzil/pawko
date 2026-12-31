@@ -1,0 +1,2 @@
+P034 verified {'agent': 'date-first', 'checkpoints': 14, 'confirmed': True, 'cover': 2, 'draft': '合成旅行草稿', 'exports': 1, 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'revision': 14, 'scheduler': 'priority', 'state': 'verified', 'status': 'stats', 'task': '01234567-89ab-cdef-0123-456789abcdef', 'write_calls': 0}
+P034 independent roles passed {'checkpoints': 14, 'exports': 1}

@@ -1,0 +1,25 @@
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="<home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc" CARGO_TARGET_DIR="<private>/new/target" "<home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo" build --offline --locked --manifest-path shared/album/Cargo.toml --lib
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling libc v0.2.192
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling serde v1.0.230
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling base64 v0.22.1
+   Compiling generic-array v0.14.7
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling syn v3.0.10
+   Compiling sha2 v0.10.9
+   Compiling serde_derive v1.0.230
+   Compiling pawko-album v0.3.0 (<private>/new/shared/album)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.63s

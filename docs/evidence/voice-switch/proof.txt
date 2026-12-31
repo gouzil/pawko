@@ -1,0 +1,28 @@
+voice exit=0 observed_processes=124 java_matches=0 elapsed_s=10.05 sampling_error=None
+test voice_service::tests::builtin_contract_binds_capture_and_playback_capabilities_with_two_deterministic_implementations ... VOICE_SWITCH capabilities=voice.capture@1+voice.playback@1 builtins=2 deterministic=true network=false identity_recognition=false microphone=false speaker=false
+test voice_service::tests::confirm_failure_requires_reconcile_again_without_duplicate_confirmation ... VOICE_SWITCH confirm_failure=unknown re_reconcile=required duplicate_confirmed=0 result_files=1
+test voice_service::tests::durable_claims_survive_restart_and_two_processes_claim_once ... VOICE_SWITCH durable_claims=restart_duplicate_and_two_process_races one_fresh_one_duplicate=1
+test voice_service::tests::emergency_stop_during_unknown_result_can_stop_and_still_reconcile ... VOICE_SWITCH unknown_emergency_stop=stopped reconcile_confirm=ok result_files=1
+test voice_service::tests::emergency_stop_fences_capture_and_playback_and_cancels_pending_switch ... VOICE_SWITCH emergency_stop=immediate pending_switch_cancelled=1 old_events=stale stop_receipt=durable result_files=0
+test voice_service::tests::idle_switch_activates_new_voice_builtin_and_rejects_old_ticket_or_bad_binding ... VOICE_SWITCH idle_switch=ok old_ticket=stale capability_mismatch=rejected version_mismatch=rejected third_party=rejected
+test voice_service::tests::inflight_capture_switch_requires_trusted_stop_receipt_and_rejects_late_events ... VOICE_SWITCH inflight_capture=waiting receipt=stopped old_ticket=stale late_event=stale old_callback=stale old_result_files=0 new_active=1
+test voice_service::tests::inflight_playback_switch_requires_stop_receipt_and_blocks_duplicate_playback ... VOICE_SWITCH inflight_playback=waiting receipt=stopped duplicate_segment=duplicate late_event=stale old_callback=stale old_result_files=0 new_active=1
+test voice_service::tests::record_failure_blocks_without_partial_switch_and_emergency_stop_still_fences ... VOICE_SWITCH log_failure=blocked partial_switch=0 emergency_stop=immediate result_files=0
+test voice_service::tests::revocation_fences_immediately_and_regrant_does_not_resurrect_pending_switch ... VOICE_SWITCH revoke=immediate pending_cancelled=1 old_ticket=denied old_events=denied old_callback=denied regrant_no_resurrect=1 stop_receipt=durable result_files=0
+test voice_service::tests::switch_waits_for_both_capture_and_playback_stop_receipts ... VOICE_SWITCH both_inflight=waiting partial_stop=waiting final_receipt=stopped active_after_receipt=1 old_events=stale result_files=0
+VOICE_SWITCH task_lock=held_by_child switch_segment_begin_listen=locked emergency_stop=immediate revoke=immediate callback_panic=lock_released
+test voice_service::tests::uncertain_stop_receipt_blocks_retry_and_activation ... VOICE_SWITCH stop_receipt_uncertain=blocked duplicate_receipt=0 activation=0 result_files=0
+test voice_service::tests::unknown_capture_result_requires_read_only_reconcile_then_confirm_without_duplicate_result ... VOICE_SWITCH unknown_capture=stored reconcile=read_only_matching confirm=ok extra_result_writes=0 result_files=1
+test voice_service::tests::unknown_mismatched_result_cannot_be_confirmed ... VOICE_SWITCH unknown_mismatch=mismatch confirm=rejected blocked=1 result_files=1
+test voice_service::tests::unknown_missing_result_stays_blocked_and_cannot_be_confirmed ... VOICE_SWITCH unknown_missing=not_found capture_and_playback=1 confirm=rejected blocked=1 result_files=0
+test voice_service::tests::unknown_playback_result_reconciles_then_confirms_without_replay ... VOICE_SWITCH unknown_playback=stored reconcile=read_only_matching confirm=ok duplicate_playback=0 result_files=1
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 119 filtered out; finished in 3.10s
+native exit=0 observed_processes=12 java_matches=0 elapsed_s=1.70 sampling_error=None
+native-test exit=0 observed_processes=113 java_matches=0 elapsed_s=8.04 sampling_error=None
+test result: ok. 137 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.09s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+features exit=0 observed_processes=45 java_matches=0 elapsed_s=2.28 sampling_error=None

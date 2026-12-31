@@ -1,0 +1,4 @@
+phone old mac rc post_loss unchanged roles 41 {'checkpoints': 14, 'exports': 1} digest_match=1 cover=2 immutable_output=1
+phone rc mac old post_loss unchanged roles 41 {'checkpoints': 14, 'exports': 1} digest_match=1 cover=2 immutable_output=1
+phone rc mac rc post_loss old roles 41 {'checkpoints': 14, 'exports': 1} digest_match=1 cover=2 immutable_output=1
+phone old mac old post_loss rc roles 41 {'checkpoints': 14, 'exports': 1} digest_match=1 cover=2 immutable_output=1

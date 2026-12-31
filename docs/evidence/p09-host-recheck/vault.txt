@@ -1,0 +1,37 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src/lib.rs (target/debug/deps/pawko_album-2416fb1e878276a7)
+
+running 29 tests
+test vault::conversation::tests::lock_during_publication_fences_the_snapshot_and_forbids_reset ... ok
+test vault::conversation::tests::locked_revoked_regranted_wrong_identity_and_task_metadata_are_denied ... ok
+test vault::conversation::tests::missing_corrupt_or_replayed_inputs_are_not_empty_books ... ok
+test vault::conversation::tests::read_only_grants_cannot_edit_and_transcript_grants_cannot_cross_scopes ... ok
+test vault::conversation::tests::reopen_original_link_switch_drafts_and_send_in_one_commit ... ok
+test vault::conversation::tests::speech_tracks_original_session_after_selection_and_reopen ... ok
+test vault::conversation::tests::stale_editors_and_duplicate_ids_do_not_bypass_whole_book_cas ... ok
+test vault::conversation::tests::unknown_before_after_publication_and_fences_never_replay_a_send ... ok
+test vault::p08::tests::approved_handoff_reopens_and_reconciles_one_encrypted_second_cover ... ok
+test vault::p08::tests::mac_receiver ... ok
+test vault::p08::tests::missing_output_stays_unknown_without_retransmission ... ok
+test vault::p08::tests::pairing_online_and_partial_or_revoked_grants_move_nothing ... ok
+test vault::task_index::record_tests::isolated_record_heads_block_loss_and_never_repeat_uncertain_cas ... ok
+test vault::task_index::record_tests::isolated_record_heads_compare_version_and_digest_before_publish ... ok
+test vault::task_index::tests::stale_missing_tampered_and_interrupted_indices_never_prove_absence ... ok
+test vault::task_index::tests::task_resource_and_independent_identity_must_match ... ok
+test vault::task_index::tests::three_entries_share_only_metadata_across_reopen_and_update ... ok
+test vault::tests::built_in_agents_preserve_reviewed_photo_plan_through_encrypted_export ... ok
+test vault::tests::built_in_schedulers_select_real_encrypted_album_writes ... ok
+test vault::tests::cover_selection_is_checkpointed_and_survives_handoffs ... ok
+test vault::tests::dialogue_agents_handoff_while_interview_text_continues ... ok
+test vault::tests::disabled_runtime_rejects_old_business_confirmation ... ok
+test vault::tests::encrypted_checkpoint_reported_error_requires_recovery ... ok
+test vault::tests::encrypted_native_album_persists_reads_back_and_rejects_tampering ... ok
+test vault::tests::encrypted_output_is_reconciled_after_lost_write_result ... ok
+test vault::tests::mock_auth_and_directory_regrant_do_not_replay_restricted_write ... ok
+test vault::tests::native_process_exit_after_album_write ...
+running 1 test
+ok
+test vault::tests::synthetic_authority_gates_encrypted_write_and_recovery ... ok
+test vault::tests::verified_delivery_rechecks_session_and_reopens_without_writing ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 1.69s

@@ -1,0 +1,1 @@
+{"name":"Pawko personal host test","id":"local.pawko.personaltest","version":"1.0.0","build":1,"entry":"App.tsx","capabilities":{"host":["pawko.split.open","pawko.split.update","probe.defaults","probe.report"]}}

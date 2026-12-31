@@ -1,5 +1,5 @@
 //! Host-authorized main-conversation queue; this does not call a model or load a view.
-use crate::{Service, Ticket, check_authority, exclusive::ExclusiveHost, recovery::TrustInput};
+use crate::{Service, Ticket, check_authority, exclusive::ExclusiveHost, recovery::{ExperimentalHead, TrustInput}};
 use nsh_package::HostProfile;
 use pawko_personal_trust::{StoreAccess, open_store};
 use rusqlite::{OptionalExtension, TransactionBehavior, params};
@@ -43,10 +43,15 @@ pub(crate) fn check_context(s: &Service, t: &Ticket, action: &str, app: &str, id
     s.check(t, action, app)
 }
 pub(crate) fn same_view(a: &Ticket, b: &Ticket) -> Result<(), String> {
+    if a.scope.task != b.scope.task {
+        return Err("view scope mismatch".into());
+    }
+    same_page(a, b)
+}
+fn same_page(a: &Ticket, b: &Ticket) -> Result<(), String> {
     if a.scope.user != b.scope.user
         || a.scope.device != b.scope.device
         || a.scope.page != b.scope.page
-        || a.scope.task != b.scope.task
         || a.scope.resource != b.scope.resource
     {
         return Err("view scope mismatch".into());
@@ -117,20 +122,39 @@ pub(crate) fn decode(source: &str) -> Result<Request, String> {
     }
     Ok(request)
 }
+fn check_version_scope(
+    s: &Service,
+    request: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    head: ExperimentalHead<'_>,
+) -> Result<(), String> {
+    if head.is_some() {
+        same_page(request, version)?;
+        check_context(s, version, "version.open", app, &version.scope.task)
+    } else {
+        same_view(request, version)?;
+        check_context(s, version, "version.open", app, id)
+    }
+}
+
 fn checked_base(
     s: &mut Service,
     version: &Ticket,
     app: &str,
-    id: &str,
     base: &Option<BaseVersion>,
     trust: &TrustInput<'_>,
+    head: ExperimentalHead<'_>,
 ) -> Result<(), String> {
-    check_context(s, version, "version.open", app, id)?;
+    if head.is_some() && base.is_none() {
+        return Err("protected revision base missing".into());
+    }
     let digest = base
         .as_ref()
         .map(|b| b.package_sha256.as_str())
         .unwrap_or("");
-    let bytes = s.reopen_version(version, app, digest, trust)?;
+    let bytes = s.reopen_inner(version, app, digest, trust, head, false)?;
     let mut tr = open_store(trust.directory, StoreAccess::Existing)?;
     tr.add_root(trust.root.clone());
     match (base, bytes) {
@@ -166,10 +190,37 @@ pub fn enqueue(
     request: &Request,
     trust: &TrustInput<'_>,
 ) -> Result<bool, String> {
+    enqueue_inner(host, queue, version, app, id, request, trust, None)
+}
+
+/// Queue a revision of the exact protected current version named by the open ticket.
+#[cfg(feature = "experimental-build-activation")]
+pub fn enqueue_revision(
+    host: &mut ExclusiveHost,
+    queue: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    request: &Request,
+    trust: &TrustInput<'_>,
+    head: &dyn crate::experimental_activation::ActivationHead,
+) -> Result<bool, String> {
+    enqueue_inner(host, queue, version, app, id, request, trust, Some(head))
+}
+
+fn enqueue_inner(
+    host: &mut ExclusiveHost,
+    queue: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    request: &Request,
+    trust: &TrustInput<'_>,
+    head: ExperimentalHead<'_>,
+) -> Result<bool, String> {
     host.execute(|s| {
         check_context(s, queue, "conversation.queue", app, id)?;
-        same_view(queue, version)?;
-        check_context(s, version, "version.open", app, id)?;
+        check_version_scope(s, queue, version, app, id, head)?;
         let source = encode(request)?;
         let digest = hash(&source);
         let old: Option<(String, String)> =
@@ -190,12 +241,16 @@ pub fn enqueue(
                 Err("request conflict".into())
             };
         }
-        checked_base(s, version, app, id, &request.base, trust)?;
+        checked_base(s, version, app, &request.base, trust, head)?;
         let tx =
             s.db.transaction_with_behavior(TransactionBehavior::Immediate)
                 .map_err(|e| e.to_string())?;
         check_authority(&tx, queue)?;
         check_authority(&tx, version)?;
+        #[cfg(feature = "experimental-build-activation")]
+        if head.is_some() && crate::experimental_activation::other_unresolved(&tx, &s.user, app, id)? {
+            return Err("other build unresolved".into());
+        }
         tx.execute(
             "INSERT INTO requests VALUES (?1,?2,?3,?4,?5,'chat_pending')",
             params![s.user, app, id, source, digest],
@@ -256,14 +311,43 @@ pub fn claim<F>(
 where
     F: FnOnce(&Request) -> Result<(), String>,
 {
+    claim_inner(host, generate, version, app, id, trust, None, send)
+}
+
+/// Revalidate the protected base and claim the queued revision before dispatch.
+#[cfg(feature = "experimental-build-activation")]
+pub fn claim_revision(
+    host: &mut ExclusiveHost,
+    generate: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    trust: &TrustInput<'_>,
+    head: &dyn crate::experimental_activation::ActivationHead,
+    send: impl FnOnce(&Request) -> Result<(), String>,
+) -> Result<bool, String> {
+    claim_inner(host, generate, version, app, id, trust, Some(head), send)
+}
+
+fn claim_inner(
+    host: &mut ExclusiveHost,
+    generate: &Ticket,
+    version: &Ticket,
+    app: &str,
+    id: &str,
+    trust: &TrustInput<'_>,
+    head: ExperimentalHead<'_>,
+    send: impl FnOnce(&Request) -> Result<(), String>,
+) -> Result<bool, String> {
     host.execute(|s|{
-        check_context(s,generate,"conversation.generate",app,id)?;same_view(generate,version)?;check_context(s,version,"version.open",app,id)?;
+        check_context(s,generate,"conversation.generate",app,id)?;
+        check_version_scope(s, generate, version, app, id, head)?;
         let (source,digest,status):(String,String,String)=s.db.query_row("SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",params![s.user,app,id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"queued request missing")?;
         if hash(&source)!=digest {return Err("queued request corrupt".into());}
         let request=decode(&source)?;
         if status=="chat_claimed" || status=="enabled" { return Ok(false); }
         if status!="chat_pending" {return Err("unknown queued state".into());}
-        checked_base(s,version,app,id,&request.base,trust)?;
+        checked_base(s,version,app,&request.base,trust,head)?;
         let tx=s.db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e|e.to_string())?;
         check_authority(&tx,generate)?;check_authority(&tx,version)?;
         if tx.execute("UPDATE requests SET status='chat_claimed' WHERE user=?1 AND app=?2 AND request=?3 AND status='chat_pending' AND digest=?4",params![s.user,app,id,digest]).map_err(|e|e.to_string())?!=1 {return Err("claim changed".into());}

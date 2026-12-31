@@ -1,0 +1,4 @@
+{"version":1,"digest":"de3e7cfded581bc7382575292d42613872ab0f7380e1ab160abdc7145b8b194f","phase":"approved","operation":"3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da"}
+{"version":2,"digest":"edad1301b88529c269f9fb304054498f5339f4881e05fd12dc69f5ed93e48b27","phase":"activation_pending","operation":"3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da"}
+{"version":3,"digest":"3e5e84864ed23b3e1d51187b32e8be31daabf2073087623c878ef35a59b994e6","phase":"confirmed","operation":"3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da"}
+{"version":4,"digest":"276bcff3de2542471f57b495f92fbfe1cf8d13e86d745d982a6ccedfa69d5bc1","phase":"approved","operation":"1eecd214e9ed40e675ac48f63e55f6499636d639d77ad4495d43a1804dc79b76"}

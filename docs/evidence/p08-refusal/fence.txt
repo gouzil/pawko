@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 1 test
+test supervisor::tests::business::both_launch_checks_fail_and_no_automatic_retry_or_grant_restoration ... P10 pid=56586 built_in=画册 task=01234567-89ab-cdef-0123-456789abcdef review=1 cover=2 progress=2 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 confirmed=false
+P10 reaped=56586 exit=74
+P10 pid=56588 package=画册 injected_boot_invalid_cover=2
+P10 reaped=56588 exit=75
+P10 pid=56589 package=紧凑 injected_boot_invalid_cover=2
+P10 reaped=56589 exit=75
+P10 exhausted={"selected":"画册","user":"fixture-user","device":"fixture-mac","task":"01234567-89ab-cdef-0123-456789abcdef","resource":"received-selection","faults":{"画册":"RestartFailed","紧凑":"RestartFailed"},"blocked":true,"revision":4}
+P10 attempts=["画册", "紧凑"] both_failed=true reauthorized=false old_task_replayed=false
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.09s

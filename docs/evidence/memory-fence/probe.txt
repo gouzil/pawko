@@ -1,0 +1,66 @@
+    #[test]
+    fn detached_process_probe() {
+        const ROOT: &str = "PAWKO_MEMORY_PROBE";
+        let migrate = scope("memory.migrate","preferences");
+        let mut policy = Policy::default();
+        policy.grant(migrate.clone());
+        if let Some(root) = std::env::var_os(ROOT) {
+            let dir = PathBuf::from(root);
+            let parent = std::env::var("PROBE_PARENT").unwrap().parse::<u32>().unwrap();
+            assert_eq!(parent,unsafe{libc::getppid()} as u32);
+            assert_eq!(dir.parent(),Some(std::env::temp_dir().as_path()));
+            assert!(dir.file_name().unwrap().to_str().unwrap().starts_with(&format!("pawko-memory-probe-{parent}-")));
+            let mut files = Files(dir.join("objects"));
+            let mut store = SimAnchor {state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None};
+            let mut worker = DurableMemory::open(&policy,&migrate,&mut files,&mut store).unwrap();
+            let mut paused = ProbeFiles(files);
+            let result = worker.commit(&policy,&migrate,"old",Change::Switch{package:"memory-indexed"},&mut paused,&mut store);
+            println!("BASELINE child={result:?} published={:?}",worker.published(&policy,"old",&mut store));
+            std::process::exit(if result.is_ok(){42}else{43});
+        }
+        let mut failures=Vec::new();
+        for late in [true,false] {
+            let dir = temp_dir(&format!("probe-{}",std::process::id()));
+            let mut files = Files(dir.join("objects"));
+            let mut store = SimAnchor {state:dir.join("anchor/current"),floor:dir.join("independent/floor"),failure:Failure::None};
+            DurableMemory::create(&policy,&migrate,&mut files,&mut store).unwrap();
+            let mut cmd=std::process::Command::new(std::env::current_exe().unwrap());
+            cmd.args(["--exact","memory::durable::tests::detached_process_probe","--nocapture"])
+                .env(ROOT,&dir).env("PROBE_PARENT",std::process::id().to_string());
+            let mut child = cmd.stdin(std::process::Stdio::piped()).spawn().unwrap();
+            let deadline=Instant::now()+Duration::from_secs(30);
+            while !dir.join("ready").exists() {
+                assert!(child.try_wait().unwrap().is_none() && Instant::now()<deadline);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            policy.revoke(&migrate);
+            assert!(policy.authorize(&migrate).is_none());
+            if !late { child.kill().unwrap(); child.wait().unwrap(); }
+            policy.grant(migrate.clone());
+            let status=if late {
+                child.stdin.take().unwrap().write_all(b"go\n").unwrap();
+                child.wait().unwrap()
+            } else {
+                cmd.env("REOPEN","1").status().unwrap()
+            };
+            let old=store.load().unwrap().unwrap().operations.contains("old");
+            println!("BASELINE late={late} exit={:?} published={old}",status.code());
+            failures.push(old);
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+        assert!(!failures.iter().any(|&result|result),"cancelled operation published");
+    }
+    struct ProbeFiles(Files);
+    impl Candidates for ProbeFiles {
+        fn prepare(&mut self,key:&str,data:&[u8])->Result<(),()> {
+            self.0.prepare(key,data)?;
+            if std::env::var_os("REOPEN").is_none() {
+                std::fs::write(self.0.0.parent().unwrap().join("ready"),"prepared").unwrap();
+                let mut response=String::new();
+                std::io::stdin().read_line(&mut response).unwrap();
+                assert_eq!(response,"go\n");
+            }
+            Ok(())
+        }
+        fn read(&mut self,key:&str)->Result<Vec<u8>,()> { self.0.read(key) }
+    }

@@ -1,0 +1,21 @@
+Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 4 tests
+test vault::p08::tests::approved_handoff_reopens_and_reconciles_one_encrypted_second_cover ... P08 mac_pid=25999 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+P08 mac_pid=26001 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+P08 mac_pid=26002 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+P08 phone_pid=25998 executor=fixture-mac package=画册 interface=1 package_version=1.0.0 files=["red.png", "blue.png"] png_bytes=138 wire_bytes=605 submits=1 probes=1 encrypted_bytes=979 outputs=1 query_bytes=109 duplicate_probe_bytes=109 fixture_source_unchanged=true
+ok
+test vault::p08::tests::mac_receiver ... ok
+test vault::p08::tests::missing_output_stays_unknown_without_retransmission ... P08 mac_pid=26003 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+P08 mac_pid=26005 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+P08 mac_pid=26006 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+P08 missing=unknown submits=1 probes=2 extra_payload_bytes=0 outputs_after_removal=0
+ok
+test vault::p08::tests::pairing_online_and_partial_or_revoked_grants_move_nothing ... P08 denied phone_pid=25998 paired_online=true selected=fixture-mac required=red.png,blue.png payload_bytes=0 wire_bytes=0 submissions=0 target_files=0
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 86 filtered out; finished in 0.14s

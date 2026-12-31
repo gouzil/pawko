@@ -1,0 +1,61 @@
+pid 97634 phone stdin 21 stdout 252 inspect 0 offer .
+pid 97680 phone stdin 18 stdout 949 send 0 submitted .
+pid 97681 mac stdin 894 stdout 247 receive 0 review P034 checkpoints checkpoints=1 exports=0
+pid 97683 mac stdin 19 stdout 380 stats 0 stats .
+pid 97684 phone stdin 38 stdout 296 request 0 request .
+pid 97685 mac stdin 322 stdout 681 switch-agent 0 review P034 checkpoints checkpoints=2 exports=0
+P034 checkpoints checkpoints=3 exports=0
+P03 {'after': '交接核对：第 2 张封面，2 / 2 张，草稿：合成旅行草稿；待确认。草稿：合成旅行草稿', 'agent': 'date-first', 'before': '草稿：合成旅行草稿 请确认后再导出。', 'checkpoints': 3, 'confirmed': False, 'cover': 2, 'draft': '合成旅行草稿', 'exports': 0, 'extra_permissions': False, 'interview': 2, 'old_token': 'stale', 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'review': '[removed]', 'revision': 4, 'scheduler': 'round-robin', 'state': 'ready', 'status': 'review', 'task': '[synthetic]', 'write_calls': 0}
+pid 97687 mac stdin 76 stdout 0 approve 2 - P08 rejected command or unavailable fixture state
+pid 97688 mac stdin 19 stdout 376 stats 0 stats .
+pid 97689 mac stdin 19 stdout 376 stats 0 stats .
+pid 97690 phone stdin 21 stdout 286 recover 0 pending .
+pid 97691 mac stdin 232 stdout 37 query 0 unknown .
+pid 97692 mac stdin 23 stdout 95 interview 0 active .
+pid 97694 mac stdin 23 stdout 94 interview 0 active .
+P03 interview {'duplicate': False, 'revision': 3, 'segments': ['a1', 'b1', 'a2'], 'status': 'active', 'write_calls': 0}
+pid 97695 mac stdin 81 stdout 0 approve-loss 73 - P034 checkpoints checkpoints=4 exports=0
+P034 checkpoints checkpoints=5 exports=0
+P034 checkpoints checkpoints=6 exports=0
+P03 stale_agent_write=denied
+P034 checkpoints checkpoints=7 exports=0
+P034 exports checkpoints=7 exports=1
+P08 mac_pid=97695 operation=p08-synthetic-second-cover write_calls=1 receipt=lost
+pid 97697 mac stdin 19 stdout 379 stats 0 stats .
+pid 97698 phone stdin 42 stdout 300 request 0 request .
+pid 97699 mac stdin 271 stdout 0 switch-scheduler 2 - P08 rejected command or unavailable fixture state
+pid 97700 mac stdin 275 stdout 511 switch-scheduler 0 pending P034 checkpoints checkpoints=8 exports=1
+P034 checkpoints checkpoints=9 exports=1
+P04 {'agent': 'date-first', 'checkpoints': 9, 'confirmed': True, 'cover': 2, 'dispatch': 'blocked', 'draft': '合成旅行草稿', 'executor': 'fixture-mac', 'exports': 1, 'old_dispatch': 'stale', 'old_execute': 'denied', 'operation': 'p08-synthetic-second-cover', 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'revision': 9, 'scheduler': 'priority', 'state': 'submitted', 'status': 'pending', 'task': '[synthetic]', 'write_calls': 0}
+pid 97702 mac stdin 19 stdout 376 stats 0 stats .
+pid 97703 mac stdin 263 stdout 35 late 0 stale .
+pid 97704 mac stdin 263 stdout 35 late 0 stale .
+pid 97705 mac stdin 19 stdout 376 stats 0 stats .
+pid 97706 phone stdin 21 stdout 286 recover 0 pending .
+pid 97707 mac stdin 232 stdout 37 query 0 unknown P034 checkpoints checkpoints=10 exports=1
+P08 mac_pid=97707 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+pid 97709 mac stdin 76 stdout 37 approve 0 unknown .
+pid 97710 mac stdin 19 stdout 378 stats 0 stats .
+pid 97711 phone stdin 21 stdout 286 recover 0 pending .
+pid 97712 mac stdin 232 stdout 37 query 0 unknown P034 checkpoints checkpoints=11 exports=1
+P08 mac_pid=97712 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=0 write_calls=0 unresolved=true
+pid 97713 mac stdin 76 stdout 37 approve 0 unknown .
+pid 97715 mac stdin 19 stdout 378 stats 0 stats .
+pid 97716 phone stdin 21 stdout 286 recover 0 pending .
+pid 97717 mac stdin 232 stdout 270 query 0 verified P034 checkpoints checkpoints=12 exports=1
+P034 checkpoints checkpoints=13 exports=1
+P08 mac_pid=97717 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+pid 97718 phone stdin 21 stdout 286 recover 0 pending .
+pid 97719 mac stdin 232 stdout 270 query 0 verified P034 checkpoints checkpoints=14 exports=1
+P08 mac_pid=97719 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=947
+P08 verified=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+pid 97721 mac stdin 263 stdout 35 late 0 stale .
+pid 97722 mac stdin 263 stdout 35 late 0 stale .
+pid 97723 phone stdin 242 stdout 278 accept 0 verified .
+pid 97724 phone stdin 242 stdout 278 accept 0 verified .
+pid 97726 phone stdin 21 stdout 278 recover 0 verified .
+pid 97727 mac stdin 19 stdout 377 stats 0 stats .
+pid 97732 mac stdin 23 stdout 94 interview 0 active .
+P034 verified {'agent': 'date-first', 'checkpoints': 14, 'confirmed': True, 'cover': 2, 'draft': '合成旅行草稿', 'exports': 1, 'preview': '9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20', 'progress': 2, 'received_scope': 'received-selection', 'resource': 'private-album', 'revision': 14, 'scheduler': 'priority', 'state': 'verified', 'status': 'stats', 'task': '[synthetic]', 'write_calls': 0}
+P034 independent roles passed {'checkpoints': 14, 'exports': 1}

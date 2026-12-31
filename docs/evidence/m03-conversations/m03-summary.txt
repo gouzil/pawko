@@ -1,0 +1,9 @@
+m03-build exit=0 observed_processes=6 java_matches=0 elapsed_s=1.09 sampling_error=None
+m03 exit=0 observed_processes=33 java_matches=0 elapsed_s=3.67 sampling_error=None
+m03-doc exit=0 observed_processes=3 java_matches=0 elapsed_s=0.28 sampling_error=None
+features exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+native exit=0 observed_processes=8 java_matches=0 elapsed_s=0.74 sampling_error=None
+native-test exit=0 observed_processes=64 java_matches=0 elapsed_s=6.29 sampling_error=None
+example exit=0 observed_processes=7 java_matches=0 elapsed_s=1.39 sampling_error=None
+relay exit=0 observed_processes=12 java_matches=0 elapsed_s=0.94 sampling_error=None
+outside exit=0 observed_processes=20 java_matches=0 elapsed_s=1.29 sampling_error=None

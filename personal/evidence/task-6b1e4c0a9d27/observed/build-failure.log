@@ -1,0 +1,7 @@
+status=Some(1)
+stdout:
+tmp/app/App.tsx(74,31): error TS1109: Expression expected.
+
+stderr:
+error type check failed (exit status: 1)
+

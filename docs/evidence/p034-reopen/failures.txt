@@ -1,0 +1,25 @@
+--- filter-first ---
+Traceback (most recent call last):
+  File "<scratch>/shared/album/tests/p034_restart.py", line 86, in <module>
+    offer = phone("inspect")
+  File "<scratch>/shared/album/tests/p034_restart.py", line 57, in phone
+    return call("phone", action, **fields)
+  File "<scratch>/shared/album/tests/p034_restart.py", line 50, in call
+    assert data["payload_bytes"] == data["submissions"] == 0
+           ~~~~^^^^^^^^^^^^^^^^^
+KeyError: 'payload_bytes'
+
+--- baseline ---
+before original-first round-robin ready 2 {'checkpoints': 1, 'exports': 0}
+mac 93271 switch-agent exit=0 response=discarded {'checkpoints': 3, 'exports': 0}
+after_agent_restart date-first round-robin ready 4 {'checkpoints': 3, 'exports': 0}
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+Traceback (most recent call last):
+  File "<scratch>/shared/album/tests/p034_restart.py", line 113, in <module>
+    review = mac("resume-review")
+  File "<scratch>/shared/album/tests/p034_restart.py", line 61, in mac
+    return call("mac", action, **fields)
+  File "<scratch>/shared/album/tests/p034_restart.py", line 26, in call
+    assert child.pid not in roles and child.returncode == code, (role, action, child.returncode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('mac', 'resume-review', 2)

@@ -1,0 +1,12 @@
+Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.00s
+   Doc-tests pawko_album
+
+running 5 tests
+test src/lib.rs - WriteOutcome (line 152) - compile fail ... ok
+test src/vault/conversation.rs - vault::conversation (line 6) - compile ... ok
+test src/lib.rs - WritePermit (line 127) - compile fail ... ok
+test src/task_view.rs - task_view::ReadPermit (line 15) - compile fail ... ok
+test src/task.rs - task::ReadPermit (line 25) - compile fail ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s

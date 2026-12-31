@@ -12,7 +12,7 @@ export PAWKO_CARGO_HOME=${PAWKO_CARGO_HOME:-"$PWD/build/task-f77315418bd4-cargo"
 export CARGO_NET_OFFLINE=true
 unset PAWKO_BUILD_GUARD PAWKO_CROSS_PHASE PAWKO_CROSS_MODE PAWKO_FAILURE_RECOVER PAWKO_START_FAILURE PAWKO_CLEANUP_CYCLES
 replay() {
-    local dir="$job/$1" phase=$2 log=$1-$2
+    local dir="$job/$1" phase=$2 log=$1-${3:-$2}
     local extra=("PAWKO_RETENTION_PHASE=$phase")
     if [[ $phase != reopen ]]; then extra+=("PAWKO_QUEUE_PHASE=$phase"); fi
     env HOME=/nonexistent TMPDIR="$dir" PATH=/usr/bin:/bin "${extra[@]}" \
@@ -33,6 +33,52 @@ for phase in list_chat_offline list_chat_read list_chat_claim list_chat_repeat; 
 done
 replay boundary list_offline
 replay boundary list_mix
+
+# Only mutate this run's synthetic dispatch record. Every denial verifies the
+# state snapshot before the replay process exits.
+grep -qF 'old_candidate=0 enable_grants=0 host_guard=true same_task=true same_source=true stale_session=denied' "$job/boundary-list_mix.log"
+grep -qF 'resume=true repeat=false' "$job/install-restore.log"
+records=("$job/boundary"/preview-*-4.json)
+[[ ${#records[@]} == 1 && -f "${records[0]}" ]]
+record=${records[0]}
+original="$job/boundary/dispatch.saved"
+mv "$record" "$original"
+trap 'mv -f "$original" "$record"' EXIT
+fault() {
+    replay boundary list_fault "$1"
+    grep -F "rejected=$2 candidates_delta=0 activation_delta=0 snapshots_equal=true" "$job/boundary-$1.log"
+}
+fault missing 'host build record missing'
+for field in request scope source base target version bytes; do
+    python3 -B - "$original" "$record" "$field" <<'PYTHON'
+import json, pathlib, sys
+original, record, field = sys.argv[1:]
+job = json.loads(pathlib.Path(original).read_text())
+if field == 'request':
+    job['request'] = 'different-request'
+elif field == 'scope':
+    job['scope']['app'] = 'com.example.other'
+elif field == 'source':
+    job['source'] = '0' * 64
+elif field == 'version':
+    job['target']['version'] = 'changed'
+elif field == 'bytes':
+    job['target']['package'] = '0' * 64
+else:
+    job[field]['build'] += 1
+pathlib.Path(record).write_text(json.dumps(job))
+PYTHON
+    case "$field" in
+        request|scope) reason='host selection mismatch' ;;
+        source) reason='queued source mismatch' ;;
+        *) reason='unbound builder proof' ;;
+    esac
+    fault "$field" "$reason"
+done
+mv -f "$original" "$record"
+trap - EXIT
+replay boundary list_mix repeated
+grep -qF 'host_guard=true' "$job/boundary-repeated.log"
 
 # Versions uses the independent legacy store with the actual Rust verifier.
 export PATH=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin
@@ -65,7 +111,7 @@ for log in sorted(job.glob('*.log')):
     assert 'test result: ok. 1 passed; 0 failed;' in data, log.name
     assert all(label not in data for label in ['approved test', '"weights":', '"inputs":','合成演示请求','合成的本地标题'])
     pids.add(re.search(r'(?:REVIEW_PID |REOPEN_PID |QUEUE phase=\w+ pid=)(\d+)',data)[1])
-assert len(pids)==21, len(pids)
+assert len(pids)==30, len(pids)
 for name in ('install','chat','boundary'):
     conn = sqlite3.connect((job/name/'state.sqlite').as_uri()+'?mode=ro',uri=True)
     rows = {}
@@ -84,5 +130,5 @@ for name in ('install','chat','boundary'):
     totals[name]=rows
     conn.close()
 (job/'readback.json').write_text(json.dumps(totals,indent=2)+'\n')
-print('LIST_OK rust_processes=21 python_reopens=3 callbacks=1 ordinary_enabled=1 old_enabled=0')
+print('LIST_OK rust_processes=30 fault_cases=8 python_reopens=3 callbacks=1 ordinary_enabled=1 old_enabled=0')
 PY

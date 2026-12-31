@@ -1,0 +1,31 @@
+d exit=0 observed_processes=125 java_matches=0 elapsed_s=8.45 sampling_error=None
+test d_scenarios::d01_clean_start_explicit_simulation_markers_reset_and_repeat ... D01 clean_start=1 cloud_credentials=none cloud_model=none private_dir_grant=none builtin_only=1 example=builtin-album+checklist simulated=[devices,input,model,transport,authorization] reset=equal repeat=2 preview_cover=2 images=12 checklist=1/16
+test d_scenarios::d02_album_and_checklist_progress_together_then_checklist_finishes_while_album_waits ... D02 first_update_both=2/2 album=review_blocked blocked_export_attempt=denied writes=0 list=done 16/16 readback=护照 executor_consistent=1
+test d_scenarios::d03_identity_isolation_no_global_search_or_subscribe_and_cross_identity_control_denied ... D03 B_sees_A=0 B_reads_A=0 forged_owner_denied=1 mixed_summary=unavailable global_search=none global_subscribe=none B_control_A=denied A_progress_after_B=2 B_own=1
+test d_scenarios::d04_synthetic_commands_pause_continue_isolated_from_checklist_and_old_audio ... D04 mute_old_audio=dropped tasks_after_mute=2/2 pause_confirmed=1 paused_album=2 list_while_paused=4 resume_step=3 new_answer_heard=1 old_answer_heard=0 list_after_resume=5
+test d_scenarios::d05_disconnect_reconnect_repeated_handoff_fences_old_writer_and_writes_one_album ... D05 pids=[52909,52911,52912,52913,52914,52915,52916,52917,52919,52921,52922,52923] disconnect_exit=75 unconfirmed_shows_not_handed_over=1 duplicate_before_confirm=ignored cover_preserved=2 old_writer_denied=1 new_writes=1 outputs=1 duplicate_after_takeover=ignored
+test d_scenarios::d06_builtin_picker_exporter_compose_replace_remove_missing_capability_and_rebind ... D06 builtin_picker_plus_exporter=composed third_party=disabled replaced=compact_output writes=1 removed_capability=album.export missing_prompt=1 rebound=running compact_output=1
+test d_scenarios::d07_lost_receipt_resend_stays_one_submission_until_readback ... D07 submit pid=52924 exit=0 result=unknown writes=1 receipt_pending=1 outputs=1
+D07 resend pid=52926 exit=0 result=denied_by_restarted_preview_or_unknown lease_resubmit=pending writes=0 receipt=none outputs=1 same_submission=1
+D07 reconcile pid=52927 exit=0 result=written writes=0 readbacks=1 digest_match=1 state=done outputs=1
+D07 missing_output_control pid=52930 exit=0 reconcile=unknown writes=0 outputs=0 receipt=none
+test d_scenarios::d08_stop_all_halts_local_marks_peer_unconfirmed_keeps_other_task_and_rejects_old_command ... D08 stop notice=7 local_stopped=1 peer_unconfirmed=1 other_task_done=3/3 reconnect_pid=52932 stop_first=1 rejected_old=1 applied=0 peer_ack=1 final_report=已回执
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 0.29s
+native exit=0 observed_processes=15 java_matches=0 elapsed_s=1.68 sampling_error=None
+native-test exit=0 observed_processes=89 java_matches=0 elapsed_s=8.85 sampling_error=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 106 filtered out; finished in 0.05s
+test result: ok. 107 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+features exit=0 observed_processes=48 java_matches=0 elapsed_s=2.24 sampling_error=None
+fixture-test exit=0 observed_processes=33 java_matches=0 elapsed_s=8.03 sampling_error=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.01s
+test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.96s
+default-example exit=101 observed_processes=1 java_matches=0 elapsed_s=0.06 sampling_error=None
+error: target `p08-isolated` in package `pawko-album` requires the features: `experimental-p08-fixture`
+release-example exit=101 observed_processes=98 java_matches=0 elapsed_s=3.85 sampling_error=None
+error: P08 synthetic hosts require a debug build
+2 | compile_error!("P08 synthetic hosts require a debug build");

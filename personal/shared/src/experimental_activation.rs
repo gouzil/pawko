@@ -219,9 +219,9 @@ impl Record {
             .as_u64()
             .filter(|version| *version > 0)
             .ok_or("protected record invalid")?;
-        let base = match (&value["base_build"], &value["base_digest"]) {
-            (Value::Null, Value::Null) => None,
-            (build, Value::String(digest)) if !digest.is_empty() => Some(BaseVersion {
+        let base = match (value.get("base_build"), value.get("base_digest")) {
+            (Some(Value::Null), Some(Value::Null)) => None,
+            (Some(build), Some(Value::String(digest))) if !digest.is_empty() => Some(BaseVersion {
                 build: build.as_u64().filter(|build| *build > 0).ok_or("protected record invalid")?,
                 package_sha256: digest.clone(),
             }),
@@ -585,7 +585,7 @@ fn any_marker(db: &Connection, user: &str, app: &str) -> Result<bool, String> {
     .map_err(|_| "activation evidence unavailable".to_string())
 }
 
-fn other_unresolved(
+pub(crate) fn other_unresolved(
     db: &Connection,
     user: &str,
     app: &str,
@@ -831,7 +831,7 @@ pub fn handoff_experimental(
         // The open ticket belongs to the installed request. All successor
         // tickets must instead name the new request and authorization page.
         check_context(s, open, "version.open", app, &open.scope.task)?;
-        let source = encode(revision)?;
+        let canonical = encode(revision)?;
         let base = revision.base.as_ref().ok_or("upgrade base missing")?;
         let bytes = s.reopen_experimental(open, app, &base.package_sha256, t, head)?
             .ok_or("upgrade base missing")?;
@@ -845,7 +845,7 @@ pub fn handoff_experimental(
         let trust = checked_trust(t)?;
         let profile = HostProfile::new(t.runtime);
         let old = pawko_personal_trust::verify(&trust, &bytes, "", app, &profile, t.approved)?;
-        let prior = verify_confirmed(&tx, open, app, &current, &bytes, &old, t, head)?;
+        let prior = verify_confirmed_for_use(&tx, open, app, &current, &bytes, &old, t, head)?;
         check_attempt(&tx, &s.user, app, &current, prior.operation(), false, true)?;
         if hash(package) != attested_sha256 {
             return Err("build attestation mismatch".into());
@@ -868,15 +868,35 @@ pub fn handoff_experimental(
             request,
         };
         check_binding(&approved, &binding, package, &v)?;
+        let queued: Option<(String, String, String)> = tx.query_row(
+            "SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+            params![s.user, app, request], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        ).optional().map_err(|e| e.to_string())?;
+        let source = match &queued {
+            Some((source, stored, status))
+                if status == "chat_claimed" && hash(source.as_bytes()) == *stored
+                    && crate::conversation::decode(source)? == *revision => source,
+            Some(_) => return Err("upgrade claim mismatch".into()),
+            None => &canonical,
+        };
         let digest = hash(source.as_bytes());
-        checked_request_base(&source, &digest, &approved)?;
+        checked_request_base(source, &digest, &approved)?;
         if approved.base.as_ref().is_none_or(|base| {
             prior.target_build != base.build || prior.package_digest != base.package_sha256
         }) {
             return Err("upgrade base mismatch".into());
         }
-        tx.execute("INSERT INTO requests VALUES (?1,?2,?3,?4,?5,'chat_handoff')",
-            params![s.user, app, request, source, digest]).map_err(|e| e.to_string())?;
+        if queued.is_some() {
+            if tx.execute(
+                "UPDATE requests SET status='chat_handoff' WHERE user=?1 AND app=?2 AND request=?3 AND digest=?4 AND status='chat_claimed'",
+                params![s.user, app, request, digest],
+            ).map_err(|e| e.to_string())? != 1 {
+                return Err("upgrade claim changed".into());
+            }
+        } else {
+            tx.execute("INSERT INTO requests VALUES (?1,?2,?3,?4,?5,'chat_handoff')",
+                params![s.user, app, request, source, digest]).map_err(|e| e.to_string())?;
+        }
         // Preserve the exact proposal even when no Head write completes.
         store_handoff(&tx, &approved, &prior.digest(), package, &v)?;
         base_state("chat_handoff", head, &tx, &s.user, app, request, &approved, package, &v, t)?;
@@ -1551,6 +1571,34 @@ pub(crate) fn verify_confirmed(
     t: &TrustInput<'_>,
     head: &dyn ActivationHead,
 ) -> Result<Record, String> {
+    verify_confirmed_inner(db, ticket, app, request, package, v, t, head, false)
+}
+
+/// An exactly based, pre-build revision may coexist with use of the confirmed page.
+pub(crate) fn verify_confirmed_for_use(
+    db: &Connection,
+    ticket: &Ticket,
+    app: &str,
+    request: &str,
+    package: &[u8],
+    v: &VerifiedPackage,
+    t: &TrustInput<'_>,
+    head: &dyn ActivationHead,
+) -> Result<Record, String> {
+    verify_confirmed_inner(db, ticket, app, request, package, v, t, head, true)
+}
+
+fn verify_confirmed_inner(
+    db: &Connection,
+    ticket: &Ticket,
+    app: &str,
+    request: &str,
+    package: &[u8],
+    v: &VerifiedPackage,
+    t: &TrustInput<'_>,
+    head: &dyn ActivationHead,
+    allow_queued_revision: bool,
+) -> Result<Record, String> {
     if ticket.scope.task != request || ticket.scope.resource != app {
         return Err("protected request scope mismatch".into());
     }
@@ -1578,6 +1626,11 @@ pub(crate) fn verify_confirmed(
         &record,
         &pending_digest,
     )?;
+    let queued = if allow_queued_revision {
+        unstaged_revision(db, &record)?
+    } else {
+        None
+    };
     committed_state(
         db,
         binding.user,
@@ -1589,10 +1642,46 @@ pub(crate) fn verify_confirmed(
         t,
         head,
         &pending_digest,
-        None,
+        queued.as_deref(),
     )?;
     confirm_head_unchanged(head, binding.user, binding.device, &install, &record)?;
     Ok(record)
+}
+
+// A queued prompt has no activation authority. A staged or uncertain publication
+// must still fence the base page, including when the Head still shows the base.
+fn unstaged_revision(db: &Connection, record: &Record) -> Result<Option<String>, String> {
+    let Some((id, source, stored)) = db.query_row(
+        "SELECT request,source,digest FROM requests r
+         WHERE user=?1 AND app=?2 AND status IN ('chat_pending','chat_claimed')
+         AND NOT EXISTS (SELECT 1 FROM candidates c WHERE c.user=r.user AND c.app=r.app AND c.request=r.request)
+         LIMIT 1",
+        params![record.user, record.app],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)),
+    ).optional().map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    if stored != hash(source.as_bytes())
+        || crate::conversation::decode(&source)?.base != Some(BaseVersion {
+            build: record.target_build,
+            package_sha256: record.package_digest.clone(),
+        })
+        || intent_row(db, &record.user, &record.app)?.is_some()
+    {
+        return Err("other build unresolved".into());
+    }
+    for table in ["experimental_handoffs", "experimental_attempts", "experimental_activations"] {
+        if crate::table_exists(db, table)?
+            && db.query_row(
+                &format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE user=?1 AND app=?2 AND request=?3)"),
+                params![record.user, record.app, id],
+                |r| r.get::<_, bool>(0),
+            ).map_err(|e| e.to_string())?
+        {
+            return Err("other build unresolved".into());
+        }
+    }
+    Ok(Some(id))
 }
 
 pub(crate) fn pending_record(approved: &Record) -> Result<Vec<u8>, String> {

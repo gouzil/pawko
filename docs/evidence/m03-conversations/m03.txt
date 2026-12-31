@@ -1,0 +1,39 @@
+Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.11s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-2416fb1e878276a7)
+
+running 8 tests
+test vault::conversation::tests::lock_during_publication_fences_the_snapshot_and_forbids_reset ... ok
+test vault::conversation::tests::locked_revoked_regranted_wrong_identity_and_task_metadata_are_denied ... ok
+test vault::conversation::tests::missing_corrupt_or_replayed_inputs_are_not_empty_books ... ok
+test vault::conversation::tests::read_only_grants_cannot_edit_and_transcript_grants_cannot_cross_scopes ... ok
+test vault::conversation::tests::reopen_original_link_switch_drafts_and_send_in_one_commit ... ok
+test vault::conversation::tests::speech_tracks_original_session_after_selection_and_reopen ... ok
+test vault::conversation::tests::stale_editors_and_duplicate_ids_do_not_bypass_whole_book_cas ... ok
+test vault::conversation::tests::unknown_before_after_publication_and_fences_never_replay_a_send ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.39s
+
+     Running unittests src/bin/pawko-album-gate.rs (<scratch>/target/debug/deps/pawko_album_gate-755891bb5867c64d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gate_binding.rs (<scratch>/target/debug/deps/gate_binding-67e0d236c5e23512)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/native_album_flow.rs (<scratch>/target/debug/deps/native_album_flow-d6e8b7524721ef98)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+     Running tests/native_fd.rs (<scratch>/target/debug/deps/native_fd-47ad5f4334e3e11b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s

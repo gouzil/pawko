@@ -1,0 +1,8 @@
+    Checking pawko-album v0.3.0 (<repo>/shared/album)
+error: P08 synthetic hosts require a debug build
+ --> examples/p08_isolated.rs:2:1
+  |
+2 | compile_error!("P08 synthetic hosts require a debug build");
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `pawko-album` (example "p08-isolated") due to 1 previous error

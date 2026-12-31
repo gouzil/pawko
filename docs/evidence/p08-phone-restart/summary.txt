@@ -1,0 +1,14 @@
+native exit=0 observed_processes=8 java_matches=0 elapsed_s=0.69 sampling_error=None
+native-test exit=0 observed_processes=54 java_matches=0 elapsed_s=4.80 sampling_error=None
+p08 exit=0 observed_processes=4 java_matches=0 elapsed_s=0.19 sampling_error=None
+features exit=0 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+example exit=0 observed_processes=6 java_matches=0 elapsed_s=1.17 sampling_error=None
+outside exit=0 observed_processes=15 java_matches=0 elapsed_s=1.10 sampling_error=None
+default-example exit=101 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+release-example exit=101 observed_processes=1 java_matches=0 elapsed_s=0.07 sampling_error=None
+libpawko_album.rlib bytes=5499544 fixture_marker_hits=0
+libpawko_album.dylib bytes=738296 fixture_marker_hits=0
+libpawko_album.a bytes=23761184 fixture_marker_hits=0
+debug example control matched: P08 rejected command
+host cases=9 actions=86 distinct_pids=86
+ar as awk cc clang env ld perl ranlib sed sh strip uname xcrun
