@@ -8,10 +8,10 @@ enum PawkoVoiceMode: String {
 }
 
 struct PawkoVoiceState {
-    var mode: PawkoVoiceMode = .listening
-    var elapsed = "01:23"
-    var waiting = 2
-    var controlsEnabled = true
+    var mode: PawkoVoiceMode = .off
+    var elapsed = ""
+    var waiting = 0
+    var controlsEnabled = false
 }
 
 private func pawkoLabel(_ text: String, font: NSFont, color: NSColor) -> NSTextField {
@@ -42,13 +42,14 @@ final class PawkoVoiceBar: NSView {
 
     private let statusArea = PawkoRoundedView(background: PawkoTheme.soft, radius: 9)
     private let waveform = PawkoWaveformView()
-    private let statusLabel = pawkoLabel("正在听", font: .systemFont(ofSize: 12, weight: .medium), color: PawkoTheme.ink)
-    private let timerLabel = pawkoLabel("01:23", font: .systemFont(ofSize: 11, weight: .regular), color: PawkoTheme.sub)
+    private let statusLabel = pawkoLabel("", font: .systemFont(ofSize: 12, weight: .medium), color: PawkoTheme.ink)
+    private let timerLabel = pawkoLabel("", font: .systemFont(ofSize: 11, weight: .regular), color: PawkoTheme.sub)
     private let divider = NSView()
     private let interrupt = PawkoButton(title: "打断", style: .plain)
     private let mute = pawkoIconButton("mic.slash", target: nil, action: nil)
     private let end = pawkoIconButton("stop.fill", target: nil, action: nil, tint: PawkoTheme.danger)
     private let enable = PawkoButton(title: "开启语音", image: pawkoSymbol("mic", size: 14), style: .soft)
+    private let unavailable = pawkoLabel("语音空闲", font: .systemFont(ofSize: 12), color: PawkoTheme.third)
     private(set) var currentState = PawkoVoiceState()
 
     init() {
@@ -106,10 +107,11 @@ final class PawkoVoiceBar: NSView {
         enable.setAccessibilityLabel("开启语音")
         enable.horizontalPadding = 10
         enable.heightAnchor.constraint(equalToConstant: 29).isActive = true
+        unavailable.setAccessibilityLabel("语音空闲")
 
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let stack = NSStackView(views: [statusArea, divider, spacer, interrupt, mute, end, enable])
+        let stack = NSStackView(views: [statusArea, divider, spacer, interrupt, mute, end, enable, unavailable])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 6
@@ -134,10 +136,12 @@ final class PawkoVoiceBar: NSView {
         interrupt.isHidden = !(value.mode == .speaking)
         mute.isHidden = !active
         end.isHidden = !active
-        enable.isHidden = active
+        enable.isHidden = active || !value.controlsEnabled
+        unavailable.isHidden = active || value.controlsEnabled
         waveform.active = value.mode == .listening || value.mode == .speaking
-        statusLabel.stringValue = value.mode == .muted ? "已静音" : (value.mode == .speaking ? "播报中" : "正在听")
+        statusLabel.stringValue = value.mode == .muted ? "已静音" : (value.mode == .speaking ? "播报中" : (value.mode == .listening ? "正在听" : ""))
         timerLabel.stringValue = value.elapsed
+        timerLabel.isHidden = value.elapsed.isEmpty
         mute.image = pawkoSymbol(value.mode == .muted ? "mic" : "mic.slash", size: 15)
         mute.refresh()
         mute.tintOverride = value.mode == .muted ? PawkoTheme.hot : PawkoTheme.sub
@@ -229,37 +233,6 @@ final class PawkoNavRow: NSView {
     }
 }
 
-final class PawkoDeviceRow: NSView {
-    init(symbol: String, name: String, online: Bool) {
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        heightAnchor.constraint(equalToConstant: 28).isActive = true
-        let icon = PawkoIconView(symbol: symbol, size: 15, tint: PawkoTheme.sub)
-        let label = pawkoLabel(name, font: .systemFont(ofSize: 11.7), color: PawkoTheme.sub)
-        let dot = NSView()
-        dot.wantsLayer = true
-        dot.layer?.backgroundColor = (online ? PawkoTheme.green : PawkoTheme.third).cgColor
-        dot.layer?.cornerRadius = 3
-        dot.translatesAutoresizingMaskIntoConstraints = false
-        dot.widthAnchor.constraint(equalToConstant: 6).isActive = true
-        dot.heightAnchor.constraint(equalToConstant: 6).isActive = true
-        addSubview(icon)
-        addSubview(label)
-        addSubview(dot)
-        NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
-            icon.centerYAnchor.constraint(equalTo: centerYAnchor),
-            label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 7),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: dot.leadingAnchor, constant: -7),
-            dot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
-            dot.centerYAnchor.constraint(equalTo: centerYAnchor)
-        ])
-    }
-
-    required init?(coder: NSCoder) { nil }
-}
-
 final class PawkoNavView: NSView {
     var onSelect: ((Int) -> Void)?
     var onProfile: (() -> Void)?
@@ -332,14 +305,6 @@ final class PawkoNavView: NSView {
         divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
         stack.addArrangedSubview(divider)
         stack.setCustomSpacing(12, after: divider)
-
-        let caption = pawkoLabel("我的设备", font: .systemFont(ofSize: 11, weight: .regular), color: PawkoTheme.third)
-        caption.translatesAutoresizingMaskIntoConstraints = false
-        caption.widthAnchor.constraint(equalToConstant: 174).isActive = true
-        stack.addArrangedSubview(caption)
-        stack.addArrangedSubview(PawkoDeviceRow(symbol: "laptopcomputer", name: "MacBook Pro", online: true))
-        stack.addArrangedSubview(PawkoDeviceRow(symbol: "iphone", name: "Redmi K30", online: true))
-        stack.addArrangedSubview(PawkoDeviceRow(symbol: "desktopcomputer", name: "Mac mini", online: false))
 
         let flexible = NSView()
         flexible.setContentHuggingPriority(.defaultLow, for: .vertical)
@@ -545,19 +510,11 @@ final class PawkoMenuContentView: NSView {
         footer.layer?.borderColor = PawkoTheme.line.cgColor
         footer.translatesAutoresizingMaskIntoConstraints = false
         addSubview(footer)
-        let dot = NSView()
-        dot.wantsLayer = true
-        dot.layer?.backgroundColor = PawkoTheme.green.cgColor
-        dot.layer?.cornerRadius = 3
-        dot.translatesAutoresizingMaskIntoConstraints = false
-        dot.widthAnchor.constraint(equalToConstant: 6).isActive = true
-        dot.heightAnchor.constraint(equalToConstant: 6).isActive = true
-        let online = pawkoLabel("2 台在线", font: .systemFont(ofSize: 12), color: PawkoTheme.sub)
         let home = PawkoButton(title: "打开首页", image: pawkoSymbol("chevron.right", size: 11), style: .plain)
         home.target = self
         home.action = #selector(homeTapped)
         home.imagePosition = .imageTrailing
-        let footerStack = NSStackView(views: [dot, online, NSView(), home])
+        let footerStack = NSStackView(views: [NSView(), home])
         footerStack.orientation = .horizontal
         footerStack.alignment = .centerY
         footerStack.spacing = 7
@@ -646,7 +603,7 @@ final class PawkoCompanionContentView: NSView {
     let voiceBar = PawkoVoiceBar()
     let chatHost = NSView()
     let inputBar = PawkoInputBar()
-    private let waitingButton = PawkoButton(title: "待确认 2", style: .plain)
+    private let waitingButton = PawkoButton(title: "待确认 0", style: .plain)
 
     init() {
         super.init(frame: .zero)
@@ -661,6 +618,7 @@ final class PawkoCompanionContentView: NSView {
         waitingButton.target = self
         waitingButton.action = #selector(waitingTapped)
         waitingButton.horizontalPadding = 4
+        waitingButton.isHidden = true
         waitingButton.setAccessibilityLabel("查看待确认任务")
         let expand = pawkoIconButton("arrow.up.right.square", target: self, action: #selector(expandTapped))
         let close = pawkoIconButton("xmark", target: self, action: #selector(closeTapped))
@@ -725,6 +683,7 @@ final class PawkoCompanionContentView: NSView {
     required init?(coder: NSCoder) { nil }
 
     func setWaiting(_ count: Int) {
+        waitingButton.isHidden = count == 0
         waitingButton.title = "待确认 \(count)"
         waitingButton.refresh()
     }

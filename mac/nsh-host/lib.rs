@@ -41,6 +41,15 @@ fn payload(intent:Intent,current:&Value)->Option<String> {
         }
     }
 }
+fn confirm_message(current:&Value)->Option<String> {
+    let snapshot:Snapshot=serde_json::from_value(current.get("snapshot")?.clone()).ok()?;
+    payload(Intent::ConfirmExport {
+        task_id:snapshot.task_id,
+        expected_term:snapshot.term,
+        expected_revision:snapshot.revision,
+        view_id:snapshot.view_id,
+    },current)
+}
 
 #[no_mangle]
 pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback, context:*mut c_void)->u64 {
@@ -79,12 +88,27 @@ pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback,
 pub unsafe extern "C" fn pawko_nsh_update(id:u64,json_value:*const c_char)->bool {
     if json_value.is_null(){return false;}
     let Ok(text)=unsafe{CStr::from_ptr(json_value)}.to_str() else{return false;};
-    let Ok(value)=serde_json::from_str::<Value>(text) else{return false;};
-    if !value.is_null() && value.get("snapshot").cloned().and_then(|v|serde_json::from_value::<Snapshot>(v).ok()).is_none(){return false;}
+    let Ok(mut value)=serde_json::from_str::<Value>(text) else{return false;};
+    if !value.is_null() {
+        if value.get("snapshot").cloned().and_then(|v|serde_json::from_value::<Snapshot>(v).ok()).is_none(){return false;}
+        if let Some(object)=value.as_object_mut(){object.insert("shell_confirm".into(),Value::Bool(true));}
+    }
     VIEWS.with(|views|{
         let views=views.borrow();let Some(view)=views.get(&id) else{return false;};
         let Ok(mut snapshot)=view.bridge.snapshot.lock() else{return false;};*snapshot=value;
         view.app.host().send("album.changed",json!(null)).is_ok()
+    })
+}
+#[no_mangle]
+pub extern "C" fn pawko_nsh_confirm(id:u64)->bool {
+    VIEWS.with(|views|{
+        let views=views.borrow();let Some(view)=views.get(&id) else{return false;};
+        let Ok(snapshot)=view.bridge.snapshot.lock() else{return false;};
+        let Some(message)=confirm_message(&snapshot) else{return false;};
+        let Ok(text)=CString::new(message) else{return false;};
+        let request=NEXT.fetch_add(1,Ordering::Relaxed);
+        (view.bridge.callback)(view.bridge.context as *mut c_void,id,request,text.as_ptr());
+        true
     })
 }
 #[no_mangle]
@@ -115,5 +139,10 @@ mod tests {
         assert!(payload(select(3,2),&state).is_some());
         assert!(payload(select(2,2),&state).is_none());
         assert!(payload(select(3,4),&state).is_none());
+        let confirm=Intent::ConfirmExport{task_id:"task".into(),expected_term:2,expected_revision:3,view_id:"view".into()};
+        assert_eq!(payload(confirm,&state).as_deref(),Some("confirm|task|2|3|view|0"));
+        assert_eq!(confirm_message(&state).as_deref(),Some("confirm|task|2|3|view|0"));
+        let stale=Intent::ConfirmExport{task_id:"task".into(),expected_term:2,expected_revision:2,view_id:"view".into()};
+        assert!(payload(stale,&state).is_none());
     }
 }

@@ -6,7 +6,7 @@ type Snapshot = {
   status: "review" | "running" | "paused" | "pause_pending" | "stop_unconfirmed" | "waiting_transfer" | "authorization_required" | "verifying" | "done" | "cancelled" | "failed";
   cover: number; count: number; confirmed: boolean; receipt: { digest: string } | null;
 };
-type AlbumView = { snapshot: Snapshot; preview_data_uri?: string; result_label?: string };
+type AlbumView = { snapshot: Snapshot; preview_data_uri?: string; result_label?: string; shell_confirm?: boolean };
 type Intent =
   | { type: "select_cover"; task_id: string; expected_term: number; expected_revision: number; view_id: string; cover: number }
   | { type: "confirm_export"; task_id: string; expected_term: number; expected_revision: number; view_id: string };
@@ -19,7 +19,8 @@ const labels: Record<Snapshot["status"], string> = {
 function valid(value: any): value is AlbumView {
   const s = value?.snapshot;
   return !!s && (value.preview_data_uri == null || typeof value.preview_data_uri === "string") &&
-    (value.result_label == null || typeof value.result_label === "string") && typeof s.task_id === "string" && s.task_id.length > 0 &&
+    (value.result_label == null || typeof value.result_label === "string") &&
+    (value.shell_confirm == null || typeof value.shell_confirm === "boolean") && typeof s.task_id === "string" && s.task_id.length > 0 &&
     typeof s.owner_id === "string" && s.owner_id.length > 0 &&
     typeof s.executing_device === "string" && s.executing_device.length > 0 &&
     Number.isSafeInteger(s.term) && s.term >= 1 && typeof s.view_id === "string" && s.view_id.length > 0 &&
@@ -85,11 +86,13 @@ function Album() {
             )}</Each>
           </View>
           <Text>{value().result_label || "结果保存在执行设备的私有存档"}</Text>
-          <Button accessibilityLabel="确认导出" disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
-            onPress={() => submit({ type: "confirm_export", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id })}
-            class="rounded-lg bg-primary px-4 py-3 disabled:opacity-50">
-            <Text class="text-primary-foreground">确认导出</Text>
-          </Button>
+          <If when={!value().shell_confirm}>
+            <Button accessibilityLabel="确认导出" disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
+              onPress={() => submit({ type: "confirm_export", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id })}
+              class="rounded-lg bg-primary px-4 py-3 disabled:opacity-50">
+              <Text class="text-primary-foreground">确认导出</Text>
+            </Button>
+          </If>
         </View>
       )}</If>
     </View>

@@ -11,14 +11,37 @@ just build-pawko-main
 just build-pawko-companion
 just mac-shell-test
 just window-test
+just native-test
 ```
 
-`just mac-shell-test` 使用合成任务、合成渐变封面和本地窗口，不调用模型、麦克风、网络或真实账号；`--shots` 只在显式传入时调用系统窗口截图。`window-test` 使用受控窗口检查系统取窗授权与单次使用边界。
+`just mac-shell-test` 使用合成任务、合成渐变封面、合成 `fixture-device` 和本地窗口，不调用模型、麦克风、网络或真实账号；`--shots` 只在显式传入时调用系统窗口截图。`window-test` 使用受控窗口检查系统取窗授权与单次使用边界。`native-test` 跑共享相册 Rust 库测试。
+
+本轮定向断言覆盖：
+
+- B 相册只保留一个可见的“确认导出”，且底栏经 Rust `pawko_nsh_confirm` 复用 `album.intent` 的校验与 `nsh-action` 输出，不发射通用 `action` 绕过。
+- A 菜单选中项使用首页 `page 0`，徽标计数与任务分组都从同一个 `taskGroup` 判定。
+- 发布态默认语音为 `off`、计时为空、设备列表和在线数不显示；测试同时检查产品源码不含 `01:23`、`MacBook Pro`、`Redmi K30`、`Mac mini`、`2 台在线` 等编造值。
+- 壳层回退任务行/详情/封面实际应用 13px 任务字、20px 照片字、53px 行高和 11px 封面圆角。
 
 ## 主题
 
-共享主题文件 `shared/theme/mac.json` 提供 NSH 的深色令牌：`#202021` 纸面、`#242426` 主区、`#19191bd9` 侧栏、`#ffae72` 高亮、`#ff9b55` 主操作、`#60d5a0` 成功状态。Swift 壳层的字体、圆角与间距在 `mac/PawkoTheme.swift` 中保持同一组值。
+共享主题文件 `shared/theme/mac.json` 提供 NSH 的深色令牌：`#202021` 纸面、`#242426` 主区、`#19191bd9` 侧栏、`#ffae72` 高亮、`#ff9b55` 主操作、`#60d5a0` 成功状态。Swift 壳层 `mac/PawkoTheme.swift` 提供品牌 19px、导航与任务标题 13px、照片标题 20px、任务行 53px、封面圆角 11px。
+
+这些字体、行高和圆角只接入壳层自己渲染的回退元素：任务列表回退按钮、详情标题、封面图。`shared/task-ui`、`shared/album-ui`、`shared/conversation-ui` 的内部排版、行高和封面形态仍由共享页面自身决定，本轮没有重做其视觉，属于第二阶段；其中共享相册页只增加了宿主拥有确认动作时的重复按钮抑制，不改变默认布局和主题。
+
+## 导出与菜单
+
+- 相册的确认导出只由 B 底栏提供。Mac 宿主在 `album.snapshot` 中注入 `shell_confirm: true`，共享相册页据此不渲染自己的“确认导出”；底栏调用 Rust `pawko_nsh_confirm`，由同一份 `payload` 校验生成 `confirm|...` 并经 `nsh-action` 发出。NSH 不可用时回退相册详情不提供确认导出，保持失败关闭。
+- A 菜单的任务选中项固定写入首页 `page 0`，并切回首页显示；菜单列表的分组和首页徽标都从 `taskGroup(card)` 派生。等待确认同时检查标题、正文和动作，正在做同时检查标题和“暂停任务”动作。
+
+## 语音与设备
+
+当前分支没有接入真实音频采集/播放或 Rust 语音控制状态。发布态语音默认为 `off`、计时为空、控制禁用，界面显示“语音空闲”；`voiceAction` 只向宿主发出 `mute`/`resume`/`end`/`interrupt`/`enable` 事件，不乐观改成正在听或已静音，等待宿主 `voice`/`voicecontrols` 状态更新。关闭窗口、隐藏 C 或发出静音事件都不会改变任务代次或暂停任务。
+
+设备清单和在线数没有 Rust 宿主真实状态来源，本轮不显示编造的设备或在线数；设备页入口仍在导航中，设备状态接入属于后续工作。
 
 ## 边界
 
-本轮只补正式壳层和共享主题，没有重做 `shared/task-ui`、`shared/conversation-ui`、`shared/album-ui` 的内部页面视觉，也没有改个人生成页。设计图中任务卡图标、单项暂停按钮、聊天气泡、相册封面叠字/缩略图带仍由共享页面后续实现。真实系统目录授权、正式鉴权、真实照片、真实麦克风/扬声器、模型、双端真机与多桌面/全屏行为均未验证。
+本轮只补正式壳层、壳层必需的共享主题和相册确认去重，没有重做 `shared/task-ui`、`shared/conversation-ui`、`shared/album-ui` 的内部页面视觉，也没有改个人生成页。设计图中任务卡图标、单项暂停按钮、聊天气泡、相册封面叠字/缩略图带仍由共享页面后续实现。
+
+未验证项：真实系统目录授权、正式鉴权、真实照片、真实麦克风与扬声器、真实模型、双端真机、多显示器/全屏、系统菜单栏在真实桌面会话中的交互、共享页面的第二阶段视觉。上述项目不能用合成截图或本地测试代替。

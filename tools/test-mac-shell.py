@@ -13,6 +13,9 @@ import zlib
 from pathlib import Path
 
 
+ROOT = Path(__file__).resolve().parent.parent
+
+
 def png(width=640, height=360):
     rows = []
     for y in range(height):
@@ -38,12 +41,17 @@ class Driver:
         self.process = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, text=True, bufsize=1)
         self.events = queue.Queue()
+        self.history = []
+        self.history_lock = threading.Lock()
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
         for line in self.process.stdout:
             kind, value = line.rstrip("\n").split("\t", 1)
-            self.events.put((kind, base64.b64decode(value).decode()))
+            decoded = (kind, base64.b64decode(value).decode())
+            with self.history_lock:
+                self.history.append(decoded)
+            self.events.put(decoded)
 
     def send(self, kind, value=""):
         self.process.stdin.write(encoded(kind, value))
@@ -62,6 +70,14 @@ class Driver:
 
     def report(self, timeout=20):
         return self.wait(lambda kind, _: kind == "test-report", timeout)[1]
+
+    def mark(self):
+        with self.history_lock:
+            return len(self.history)
+
+    def since(self, mark):
+        with self.history_lock:
+            return self.history[mark:]
 
     def close(self):
         if self.process.stdin:
@@ -93,6 +109,16 @@ def window_ids(driver):
     return result
 
 
+def assert_product_source():
+    sources = [ROOT / "mac/Main.swift", ROOT / "mac/PawkoShellViews.swift", ROOT / "mac/PawkoTheme.swift"]
+    text = "\n".join(path.read_text() for path in sources)
+    for forbidden in ("01:23", "MacBook Pro", "Redmi K30", "Mac mini", "2 台在线", "待确认 2"):
+        assert forbidden not in text, f"fabricated product default remains: {forbidden}"
+    for token in ("taskFont", "photoFont", "rowHeight", "coverRadius"):
+        assert text.count(token) >= 2, f"theme token is declared but not applied: {token}"
+    assert "pawko_nsh_confirm" in (ROOT / "mac/nsh-host/lib.rs").read_text()
+
+
 def main():
     binary = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "./build/PawkoMainTest"
     companion = "--companion" in sys.argv
@@ -107,6 +133,7 @@ def main():
         "accent1": "#ff9b55", "green": "#60d5a0"
     }.items():
         assert theme[name] == value, (name, theme[name])
+    assert_product_source()
 
     driver = Driver(binary)
     try:
@@ -122,8 +149,18 @@ def main():
             ids = window_ids(driver)
             assert ids["B"] == 0 and ids["C"] > 0, ids
             driver.send("test-voice-state")
-            assert driver.report() == "listening|01:23|0|0|"
-            print("MAC_COMPANION_TEST_OK C-only entry shares the shell state")
+            assert driver.report() == "off||0|0|"
+            driver.send("test-voice-bars")
+            assert driver.report() == "off|;off|;off|"
+            driver.send("test-mute")
+            driver.wait(lambda kind, value: kind == "mute" and value == "mute")
+            driver.send("test-voice-state")
+            assert driver.report() == "off||0|0|"
+            driver.send("test-enable-voice")
+            driver.wait(lambda kind, value: kind == "voice" and value == "enable")
+            driver.send("test-voice-state")
+            assert driver.report() == "off||0|0|"
+            print("MAC_COMPANION_TEST_OK C-only entry shares idle shell state without optimistic voice")
             return
         image = "data:image/png;base64," + base64.b64encode(png()).decode()
         cards = [
@@ -138,9 +175,8 @@ def main():
             parts = [title, body, kind, card_id] + actions
             driver.send("card", "|".join(base64.b64encode(item.encode()).decode() for item in parts))
         driver.send("end", "1")
-        driver.send("voice", json.dumps({"mode": "listening", "elapsed": "01:23", "waiting": 2, "controls": True}))
         snapshot = {
-            "snapshot": {"task_id": "album-1", "owner_id": "local-user", "executing_device": "MacBook Pro",
+            "snapshot": {"task_id": "album-1", "owner_id": "local-user", "executing_device": "fixture-device",
                          "term": 1, "revision": 1, "view_id": "view-1", "status": "review", "cover": 1,
                          "count": 12, "confirmed": False, "receipt": None},
             "preview_data_uri": image, "result_label": "仅存本机 · 图片 / 旅行相册"
@@ -157,7 +193,12 @@ def main():
         driver.wait(lambda kind, _: kind == "select")
 
         driver.send("test-voice-state")
-        assert driver.report() == "listening|01:23|2|5|1"
+        assert driver.report() == "off||2|5|1"
+        driver.send("test-voice-bars")
+        assert driver.report() == "off|;off|;off|"
+        time.sleep(0.5)
+        driver.send("test-confirm-entries")
+        assert driver.report() == "1"
         ids = window_ids(driver)
         assert ids["B"] > 0 and ids["A"] == 0 and ids["C"] == 0
         if shots:
@@ -180,6 +221,25 @@ def main():
         assert panel_x <= status_x <= panel_x + panel_w + 30, (panel, status)
         assert panel_y + panel_h <= status_y + 2, (panel, status)
 
+        driver.send("test-nav", "2")
+        driver.send("test-select", "1,2")
+        time.sleep(0.3)
+        driver.send("test-menu-payload")
+        menu = json.loads(driver.report())
+        assert menu["selected"] == 0, menu
+        assert [card["group"] for card in menu["cards"]] == ["等你确认", "", "正在做", "", ""], menu
+        driver.send("test-selection")
+        assert driver.report() == "0|2|2"
+        driver.send("test-menu-select", "1")
+        assert driver.report() == "menu-selected"
+        driver.send("test-selection")
+        assert driver.report() == "1|2|0"
+        driver.send("test-menu-payload")
+        menu = json.loads(driver.report())
+        assert menu["selected"] == 1, menu
+        driver.send("test-select", "1,0")
+        time.sleep(0.2)
+
         driver.send("test-show-c")
         time.sleep(0.5)
         ids = window_ids(driver)
@@ -187,30 +247,68 @@ def main():
         if shots:
             capture(ids["C"], shots / "C-companion.png")
 
+        driver.send("test-show-b")
+        time.sleep(0.5)
+        driver.send("test-confirm-entries")
+        assert driver.report() == "1"
+        mark = driver.mark()
+        driver.send("test-primary-action")
+        _, action = driver.wait(lambda kind, _: kind == "nsh-action")
+        request, message = action.split("|", 1)
+        assert message == "confirm|album-1|1|1|view-1|0", action
+        assert not any(kind == "action" for kind, _ in driver.since(mark)), "album export bypassed Rust album.intent"
+        driver.send("nsh-reply", f"{request},1")
+
+        driver.send("test-select", "1,0")
+        time.sleep(0.2)
+        driver.send("test-force-fallback")
+        assert driver.report() == "fallback"
+        driver.send("test-theme-applied")
+        assert driver.report() == "13|20|53|11"
+
         driver.send("test-hide")
         time.sleep(0.3)
         driver.send("test-voice-state")
-        assert driver.report() == "listening|01:23|2|5|1"
+        assert driver.report() == "off||2|5|1"
         driver.send("test-visible")
         assert driver.report() == "hidden"
 
+        driver.send("voice", json.dumps({"mode": "listening", "controls": True}))
+        driver.send("test-voice-state")
+        assert driver.report() == "listening||2|5|1"
+        driver.send("test-voice-bars")
+        assert driver.report() == "listening|;listening|;listening|"
+        driver.send("test-hide-c")
+        driver.send("test-voice-state")
+        assert driver.report() == "listening||2|5|1"
         driver.send("test-mute")
         driver.wait(lambda kind, value: kind == "mute" and value == "mute")
         driver.send("test-voice-state")
-        assert driver.report() == "muted|01:23|2|5|1"
-        driver.send("test-resume")
+        assert driver.report() == "listening||2|5|1"
+        driver.send("voice", json.dumps({"mode": "muted", "controls": True}))
         driver.send("test-voice-state")
-        assert driver.report() == "listening|01:23|2|5|1"
+        assert driver.report() == "muted||2|5|1"
+        driver.send("test-resume")
+        driver.wait(lambda kind, value: kind == "mute" and value == "resume")
+        driver.send("test-voice-state")
+        assert driver.report() == "muted||2|5|1"
+        driver.send("voice", json.dumps({"mode": "listening", "controls": True}))
+        driver.send("test-voice-state")
+        assert driver.report() == "listening||2|5|1"
+        driver.send("voice", json.dumps({"mode": "off", "controls": True}))
+        driver.send("test-enable-voice")
+        driver.wait(lambda kind, value: kind == "voice" and value == "enable")
+        driver.send("test-voice-state")
+        assert driver.report() == "off||2|5|1"
 
         driver.send("test-companion-input", "草稿保留")
         driver.wait(lambda kind, value: kind == "draft" and value.endswith("草稿保留"))
-        driver.send("test-hide-c")
         driver.send("test-voice-state")
-        assert driver.report() == "listening|01:23|2|5|1"
+        assert driver.report() == "off||2|5|1"
     finally:
         driver.close()
 
-    print("MAC_SHELL_TEST_OK A/B/C shared tasks and voice; close/mute preserve task generation")
+    print("MAC_SHELL_TEST_OK A/B/C share tasks and host voice; single Rust export; honest idle state")
 
 
 if __name__ == "__main__":
