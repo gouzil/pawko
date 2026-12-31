@@ -594,7 +594,8 @@ impl Album {
         ] {
             policy.grant(scope(id, a));
         }
-        if id == ID && matches!(upgrade::phase().as_str(), "rollback" | "agent-audit" | "scheduler-audit") {
+        // The cold fixture explicitly supplies denied directory access. Policy is process-local.
+        if id == ID && matches!(upgrade::phase().as_str(), "rollback" | "agent-audit" | "scheduler-audit" | "auth-reopen" | "auth-audit") {
             policy.revoke(&scope(ID, "export.write"));
         }
         let provider = Provider::open(id, &policy)?;
@@ -639,17 +640,28 @@ impl Album {
         } else {
             let mut t = vault.restore(id).map_err(|_| ())?;
             let mode = upgrade::phase();
-            if matches!(mode.as_str(), "agent-audit" | "scheduler-audit") {
+            if matches!(mode.as_str(), "agent-audit" | "scheduler-audit" | "auth-audit") {
                 if t.snapshot().status != Status::Done || t.snapshot().cover != 2 ||
                     !t.snapshot().confirmed { return Err(()); }
                 if mode == "scheduler-audit" {
                     album_control::scheduler_state(&t, "priority", Status::Done)?;
+                } else if mode == "auth-audit" {
+                    if t.draft() != "test-private-index-draft" || t.progress() != 2
+                        || policy.authorize(&scope(ID, "export.write")).is_some() { return Err(()); }
+                    policy.revoke(&scope(ID, "album.read"));
                 } else if t.lease().agent() != "date-first" { return Err(()); }
                 // Reopen needs a fresh view checkpoint even for authenticated receipt delivery.
                 t.rebind_view(&policy, &scope(id, "session.rebind"), 1, t.snapshot().revision,
-                    if mode == "scheduler-audit" { "receipt-readback" } else { "agent-readback" }.into(),
+                    if mode == "agent-audit" { "agent-readback" } else { "receipt-readback" }.into(),
                     |t| vault.checkpoint(t).map_err(|_| ())).map_err(|_| ())?;
                 return Ok(Self { task: t, vault, policy, provider, preview: vec![], writes: 0 });
+            }
+            if mode == "auth-reopen" {
+                // Inspect the sealed review before rebind or regeneration of its preview.
+                let state = t.snapshot();
+                if version(id)? != 3 || state.revision != 4 || state.confirmed || state.receipt.is_some()
+                    || t.draft() != "test-private-index-draft" || t.progress() != 2
+                    || !t.plan().is_some_and(|p| p.order() == [0, 1]) { return Err(()); }
             }
             let pending = matches!(mode.as_str(), "reconcile" | "scheduler-offline" | "scheduler-query");
             let expected = if mode == "voice-cold" { Status::Paused } else { Status::Review };
@@ -810,6 +822,9 @@ impl Album {
         if outcome != WriteOutcome::Written || self.writes != 1 {
             return Err(());
         }
+        if upgrade::phase() == "auth-reopen" {
+            eprintln!("NATIVE_P07_CONFIRM digest={digest} writes={} readback=1", self.writes);
+        }
         Ok(true)
     }
     // Separate from task.read. Only the writer verifies the encrypted HTML.
@@ -859,6 +874,9 @@ impl Album {
         let (cover, _) = image.split_once('"').ok_or(())?;
         if cover != PHOTOS[1] {
             return Err(());
+        }
+        if matches!(upgrade::phase().as_str(), "auth-reopen" | "auth-audit") {
+            eprintln!("NATIVE_P07_READ digest={digest} bytes={} cover=2", data.len());
         }
         if upgrade::phase().starts_with("scheduler-") {
             eprintln!("NATIVE_P04_RESULT digest={digest} bytes={} deliveries=1 cover=2", data.len());
@@ -1073,13 +1091,30 @@ impl Trial {
                     "auth-approved" => self.response = Some(Response::Approved),
                     "auth-delay" => self.delay = true,
                     "auth-callback" => {
-                        let (id, grant) = self.pending.take().ok_or(())?;
+                        let Some((id, grant)) = self.pending.take() else {
+                            return Ok(json!({"accepted":false,"reason":"NoPending"}));
+                        };
                         let accepted = grant.current(
                             &album.policy,
                             &scope(ID, "export.write"),
                             &id.to_string(),
                         ) && album.approve(self.reviews.get(&id).ok_or(())?)?;
                         return Ok(json!({"accepted":accepted}));
+                    }
+                    "auth-review" => {
+                        album.check_preserved()?;
+                        if album.policy.authorize(&scope(ID, "export.write")).is_some()
+                            || album.task.preview_binding().is_none() { return Err(()); }
+                        let s = album.task.snapshot();
+                        return Ok(json!({
+                            "cover": s.cover,
+                            "progress": album.task.progress(),
+                            "confirmed": s.confirmed,
+                            "receipt": s.receipt.is_some(),
+                            "writes": album.writes,
+                            "reviews": self.reviews.len(),
+                            "pending": self.pending.is_some(),
+                        }));
                     }
                     "auth-empty" => {
                         for id in [ID, OTHER, EXTRA] {
@@ -1150,15 +1185,18 @@ impl Trial {
                         {
                             return Err(());
                         }
+                        let Some(grant) = album.policy.authorize(&scope(ID, "export.write")) else {
+                            return Ok(json!({"denied":true}));
+                        };
                         let review = Review {
                             state: album.task.snapshot().clone(),
-                            grant: album
-                                .policy
-                                .authorize(&scope(ID, "export.write"))
-                                .ok_or(())?,
+                            grant,
                             token: album.task.lease().token(),
                         };
-                        let id = crate::NEXT.fetch_add(1, Ordering::Relaxed);
+                        // Tickets are process-local; offset by PID so a reopened
+                        // process never reuses a retired ticket id.
+                        let id = crate::NEXT.fetch_add(1, Ordering::Relaxed)
+                            | ((std::process::id() as u64) << 32);
                         self.reviews.insert(id, review);
                         return Ok(json!({"ticket":id}));
                     }

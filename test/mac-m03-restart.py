@@ -171,7 +171,7 @@ def check_directories(run):
             raise SystemExit("View data directory was not private")
 
 
-def run(phase, marker, album_dir=None, voice_anchor=None):
+def run(phase, marker, album_dir=None, voice_anchor=None, old_ticket=None):
     env = dict(os.environ, TMPDIR=str(album_dir or RUN))
     env.pop("PAWKO_M03_PHASE", None)
     env.pop("PAWKO_M02_PHASE", None)
@@ -180,11 +180,13 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
         env["PAWKO_M03_PHASE"] = phase
     else:
         env["PAWKO_M02_PHASE"] = phase
+    if old_ticket is not None:
+        env["PAWKO_P07_OLD_TICKET"] = str(old_ticket)
     initialize = phase in ("voice-switch", "voice-cross", "voice-interview", "agent-switch")
     if voice_anchor is not None:
         env["PAWKO_M03_PHASE"] = "create" if initialize else "voice-reopen"
     profile = PROFILE
-    if phase in ("agent-audit", "scheduler-offline", "scheduler-query", "scheduler-audit"):
+    if phase in ("auth-audit", "agent-audit", "scheduler-offline", "scheduler-query", "scheduler-audit"):
         if phase == "scheduler-offline":
             # Emulate loss of the result endpoint, not loss of the task vault.
             result, = album_dir.glob("m02-*/body/out_*")
@@ -256,7 +258,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
                 require(sum(line.startswith(tag) for line in lines) == 1, "P09 marker " + tag)
             if phase == "resume":
                 require(any(line.startswith("NATIVE_M02_MENU_PASS") for line in lines), "callback checks")
-            return
+            return process.pid, lines
         if phase == "verify":
             panel = ("NATIVE_PANEL_SKIPPED",) if os.environ.get("PAWKO_SKIP_PANEL") == "1" else (
                 "NATIVE_PANEL_CANCEL_PASS", "NATIVE_PANEL_STALE_PASS")
@@ -266,7 +268,7 @@ def run(phase, marker, album_dir=None, voice_anchor=None):
         return changes
 
 
-if not any(os.environ.get(key) == "1" for key in ("PAWKO_M05_ONLY", "PAWKO_P03_ONLY", "PAWKO_P04_ONLY")):
+if not any(os.environ.get(key) == "1" for key in ("PAWKO_M05_ONLY", "PAWKO_P03_ONLY", "PAWKO_P04_ONLY", "PAWKO_P07_ONLY")):
     require(run("create", "NATIVE_M03_SAVED") > 0 and current_head()[:1] == b"V" and old_callbacks != bytes(16),
             "missing protected publication")
     saved = fingerprints()
@@ -583,6 +585,46 @@ def test_voice():
     print("NATIVE_P06_DISK_PASS pending=1 cover=2 claims=10 replay_segments=0 exports=0")
 
 
+def test_auth_restart():
+    for phase in ("auth-before", "auth-after"):
+        root = Path(RUN) / phase
+        root.mkdir(mode=0o700)
+        pids = []
+
+        def launch(mode, signal, head, writes, ticket=None):
+            pid, events = run(mode, f"NATIVE_M02_PASS {signal} checkpoints={head} other=2 writes={writes}",
+                              root, old_ticket=ticket)
+            require(pid not in pids, "P07 same process")
+            pids.append(pid)
+            return [line for line in events if line.startswith("NATIVE_P07_")]
+
+        first = launch(phase, "revoked-pending", 3, 0)
+        require(len(first) == 1 and first[0].startswith(f"NATIVE_P07_STOP {phase} "), "P07 order")
+        old = int(first[0].split("ticket=")[1].split()[0])
+        saved = album_files(root)
+        require(len(saved) == 6 and not any(p.name.startswith("out_") for p in saved), "P07 before exit")
+        resumed = launch("auth-reopen", "export-one-result-cover-2", 8, 1, old)
+        require([s.split()[0] for s in resumed] == ["NATIVE_P07_REVIEW", "NATIVE_P07_RECOVER",
+                "NATIVE_P07_CONFIRM", "NATIVE_P07_READ"], "P07 event order")
+        sealed = album_files(root)
+        outputs = [k for k in sealed if k.name.startswith("out_")]
+        require(len(outputs) == 1 and sum(k.name.startswith("task_") for k in sealed) == 2,
+                "P07 export and independent task")
+        result, = outputs
+        owner = result.parts[0]
+        require(result.name == "out_" + owner[4:] and result.parts[1] == "body" and sealed[result][2]
+                and all(saved[k] == sealed[k] for k in saved if k.parts[0] != owner), "P07 wrong output")
+        audit = launch("auth-audit", "export-one-result-cover-2", 9, 0, old)
+        require(audit == [resumed[-1]], "P07 independent digest or cover")
+        checked = album_files(root)
+        require(sealed.keys() == checked.keys() and checked[result] == sealed[result]
+                and all(checked[k] == sealed[k] for k in sealed if k.parts[0] != owner), "P07 audit wrote")
+        launch("verify", "metadata-only-reopen", 9, 0)
+        require(album_files(root) == checked, "P07 metadata changed state")
+        print("NATIVE_P07_COLD_PASS", phase, "pids", pids, "outputs=1 same_inode_mtime_bytes=1",
+              "size", len(checked[result][2]), "sha256", hashlib.sha256(checked[result][2]).hexdigest())
+
+
 def test_scheduler():
     root = Path(RUN) / "p04"
     started = time.monotonic_ns()
@@ -825,6 +867,10 @@ def test_services():
     test_services_fault()
 
 
+if os.environ.get("PAWKO_P07_ONLY") == "1":
+    test_auth_restart()
+    check_private_text()
+    sys.exit(0)
 if os.environ.get("PAWKO_P04_ONLY") == "1":
     test_scheduler()
     check_private_text()
@@ -843,6 +889,7 @@ if os.environ.get("PAWKO_TEST_ENTRIES") == "1":
     test_album_control()
     test_agent_switch()
     test_scheduler()
+    test_auth_restart()
     test_interview()
     test_upgrade()
     test_services()

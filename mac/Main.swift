@@ -969,9 +969,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var approvalResults = [Bool]()
     private var canReadAlbumResult: Bool {
         guard let phase = albumPhase else { return false }
-        return ["agent-switch", "agent-audit", "scheduler-query", "scheduler-audit", "resume", "auth", "reconcile"].contains(phase)
+        return ["agent-switch", "agent-audit", "scheduler-query", "scheduler-audit", "resume", "auth", "reconcile", "auth-reopen", "auth-audit"].contains(phase)
     }
     private var authReason: String?
+    private var oldApprovalTicket: UInt64? {
+        ProcessInfo.processInfo.environment["PAWKO_P07_OLD_TICKET"].flatMap { UInt64($0) }
+    }
     private var albumStage = 0
 
     @discardableResult
@@ -1048,10 +1051,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         taskMenuItem?.title = card.body
         companion?.showTaskState(card.body)
         guard page == 0, card.id == albumReviewID, card.kind == "相册",
-              albumSelected || albumPhase == "resume" || albumPhase == "rollback" || albumPhase == "voice-reopen" || albumPhase == "voice-cold" else { return }
+              albumSelected || albumPhase == "resume" || albumPhase == "rollback" || albumPhase == "voice-reopen" || albumPhase == "voice-cold" || albumPhase == "auth-reopen" else { return }
+        guard let ticket = albumCall("bind")["ticket"] as? UInt64 else { return }
         let item = NSMenuItem(title: "确认导出 · " + card.body, action: #selector(approveAlbum(_:)), keyEquivalent: "")
         item.target = self
-        item.representedObject = albumCall("bind")["ticket"]
+        item.representedObject = ticket
         menu.insertItem(item, at: 2)
         approvalItem = item
     }
@@ -1578,12 +1582,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
 
     private func testAlbumEntries(_ phase: String) {
-        guard let menu = statusItem?.menu, ["scheduler-switch", "scheduler-offline", "scheduler-query", "scheduler-audit", "agent-switch", "agent-audit", "voice-switch", "voice-reopen", "voice-interview", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "upgrade", "rollback", "reconcile"].contains(phase)
+        guard let menu = statusItem?.menu, ["scheduler-switch", "scheduler-offline", "scheduler-query", "scheduler-audit", "agent-switch", "agent-audit", "voice-switch", "voice-reopen", "voice-interview", "voice-cross", "voice-cold", "create", "resume", "verify", "denied", "multi", "auth", "auth-before", "auth-after", "auth-reopen", "auth-audit", "upgrade", "rollback", "reconcile"].contains(phase)
         else { nativeTestFailure("M02 mode") }
         let readOnly = phase == "verify"
-        let reopened = phase == "resume" || phase == "rollback" || phase == "voice-reopen"
+        let reopened = phase == "resume" || phase == "rollback" || phase == "voice-reopen" || phase == "auth-reopen"
         let schedule = phase.hasPrefix("scheduler-")
-        if reopened || phase == "reconcile" || phase == "voice-cold" || phase == "agent-audit" || (schedule && phase != "scheduler-switch") {
+        if reopened || phase == "reconcile" || phase == "voice-cold" || phase == "agent-audit" || phase == "auth-audit" || (schedule && phase != "scheduler-switch") {
             albumCall("init-existing")
             albumCall("resume")
             if phase == "rollback" {
@@ -1624,14 +1628,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             finish("P04-unknown")
             return
         }
-        if phase == "reconcile" || phase == "agent-audit" || phase == "scheduler-query" || phase == "scheduler-audit" {
+        if phase == "reconcile" || phase == "agent-audit" || phase == "scheduler-query" || phase == "scheduler-audit" || phase == "auth-audit" {
             guard albumCard.title == "已完成",
                   approvalItem == nil else { nativeTestFailure("P09 query summary") }
             if schedule {
                 albumCall("p04-result")
             } else if phase == "agent-audit" {
                 print("NATIVE_P03_REOPEN pid=\(getpid()) transcript=3 review=none")
-            } else {
+            } else if phase != "auth-audit" {
                 print("NATIVE_P09_QUERY reissue=denied reconcile=verified repeat=denied writes=0")
             }
             albumStage = 5
@@ -1691,6 +1695,32 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 }
                 albumStage = 2
             case 2:
+                if phase == "auth-reopen" {
+                    guard let host = nshContainer,
+                          containsCaption(host, "当前封面：第 2 张"), let index = albumIndex(),
+                          cards[index].body.contains("封面第 2 张") else { return }
+                    guard approvalItem == nil else { nativeTestFailure("P07 unauthorized ticket") }
+                    let before = albumCall("version") as NSDictionary
+                    guard before["head"] as? Int == 5, before["writes"] as? Int == 0,
+                          before["other"] as? Int == 2, let old = oldApprovalTicket else {
+                        nativeTestFailure("P07 reopen state")
+                    }
+                    let review = albumCall("auth-review")
+                    guard review["cover"] as? Int == 2, review["progress"] as? Int == 2,
+                          review["confirmed"] as? Bool == false, review["receipt"] as? Bool == false,
+                          review["writes"] as? Int == 0, review["reviews"] as? Int == 0,
+                          review["pending"] as? Bool == false,
+                          albumCall("approve:\(old)")["accepted"] as? Bool == false,
+                          albumCall("auth-callback")["accepted"] as? Bool == false,
+                          albumCall("auth-callback")["reason"] as? String == "NoPending",
+                          before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 review") }
+                    print("NATIVE_P07_REVIEW cover=2 draft=2 pending=1 writes=0 old=refused late=refused other=2")
+                    fflush(stdout)
+                    albumStage = 3
+                    guard let running = nshControl(listView, "任务 进行中"), running.accessibilityPerformPress()
+                    else { nativeTestFailure("other NSH task") }
+                    return
+                }
                 guard let current = approvalItem, let host = nshContainer,
                       containsCaption(host, "当前封面：第 2 张"), let index = albumIndex(),
                       cards[index].body.contains("封面第 2 张"),
@@ -1718,6 +1748,48 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 albumStage = 4
                 guard button.accessibilityPerformPress() else { nativeTestFailure("return to album") }
             case 4:
+                if phase == "auth-reopen" {
+                    guard let root = nshContainer, containsCaption(root, "当前封面：第 2 张"),
+                          selectedTasks[page] == albumID, let index = albumIndex(),
+                          approvalItem == nil, oldApproval == nil,
+                          taskMenuItem?.title == cards[index].body else { return }
+                    let before = albumCall("version") as NSDictionary
+                    guard before["head"] as? Int == 5, before["writes"] as? Int == 0,
+                          before["other"] as? Int == 2, let old = oldApprovalTicket else {
+                        nativeTestFailure("P07 reopen before")
+                    }
+                    albumCall("renew")
+                    guard albumCall("approve:\(old)")["accepted"] as? Bool == false,
+                          albumCall("auth-callback")["accepted"] as? Bool == false,
+                          before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 old after renew") }
+                    updateAlbumMenu()
+                    guard let fresh = approvalItem, fresh.isEnabled,
+                          let newTicket = fresh.representedObject as? UInt64, newTicket != old,
+                          fresh.title == "确认导出 · " + cards[index].body,
+                          before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 fresh ticket") }
+                    print("NATIVE_P07_RECOVER renewed=1 old=refused late=refused fresh=1 writes=0")
+                    fflush(stdout)
+                    window.performClose(nil)
+                    guard !window.isVisible, fresh.isEnabled, menu.index(of: fresh) >= 0 else {
+                        nativeTestFailure("P07 hidden and A active")
+                    }
+                    menu.performActionForItem(at: menu.index(of: fresh))
+                    let after = albumCall("version") as NSDictionary
+                    guard approvalResults.last == true, approvalItem == nil,
+                          after["head"] as? Int == 8,
+                          after["writes"] as? Int == 1, after["other"] as? Int == 2 else {
+                        nativeTestFailure("P07 confirm")
+                    }
+                    guard let duplicate = fresh.action,
+                          NSApp.sendAction(duplicate, to: fresh.target, from: fresh),
+                          approvalResults.last == false,
+                          albumCall("approve:\(newTicket)")["accepted"] as? Bool == false,
+                          after.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 duplicate") }
+                    menu.performActionForItem(at: 0)
+                    projectAlbums(0, selectID: albumID)
+                    albumStage = 5
+                    return
+                }
                 guard let root = nshContainer, containsCaption(root, "当前封面：第 2 张"),
                       selectedTasks[page] == albumID, let index = albumIndex(),
                       let current = approvalItem, current.isEnabled,
@@ -1815,6 +1887,26 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                 }
                 if phase == "auth" {
                     testExportAuth(menu, before)
+                } else if phase == "auth-before" || phase == "auth-after" {
+                    guard let ticket = current.representedObject as? UInt64 else { nativeTestFailure("P07 ticket") }
+                    albumCall("auth-approved")
+                    if phase == "auth-before" {
+                        albumCall("revoke")
+                        menu.performActionForItem(at: menu.index(of: current))
+                        guard approvalResults.last == false, authReason == "Directory",
+                              before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 before") }
+                    } else {
+                        albumCall("auth-delay")
+                        menu.performActionForItem(at: menu.index(of: current))
+                        guard approvalResults.last == false, authReason == "Pending",
+                              before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 after pending") }
+                        albumCall("revoke")
+                        guard before.isEqual(to: albumCall("version")) else { nativeTestFailure("P07 after revoke") }
+                    }
+                    print("NATIVE_P07_STOP \(phase) ticket=\(ticket) writes=0")
+                    fflush(stdout)
+                    finish("revoked-pending")
+                    return
                 } else {
                     albumCall("revoke")
                     menu.performActionForItem(at: menu.index(of: current))
