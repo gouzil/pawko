@@ -1,0 +1,59 @@
+--- a/test/mac-p08-window/Review.swift
++++ b/test/mac-p08-window/Review.swift
+@@ -143,5 +143,10 @@
+             return
+         }
+-        ready = true
++        if mode == "approve-gated" {
++            // Fail closed on a queued release or EOF before the controls mount.
++            var input = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
++            guard poll(&input, 1, 0) == 0 else { refused() }
++        }
++        ready = mode != "approve-gated"
+         event("READY")
+         if mode == "manual" { return }
+@@ -151,10 +156,26 @@
+             emit(["status":"review","write_calls":0])
+         }
++        if mode == "approve-gated" {
++            // The existing 14 s window deadline also bounds this private pipe read.
++            DispatchQueue.global().async {
++                guard let signal = try? FileHandle.standardInput.read(upToCount: 1),
++                      signal == Data([1]) else { refused() }
++                DispatchQueue.main.async {
++                    self.ready = true
++                    self.press(reject, approve)
++                }
++            }
++            return
++        }
+         // Allow the controller to check the staged state while both controls are mounted.
+         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+-            let button = self.mode == "reject" ? reject : approve
+-            guard !self.consumed, self.window.isVisible, button.window === self.window,
+-                  button.accessibilityPerformPress() else { refused() }
+-        }
++            self.press(reject, approve)
++        }
++    }
++
++    private func press(_ reject: NSView, _ approve: NSView) {
++        let button = self.mode == "reject" ? reject : approve
++        guard !self.consumed, self.window.isVisible, button.window === self.window,
++              button.accessibilityPerformPress() else { refused() }
+     }
+
+@@ -168,5 +189,5 @@
+         }
+         guard mode == "manual" || (mode == "reject" && !approve) ||
+-              (["approve", "approve-loss"].contains(mode) && approve) else { refused() }
++              (["approve", "approve-loss", "approve-gated"].contains(mode) && approve) else { refused() }
+         consumed = true
+         event(approve ? "PRESS approve" : "PRESS reject")
+@@ -189,5 +210,5 @@
+         let args = CommandLine.arguments
+         guard args.count == 3, args[1].utf8.count == 32,
+-              args[1].utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }), ["reject", "approve", "approve-loss", "inspect", "close", "manual"].contains(args[2]),
++              args[1].utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }), ["reject", "approve", "approve-loss", "inspect", "close", "manual", "approve-gated"].contains(args[2]),
+               let tmp = ProcessInfo.processInfo.environment["TMPDIR"], tmp.hasPrefix("/"),
+               let bin = Bundle.main.executableURL else { refused() }

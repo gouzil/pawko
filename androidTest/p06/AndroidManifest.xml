@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.pawkop06voice" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+  <application android:label="Pawko06" android:debuggable="true" android:allowBackup="false"
+      android:theme="@android:style/Theme.Material.Light.NoActionBar" android:extractNativeLibs="true">
+    <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true" android:noHistory="true"
+        android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|uiMode">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity>
+    <activity android:name="android.app.NativeActivity" android:exported="false"
+        android:noHistory="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay">
+      <meta-data android:name="android.app.lib_name" android:value="nsh" />
+    </activity>
+  </application>
+</manifest>

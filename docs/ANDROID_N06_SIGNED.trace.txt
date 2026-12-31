@@ -1,0 +1,179 @@
+N06 Android 15/API 35 arm64-v8a, emulator-5598 / pawko_nsh_test, read-only, no snapshots
+Android base b4fb78b4f86fe92775666c661216d33996ca9d04
+Personal N06 reference 49feeca439d6 (Headless, not Android)
+Travel source handoff 6a87eae56ce4996c3bf22d82186f81567d4ade77 / SDK NSH 0.11.1 9b9260cd8ce04e797729e424c6188f79715bce85
+Run NSH_SERIAL=emulator-5598 NSH_HEALTH=observe NSH_CROSS_TEST=travel NSH_N06_PROBE=1 NSH_TRAVEL_HANDOFF=<fresh-public-output> sh tools/nsh-android-signed-appview-test.sh
+Handoff signer debug stripping warning: rust-objcopy could not load libLLVM.dylib; verification and packaging passed
+
+Initial failures (APK not installed)
+Attempt 1: Rust host compile: unresolved n06 module in health.rs (E0433); no APK installation
+START 2026-12-30T20:18:53Z
+N06_OFFLINE_BUILD_DENIED error="not a valid nsh package: minimum runtime 0.11.2 is newer than this runtime, 0.11.1" candidate_exported=0
+EXIT 101 END 2026-12-30T20:19:00Z
+Attempt 2: NSH outer UI compile: Each is not an export of nsh; no APK installation
+START 2026-12-30T20:19:18Z
+N06_OFFLINE_BUILD_DENIED error="not a valid nsh package: minimum runtime 0.11.2 is newer than this runtime, 0.11.1" candidate_exported=0
+EXIT 1 END 2026-12-30T20:19:42Z
+
+Android N06 final
+START 2026-12-30T20:20:15Z
+valid: com.example.chat-split 1 (build 1), release key eb9a4fa43d2396c3, sha256 eeb576cd1c79b5354317f293da2a01fe1e57886792ce9b3481deca2530da2ee1, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key eb9a4fa43d2396c3, sha256 85605ee4bc2e7e13971590b59104dc7dd331f3447953fbc6b29c80accb1a904f, 0 assets, bytecode for another runtime (the source runs)
+N01_SIGNED build=1 tsx=ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 file=0af557632a0f1203acb25fd9f6169804efd748104e60a06f3bdd61a1416419c2 root=6fe47cf29b8ff5b8ad30bb2e3b59ad1e7f866c8c798d9c02e4e48cfa240b250f caps=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc signed_at=1798661722 not_before=1798661662 not_after=1798665322 now=1798662016
+N01_SIGNED build=2 tsx=0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 file=bbefdf3d096cee4a47592a63493b299bd5840306e6b2f570f4b5c2186fe0b835 root=6fe47cf29b8ff5b8ad30bb2e3b59ad1e7f866c8c798d9c02e4e48cfa240b250f caps=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc signed_at=1798661722 not_before=1798661662 not_after=1798665322 now=1798662016
+N06_SIGNED name=v1 build=1 source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 file=bc1494c5f363c900a35e7345b4fa9454a7db3cadbbbc29d1a3c30ee8370e98df package_id=057f928f09739a19407d52d4dec991d74b99d6552e0a6be67f3ac0bcc56ade3f min_runtime=0.11.0 caps=688307cc1961f43bc99b6aa4e329cdf2ad19053037da1a4a66fa349c8bbad53e root=893a2c6cd5cdf92657cd7463fa510d1a844160fc976bb16056e2863ada2086a0 not_before=1798661964 not_after=1798665624
+N06_OFFLINE_BUILD_DENIED error="not a valid nsh package: minimum runtime 0.11.2 is newer than this runtime, 0.11.1" candidate_exported=0
+N06_SIGNED name=v2 build=2 source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 file=07dfebd11f082e6bf4344c757ed004481e4f8b195529587c0e33726a870e08ee package_id=8517a4e3bd37bd2dfbf3aac895ebcad4176fd5118975e4f5fcb150db5c1d122a min_runtime=0.11.1 caps=688307cc1961f43bc99b6aa4e329cdf2ad19053037da1a4a66fa349c8bbad53e root=893a2c6cd5cdf92657cd7463fa510d1a844160fc976bb16056e2863ada2086a0 not_before=1798661964 not_after=1798665624
+N06_SIGNED name=expanded build=2 source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 file=0a54e51f06757f073dcd711cef9b204617a0bf8ac5f590b1981ad4ce4de0dd2b package_id=ea02de36deb3e16f36fd968e9183ce68b45d24b1d6274f913814564bb7449660 min_runtime=0.11.1 caps=0a4329f67b5ddc17fac61143677cdef812fde63d7c250e88c1cb9926865fd9cc root=893a2c6cd5cdf92657cd7463fa510d1a844160fc976bb16056e2863ada2086a0 not_before=1798661964 not_after=1798665624
+N06_SIGNED_REVOCATIONS case=next sequence=2 ids=["8517a4e3bd37bd2dfbf3aac895ebcad4176fd5118975e4f5fcb150db5c1d122a"] sha256=e64e6dffa720be198b0bf87a854105b9dc2f5b013a0fc2afa48349a471adfba8
+N06_SIGNED_REVOCATIONS case=both sequence=3 ids=["057f928f09739a19407d52d4dec991d74b99d6552e0a6be67f3ac0bcc56ade3f", "8517a4e3bd37bd2dfbf3aac895ebcad4176fd5118975e4f5fcb150db5c1d122a"] sha256=62ea2f811ab0bc317ee8947a312f4440cc412c09fa50867978734e9cee296c37
+valid: com.example.chat-split 2 (build 2), release key c4a8d786e5c998d4, sha256 ea02de36deb3e16f36fd968e9183ce68b45d24b1d6274f913814564bb7449660, 0 assets, bytecode for another runtime (the source runs)
+warn app id `com.example.pawkosplitrusttravel` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-package v0.11.1
+nsh-platform-android v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+valid: com.example.chat-split 1 (build 1), release key c4a8d786e5c998d4, sha256 057f928f09739a19407d52d4dec991d74b99d6552e0a6be67f3ac0bcc56ade3f, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key c4a8d786e5c998d4, sha256 8517a4e3bd37bd2dfbf3aac895ebcad4176fd5118975e4f5fcb150db5c1d122a, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=fa843d00fdb0774e2c9b5da4495891c45c58c8f1d95c869894e1534aafd4dcf5 size=27591261 permissions=package: com.example.pawkosplitrusttravel
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so 11393dba24c9e0796a05552256a4022f8335ac0e226e815d4cb6f23f7644279d
+SIGNED_ARTIFACT assets/nsh/bundle.nshc dea480661d3ef64b5d3ca49540f357f676cb799fb0796566e581dc206b8d4aea
+SIGNED_CERT v1.nshpkg not_before=1798661964 not_after=1798665624 host_unix=1798662051 phone_unix=1798662051 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798661964 not_after=1798665624 host_unix=1798662051 phone_unix=1798662051 app=com.example.chat-split build=2
+SIGNED_CERT expanded.nshpkg not_before=1798661964 not_after=1798665624 host_unix=1798662051 phone_unix=1798662051 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1
+Performing Streamed Install
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrusttravel pid=3844 keyguard=clear top_resumed=1
+SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN
+N01_INSTALLED_APK sha256=fa843d00fdb0774e2c9b5da4495891c45c58c8f1d95c869894e1534aafd4dcf5
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_INITIAL pid=3844 same_apk=1 draft_writes=0 default_only=1
+N01_INPUT action=type-Total-275 build=1 op=update rows=1 value={"amounts":[67,67,66],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":200,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-275 build=1 op=update rows=2 value={"amounts":[900,900,900],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":2700,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-275 build=1 op=update rows=3 value={"amounts":[9167,9167,9166],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":27500,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=4 value={"amounts":[100,100,100],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":300,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=5 value={"amounts":[1000,1000,1000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":3000,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=6 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=type-车费-1 build=1 op=update rows=7 value={"amounts":[9967,9967,9966],"inputs":{"fixed":100,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=type-车费-0 build=1 op=update rows=8 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=adultA-swipe build=1 op=update rows=9 value={"amounts":[9310,10345,10345],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}}
+N06_UI case=content visible=1 text=候选内容与构建记录不符，更新已拒绝 draft_writes=9
+N06_TAMPER_VERIFY expected=07dfebd11f082e6bf4344c757ed004481e4f8b195529587c0e33726a870e08ee observed=b14a9686abd9bc2863ae2197522b01cc56db0e6ca81bc61cb25cdfef1d0182c8 sdk_error=BadSignature
+N06_REFUSAL case=content phase=builder-digest profile=0.11.1 error="build attestation mismatch" user_choice=not_reached candidate=0 intent=0 enabled=0 start=0 draft_delta=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_DRAFT stage=cached rows=9 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}
+N01_REOPEN stage=cached pid=3844->4690 same_apk=1 draft_writes=9 value={"amounts":[9310,10345,10345],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}}
+N01_INPUT action=adultA-swipe build=1 op=update rows=10 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N06_UI case=version visible=1 text=候选需要 NSH 0.11.1，目标配置为 0.11.0 draft_writes=10
+N06_REFUSAL case=version phase=candidate-runtime profile=0.11.0 error="this host cannot run the package: it needs runtime 0.11.1 or newer; the host runs 0.11.0" user_choice=not_reached candidate=0 intent=0 enabled=0 start=0 draft_delta=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_DRAFT stage=cached rows=10 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}
+N01_REOPEN stage=cached pid=4690->4975 same_apk=1 draft_writes=10 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=adultA-swipe build=1 op=update rows=11 value={"amounts":[9310,10345,10345],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}}
+N06_UI case=expanded visible=1 text=候选新增联网权限未经批准，更新已拒绝 draft_writes=11
+N06_REFUSAL case=expanded phase=candidate-capabilities profile=0.11.1 error="capability approval mismatch" user_choice=not_reached candidate=0 intent=0 enabled=0 start=0 draft_delta=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_DRAFT stage=cached rows=11 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}
+N01_REOPEN stage=cached pid=4975->5283 same_apk=1 draft_writes=11 value={"amounts":[9310,10345,10345],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}}
+N01_INPUT action=adultA-swipe build=1 op=update rows=12 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N06_UI case=next visible=1 text=候选已吊销，更新已拒绝 draft_writes=12
+N06_REVOCATIONS accepted_sequence=2 persisted=1
+N06_REFUSAL case=next phase=candidate-revocation profile=0.11.1 error="revoked: package 8517a4e3bd37bd2dfbf3aac895ebcad4176fd5118975e4f5fcb150db5c1d122a" user_choice=not_reached candidate=0 intent=0 enabled=0 start=0 draft_delta=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_DRAFT stage=cached rows=12 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}
+N01_REOPEN stage=cached pid=5283->5560 same_apk=1 draft_writes=12 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=adultA-swipe build=1 op=update rows=13 value={"amounts":[9310,10345,10345],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]}}
+N06_BOTH_STAGED changes_to_running_trust=0 snapshot={"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]},"starts":5,"title":"Synthetic","writes":13}
+N06_REVOCATIONS accepted_sequence=3 persisted=1
+N06_BOTH_DENIED phase=base-reverification error="revoked: package 057f928f09739a19407d52d4dec991d74b99d6552e0a6be67f3ac0bcc56ade3f" candidate=0 enabled=0 old_start_delta=0 callback_delta=0 draft_delta=0 snapshot={"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[9,10,10]},"starts":5,"title":"Synthetic","writes":13}
+N06_BOTH_UI pid=5560->5820 same_apk=1 visible=1 text=旧版已吊销，分账页保持停用，原草稿保留
+N06_SIGNED_APPVIEW_WINDOW_OK
+EXIT 0 END 2026-12-30T20:22:17Z
+Signer #1 certificate SHA-256 digest: 8a0dd3e77e2057f60c91a25450a1e54658e377ac5713e4b02f31560b4d59522f
+BUILD_PROCESSES Python aapt2 adb bash build-script-bui build-script-build cargo clang cut head java keytool ld.lld llvm-objcopy nsh pawko-handoff-si pawko-handoff-signer perl rustc sh tr
+
+Regular travel regression
+START 2026-12-30T20:22:23Z
+valid: com.example.chat-split 1 (build 1), release key eb9a4fa43d2396c3, sha256 eeb576cd1c79b5354317f293da2a01fe1e57886792ce9b3481deca2530da2ee1, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key eb9a4fa43d2396c3, sha256 85605ee4bc2e7e13971590b59104dc7dd331f3447953fbc6b29c80accb1a904f, 0 assets, bytecode for another runtime (the source runs)
+N01_SIGNED build=1 tsx=ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 file=0af557632a0f1203acb25fd9f6169804efd748104e60a06f3bdd61a1416419c2 root=6fe47cf29b8ff5b8ad30bb2e3b59ad1e7f866c8c798d9c02e4e48cfa240b250f caps=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc signed_at=1798661722 not_before=1798661662 not_after=1798665322 now=1798662144
+N01_SIGNED build=2 tsx=0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 file=bbefdf3d096cee4a47592a63493b299bd5840306e6b2f570f4b5c2186fe0b835 root=6fe47cf29b8ff5b8ad30bb2e3b59ad1e7f866c8c798d9c02e4e48cfa240b250f caps=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc signed_at=1798661722 not_before=1798661662 not_after=1798665322 now=1798662144
+warn app id `com.example.pawkosplitrusttravel` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-package v0.11.1
+nsh-platform-android v0.11.1
+pawko-personal-shared v0.1.0
+pawko-personal-trust v0.1.0
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+valid: com.example.chat-split 1 (build 1), release key eb9a4fa43d2396c3, sha256 eeb576cd1c79b5354317f293da2a01fe1e57886792ce9b3481deca2530da2ee1, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key eb9a4fa43d2396c3, sha256 85605ee4bc2e7e13971590b59104dc7dd331f3447953fbc6b29c80accb1a904f, 0 assets, bytecode for another runtime (the source runs)
+SIGNED_APPVIEW_APK sha256=c5ac26e1b1718c548372d15c0d957026d751075443752c896dbb00018fc290a1 size=27566685 permissions=package: com.example.pawkosplitrusttravel
+SIGNED_ARTIFACT classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+SIGNED_ARTIFACT lib/arm64-v8a/libnsh.so 4bdb70bb4b3ee09b174a2d44b6059332b6f6943848d265a01cb14184fcb8a27c
+SIGNED_ARTIFACT assets/nsh/bundle.nshc 77febeb4e00976b4dfe12ef71798e5944b845eaa64224dcb4c095688410568e9
+SIGNED_CERT v1.nshpkg not_before=1798661662 not_after=1798665322 host_unix=1798662171 phone_unix=1798662171 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798661662 not_after=1798665322 host_unix=1798662171 phone_unix=1798662171 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD clear=1 screen_on=1
+Performing Streamed Install
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrusttravel pid=6156 keyguard=clear top_resumed=1
+SYSTEM_ACTIVITY_WINDOW_VISIBLE_AND_DRAWN
+N01_INSTALLED_APK sha256=c5ac26e1b1718c548372d15c0d957026d751075443752c896dbb00018fc290a1
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_INITIAL pid=6156 same_apk=1 draft_writes=0 default_only=1
+N01_INPUT action=type-Total-275 build=1 op=update rows=1 value={"amounts":[67,67,66],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":200,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-275 build=1 op=update rows=2 value={"amounts":[900,900,900],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":2700,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-275 build=1 op=update rows=3 value={"amounts":[9167,9167,9166],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":27500,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=4 value={"amounts":[100,100,100],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":300,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=5 value={"amounts":[1000,1000,1000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":3000,"weights":[10,10,10]}}
+N01_INPUT action=type-Total-300 build=1 op=update rows=6 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=type-车费-1 build=1 op=update rows=7 value={"amounts":[9967,9967,9966],"inputs":{"fixed":100,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_INPUT action=type-车费-0 build=1 op=update rows=8 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_PENDING candidates=0 activations=0
+N01_VERIFIED_BUNDLE build=1 code=verified-source source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+N01_DRAFT stage=pending rows=8 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}
+N01_REOPEN stage=pending pid=6156->6801 same_apk=1 draft_writes=8 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_PREVIEW prebuilt=1 candidates=1 activations=0
+N01_APPROVED candidates=1 activations=1 repeat=0
+N01_VERIFIED_BUNDLE build=2 code=verified-source source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+N01_DRAFT stage=enabled rows=8 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}
+N01_REOPEN stage=enabled pid=6801->6998 same_apk=1 draft_writes=8 value={"amounts":[10000,10000,10000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,10]}}
+N01_LAYOUT child_before_adults=1 proposal_not_yet_applied=1
+N01_INPUT action=apply build=2 op=update rows=9 value={"amounts":[12000,12000,6000],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,5]}}
+N01_INPUT action=child-swipe-+135 build=2 op=update rows=10 value={"amounts":[11539,11538,6923],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,6]}}
+N01_INPUT action=child-swipe-+135 build=2 op=update rows=11 value={"amounts":[11111,11111,7778],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,7]}}
+N01_INPUT action=child-swipe--70 build=2 op=update rows=12 value={"amounts":[11539,11538,6923],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,6]}}
+N01_VERIFIED_BUNDLE build=2 code=verified-source source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+N01_DRAFT stage=reopened rows=12 inputs={"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,6]}
+N01_REOPEN stage=reopened pid=6998->7252 same_apk=1 draft_writes=12 value={"amounts":[11539,11538,6923],"inputs":{"fixed":0,"ids":["adult1","adult2","child"],"total":30000,"weights":[10,10,6]}}
+N01_N02_SIGNED_TRAVEL_WINDOW_OK
+EXIT 0 END 2026-12-30T20:23:36Z
+Signer #1 certificate SHA-256 digest: 69c5c278462e6d5e21c60df3a4ea60b383fcd9c6f1279505f9cbbe32a786c786
+BUILD_PROCESSES Python aapt2 adb bash cargo clang clang-18 cut head java keytool ld.lld lld llvm-strip nsh perl rustc sh tr
+TEARDOWN isolated_package_absent=1 owned_scratch_absent=1 owned_read_only_avd_exit=0 preserved_avd_and_cache=1

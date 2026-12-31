@@ -1,0 +1,141 @@
+# Android P01. Isolated disposable NSH catalog, synthetic reports, local ticket control.
+PRD event=e1279 markdown_sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+PRD event=e1279 pdf_sha256=c49d0aa85d0a59353b6f1a653bae0ab790fe1ab22d0e934900d99241026e09c9
+Markdown=716,765 PDFKit=35 paired_P01=match
+baseline=909996069326d2315742905474549d490c71b869
+P01_CORE 6d8991e6627706b19ecbe181d4f4f166d59130f0
+AVD dedicated=1 read_only=1 no_snapshot=1 api=35 arm64=1 screen=1080x1920
+package_absent_before=1 test_only=1 uid_isolated=1 minSDK=26 targetSDK=35
+development_1 missing_driver=1
+development_2 host_rows=4 ui_rows=0 assertion_failed=1
+development_control env_exec=127
+development_3 catalog_and_positive=pass
+final_4 explicit_stop_and_reopen_recovery=covered runner_exit=0
+host_debug_strip=rust-objcopy_failed_twice libLLVM.dylib_missing target_strip=llvm-strip
+process_descendants_sample_interval_ms=250 partial=1
+sample=Python aapt2 adb bash build-script-build cargo clang cut java keytool ld ld.lld llvm-strip nsh perl rm rustc sh xcodebuild
+P01_BUNDLE 5e3b95921528d37f367818b58fd0af00376fe903af359592f384d4fc801cf074
+P01_APK_HASH 260b5de8fffec28de8a93d3a0d58e7eb2c2a4a8b55c3cb8a38e72fa1e936f368
+classes.jar_sha256=062a8f5f3a62d3e92074879a1c5a4ff888379e2786a9ba71d1ee61e87b80b1bf
+sdk=9b9260cd8ce04e797729e424c6188f79715bce85
+input androidTest/p01/App.tsx 31e671ed5ff1949ff4dd5579e1d2b8fd4d1ceb5fc946214165b12160d4b6073e
+input androidTest/p01/catalog.rs ea7844147782e4512a47546ddf9672f171ac1ba2995cb3c3f1c15f8bf1bfb30b
+input androidTest/p01/instrument.py dbd6a75e02f7eeeff325b0e424ea38040a147d083ba38d3db8506214111ff82f
+input androidTest/p01/window.py 08937e4cfb1ea1618ee64d24899cb13e49b527a65dd2f087eadf69880fd4aa7a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+└── nsh-platform-android v0.11.1
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=260b5de8fffec28de8a93d3a0d58e7eb2c2a4a8b55c3cb8a38e72fa1e936f368
+P08_APK_SHA256 sha256=260b5de8fffec28de8a93d3a0d58e7eb2c2a4a8b55c3cb8a38e72fa1e936f368 size=25735844
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=c9ae0f75c177be471cfcc233e60e9ff7e7dcaedb2332a11c0d352bc12022a0fd
+P08_APK_LIBPHONE sha256=0e43b825964b492e918375ff938916fb33ae1449640e57bf136acd87996b7ce2
+P08_ELF libphone.so
+NEEDED libdl.so
+NEEDED libc.so
+P08_ELF libnsh.so
+NEEDED liblog.so
+NEEDED libjnigraphics.so
+NEEDED libandroid.so
+NEEDED libdl.so
+NEEDED libm.so
+NEEDED libc.so
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+TAP 读取清单 [212,331][360,374]
+SCREEN | 1 | 服务清单 · 仅查看与选择 | 宿主快照 1 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 未观测 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未观测 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=None ticket=False effective=None
+TAP 本机/画册 · 内置 · 1.0.0 · 本机已装 [32,344][1049,387]
+SCREEN | 2 | 服务清单 · 仅查看与选择 | 宿主快照 2 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 未观测 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未观测 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=False effective=None
+TAP 观测本机 [720,1266][868,1309]
+SCREEN | 3 | 服务清单 · 仅查看与选择 | 宿主快照 3 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=False effective=None
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 4 | 服务清单 · 仅查看与选择 | 宿主快照 4 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=False effective=None
+READ_SELECT effects=empty
+TAP 启动观测对照 [175,1402][397,1445]
+SCREEN | 5 | 服务清单 · 仅查看与选择 | 宿主快照 5 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=True effective=画册
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 6 | 服务清单 · 仅查看与选择 | 宿主快照 6 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=True effective=画册
+TAP Mac/画册 · 内置 · 1.0.0 · 本机未装 [32,811][1049,854]
+SCREEN | 7 | 服务清单 · 仅查看与选择 | 宿主快照 7 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=Mac/画册 ticket=True effective=画册
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 8 | 服务清单 · 仅查看与选择 | 宿主快照 8 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 离线 · 未观测 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=offline chosen=None ticket=True effective=画册
+TAP Mac/画册 · 内置 · 1.0.0 · 本机未装 [32,811][1049,854]
+SCREEN | 9 | 服务清单 · 仅查看与选择 | 宿主快照 9 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 离线 · 未观测 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=offline chosen=None ticket=True effective=画册
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 10 | 服务清单 · 仅查看与选择 | 宿主快照 10 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=None ticket=True effective=画册
+TAP 本机/画册 · 内置 · 1.0.0 · 本机已装 [32,344][1049,387]
+SCREEN | 11 | 服务清单 · 仅查看与选择 | 宿主快照 11 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=True effective=画册
+TAP 停止观测对照 [683,1402][905,1445]
+SCREEN | 12 | 服务清单 · 仅查看与选择 | 宿主快照 12 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=False effective=None
+TAP 启动观测对照 [175,1402][397,1445]
+SCREEN | 13 | 服务清单 · 仅查看与选择 | 宿主快照 13 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 本机生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=True effective=画册
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 14 | 服务清单 · 仅查看与选择 | 宿主快照 14 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 未启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=disabled chosen=None ticket=False effective=None
+TAP 本机/画册 · 内置 · 1.0.0 · 本机已装 [32,344][1049,387]
+SCREEN | 15 | 服务清单 · 仅查看与选择 | 宿主快照 15 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 未启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=disabled chosen=None ticket=False effective=None
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 16 | 服务清单 · 仅查看与选择 | 宿主快照 16 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=None ticket=False effective=None
+TAP 本机/画册 · 内置 · 1.0.0 · 本机已装 [32,344][1049,387]
+SCREEN | 17 | 服务清单 · 仅查看与选择 | 宿主快照 17 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 已启用 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=本机/画册 ticket=False effective=None
+TAP 本机/画册 · 内置 · 1.0.0 · 本机已装 [32,344][1049,387]
+SCREEN | 18 | 服务清单 · 仅查看与选择 | 宿主快照 18 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 平台不兼容 · 未生效 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=incompatible chosen=None ticket=False effective=None
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 19 | 服务清单 · 仅查看与选择 | 宿主快照 19 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=only-mac chosen=None ticket=False effective=None
+TAP 本机/紧凑 · 内置 · 1.0.0 · 本机已装 [32,344][1049,387]
+SCREEN | 20 | 服务清单 · 仅查看与选择 | 宿主快照 20 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=only-mac chosen=None ticket=False effective=None
+TAP Alt/紧凑 · 内置 · 1.0.0 · 本机未装 [32,811][1049,854]
+SCREEN | 21 | 服务清单 · 仅查看与选择 | 宿主快照 21 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=only-mac chosen=None ticket=False effective=None
+TAP Mac/画册 · 内置 · 1.0.0 · 本机未装 [32,577][1049,620]
+SCREEN | 22 | 服务清单 · 仅查看与选择 | 宿主快照 22 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未生效 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 已选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=only-mac chosen=Mac/画册 ticket=False effective=None
+P01 process art=1 libnsh=1
+TAP 读取清单 [212,331][360,374]
+SCREEN | 1 | 服务清单 · 仅查看与选择 | 宿主快照 1 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 未观测 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未观测 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 离线 · 未观测 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=offline chosen=None ticket=False effective=None
+TAP 读取清单 [212,1266][360,1309]
+SCREEN | 2 | 服务清单 · 仅查看与选择 | 宿主快照 2 | album.export@1 · 远端模拟报告 · 选择不执行 | 本机/画册 · 内置 · 1.0.0 · 本机已装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 已启用 · 未观测 | 本机/紧凑 · 内置 · 1.0.0 · 本机已装 | 必需 无 · 可选 无 | 未选 · 未启用 · 未观测 | Mac/画册 · 内置 · 1.0.0 · 本机未装 | 必需 album.auth@1 · 可选 album.notes@1 | 未选 · 仅远端 · 远端报告生效 | Alt/紧凑 · 内置 · 1.0.0 · 本机未装 | 必需 无 · 可选 无 | 未选 · 平台不兼容 · 未观测 | 读取清单 | 观测本机 | 启动观测对照 | 停止观测对照
+HOST profile=normal chosen=None ticket=False effective=None
+P01_REOPEN same_uid=1 new_pid=1 no_selection=1 {'export.reconcile': 2, 'activate': 2}
+P034 checkpoints checkpoints=1 exports=0
+P034 checkpoints checkpoints=2 exports=0
+P034 checkpoints checkpoints=3 exports=0
+P034 checkpoints checkpoints=4 exports=0
+P034 checkpoints checkpoints=5 exports=0
+P034 exports checkpoints=5 exports=1
+P034 checkpoints checkpoints=6 exports=1
+P01_POSITIVE executor=fixture-mac material= 138 wire= 605 exports= 1 events= {'export.reconcile': 2, 'activate': 4, 'album.read': 5, 'album.transfer': 2, 'read_png': 2, 'submit': 1, 'export': 2, 'export.confirm': 2, 'export.write': 2, 'session.rebind': 1}
+P01_NSH_CATALOG_OK
+clicks=24 ui_assertions=24 before_restart=22 after_restart=2
+post_uninstall_absent=1 ui_scratch_removed=1 own_avd_exit=0

@@ -1,0 +1,27 @@
+CASE approve-loss
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+independent 1 mac query verified delivery_reads=1 write_calls=0 cover=2
+independent 2 mac query verified delivery_reads=1 write_calls=0 cover=2
+P08_MAC_QUERY_PASS queries=2 new_exports=0 cover=2 encrypted_output_unchanged=true
+10 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+13 phone accept rejected exit=2
+14 phone accept verified payload_bytes= 0 submissions= 0
+15 phone accept verified payload_bytes= 0 submissions= 0
+16 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+P08_ANDROID_MAC_ISOLATED_OK

@@ -1,0 +1,463 @@
+# Android P06 same installation restart. Synthetic fixtures only. PIDs ephemeral.
+PRD event=e1279 markdown_sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+PRD event=e1279 pdf_sha256=c49d0aa85d0a59353b6f1a653bae0ab790fe1ab22d0e934900d99241026e09c9
+Markdown=184,199,206,207,208,210,740-744,761,770 PDFKit=9,34,35 paired_P06=match
+baseline=da68ae539814f567a111d9a394194847cbecdc4a
+voice_blob_given_core_and_evidence=559fbce38570b7d62c589d051f90a0a6c1d99c94
+interaction_blob=ea5c5bcd9ed49a99886e2cbeffa2aca471fa613e
+NSH_source=9b9260cd8ce04e797729e424c6188f79715bce85
+official_classes_jar=062a8f5f3a62d3e92074879a1c5a4ff888379e2786a9ba71d1ee61e87b80b1bf
+avd=dedicated API=35 arm64 read_only=1 snapshots=off audio=off path_match=1 lock_clear=1
+# Baseline probes. Separate fresh installations of the baseline APK, fixture private data only.
+P06_OK 14 snapshots 100
+BASE old 9670 new 10041 launch stop state_stale True
+Launcher stop -> icon -> show: 暂无合成会话, state PID still prior, no new receipt shown
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+BASE old 10310 new 10727 launch stop state_stale True
+Launcher stop -> icon -> show: 暂无合成会话, state PID still prior, no new receipt shown
+P06_LOG 0 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+EXPLICIT_NEW 10727 fixture-error
+panicked at src/session.rs:125:74:
+called `Result::unwrap()` on an `Err` value: Duplicate
+# Corrected APK, early driver failure after 14/14, then separate eight-case driver probe.
+P06_DONE 13 muted revoke
+P06_OK 14 snapshots 100
+P06_STATE 14 launcher mute muted direct play 0 gen 1 resumed 0 late 3
+driver AssertionError: mLastPausedActivity, android.app.NativeActivity finishing before drawer; wait for system task removal
+P06_RESTART_OK cases=8 explicit_new_separate=1
+# APK input hashes. Path and certificate private material omitted.
+base APK sha256=313769df445e5c5b7cc17f65d299af1f6421e667289f927d455a1c373b9f6477
+base equal_final=AndroidManifest.xml,res/xml/shortcuts.xml,resources.arsc,classes.dex,assets/nsh/bundle.nshc,assets/nsh/app.json
+check APK sha256=cc335c6c676c6028dbb3b7ee6ba8ed102b73d5297d421df2112018d5056cbbc8
+check equal_final=AndroidManifest.xml,res/xml/shortcuts.xml,resources.arsc,classes.dex,assets/nsh/bundle.nshc,assets/nsh/app.json
+final APK sha256=28f1168186ee51b6243eb9d8b3942167c414d4d8b268904514ea2c6ee3bca6b0
+AndroidManifest.xml d613985bfb5918e3d11fe02abec94c6dc83f7e9fc415b5cc7391d57601b29790
+res/xml/shortcuts.xml 41429cce073355040744684c43f0fea7f83940419f709767e5aa3c293c0deb28
+resources.arsc 9c81436c3da5cc78b78571b46098e87b7716e2d01ba4e81facc6c54627643fc6
+classes.dex cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+lib/arm64-v8a/libnsh.so 6ea9afcd50cf23789c8a00d00b691c311153ef87725edbbe6671ca1f25aa989f
+assets/nsh/bundle.nshc 6246454ffdbc7a3a589ed8b26bcac102ebd6311a8908b9e6a783ef5a10170096
+assets/nsh/app.json d1686cc203668e84179f76ca36cf1b3bbd60e5caea6566bd0db190e62f9978be
+p06/session.rs 922f980ad047bc73ae07b169ea466811fc22c63a4ab0d91c9a2e6b56e270c5de
+p06/voice.rs 5219478286de454590bf8f404554df9ce9286ddb3249ad36d566626e452acf1c
+p06/entry.rs d9e6445610027df1e3bb83009eaf8716b306241c00c8f909e1fabdc80d23683b
+p06/App.tsx d9dcf24280802f5e90b1ebd523413277e28fd16bc314063bbcd724c0bcf120ca
+p06/fixture.py 8184df2d8819ce29107ad5f549001a976b5c11886407e194c47c4479cfd064ee
+p06/AndroidManifest.xml 71fba804c4ab40dc23af910635996c0681a272bf68310dda41acc0c883e9edc0
+p06/res/xml/shortcuts.xml dad10ffc7525c23ac98f493eb50bbb8724ac3af40434b709491de1c77d2a1ec4
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate SHA-256 digest: fa0c0edae77388aeb9c22d733ba22dc65d2e5cc185b3780ae8887458c24bfb0e
+# Build and package (P08 labels originate in shared packaging).
+P06_CORE 34b46f63441823e82b70566f5fb4018c965b3af1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+= note: dyld: Library not loaded: @rpath/libLLVM.dylib
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+= note: dyld: Library not loaded: @rpath/libLLVM.dylib
+warning: `nsh-macros` (lib) generated 1 warning
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=28f1168186ee51b6243eb9d8b3942167c414d4d8b268904514ea2c6ee3bca6b0 size=24826528
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=6ea9afcd50cf23789c8a00d00b691c311153ef87725edbbe6671ca1f25aa989f
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+P06 APK permissions=0 API=35 arm64=1
+jni <- nsh-platform-android v0.11.1
+D8 classes.jar pinned=1, ABI=arm64-v8a min=26 target=35 APK private ephemeral debug, no permissions
+intermediate_process_samples=Python aapt2 adb bash build-script-bui build-script-build cargo cc clang clang-18 env java keytool ld ld.lld llvm-strip nsh rm rust-objcopy rustc rustfmt sh xcodebuild xcrun
+final_process_samples=build-script-bui,build-script-build,cargo,cut,rm,rustc,sh
+NSH page=official AppActivity native=private_system_NativeActivity per_open=libart+libnsh
+# Same installation. Warm gestures then run-14 through run-21. run-22 is the explicit new positive control.
+P06_HOST art=1 libnsh=1 warm_pid=22085
+CASE 0 after revoke
+P06_STATE 0 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 0 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 0 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 0 page playback switching direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 0 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 0 page capture active guided play 1 gen 2 resumed 0 late 3
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 0 launcher revoke stopped guided play 0 gen 2 resumed 0 late 6
+P06_STATE 0 page show stopped guided play 0 gen 2 resumed 0 late 6
+P06_STATE 0 page resume stopped guided play 0 gen 2 resumed 0 late 6
+P06_VISIBLE 0 引导 v1 · 已停止
+P06_LOG 0 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 0 after revoke
+CASE 1 after mute
+P06_STATE 1 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 1 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 1 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 1 page playback switching direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 1 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 1 page capture active guided play 1 gen 2 resumed 0 late 3
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 1 launcher mute muted guided play 0 gen 2 resumed 0 late 6
+P06_LOG 1 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_STATE 1 page show muted guided play 0 gen 2 resumed 0 late 6
+P06_VISIBLE 1 引导 v1 · 已静音，点继续才恢复
+P06_STATE 1 page capture muted guided play 0 gen 2 resumed 0 late 6
+P06_VISIBLE 1 引导 v1 · 已静音，点继续才恢复
+P06_STATE 1 page resume active guided play 1 gen 4 resumed 1 late 7
+P06_VISIBLE 1 引导 v1 · 合成收播中
+P06_LOG 1 active= 3 played= 3 heard= 3 stored= 0 routes= 2
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 1 launcher stop stopped guided play 0 gen 4 resumed 1 late 10
+P06_STATE 1 page show stopped guided play 0 gen 4 resumed 1 late 10
+P06_STATE 1 page resume stopped guided play 0 gen 4 resumed 1 late 10
+P06_VISIBLE 1 引导 v1 · 已停止
+P06_LOG 1 active= 3 played= 3 heard= 3 stored= 0 routes= 3
+P06_DONE 1 after mute
+CASE 2 after interrupt
+P06_STATE 2 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 2 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 2 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 2 page playback switching direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 2 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 2 page capture active guided play 1 gen 2 resumed 0 late 3
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_STATE 2 launcher interrupt active guided play 0 gen 2 resumed 0 late 3
+P06_STATE 2 page show active guided play 0 gen 2 resumed 0 late 3
+P06_STATE 2 page show active guided play 0 gen 2 resumed 0 late 3
+P06_LOG 2 active= 2 played= 2 heard= 3 stored= 1 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 2 launcher stop stopped guided play 0 gen 2 resumed 0 late 5
+P06_STATE 2 page show stopped guided play 0 gen 2 resumed 0 late 5
+P06_STATE 2 page resume stopped guided play 0 gen 2 resumed 0 late 5
+P06_VISIBLE 2 引导 v1 · 已停止
+P06_LOG 2 active= 2 played= 2 heard= 3 stored= 1 routes= 1
+P06_DONE 2 after interrupt
+CASE 3 after stop
+P06_STATE 3 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 3 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 3 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 3 page playback switching direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 3 直答 v1 → 引导 v1 · 等待收音停止
+P06_STATE 3 page capture active guided play 1 gen 2 resumed 0 late 3
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 3 launcher stop stopped guided play 0 gen 2 resumed 0 late 6
+P06_STATE 3 page show stopped guided play 0 gen 2 resumed 0 late 6
+P06_STATE 3 page resume stopped guided play 0 gen 2 resumed 0 late 6
+P06_VISIBLE 3 引导 v1 · 已停止
+P06_LOG 3 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 3 after stop
+CASE 4 during revoke
+P06_STATE 4 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 4 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 4 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 4 launcher revoke stopped direct play 0 gen 1 resumed 0 late 4
+P06_STATE 4 page show stopped direct play 0 gen 1 resumed 0 late 4
+P06_STATE 4 page resume stopped direct play 0 gen 1 resumed 0 late 4
+P06_VISIBLE 4 直答 v1 · 已停止
+P06_LOG 4 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 4 during revoke
+CASE 5 during mute
+P06_STATE 5 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 5 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 5 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 5 launcher mute muted direct play 0 gen 1 resumed 0 late 4
+P06_LOG 5 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 5 page show muted direct play 0 gen 1 resumed 0 late 4
+P06_VISIBLE 5 直答 v1 · 已静音，点继续才恢复
+P06_STATE 5 page capture muted direct play 0 gen 1 resumed 0 late 4
+P06_VISIBLE 5 直答 v1 · 已静音，点继续才恢复
+P06_STATE 5 page resume active direct play 1 gen 3 resumed 1 late 5
+P06_VISIBLE 5 直答 v1 · 合成收播中
+P06_LOG 5 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 5 launcher stop stopped direct play 0 gen 3 resumed 1 late 8
+P06_STATE 5 page show stopped direct play 0 gen 3 resumed 1 late 8
+P06_STATE 5 page resume stopped direct play 0 gen 3 resumed 1 late 8
+P06_VISIBLE 5 直答 v1 · 已停止
+P06_LOG 5 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 5 during mute
+CASE 6 during interrupt
+P06_STATE 6 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 6 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 6 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_STATE 6 launcher interrupt switching direct play 0 gen 1 resumed 0 late 2
+P06_STATE 6 page show switching direct play 0 gen 1 resumed 0 late 2
+P06_STATE 6 page capture active guided play 1 gen 2 resumed 0 late 3
+P06_STATE 6 page show active guided play 1 gen 2 resumed 0 late 3
+P06_LOG 6 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 6 launcher stop stopped guided play 0 gen 2 resumed 0 late 6
+P06_STATE 6 page show stopped guided play 0 gen 2 resumed 0 late 6
+P06_STATE 6 page resume stopped guided play 0 gen 2 resumed 0 late 6
+P06_VISIBLE 6 引导 v1 · 已停止
+P06_LOG 6 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 6 during interrupt
+CASE 7 during stop
+P06_STATE 7 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 7 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 7 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 7 launcher stop stopped direct play 0 gen 1 resumed 0 late 4
+P06_STATE 7 page show stopped direct play 0 gen 1 resumed 0 late 4
+P06_STATE 7 page resume stopped direct play 0 gen 1 resumed 0 late 4
+P06_VISIBLE 7 直答 v1 · 已停止
+P06_LOG 7 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 7 during stop
+CASE 8 before revoke
+P06_STATE 8 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 8 launcher revoke stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 8 page show stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 8 page resume stopped direct play 0 gen 1 resumed 0 late 3
+P06_VISIBLE 8 直答 v1 · 已停止
+P06_LOG 8 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 8 before revoke
+CASE 9 before mute
+P06_STATE 9 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 9 launcher mute muted direct play 0 gen 1 resumed 0 late 3
+P06_LOG 9 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 9 page show muted direct play 0 gen 1 resumed 0 late 3
+P06_VISIBLE 9 直答 v1 · 已静音，点继续才恢复
+P06_STATE 9 page capture muted direct play 0 gen 1 resumed 0 late 3
+P06_VISIBLE 9 直答 v1 · 已静音，点继续才恢复
+P06_STATE 9 page resume active direct play 1 gen 3 resumed 1 late 4
+P06_VISIBLE 9 直答 v1 · 合成收播中
+P06_LOG 9 active= 2 played= 2 heard= 2 stored= 0 routes= 1
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 9 launcher stop stopped direct play 0 gen 3 resumed 1 late 7
+P06_STATE 9 page show stopped direct play 0 gen 3 resumed 1 late 7
+P06_STATE 9 page resume stopped direct play 0 gen 3 resumed 1 late 7
+P06_VISIBLE 9 直答 v1 · 已停止
+P06_LOG 9 active= 2 played= 2 heard= 2 stored= 0 routes= 2
+P06_DONE 9 before mute
+CASE 10 before interrupt
+P06_STATE 10 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=interrupt
+P06_STATE 10 launcher interrupt active direct play 0 gen 1 resumed 0 late 0
+P06_STATE 10 page show active direct play 0 gen 1 resumed 0 late 0
+P06_STATE 10 page show active direct play 0 gen 1 resumed 0 late 0
+P06_LOG 10 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 10 launcher stop stopped direct play 0 gen 1 resumed 0 late 2
+P06_STATE 10 page show stopped direct play 0 gen 1 resumed 0 late 2
+P06_STATE 10 page resume stopped direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 10 直答 v1 · 已停止
+P06_LOG 10 active= 1 played= 1 heard= 2 stored= 1 routes= 0
+P06_DONE 10 before interrupt
+CASE 11 before stop
+P06_STATE 11 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 11 launcher stop stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 11 page show stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 11 page resume stopped direct play 0 gen 1 resumed 0 late 3
+P06_VISIBLE 11 直答 v1 · 已停止
+P06_LOG 11 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 11 before stop
+CASE 12 muted stop
+P06_STATE 12 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 12 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 12 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 12 launcher mute muted direct play 0 gen 1 resumed 0 late 4
+P06_LOG 12 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 12 page show muted direct play 0 gen 1 resumed 0 late 4
+P06_VISIBLE 12 直答 v1 · 已静音，点继续才恢复
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 12 launcher stop stopped direct play 0 gen 1 resumed 0 late 5
+P06_STATE 12 page show stopped direct play 0 gen 1 resumed 0 late 5
+P06_STATE 12 page resume stopped direct play 0 gen 1 resumed 0 late 5
+P06_VISIBLE 12 直答 v1 · 已停止
+P06_LOG 12 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 12 muted stop
+CASE 13 muted revoke
+P06_STATE 13 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 13 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 13 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 13 launcher mute muted direct play 0 gen 1 resumed 0 late 4
+P06_LOG 13 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_STATE 13 page show muted direct play 0 gen 1 resumed 0 late 4
+P06_VISIBLE 13 直答 v1 · 已静音，点继续才恢复
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 13 launcher revoke stopped direct play 0 gen 1 resumed 0 late 5
+P06_STATE 13 page show stopped direct play 0 gen 1 resumed 0 late 5
+P06_STATE 13 page resume stopped direct play 0 gen 1 resumed 0 late 5
+P06_VISIBLE 13 直答 v1 · 已停止
+P06_LOG 13 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_DONE 13 muted revoke
+P06_OK 14 snapshots 100
+P06_STATE 14 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 14 launcher mute muted direct play 0 gen 1 resumed 0 late 3
+P06_STATE 14 page show muted direct play 0 gen 1 resumed 0 late 3
+P06_VISIBLE 14 直答 v1 · 已静音，点继续才恢复
+P06_LOG 14 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 14 partial=1 settled=1
+P06_EXIT 14 kill mute old 22085 absent=1 stopped 0
+P06_MENU 14 kill interrupt,mute,revoke,stop
+P06_HISTORY 14 launcher revoke muted 1
+P06_OPEN 14 kill mute old 22085 new 28022 icon=1
+P06_HISTORY 14 page show muted 2
+P06_HISTORY 14 page resume muted 3
+P06_VISIBLE 14 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 14 page capture muted 4
+P06_HISTORY 14 page playback muted 5
+P06_VISIBLE 14 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 14 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 15 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 15 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 15 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 15 page playback switching direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 15 直答 v1 → 引导 v1 · 等待收音停止
+P06_LOG 15 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 15 partial=1 settled=0
+P06_EXIT 15 kill switch old 28022 absent=1 stopped 0
+P06_MENU 15 kill interrupt,mute,revoke,stop
+P06_HISTORY 15 launcher stop switching 1
+P06_OPEN 15 kill switch old 28022 new 28529 icon=1
+P06_HISTORY 15 page show switching 2
+P06_HISTORY 15 page resume switching 3
+P06_VISIBLE 15 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 15 page capture switching 4
+P06_HISTORY 15 page playback switching 5
+P06_VISIBLE 15 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 15 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 16 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 16 launcher stop stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 16 page show stopped direct play 0 gen 1 resumed 0 late 3
+P06_LOG 16 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 16 partial=1 settled=1
+P06_EXIT 16 kill stop old 28529 absent=1 stopped 0
+P06_MENU 16 kill interrupt,mute,revoke,stop
+P06_HISTORY 16 launcher interrupt stopped 1
+P06_OPEN 16 kill stop old 28529 new 29176 icon=1
+P06_HISTORY 16 page show stopped 2
+P06_HISTORY 16 page resume stopped 3
+P06_VISIBLE 16 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 16 page capture stopped 4
+P06_HISTORY 16 page playback stopped 5
+P06_VISIBLE 16 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 16 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 17 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 17 launcher revoke stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 17 page show stopped direct play 0 gen 1 resumed 0 late 3
+P06_LOG 17 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 17 partial=1 settled=1
+P06_EXIT 17 kill revoke old 29176 absent=1 stopped 0
+P06_MENU 17 kill interrupt,mute,revoke,stop
+P06_HISTORY 17 launcher mute stopped 1
+P06_OPEN 17 kill revoke old 29176 new 29816 icon=1
+P06_HISTORY 17 page show stopped 2
+P06_HISTORY 17 page resume stopped 3
+P06_VISIBLE 17 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 17 page capture stopped 4
+P06_HISTORY 17 page playback stopped 5
+P06_VISIBLE 17 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 17 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 18 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=mute
+P06_STATE 18 launcher mute muted direct play 0 gen 1 resumed 0 late 3
+P06_STATE 18 page show muted direct play 0 gen 1 resumed 0 late 3
+P06_VISIBLE 18 直答 v1 · 已静音，点继续才恢复
+P06_LOG 18 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 18 partial=1 settled=1
+P06_EXIT 18 force-stop mute old 29816 absent=1 stopped 1
+P06_MENU 18 force-stop interrupt,mute,revoke,stop
+P06_OPEN 18 force-stop mute old 29816 new 30513 icon=1
+P06_HISTORY 18 page show muted 1
+P06_HISTORY 18 page resume muted 2
+P06_VISIBLE 18 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 18 page capture muted 3
+P06_HISTORY 18 page playback muted 4
+P06_VISIBLE 18 上次已静音 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 18 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 19 page new active direct play 1 gen 1 resumed 0 late 0
+P06_STATE 19 page switch switching direct play 1 gen 1 resumed 0 late 1
+P06_VISIBLE 19 直答 v1 → 引导 v1 · 等待收音和播报均停止
+P06_STATE 19 page playback switching direct play 0 gen 1 resumed 0 late 2
+P06_VISIBLE 19 直答 v1 → 引导 v1 · 等待收音停止
+P06_LOG 19 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 19 partial=1 settled=0
+P06_EXIT 19 force-stop switch old 30513 absent=1 stopped 1
+P06_MENU 19 force-stop interrupt,mute,revoke,stop
+P06_HISTORY 19 launcher stop switching 1
+P06_OPEN 19 force-stop switch old 30513 new 30953 icon=1
+P06_HISTORY 19 page show switching 2
+P06_HISTORY 19 page resume switching 3
+P06_VISIBLE 19 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 19 page capture switching 4
+P06_HISTORY 19 page playback switching 5
+P06_VISIBLE 19 上次切换未完成 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 19 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 20 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 20 launcher stop stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 20 page show stopped direct play 0 gen 1 resumed 0 late 3
+P06_LOG 20 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 20 partial=1 settled=1
+P06_EXIT 20 force-stop stop old 30953 absent=1 stopped 1
+P06_MENU 20 force-stop interrupt,mute,revoke,stop
+P06_OPEN 20 force-stop stop old 30953 new 31649 icon=1
+P06_HISTORY 20 page show stopped 1
+P06_HISTORY 20 page resume stopped 2
+P06_VISIBLE 20 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 20 page capture stopped 3
+P06_HISTORY 20 page playback stopped 4
+P06_VISIBLE 20 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 20 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 21 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=revoke
+P06_STATE 21 launcher revoke stopped direct play 0 gen 1 resumed 0 late 3
+P06_STATE 21 page show stopped direct play 0 gen 1 resumed 0 late 3
+P06_LOG 21 active= 1 played= 1 heard= 1 stored= 0 routes= 1
+P06_RECEIPTS 21 partial=1 settled=1
+P06_EXIT 21 force-stop revoke old 31649 absent=1 stopped 1
+P06_MENU 21 force-stop interrupt,mute,revoke,stop
+P06_OPEN 21 force-stop revoke old 31649 new 32314 icon=1
+P06_HISTORY 21 page show stopped 1
+P06_HISTORY 21 page resume stopped 2
+P06_VISIBLE 21 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_HISTORY 21 page capture stopped 3
+P06_HISTORY 21 page playback stopped 4
+P06_VISIBLE 21 上次已停止 · 原会话不可继续 · 无新停止回执
+P06_UNCHANGED 21 logs=equal review=2 draft=1 results=0 confirmations=0
+P06_STATE 22 page new active direct play 1 gen 1 resumed 0 late 0
+P06_LAUNCHER no_activity=1 same_process=1 owner=launcher shortcut=stop
+P06_STATE 22 launcher stop stopped direct play 0 gen 1 resumed 0 late 3
+P06_RESTART_OK cases=8 explicit_new_separate=1
+# Additional readback after each four-action check. Event names only.
+P06_EVENTS 14 activated,capture_started,playback_started,captured,played,stop_acknowledged,stopped
+P06_EVENTS 15 activated,capture_started,playback_started,captured,played,switch_requested,stop_acknowledged
+P06_EVENTS 16 activated,capture_started,playback_started,captured,played,stop_acknowledged,stopped
+P06_EVENTS 17 activated,capture_started,playback_started,captured,played,stop_acknowledged,stopped
+P06_EVENTS 18 activated,capture_started,playback_started,captured,played,stop_acknowledged,stopped
+P06_EVENTS 19 activated,capture_started,playback_started,captured,played,switch_requested,stop_acknowledged
+P06_EVENTS 20 activated,capture_started,playback_started,captured,played,stop_acknowledged,stopped
+P06_EVENTS 21 activated,capture_started,playback_started,captured,played,stop_acknowledged,stopped
+
+Cleanup runner=0 package_absent_after=1 ui_scratch_absent=1 dedicated_avd_exit=0

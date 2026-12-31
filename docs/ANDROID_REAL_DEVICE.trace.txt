@@ -1,0 +1,1117 @@
+===== 1. READ-ONLY AUDIT: sh tools/nsh-real-device-p08.sh audit =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_AUDIT_SERIAL adb-a8012cb-mG27u7 device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
+REAL_AUDIT_BUILD model=Redmi K30 5G manufacturer=Xiaomi device=picasso android=15 sdk=35 abi=arm64-v8a abilist=arm64-v8a,armeabi-v7a,armeabi
+REAL_AUDIT_ROM display=BP1A.250305.020 release-keys rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 fingerprint=Redmi/picasso/picasso:12/RKQ1.200826.002/V13.0.5.0.SGICNXM:user/release-keys type=user tags=release-keys debuggable=0 secure=1 vb=green locked=1
+REAL_AUDIT_DISPLAY Physical size: 1080x2400 Physical density: 420 Override density: 378
+REAL_AUDIT_POWER   mWakefulness=Awake   AC powered: true   USB powered: false   status: 5   level: 100   temperature: 282   Capacity level: 5
+REAL_AUDIT_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON       interactiveState=INTERACTIVE_STATE_AWAKE false
+REAL_AUDIT_STORAGE /dev/block/dm-38 107G  76G   31G  71% /storage/emulated/0/Android/obb 		total        used        free      shared     buffers Mem:             5482        5315         166          81           1
+REAL_AUDIT_USERS 0 Users: 	UserInfo{0:<owner>:4c13} running
+REAL_AUDIT_PAWKO package:local.pawko.travel     versionCode=3 minSdk=30 targetSdk=35     versionName=0.3.0     lastUpdateTime=2026-12-26 23:40:09       firstInstallTime=2026-12-26 23:40:09 pid=
+REAL_AUDIT_PAWKO_GRANTS       android.permission.INTERNET       android.permission.RECORD_AUDIO       android.permission.INTERNET: granted=true         android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+REAL_AUDIT_TEST_PACKAGE com.example.pawkorealoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkop08window=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustprobe3=
+REAL_AUDIT_QEMU kernel_qemu= boot_qemu= hardware=qcom
+REAL_AUDIT_PROCESSES
+REAL_AUDIT_EMU_CMD exit=1 output=
+
+===== 2. EXISTING AVD ENTRY BLOCKERS: sh tools/nsh-real-device-p08.sh blockers =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_BLOCKER display Physical size: 1080x2400 harness_expected=1080x1920
+REAL_BLOCKER keyguard       showing=false       secure=true
+REAL_BLOCKER dual mode=native-index exit=1 output=
+REAL_BLOCKER dual mode=window exit=1 output=
+REAL_BLOCKER dual mode=window-refusal exit=1 output=
+REAL_BLOCKER dual mode=handoff exit=1 output=
+REAL_BLOCKER dual mode=window-pair exit=1 output=
+REAL_BLOCKER appview-script exit=1 output=
+REAL_BLOCKER transport exit=1 output=droidTest/p08/transport.py", line 63, in android_command     raise ValueError("isolated device and temporary path required") ValueError: isolated device and temporary path required
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:9:[ "$NSH_SERIAL" = emulator-5598 ]
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:10:[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:11:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:61:    if serial != "emulator-5598" or not re.fullmatch(
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:64:    for field, expected in (("name", "pawko_nsh_test"),
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:65:                            ("path", str(Path.cwd() / "build/nsh-avd/pawko_nsh_test.avd"))):
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:66:        if subprocess.check_output([*adb, "emu", "avd", field], text=True, timeout=8).splitlines()[0] != expected:
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:25:    if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:27:    SCREEN = (1080, 1920)
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:40:if real is None and device("emu", "avd", "name").splitlines()[0] != "pawko_nsh_test":
+REAL_BLOCKER_GUARD tools/nsh-p08-window.sh:7:[ "$NSH_SERIAL" = emulator-5598 ]
+REAL_BLOCKER_GUARD tools/nsh-p08-window.sh:8:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:4:[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:5:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:10:  equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:11:  offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:13:  upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
+REAL_BLOCKER_GUARD androidTest/p08/window.py:34:    or serial != "emulator-5598"
+REAL_BLOCKER_GUARD androidTest/p08/window.py:78:    assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
+
+===== 3. NATIVE INDEX: sh tools/nsh-real-device-p08.sh native-index =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
+REAL_INDEX crate=pawko_album android=arm64 device=Redmi_K30_5G offline=1 jni_tree=absent elf_sha256=a61d9200dd5b1001c67c14b075fdbd3a09a9570fafc09cf4bc2c43f9a01656e1
+  0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+<repo>/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_album-c75e8aeb6f277217: 1 file pushed, 0 skipped. 42.4 MB/s (27122984 bytes in 0.610s)
+
+running 13 tests
+test interaction::tests::durable_claims_survive_restart_and_another_process ...
+running 1 test
+test interaction::tests::journal_child_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 78 filtered out; finished in 0.01s
+
+ok
+test interaction::tests::external_revocation_and_regrant_cannot_resurrect_pending_switch ... ok
+test interaction::tests::immediate_switch_validates_version_and_stop_cancels_pending ... ok
+test interaction::tests::revoke_and_stop_cancel_pending_without_authority ... ok
+test interaction::tests::switch_waits_for_both_stops_fences_old_and_never_replays ... ok
+test interaction::tests::uncertain_commit_blocks_further_work_but_stop_remains_available ... ok
+test services::tests::inventory_does_not_treat_choice_or_remote_as_running ... ok
+test task::tests::recovery_never_delivers_receipt_after_revocation ... ok
+test task::tests::recovery_uses_current_result_grant_without_reissuing_write ... ok
+test tests::write_is_rechecked_after_revocation_or_state_change ... ok
+test vault::tests::dialogue_agents_handoff_while_interview_text_continues ... ok
+test vault::tests::native_process_exit_after_album_write ...
+running 1 test
+ok
+test vault::tests::synthetic_authority_gates_encrypted_write_and_recovery ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.21s
+
+PERSONAL 6c9e73ce710decaf9355f5781c3033a01e7c0af2
+REAL_INDEX crate=pawko_personal_trust android=arm64 device=Redmi_K30_5G offline=1 jni_tree=absent elf_sha256=94a7d89d01acc5d808ec57aa4f458b83f6289b15b84a7a2988375943f58dad9d
+  0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+<repo>/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_personal_trust-5d63395ed3e1b76d: 1 file pushed, 0 skipped. 12.6 MB/s (21063368 bytes in 1.598s)
+
+running 2 tests
+test tests::rejects_expired_certificate_even_when_official_signature_verifies ... ok
+test tests::verifies_and_preserves_monotonic_floor_and_revocation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+REAL_INDEX crate=pawko_personal_shared android=arm64 device=Redmi_K30_5G offline=1 jni_tree=absent elf_sha256=1098d8da277b4c73bc1ea7e9bddabbce88191d62e9999fb31f2fcf6153cae4e9
+  0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+<repo>/build/real-device-p08.map8zx/target/aarch64-linux-android/debug/deps/pawko_personal_shared-5b464b9ec15b27b6: 1 file pushed, 0 skipped. 4.6 MB/s (32197896 bytes in 6.708s)
+
+running 1 test
+test page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.07s
+
+REAL_DEVICE_INDEX_OK
+
+===== 4. P08 ISOLATED RELAY (8 cases): sh tools/nsh-real-device-p08.sh relay =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+<repo>/build/real-device-p08.Qhw0ep/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 57.4 MB/s (16917200 bytes in 0.281s)
+REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
+REAL_ELF phone_sha256=ca49a32faff624f1b2a22a9d820919829e7e45438d44524aa3eafe9e296fb3d0 mac_sha256=8edd65e39decbfabed9ab62fd7e33b589dce02f88a02839621d7c2aabfb1a092
+CASE deny
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone deny denied payload_bytes= 0 submissions= 0
+receiver_invocations=0 exports=0 dispatch=absent
+CASE revoked
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone revoked denied payload_bytes= 0 submissions= 0
+receiver_invocations=0 exports=0 dispatch=absent
+CASE reject
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac reject denied write_calls= 0
+08 mac approve denied write_calls= 0
+CASE approve-loss
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+10 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=1
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+13 phone accept rejected exit=2
+14 phone accept verified payload_bytes= 0 submissions= 0
+15 phone accept verified payload_bytes= 0 submissions= 0
+16 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+CASE approve
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve written write_calls= 1
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+10 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+13 phone accept rejected exit=2
+14 phone accept verified payload_bytes= 0 submissions= 0
+15 phone accept verified payload_bytes= 0 submissions= 0
+16 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+CASE missing
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive review write_calls= 0
+04 mac approve rejected exit=2
+05 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+06 mac query unknown write_calls= 0
+07 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+08 mac approve unknown write_calls= 0
+09 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+10 mac query unknown write_calls= 0
+11 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+12 mac query unknown write_calls= 0
+submissions=1 additional_material=0 writes=1 outputs= 0
+CASE interrupted
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+04 mac query unknown write_calls= 0
+CASE duplicate
+01 phone inspect offer mac_only=true required=2 cover=2
+02 phone send submitted payload_bytes= 138 submissions= 1
+wire_bytes= 605
+03 mac receive rejected exit=2
+04 mac receive rejected exit=2
+05 mac receive review write_calls= 0
+06 mac approve rejected exit=2
+07 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+08 mac query unknown write_calls= 0
+09 mac approve-loss exit=73 stdout=empty write_calls=1 receipt=lost
+sources_unchanged=3 source_exports=0 encrypted_bytes= 979
+10 mac approve unknown write_calls= 0
+injected_delivery_bytes= 605
+11 mac receive unknown write_calls= 0
+12 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+13 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=1
+14 phone recover pending payload_bytes= 0 submissions= 0
+query_bytes= 109
+15 mac query verified cover=2 delivery_reads=1 write_calls=0 digest_ok=1 reconcile_reads=0
+16 phone accept rejected exit=2
+17 phone accept verified payload_bytes= 0 submissions= 0
+18 phone accept verified payload_bytes= 0 submissions= 0
+19 phone recover verified payload_bytes= 0 submissions= 0
+submissions=1 additional_material=0 writes=1 outputs= 1
+P08_ANDROID_MAC_ISOLATED_OK
+REAL_DEVICE_relay_OK
+
+===== 5. P03/P04 HANDOFF: sh tools/nsh-real-device-p08.sh handoff =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+<repo>/build/real-device-p08.SYHg3g/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 36.1 MB/s (16917200 bytes in 0.447s)
+REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
+REAL_ELF phone_sha256=c145494c7f1ad97fa34fc84519dcb1148fa8c8e45d1b593845f6e2aba92d2b51 mac_sha256=175a316bd85f5f4d60ae63fb83360c2b2124476a8a05269644ad67f7afb16744
+01 phone inspect exit=0 offer
+02 phone send exit=0 submitted wire_bytes=605 payload_bytes=138 submissions=1
+03 mac receive exit=0 review checkpoints=1 exports=0
+04 mac stats exit=0 stats checkpoints=1 exports=0 revision=2 agent=original-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1
+05 phone request exit=0 request agent payload_bytes=0 submissions=0
+06 mac switch-agent exit=0 review checkpoints=3 exports=0 revision=4 agent=date-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1 old_lease=stale changed_response=1 extra_permissions=0 interview=2
+07 mac approve exit=2 checkpoints=3 exports=0
+08 mac stats exit=0 stats checkpoints=3 exports=0 revision=4 agent=date-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1
+09 mac stats exit=0 stats checkpoints=3 exports=0 revision=4 agent=date-first scheduler=round-robin state=ready confirmed=False progress=2 cover=2 same_task_draft_scope_preview=1
+10 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+11 mac query exit=0 unknown checkpoints=3 exports=0 write_calls=0
+12 mac interview exit=0 active checkpoints=3 exports=0 segments=a1,b1,a2 duplicate=False
+13 mac interview exit=0 active checkpoints=3 exports=0 segments=a1,b1,a2 duplicate=True
+14 mac approve-loss exit=73 checkpoints=7 exports=1 stale_agent_write=denied write_calls=1 receipt=lost stdout=empty
+15 mac stats exit=0 stats checkpoints=7 exports=1 revision=7 agent=date-first scheduler=round-robin state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+16 phone request exit=0 request scheduler payload_bytes=0 submissions=0
+17 mac switch-scheduler exit=2 checkpoints=7 exports=1
+18 mac switch-scheduler exit=0 pending checkpoints=9 exports=1 revision=9 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1 old_dispatch=stale old_execute=denied dispatch=blocked
+19 mac stats exit=0 stats checkpoints=9 exports=1 revision=9 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+20 mac late exit=0 stale checkpoints=9 exports=1
+21 mac late exit=0 stale checkpoints=9 exports=1
+22 mac stats exit=0 stats checkpoints=9 exports=1 revision=9 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+23 HIDE synthetic_export_only=1
+24 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+25 mac query exit=0 unknown checkpoints=10 exports=1 reconcile_reads=1 delivery_reads=0 unresolved=1 write_calls=0
+26 mac approve exit=0 unknown checkpoints=10 exports=1
+27 mac stats exit=0 stats checkpoints=10 exports=1 revision=10 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+28 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+29 mac query exit=0 unknown checkpoints=11 exports=1 reconcile_reads=1 delivery_reads=0 unresolved=1 write_calls=0
+30 mac approve exit=0 unknown checkpoints=11 exports=1
+31 mac stats exit=0 stats checkpoints=11 exports=1 revision=11 agent=date-first scheduler=priority state=submitted confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+32 RESTORE same_export=1
+33 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+34 mac query exit=0 verified checkpoints=13 exports=1 reconcile_reads=1 delivery_reads=1 cover=2 digest_ok=1 write_calls=0
+35 phone recover exit=0 pending query_bytes=109 payload_bytes=0 submissions=0
+36 mac query exit=0 verified checkpoints=14 exports=1 reconcile_reads=0 delivery_reads=1 cover=2 digest_ok=1 write_calls=0
+37 mac late exit=0 stale checkpoints=14 exports=1
+38 mac late exit=0 stale checkpoints=14 exports=1
+39 phone accept exit=0 verified payload_bytes=0 submissions=0
+40 phone accept exit=0 verified payload_bytes=0 submissions=0
+41 phone recover exit=0 verified payload_bytes=0 submissions=0
+42 mac stats exit=0 stats checkpoints=14 exports=1 revision=14 agent=date-first scheduler=priority state=verified confirmed=True progress=2 cover=2 same_task_draft_scope_preview=1
+43 mac interview exit=0 active checkpoints=14 exports=1 segments=a1,b1,a2 duplicate=True
+P034_ANDROID_MAC_OK {'checkpoints': 14, 'exports': 1} {'submissions': 1, 'payload': 138, 'query': 545} late=4 cover=2
+REAL_DEVICE_handoff_OK
+
+===== 6. P034 RESTART (4c6034b): sh tools/nsh-real-device-p08.sh restart =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P034_RESTART_CORE 4c6034be26e9a8b1bc9b9a70796ba482b18888db
+<repo>/build/real-device-p08.VIEmyP/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 47.2 MB/s (17325456 bytes in 0.350s)
+REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
+REAL_ELF phone_sha256=2a5e02e460a9c6f1c8fab55a02d0c816dbc050d383dbd619427807837289c3e7 mac_sha256=9fc9a6d0fc97971defb5698d68f38cdd218c805f578a8033f001f6393f98b7d2
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+boundary mac switch-agent exit 0 discard 1
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+query unknown write_calls 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac approve exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+boundary mac resume-review exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+boundary mac switch-agent exit 2 discard 0
+query unknown write_calls 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+boundary mac approve-loss exit 73 discard 0
+export_loss exit=73 stale_agent_write=denied write_calls=1
+snapshot 7 submitted date-first round-robin cover 2 progress 2 checkpoints 7 exports 1
+boundary mac switch-scheduler exit 0 discard 1
+snapshot 9 submitted date-first priority cover 2 progress 2 checkpoints 9 exports 1
+scheduler submitted_unchanged=1 original_dispatch=stale old_execute=denied dispatch=blocked
+boundary mac resume-review exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac switch-scheduler exit 2 discard 0
+snapshot 9 submitted date-first priority cover 2 progress 2 checkpoints 9 exports 1
+same_request_replays agent=2 scheduler=1 checkpoint_delta=0 export_delta=0
+query unknown write_calls 0
+snapshot 10 submitted date-first priority cover 2 progress 2 checkpoints 10 exports 1
+query unknown write_calls 0
+snapshot 11 submitted date-first priority cover 2 progress 2 checkpoints 11 exports 1
+absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0
+query verified write_calls 0
+query verified write_calls 0
+snapshot 14 verified date-first priority cover 2 progress 2 checkpoints 14 exports 1
+boundary mac switch-scheduler exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 14 verified date-first priority cover 2 progress 2 checkpoints 14 exports 1
+delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0
+late=4 stale=4 readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 switch loss passed 56 processes dropped_switch_responses=2 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 14, 'exports': 1}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=12
+phone request exit=0 calls=2
+mac switch-agent exit=0 calls=1
+phone recover exit=0 calls=8
+mac query exit=0 calls=6
+mac switch-agent exit=2 calls=4
+mac approve exit=2 calls=1
+mac interview exit=0 calls=3
+mac resume-review exit=2 calls=2
+mac resume-review exit=0 calls=2
+mac approve-loss exit=73 calls=1
+mac switch-scheduler exit=0 calls=1
+mac switch-scheduler exit=2 calls=2
+mac late exit=0 calls=4
+mac approve exit=0 calls=2
+phone accept exit=0 calls=2
+P034_ANDROID_MAC_OK android_processes 14 mac_processes 42 {'submissions': 1, 'material': 138, 'queries_prepared': 7, 'initial_wire': 605, 'queries_sent': 6}
+REAL_DEVICE_restart_OK
+
+===== 7. P034 INTERRUPT (a6c9470): sh tools/nsh-real-device-p08.sh interrupt =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P034_INTERRUPT_CORE a6c9470afeb55ac5b2cec57d056426798151fc2f
+<repo>/build/real-device-p08.I1TUiO/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 26.9 MB/s (17350800 bytes in 0.615s)
+REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
+REAL_ELF phone_sha256=26974228396153d92fd0925b493a87254a8872fec2b68299c77374d500a67c48 mac_sha256=b305857cda82176487b63876fe861b21489688b61f011d4bed2cb20d04f04cd2
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+injected agent-rebind
+boundary mac switch-agent exit 75 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+query unknown write_calls 0
+boundary mac resume-review exit 2 discard 0
+boundary mac resume-review exit 2 discard 0
+boundary mac approve exit 2 discard 0
+boundary mac reject exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+P034 incomplete review blocked stale_approval=denied redelivery=0 {'checkpoints': 2, 'exports': 0}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=3
+phone request exit=0 calls=1
+mac switch-agent exit=75 calls=1
+phone recover exit=0 calls=1
+mac query exit=0 calls=1
+mac resume-review exit=2 calls=2
+mac approve exit=2 calls=1
+mac reject exit=2 calls=1
+mac switch-agent exit=2 calls=1
+P034_ANDROID_MAC_OK --agent-rebind android_processes 4 mac_processes 11 {'submissions': 1, 'material': 138, 'queries_prepared': 1, 'initial_wire': 605, 'queries_sent': 1}
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+injected agent-staged
+boundary mac switch-agent exit 75 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+query unknown write_calls 0
+boundary mac resume-review exit 2 discard 0
+boundary mac resume-review exit 2 discard 0
+boundary mac approve exit 2 discard 0
+boundary mac reject exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 3 ready original-first round-robin cover 2 progress 2 checkpoints 2 exports 0
+P034 incomplete review blocked stale_approval=denied redelivery=0 {'checkpoints': 2, 'exports': 0}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=3
+phone request exit=0 calls=1
+mac switch-agent exit=75 calls=1
+phone recover exit=0 calls=1
+mac query exit=0 calls=1
+mac resume-review exit=2 calls=2
+mac approve exit=2 calls=1
+mac reject exit=2 calls=1
+mac switch-agent exit=2 calls=1
+P034_ANDROID_MAC_OK --agent-staged android_processes 4 mac_processes 11 {'submissions': 1, 'material': 138, 'queries_prepared': 1, 'initial_wire': 605, 'queries_sent': 1}
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+injected agent-checkpoint
+boundary mac switch-agent exit 75 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+query unknown write_calls 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac approve exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+boundary mac resume-review exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+boundary mac switch-agent exit 2 discard 0
+query unknown write_calls 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+injected output-synced
+boundary mac approve-loss exit 75 discard 0
+export_synced stale_agent_write=denied before_host_readback=1
+snapshot 7 submitted date-first round-robin cover 2 progress 2 checkpoints 7 exports 1
+injected scheduler-rebind
+boundary mac switch-scheduler exit 75 discard 0
+snapshot 8 submitted date-first round-robin cover 2 progress 2 checkpoints 8 exports 1
+boundary mac late exit 2 discard 0
+snapshot 8 submitted date-first round-robin cover 2 progress 2 checkpoints 8 exports 1
+snapshot 10 submitted date-first priority cover 2 progress 2 checkpoints 10 exports 1
+scheduler submitted_unchanged=1 original_dispatch=stale old_execute=denied dispatch=blocked
+boundary mac resume-review exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac switch-scheduler exit 2 discard 0
+snapshot 10 submitted date-first priority cover 2 progress 2 checkpoints 10 exports 1
+same_request_replays agent=2 scheduler=1 checkpoint_delta=0 export_delta=0
+query unknown write_calls 0
+snapshot 11 submitted date-first priority cover 2 progress 2 checkpoints 11 exports 1
+query unknown write_calls 0
+snapshot 12 submitted date-first priority cover 2 progress 2 checkpoints 12 exports 1
+absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0
+query verified write_calls 0
+query verified write_calls 0
+snapshot 15 verified date-first priority cover 2 progress 2 checkpoints 15 exports 1
+boundary mac switch-scheduler exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 15 verified date-first priority cover 2 progress 2 checkpoints 15 exports 1
+delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0
+late=4 stale=4 readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 interrupt passed 62 processes dropped_switch_responses=0 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 15, 'exports': 1}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=14
+phone request exit=0 calls=2
+mac switch-agent exit=75 calls=1
+phone recover exit=0 calls=9
+mac query exit=0 calls=6
+mac switch-agent exit=2 calls=4
+mac approve exit=2 calls=1
+mac interview exit=0 calls=3
+mac resume-review exit=2 calls=2
+mac resume-review exit=0 calls=2
+mac approve-loss exit=75 calls=1
+mac switch-scheduler exit=75 calls=1
+mac late exit=2 calls=1
+mac approve exit=0 calls=3
+mac switch-scheduler exit=0 calls=1
+mac switch-scheduler exit=2 calls=2
+mac late exit=0 calls=4
+phone accept exit=0 calls=2
+P034_ANDROID_MAC_OK --interrupt android_processes 15 mac_processes 47 {'submissions': 1, 'material': 138, 'queries_prepared': 8, 'initial_wire': 605, 'queries_sent': 6}
+REAL_DEVICE_INTERRUPT_OK
+
+===== 8. LINK DROP SIMULATION: sh tools/nsh-real-device-p08.sh link-drop =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+<repo>/build/real-device-p08.V4LlLa/target/aarch64-linux-android/debug/examples/p08-isolated: 1 file pushed, 0 skipped. 27.7 MB/s (16917200 bytes in 0.583s)
+REAL_PROCESS uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0
+REAL_ELF phone_sha256=873d33a2245c89be50ba751a26e57b5c2f4511acc438adcc2c9003e71e3d0f9f mac_sha256=ae69a0f2460acdaf4d5c89b4b7ce33dbc41f3456f2b73990e9c69f7a2dfae91e
+phone send submitted payload_bytes=138 submissions=1 wire_bytes=605
+mac receive review write_calls= 0
+LINK_DROP phase=staged state=device polls=8 reconnected=1
+phone recover pending
+mac query unknown write_calls= 0
+mac approve written write_calls= 1
+LINK_DROP phase=written state=device polls=6 reconnected=1
+phone recover pending
+mac query verified write_calls= 0
+phone accept verified
+phone accept verified
+phone recover verified
+LINK_DROP_COUNTS {'submissions': 1, 'material': 138, 'writes': 1, 'queries': 2}
+P08_REAL_LINK_DROP_OK submissions=1 material=138 additional=0 writes=1 outputs=1 reconnects=2 recoveries=3 queries=2 cover=2 digest_ok=1
+REAL_DEVICE_link-drop_OK
+
+===== 9. OFFICIAL NSH SIGNED APPVIEW OFFLINE FLOW: sh tools/nsh-real-device-p08.sh appview =====
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+Packaging build/real-device-p08.GrHTKq/pkg/PawkoSplitWindow.apk…
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+REAL_APK sha256=31f7653fbda7dfdebc505eefbf5a3bbb8c55bfb56a83429548875ac70f8014f5 size=27566685 run_id=8211BB120815427F95FED3E698A0664B
+REAL_APK_SIGNATURE Verifies
+REAL_APK_SIGNATURE Verified using v1 scheme (JAR signing): false
+REAL_APK_SIGNATURE Verified using v2 scheme (APK Signature Scheme v2): true
+REAL_APK_SIGNATURE Verified using v3 scheme (APK Signature Scheme v3): true
+REAL_APK_SIGNATURE Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+REAL_APK_SIGNATURE Verified using v4 scheme (APK Signature Scheme v4): false
+REAL_APK_SIGNATURE Verified for SourceStamp: false
+REAL_APK_SIGNATURE Number of signers: 1
+REAL_APK_PERMISSIONS package: com.example.pawkorealoffline
+REAL_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+REAL_APK_LIBNSH sha256=d31f45a86b88bd0ad7fc73d1e059fb75c0f01b628ab61e026f2323b62382a7b5
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Performing Streamed Install
+Success
+REAL_APK_INSTALL     codePath=/data/app/~~KgHb43_33Wc8GCmODqe83Q==/com.example.pawkorealoffline-j5eLzh8gGUyff-VtKMKJDQ==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+REAL_APK_GRANTS
+REAL_APK_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+REAL_APK_START Starting: Intent { cmp=com.example.pawkorealoffline/com.longbridge.nsh.AppActivity } Status: ok LaunchState: COLD Activity: com.example.pawkorealoffline/com.longbridge.nsh.AppActivity TotalTime: 523 WaitTime: 528 Complete
+REAL_APK_PROCESS pid=30411
+REAL_APK_PS u0_a356      30411 com.example.pawkorealoffline
+REAL_APK_STATUS Name:	awkorealoffline Uid:	10356	10356	10356	10356 Gid:	10356	10356	10356	10356 Groups:	9997 20356 50356
+REAL_APK_LOGCAT_1 12-30 00:17:36.385 30411 30411 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=8211BB120815427F95FED3E698A0664B
+REAL_APK_ACTIVITY     topResumedActivity=ActivityRecord{109539199 u0 com.example.pawkorealoffline/com.longbridge.nsh.AppActivity t170}   ResumedActivity: ActivityRecord{109539199 u0 com.example.pawkorealoffline/com.longbridge.nsh.AppActivity t170}
+REAL_APK_UI nodes=41 packages=com.example.pawkorealoffline
+REAL_APK_FLOW N08_SLIDER 成人A weight [6,10,10]
+REAL_APK_FLOW N08_PROCESS_REOPEN cached no_replay
+REAL_APK_FLOW N08_RENAMED
+REAL_APK_FLOW N08_SLIDER 成人A weight [4,10,10]
+REAL_APK_FLOW N08_PENDING
+REAL_APK_FLOW N08_PROCESS_REOPEN pending no_replay
+REAL_APK_FLOW N08_SLIDER 成人A weight [3,10,10]
+REAL_APK_FLOW N08_MOCK_HANDOFF
+REAL_APK_FLOW N08_APPROVED
+REAL_APK_FLOW N08_PROCESS_REOPEN enabled no_replay
+REAL_APK_FLOW N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+REAL_APK_FLOW N08_SLIDER Quick adjust [6,10,10]
+REAL_APK_FLOW N08_WINDOW_CACHED_RENAME_QUEUE_RESUME_ONCE_OK
+REAL_APK_FLOW exit=0
+REAL_APK_EVENTS 12-30 00:17:36.385 30411 30411 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=8211BB120815427F95FED3E698A0664B 12-30 00:17:47.731 30411  2618 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538] run=8211BB120815427F95FED3E698A0664B 12-30 00:17:51.759 30412 30412 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=cached build=1 digest_ok=1 run=8211BB120815427F95FED3E698A0664B 12-30 00:17:51.970 30412 30412 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=8211BB120815427F95FED3E698A0664B 12-30 00:18:00.554 30412 30412 W nsh     : pawko_official_appview_probe::offline: N08_RENAMED unchanged_inputs_source_package claims=0 run=8211BB120815427F95FED3E698A0664B 12-30 00:18:05.028 30412  3026 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500] run=8211BB120815427F95FED3E698A0664B 12-30 00:18:10.865 30412 30412 W nsh     : pawko_official_appview_probe::offline: N08_PENDING requests=1 claims=0 activations=0 run=8211BB120815427F95FED3E698A0664B 12-30 00:18:11.983 30413 30413 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=pending build=1 digest_ok=1 run=8211BB120815427F95FED3E698A0664B 12-30 00:18:12.148 30413 30413 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=8211BB120815427F95FED3E698A0664B 12-30 00:18:16.868 30413  3370 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[3,10,10] amounts=[3913,13044,13043] run=8211BB120815427F95FED3E698A0664B 12-30 00:18:22.698 30413 30413 W nsh     : pawko_official_appview_probe::offline: N08_MOCK_HANDOFF deliveries=1 activations=0 run=8211BB120815427F95FED3E698A0664B 12-30 00:18:26.099 30413 30413 W nsh     : pawko_official_appview_probe::offline: N08_APPROVED claims=1 activations=1 run=8211BB120815427F95FED3E698A0664B 12-30 00:18:26.882 32003 32003 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=enabled build=2 digest_ok=1 run=8211BB120815427F95FED3E698A0664B 12-30 00:18:27.050 32003 32003 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=8211BB120815427F95FED3E698A0664B 12-30 00:18:31.666 32003  3728 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538] run=8211BB120815427F95FED3E698A0664B
+REAL_APK_CLEANUP app_removed=1 pawko_present=package:local.pawko.travel
+REAL_DEVICE_APPVIEW_OK
+
+===== FAILURE SAMPLE BEFORE FIX (first appview flow run) =====
+REAL_APK_FLOW N08_APPROVED
+REAL_APK_FLOW PANIC_DETAIL 12-30 00:10:08.043 30409 30409 D nativeloader: Load /data/app/~~8GB8TRF9jt1vN75tE9JwGg==/com.example.pawkorealoffline-01jhlvVslxTtBFkkVme0Vg==/lib/arm64/libnsh.so using class loader ns clns-7 (caller=/data/app/~~8GB8TRF9jt1vN75tE9JwGg==/com.example.pawkorealoffline-01jhlvVslxTtBFkkVme0Vg==/base.apk): ok | 12-30 00:10:08.322 30409 30409 E nsh     : nsh::component: native component panicked in `factory`
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/drive_offline.py", line 85, in <module>
+REAL_APK_FLOW     restart("enabled")
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/drive_offline.py", line 40, in restart
+REAL_APK_FLOW     d.wait_for("N08_CACHE stage=" + stage)
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/window_driver.py", line 57, in wait_for
+REAL_APK_FLOW     rows = events()
+REAL_APK_FLOW   File "<repo>/androidTest/nsh-rust-appview/window_driver.py", line 51, in events
+REAL_APK_FLOW     raise RuntimeError("native component failed during lifecycle step")
+REAL_APK_FLOW RuntimeError: native component failed during lifecycle step
+REAL_APK_FLOW exit=1
+
+===== POST-REVIEW INDEPENDENT VERIFICATION (2026-12-30) =====
+# Review fixes: exact serial/mDNS suffix pin, read-only audit/blockers (no wake/reconnect),
+# blockers diagnostics separated from temp cleanup, appview keyguard/foreground/UID-log guards,
+# and docs corrections. Commands below were run after the fixes on the pinned Redmi.
+
+# 1) Read-only audit after fixes (no input keyevent / no adb reconnect performed by script)
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_AUDIT_SERIAL adb-a8012cb-mG27u7 device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
+REAL_AUDIT_BUILD model=Redmi K30 5G manufacturer=Xiaomi device=picasso android=15 sdk=35 abi=arm64-v8a abilist=arm64-v8a,armeabi-v7a,armeabi
+REAL_AUDIT_ROM display=BP1A.250305.020 release-keys rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 fingerprint=Redmi/picasso/picasso:12/RKQ1.200826.002/V13.0.5.0.SGICNXM:user/release-keys type=user tags=release-keys debuggable=0 secure=1 vb=green locked=1
+REAL_AUDIT_DISPLAY Physical size: 1080x2400 Physical density: 420 Override density: 378
+REAL_AUDIT_POWER   mWakefulness=Awake   AC powered: true   USB powered: false   status: 5   level: 100   temperature: 280   Capacity level: 5
+REAL_AUDIT_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON       interactiveState=INTERACTIVE_STATE_AWAKE false
+REAL_AUDIT_TRUST deviceLocked=0
+REAL_AUDIT_STORAGE /dev/block/dm-38 107G  78G   29G  73% /storage/emulated/0/Android/obb 		total        used        free      shared     buffers Mem:             5482        5307         175          83           0
+REAL_AUDIT_USERS 0 Users: 	UserInfo{0:<owner>:4c13} running
+REAL_AUDIT_PAWKO package:local.pawko.travel     versionCode=3 minSdk=30 targetSdk=35     versionName=0.3.0     lastUpdateTime=2026-12-26 23:40:09       firstInstallTime=2026-12-26 23:40:09 pid=
+REAL_AUDIT_PAWKO_GRANTS       android.permission.INTERNET       android.permission.RECORD_AUDIO       android.permission.INTERNET: granted=true         android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+REAL_AUDIT_TEST_PACKAGE com.example.pawkorealoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkop08window=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustprobe3=
+REAL_AUDIT_QEMU kernel_qemu= boot_qemu= hardware=qcom
+REAL_AUDIT_PROCESSES
+REAL_AUDIT_EMU_CMD exit=1 output=
+
+# 2) Existing AVD entry blockers after fixes (no temp directory created or removed)
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_BLOCKER display Physical size: 1080x2400 harness_expected=1080x1920
+REAL_BLOCKER keyguard       showing=false       secure=true
+REAL_BLOCKER dual mode=native-index exit=1 output=
+REAL_BLOCKER dual mode=window exit=1 output=
+REAL_BLOCKER dual mode=window-refusal exit=1 output=
+REAL_BLOCKER dual mode=handoff exit=1 output=
+REAL_BLOCKER dual mode=window-pair exit=1 output=
+REAL_BLOCKER appview-script exit=1 output=
+REAL_BLOCKER transport exit=1 output=droidTest/p08/transport.py", line 63, in android_command     raise ValueError("isolated device and temporary path required") ValueError: isolated device and temporary path required
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:61:    if serial != "emulator-5598" or not re.fullmatch(
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:64:    for field, expected in (("name", "pawko_nsh_test"),
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:65:                            ("path", str(Path.cwd() / "build/nsh-avd/pawko_nsh_test.avd"))):
+REAL_BLOCKER_GUARD androidTest/p08/transport.py:66:        if subprocess.check_output([*adb, "emu", "avd", field], text=True, timeout=8).splitlines()[0] != expected:
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:9:[ "$NSH_SERIAL" = emulator-5598 ]
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:10:[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+REAL_BLOCKER_GUARD tools/nsh-native-p08-dual.sh:11:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:26:    if serial != "emulator-5598" or app != "com.example.pawkosplitrust" + target:
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:28:    SCREEN = (1080, 1920)
+REAL_BLOCKER_GUARD androidTest/nsh-rust-appview/window_driver.py:41:if real is None and device("emu", "avd", "name").splitlines()[0] != "pawko_nsh_test":
+REAL_BLOCKER_GUARD tools/nsh-p08-window.sh:7:[ "$NSH_SERIAL" = emulator-5598 ]
+REAL_BLOCKER_GUARD tools/nsh-p08-window.sh:8:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:4:[ "$(adb -s "$NSH_SERIAL" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:5:[ "$(adb -s "$NSH_SERIAL" emu avd path | tr -d '\r' | head -n1)" = "$PWD/build/nsh-avd/pawko_nsh_test.avd" ]
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:10:  equal) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustequal ;;
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:11:  offline) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustoffline ;;
+REAL_BLOCKER_GUARD tools/nsh-android-signed-appview-test.sh:13:  upgrade|upgrade-revoke) [ "$NSH_SERIAL" = emulator-5598 ]; app=com.example.pawkosplitrustinflight ;;
+REAL_BLOCKER_GUARD androidTest/p08/window.py:34:    or serial != "emulator-5598"
+REAL_BLOCKER_GUARD androidTest/p08/window.py:78:    assert 0 <= x < right <= 1080 and 0 <= y < bottom <= 1920
+
+# 3) Offline checks with a mock adb and rejected inputs (no device writes)
+POST_REVIEW_OFFLINE sh_syntax=ok py_syntax=ok
+POST_REVIEW_REJECT emulator-5598 audit exit=1 output="real device entry refuses an emulator serial"
+POST_REVIEW_REJECT serial-suffix-other audit exit=1 output="real device entry accepts only pinned serial adb-a8012cb-mG27u7"
+POST_REVIEW_REJECT transport-wrong-serial ValueError pinned physical device required
+POST_REVIEW_OFFLINE_AUDIT mock_no_device exit=1 adb_calls=devices-only no_reconnect=1 no_input=1
+POST_REVIEW_OFFLINE_AUDIT mock_online exit=0 no_reconnect=1 no_input=1
+POST_REVIEW_OFFLINE_BLOCKERS mock_online exit=0 no_reconnect=1 no_input=1 leftover_temp=none
+POST_REVIEW_OFFLINE_APPVIEW_QUERY_FAIL exit=1 output="test package query failed" install_started=0
+POST_REVIEW_OFFLINE_APPVIEW_EXISTING_INSTALL exit=1 output="test package already installed" install_started=0
+POST_REVIEW_OFFLINE_KEYGUARD showing_false_and_on=0 missing_screen=1 locked=1 adb_fail=1
+POST_REVIEW_REAL_KEYGUARD_CLEAR exit=0 showing=false screenState=SCREEN_STATE_ON
+POST_REVIEW_DIFF_CHECK exit=0
+
+# 4) Hardened appview full flow on real device (fresh disposable key; per-run APK/libnsh digest)
+REAL_APK sha256=3168d208f8f08d01ba66186e3d2d80edefcfa1d9d7fc130a29f390a0bbf6a7d1 size=27566685 run_id=07C8822D5DB84E768150D2A250665F8A
+REAL_APK_SIGNATURE Verifies
+REAL_APK_SIGNATURE Verified using v1 scheme (JAR signing): false
+REAL_APK_SIGNATURE Verified using v2 scheme (APK Signature Scheme v2): true
+REAL_APK_SIGNATURE Verified using v3 scheme (APK Signature Scheme v3): true
+REAL_APK_SIGNATURE Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+REAL_APK_SIGNATURE Verified using v4 scheme (APK Signature Scheme v4): false
+REAL_APK_SIGNATURE Verified for SourceStamp: false
+REAL_APK_SIGNATURE Number of signers: 1
+REAL_APK_PERMISSIONS package: com.example.pawkorealoffline
+REAL_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+REAL_APK_LIBNSH sha256=426fae775f3f25e88e33dad5903f5e2a5e0496228b2694749be52af4e857b1b5
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+REAL_APK_NEEDED   0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+REAL_APK_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+Performing Streamed Install
+Success
+REAL_APK_INSTALL     codePath=/data/app/~~j-ZMSWu0dz7adyF2wXjCbA==/com.example.pawkorealoffline-uJOcXk7aDau_SZ1ywxbq8A==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+REAL_APK_GRANTS
+REAL_APK_START Starting: Intent { cmp=com.example.pawkorealoffline/com.longbridge.nsh.AppActivity } Status: ok LaunchState: COLD Activity: com.example.pawkorealoffline/com.longbridge.nsh.AppActivity TotalTime: 878 WaitTime: 881 Complete
+REAL_APK_PROCESS pid=32007
+REAL_APK_PS u0_a357      32007 com.example.pawkorealoffline
+REAL_APK_STATUS Name:	awkorealoffline Uid:	10357	10357	10357	10357 Gid:	10357	10357	10357	10357 Groups:	9997 20357 50357
+REAL_APK_LOGCAT_1 12-30 01:26:53.729 32007 32007 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A
+REAL_APK_ACTIVITY     topResumedActivity=ActivityRecord{87365544 u0 com.example.pawkorealoffline/com.longbridge.nsh.AppActivity t174}   ResumedActivity: ActivityRecord{87365544 u0 com.example.pawkorealoffline/com.longbridge.nsh.AppActivity t174}
+REAL_APK_UI nodes=41 packages=com.example.pawkorealoffline
+REAL_APK_FLOW N08_SLIDER 成人A weight [6,10,10]
+REAL_APK_FLOW N08_PROCESS_REOPEN cached no_replay
+REAL_APK_FLOW N08_RENAMED
+REAL_APK_FLOW N08_SLIDER 成人A weight [4,10,10]
+REAL_APK_FLOW N08_PENDING
+REAL_APK_FLOW N08_PROCESS_REOPEN pending no_replay
+REAL_APK_FLOW N08_SLIDER 成人A weight [3,10,10]
+REAL_APK_FLOW N08_MOCK_HANDOFF
+REAL_APK_FLOW N08_APPROVED
+REAL_APK_FLOW N08_PROCESS_REOPEN enabled no_replay
+REAL_APK_FLOW N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+REAL_APK_FLOW N08_SLIDER Quick adjust [6,10,10]
+REAL_APK_FLOW N08_WINDOW_CACHED_RENAME_QUEUE_RESUME_ONCE_OK
+REAL_APK_FLOW exit=0
+REAL_APK_EVENTS 12-30 01:26:53.729 32007 32007 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:04.110 32007 10965 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538] run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:08.209  3402  3402 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=cached build=1 digest_ok=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:08.433  3402  3402 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:17.653  3402  3402 W nsh     : pawko_official_appview_probe::offline: N08_RENAMED unchanged_inputs_source_package claims=0 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:22.908  3402 11263 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500] run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:29.213  3402  3402 W nsh     : pawko_official_appview_probe::offline: N08_PENDING requests=1 claims=0 activations=0 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:30.115  3403  3403 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=pending build=1 digest_ok=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:30.291  3403  3403 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:36.109  3403 11525 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[3,10,10] amounts=[3913,13044,13043] run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:42.318  3403  3403 W nsh     : pawko_official_appview_probe::offline: N08_MOCK_HANDOFF deliveries=1 activations=0 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:45.667  3403  3403 W nsh     : pawko_official_appview_probe::offline: N08_APPROVED claims=1 activations=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:46.622  3404  3404 W nsh     : pawko_official_appview_probe::offline: N08_CACHE stage=enabled build=2 digest_ok=1 run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:46.777  3404  3404 W nsh     : pawko_official_appview_probe::health: SYNTHETIC_SAME_VIEW_FRAME_PIXEL_HEALTHY run=07C8822D5DB84E768150D2A250665F8A 12-30 01:27:52.113  3404 11815 W nsh     : pawko_official_appview_probe: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538] run=07C8822D5DB84E768150D2A250665F8A
+REAL_APK_CLEANUP app_removed=1 pawko_present=package:local.pawko.travel
+REAL_DEVICE_APPVIEW_OK
+
+# 5) Device state after post-review appview run (read-only)
+POST_REVIEW_CLEANUP pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 test_packages=none tmp_leftovers=none pawko_pid=none
+
+# 6) P08 double-window UI and signed appview modes on real device (2026-12-29 UTC; local 2026-12-30; per-run keys)
+
+# 6.1) window (uid 10358; deny/revoked/approve-loss)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_APK_AUDIT official_d8_dex_equal=1 rust_host_equal=1 rust_phone_equal=1 sha256=856b0977d9e8289b1b09d5f81d0148096685ed2895bf0c010a8fe370c01df3a6
+P08_APK_SHA256 sha256=856b0977d9e8289b1b09d5f81d0148096685ed2895bf0c010a8fe370c01df3a6 size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=ca28f581ddce3d2dc9741207901c21e2f478362bf84c73be339cb6fbc4218dc3
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~qNmwqIj-H13_bxFnwn1Dqw==/com.example.pawkop08window-ko-K56auG-PDmBu7xUM64g==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10358(u0_a358) gid=10358(u0_a358) groups=10358(u0_a358),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50358(all_a358) context=u:r:runas_app:s0:c102,c257,c512,c768
+CASE deny
+tap 查看执行位置 x 540 y 506
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 拒绝传送 x 540 y 633
+NSH 已拒绝，未发送素材
+CASE revoked
+tap 查看执行位置 x 540 y 506
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许一次并模拟撤权 x 540 y 761
+CASE approve-loss
+tap 查看执行位置 x 540 y 506
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 889
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process
+mac submitted original-first round-robin checkpoints 5 exports 1
+tap 仅核对结果 x 540 y 1271
+mac verified original-first round-robin checkpoints 7 exports 1
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window
+REAL_DEVICE_window_OK
+# 6.2) window-refusal (uids 10362-10366; 5 scenarios; PawkoReview pin 714a4bd9)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_APK_SHA256 sha256=f63c8f0b5aec27b3efedcb6847f4f7f5cb47bfa03c4fb5af32b1c69a68bc62f7 size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=14a25f71d79212d29486f8f1e79edfa7d30579b9216035aefd1aaf74b2afe7b7
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~4mna0BUW0AKBei-ljo9BNg==/com.example.pawkop08window-rNvexYbrwuGasuq2OUYdIA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10362(u0_a362) gid=10362(u0_a362) groups=10362(u0_a362),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50362(all_a362) context=u:r:runas_app:s0:c106,c257,c512,c768
+CASE deny
+P08_NSH_WINDOW_ANDROID_MAC_OK window-local-deny
+P08_APK_INSTALL     codePath=/data/app/~~WvZsb7X7_qEtVImz4o0EYA==/com.example.pawkop08window-yr4EIw1HARwT23BvML6eHw==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10363(u0_a363) gid=10363(u0_a363) groups=10363(u0_a363),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50363(all_a363) context=u:r:runas_app:s0:c107,c257,c512,c768
+CASE mac-reject
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_REFUSED
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_INSTALL     codePath=/data/app/~~ojlyZhZswRQEMAf8ErrbFw==/com.example.pawkop08window-K6vHWy6oTSvrys_uaABovg==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10364(u0_a364) gid=10364(u0_a364) groups=10364(u0_a364),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50364(all_a364) context=u:r:runas_app:s0:c108,c257,c512,c768
+CASE mac-withheld
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_REFUSED
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_UNCONFIRMED_OK mac-withheld phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-withheld
+P08_APK_INSTALL     codePath=/data/app/~~9SV2C6z-uezpm3f3PV8-kw==/com.example.pawkop08window-CrK78Oj5QVJbFYsvp-xQ2A==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10365(u0_a365) gid=10365(u0_a365) groups=10365(u0_a365),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50365(all_a365) context=u:r:runas_app:s0:c109,c257,c512,c768
+CASE mac-close
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_REFUSED
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_UNCONFIRMED_OK mac-close phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-close
+P08_APK_INSTALL     codePath=/data/app/~~aozZVXQtECZsMl1gr-rylg==/com.example.pawkop08window-4Bh8_ksRHoDKJWHj-2ZEPA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10366(u0_a366) gid=10366(u0_a366) groups=10366(u0_a366),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50366(all_a366) context=u:r:runas_app:s0:c110,c257,c512,c768
+CASE approve-loss
+P08_NSH_WINDOW_ANDROID_MAC_OK window-positive
+REAL_DEVICE_window-refusal_OK
+# 6.3) window-pair (uids 10360/10361; window-reject + handoff)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_APK_SHA256 sha256=4c60e9306d6437a1788fc2aca1fe7f026c9e1b5ecf29023400c380afe58e84fd size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=f369c96210435cce3d10c50d82b39644d36f8f218496718258a6fa8f9ad0bea6
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~iJcgv44KxOW-KQktUAhkWw==/com.example.pawkop08window-15wr5PiVbH1H8IKuIv4I8A==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10360(u0_a360) gid=10360(u0_a360) groups=10360(u0_a360),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50360(all_a360) context=u:r:runas_app:s0:c104,c257,c512,c768
+CASE mac-reject
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS reject
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_REFUSED
+P08_MAC_WINDOW_DENIED durable=1 submissions=1 exports=0
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_INSTALL     codePath=/data/app/~~DwDtZIoZVnF0FYaAG8xp5w==/com.example.pawkop08window-9Uc_1xU8KYl7fD7yyRSZ7g==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10361(u0_a361) gid=10361(u0_a361) groups=10361(u0_a361),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50361(all_a361) context=u:r:runas_app:s0:c105,c257,c512,c768
+CASE handoff
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS approve
+P08_WINDOW_REFUSED
+P08_WINDOW_REFUSED
+P08_WINDOW_READY
+P08_WINDOW_RESULT write_calls=0
+P08_WINDOW_READY
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+P08_WINDOW_PAIR_AFTER_LOSS private_transfer=1 stdout=empty exports=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-pair
+REAL_DEVICE_window-pair_OK
+# 6.4) window-interrupt (uid 10359; Mac manual window SIGKILL after READY; Android restart; reopen)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+P08_ISOLATED_CORE fbd0e943defa216902f3ce5cce528ebc4b3806b8
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_WINDOW_BUILT
+P08_APK_SHA256 sha256=a3d2d148f2f53b0d10fb48d13d6f19f8aaf5221b9aaa1cbd398173a2707e4fcc size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=f4306f4fe32b019ac2393bf513196e409a606dfab14e94ac1c9cda5ce3c39e15
+P08_WINDOW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+P08_APK_INSTALL     codePath=/data/app/~~ClN8lo71h5tpZyXYeBAoKg==/com.example.pawkop08window-zrabCdJvwATwn55OWRU3tw==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10359(u0_a359) gid=10359(u0_a359) groups=10359(u0_a359),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50359(all_a359) context=u:r:runas_app:s0:c103,c257,c512,c768
+CASE interrupt
+tap 查看执行位置 x 540 y 506
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 889
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac ready original-first round-robin checkpoints 1 exports 0
+mac local_receive same_ticket=1 unchanged=1 write_calls=0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_INTERRUPTED after=READY signal=SIGKILL
+mac window mode=manual exit=-9 output=empty
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PAIR_MAC_WINDOW_INTERRUPTED press=0 decision=absent exports=0
+tap 仅核对结果 x 540 y 1271
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PAIR_INTERRUPT_QUERY unknown write_calls=0 dispatch_unchanged=1 exports=0
+tap 查看执行位置 x 540 y 506
+NSH restart new_pid=1 same_private_vault=1 sources_offline=1
+tap 仅核对结果 x 540 y 1271
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_PAIR_PHONE_RESTART_INTERRUPT query=109 submissions=0 exports=0
+P08_WINDOW_READY
+mac ready original-first round-robin checkpoints 1 exports 0
+P08_WINDOW_PRESS approve
+P08_WINDOW_RESULT write_calls=1 receipt=lost
+mac window mode=approve-loss exit=73 output=empty
+mac submitted original-first round-robin checkpoints 5 exports 1
+P08_PAIR_INTERRUPT_RECOVER_WINDOW write_calls=1 receipt=lost exports=1
+tap 仅核对结果 x 540 y 1271
+mac verified original-first round-robin checkpoints 7 exports 1
+P08_PAIR_INTERRUPT_OK mac_window_killed=1 android_restart=1 recovery_probes=2 submissions=1 exports=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK window-interrupt
+REAL_DEVICE_window-interrupt_OK
+# 6.5) signed-appview upgrade (U cert before 2026-12-30 02:31:25 UTC)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+SIGNED_APPVIEW_APK sha256=3605f8a6a7c5031f5b543b697534bd659fc60b9fc74c032d2d3bf5774df2036c size=27558493 permissions=package: com.example.pawkosplitrustinflight
+SIGNED_CERT v1.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798569870 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798569870 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~pqukKg85WL_QvGWPBQId0Q==/com.example.pawkosplitrustinflight-BJ9r_uKXvCFwGUu6ZG5umA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustinflight pid=21269 keyguard=clear top_resumed=1
+::health: CROSS_HEALTHY build=1
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538]
+::cross: CROSS_1_REAL_UPDATE_HELD weights=[3,10,10]
+::cross: CROSS_2_V2_COMMITTED_OLD_CALL_PENDING mode=upgrade
+::cross: CROSS_3_REAL_OLD_CALL_DENIED reason=view version changed late_writes=0
+::cross: CROSS_4_DUPLICATE_OLD_LEASE_DENIED_V2_ATTEMPTS_ZERO
+::cross: CROSS_5_OLD_COMPONENT_DESTROYED_NO_REPLAY
+::cross: CROSS_6_NEW_SESSION_PENDING
+: CROSS_7_V2_OPEN_INHERITED
+::health: CROSS_HEALTHY build=2
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500]
+: CROSS_8_V2_UPDATED_ONCE_READBACK
+SIGNED_APPVIEW_RESTART_FOREGROUND app=com.example.pawkosplitrustinflight pid=21270 keyguard=clear top_resumed=1
+12-30 02:45:26.300 21270 21270 W nsh     : pawko_official_appview_probe: SYNTHETIC_RESTART_AUDIT count=1 weights=[4,10,10] run=661ADA71C92948D9973CB0B0C48EA6A6
+SIGNED_APPVIEW_CROSS_upgrade_RESTART_NO_REPLAY_OK
+# 6.6) signed-appview upgrade-revoke (U cert before 2026-12-30 02:31:25 UTC)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+SIGNED_APPVIEW_APK sha256=353d2a275fd77335fd6a57bd514a0d8c19d359ec49181ecbe5aeb6a1906d55a6 size=27558493 permissions=package: com.example.pawkosplitrustinflight
+SIGNED_CERT v1.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798570064 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798511425 not_after=1798597885 host_unix=1798570064 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~2XmTbJKOuxDmfUpNk0hytg==/com.example.pawkosplitrustinflight-19jisz5GdEGXHpJVsCwiHg==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustinflight pid=23149 keyguard=clear top_resumed=1
+::health: CROSS_HEALTHY build=1
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[6,10,10] amounts=[6923,11539,11538]
+::cross: CROSS_1_REAL_UPDATE_HELD weights=[3,10,10]
+::cross: CROSS_2_V2_COMMITTED_OLD_CALL_PENDING mode=upgrade-revoke
+::cross: CROSS_3_REAL_OLD_CALL_DENIED reason=stale or denied late_writes=0
+::cross: CROSS_4_DUPLICATE_OLD_LEASE_DENIED_V2_ATTEMPTS_ZERO
+::cross: CROSS_5_OLD_COMPONENT_DESTROYED_NO_REPLAY
+::cross: CROSS_6_NEW_SESSION_PENDING
+: CROSS_7_V2_OPEN_INHERITED
+::health: CROSS_HEALTHY build=2
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,10,10] amounts=[5000,12500,12500]
+: CROSS_8_V2_UPDATED_ONCE_READBACK
+SIGNED_APPVIEW_RESTART_FOREGROUND app=com.example.pawkosplitrustinflight pid=23150 keyguard=clear top_resumed=1
+12-30 02:48:41.273 23150 23150 W nsh     : pawko_official_appview_probe: SYNTHETIC_RESTART_AUDIT count=1 weights=[4,10,10] run=BC447A1B15EE412DA6D3EFC2024FD6FA
+SIGNED_APPVIEW_CROSS_upgrade-revoke_RESTART_NO_REPLAY_OK
+# 6.7) signed-appview offline (fresh offline signer cert)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+SIGNED_APPVIEW_APK sha256=6985429817709784993f9992a2b0b589bfd490b3a45be268eda83dd2428220f7 size=27566685 permissions=package: com.example.pawkosplitrustoffline
+SIGNED_CERT v1.nshpkg not_before=1798570100 not_after=1798656560 host_unix=1798570195 app=com.example.chat-split build=1
+SIGNED_CERT v2.nshpkg not_before=1798570100 not_after=1798656560 host_unix=1798570195 app=com.example.chat-split build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~Il7ibgc_7K_UOMm3COHlwQ==/com.example.pawkosplitrustoffline-4hkR4QOJgbKxtpBAACJJiA==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustoffline pid=23151 keyguard=clear top_resumed=1
+N08_SLIDER 成人A weight [6,10,10]
+N08_PROCESS_REOPEN cached no_replay
+N08_RENAMED
+N08_SLIDER 成人A weight [4,10,10]
+N08_PENDING
+N08_PROCESS_REOPEN pending no_replay
+N08_SLIDER 成人A weight [3,10,10]
+N08_MOCK_HANDOFF
+N08_APPROVED
+N08_PROCESS_REOPEN enabled no_replay
+N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+N08_SLIDER Quick adjust [6,10,10]
+N08_WINDOW_CACHED_RENAME_QUEUE_RESUME_ONCE_OK
+# 6.8) signed-appview equal old round refused after expiry (no install)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+valid: com.example.n07.healthy 1 (build 1), release key 05a983d64f82164c, sha256 d08ca34d38dde753cfc5c4bdf76bb0ef32e1c3a33e66bc1742e73d156c6cfa83, 0 assets, bytecode for another runtime (the source runs)
+ValueError: synthetic certificate interval invalid or expired, fresh round required
+SIGNED_APPVIEW_EQUAL_REFUSAL exit=1 installed=0 clock_changed=0 old_root_reused=0
+# 6.9) signed-appview equal-fresh independent signing round (new root/cert/packages)
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+EQUAL_FRESH_SOURCE bundle-1.js sha256=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+EQUAL_FRESH_SOURCE bundle-2.js sha256=f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5
+EQUAL_FRESH_SOURCE capabilities.json sha256=03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+EQUAL_FRESH_PREPARED signer=pawko-handoff-signer fresh_root_not_created_yet=1
+FRESH_SIGNED_ROUND root=80f0919718d7826cfe69c7682a321e2ec41b61141b0469fe339d16660fce7ee1 package1=0b5c1128128235f7256bd476e65c34743a37fdace7c2154bb053a8f0f2e1950e package2=60efb80c8d1460bde8c39793900ba38d8529183e4f87fbeb416cbfc4260a8c22
+SIGNED_APPVIEW_APK sha256=b92542ade546c154a07d681bd1a90c45ef4b895801a73d0afb72ff4bc356fc52 size=27574877 permissions=package: com.example.pawkosplitrustequalfresh
+SIGNED_CERT v1.nshpkg not_before=1798570406 not_after=1798656866 host_unix=1798570496 app=com.example.n07.healthy build=1
+SIGNED_CERT v2.nshpkg not_before=1798570406 not_after=1798656866 host_unix=1798570496 app=com.example.n07.healthy build=2
+SIGNED_APPVIEW_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON
+SIGNED_APPVIEW_INSTALL     codePath=/data/app/~~YQVBgPpoc_dC_ncqofy7RA==/com.example.pawkosplitrustequalfresh-8Cdsl403pDUHqpJc42GqTg==     versionCode=1 minSdk=26 targetSdk=35     versionName=1.0
+SIGNED_APPVIEW_GRANTS
+SIGNED_APPVIEW_FOREGROUND app=com.example.pawkosplitrustequalfresh pid=25963 keyguard=clear top_resumed=1
+N08_SLIDER 成人A weight [6,10,10]
+::offline: N08_MODEL_OPEN build=1 total=30000 weights=[6,10,10] title_ok=1
+N08_PROCESS_REOPEN cached no_replay
+N08_RENAMED
+N08_SLIDER 成人A weight [4,10,10]
+N08_PENDING
+::offline: N08_MODEL_OPEN build=1 total=30000 weights=[4,10,10] title_ok=1
+N08_PROCESS_REOPEN pending no_replay
+N08_SLIDER 成人A weight [3,10,10]
+N08_MOCK_HANDOFF
+N08_APPROVED
+::offline: N08_MODEL_OPEN build=2 total=30000 weights=[3,10,10] title_ok=1
+N08_PROCESS_REOPEN enabled no_replay
+N08_VISIBLE_HOST_TITLE_PIXELS_PERSISTED
+N08_V1_LAST_AND_V2_OPEN_WIDTHS [87, 288, 288] [87, 288, 288]
+N08_GRAPH_WIDTHS [87, 288, 288] to [221, 221, 221]
+N08_MODEL_ONE_SWIPE_CALLBACKS 3
+: SYNTHETIC_UPDATE_READBACK count=1 weights=[4,4,4] amounts=[10000,10000,10000]
+: SYNTHETIC_UPDATE_READBACK count=2 weights=[5,5,5] amounts=[10000,10000,10000]
+: SYNTHETIC_UPDATE_READBACK count=3 weights=[6,6,6] amounts=[10000,10000,10000]
+::offline: N08_MODEL_OPEN build=2 total=30000 weights=[6,6,6] title_ok=1
+N08_PROCESS_REOPEN equal-reopened no_replay
+N08_EQUAL_MODEL_ORIGINAL_SIGNED_TOTAL_30000_REOPEN_OK
+# 6.10) Unauthorized guard checks (no device writes)
+
+REAL_GUARD_REJECT emulator_audit exit=1 output="real device entry refuses an emulator serial"
+REAL_GUARD_REJECT signed_wrong_pin exit=1 output=""
+REAL_GUARD_REJECT window_emulator exit=1 output="real window entry accepts only the pinned Redmi serial"
+REAL_GUARD_REJECT window_py_emulator exit=1 output="RuntimeError: pinned physical device and isolated package required"
+# 6.11) Final read-only audit and cleanup check
+
+REAL_DEVICE_PIN serial=adb-a8012cb-mG27u7 model=Redmi_K30_5G device=picasso api=35 abi=arm64-v8a rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 build_type=user tags=release-keys
+REAL_AUDIT_SERIAL adb-a8012cb-mG27u7 device product:pixelage_picasso model:Redmi_K30_5G device:picasso transport_id:7929
+REAL_AUDIT_BUILD model=Redmi K30 5G manufacturer=Xiaomi device=picasso android=15 sdk=35 abi=arm64-v8a abilist=arm64-v8a,armeabi-v7a,armeabi
+REAL_AUDIT_ROM display=BP1A.250305.020 release-keys rom=ProjectPixelage-v2.6-picasso-15.0-UNOFFICIAL-20250413-0946 fingerprint=Redmi/picasso/picasso:12/RKQ1.200826.002/V13.0.5.0.SGICNXM:user/release-keys type=user tags=release-keys debuggable=0 secure=1 vb=green locked=1
+REAL_AUDIT_DISPLAY Physical size: 1080x2400 Physical density: 420 Override density: 378
+REAL_AUDIT_POWER   mWakefulness=Awake   AC powered: true   USB powered: false   status: 5   level: 100   temperature: 249   Capacity level: 5
+REAL_AUDIT_KEYGUARD       showing=false       secure=true       screenState=SCREEN_STATE_ON       interactiveState=INTERACTIVE_STATE_AWAKE false
+REAL_AUDIT_TRUST deviceLocked=0
+REAL_AUDIT_STORAGE /dev/block/dm-38 107G  81G   26G  76% /storage/emulated/0/Android/obb 		total        used        free      shared     buffers Mem:             5482        5259         222          81           0
+REAL_AUDIT_USERS 0 Users: 	UserInfo{0:机主:4c13} running
+REAL_AUDIT_PAWKO package:local.pawko.travel     versionCode=3 minSdk=30 targetSdk=35     versionName=0.3.0     lastUpdateTime=2026-12-26 23:40:09       firstInstallTime=2026-12-26 23:40:09 pid=
+REAL_AUDIT_PAWKO_GRANTS       android.permission.INTERNET       android.permission.RECORD_AUDIO       android.permission.INTERNET: granted=true         android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+REAL_AUDIT_TEST_PACKAGE com.example.pawkorealoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkop08window=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustoffline=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustequal=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustequalfresh=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustinflight=
+REAL_AUDIT_TEST_PACKAGE com.example.pawkosplitrustprobe3=
+REAL_AUDIT_QEMU kernel_qemu= boot_qemu= hardware=qcom
+REAL_AUDIT_PROCESSES
+REAL_AUDIT_EMU_CMD exit=1 output=
+REAL_FINAL_CLEANUP test_packages=none tmp_leftovers=none pawko_pid=none pawko_sha256=40b737b9a06cf279428ebdf948448ab917406d74c9922c0f2bb3c7f4a699f2b4 pawko_permissions_unchanged=1 screen=ON showing=false
+
+# 7) Post-hardening recheck, timing failure, offline checks and cleanup (2026-12-29 19:26Z - 2026-12-30 01:46Z)
+
+# 7.1) window recheck after UI-package/start/cleanup tightening
+
+P08_APK_SHA256 sha256=5260ff3ddcd942ad280c1a0dabcd8692e7310981c1386ce1af41cf3dfa764e43 size=25686692
+P08_APK_PERMISSIONS package: com.example.pawkop08window
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10371(u0_a371) gid=10371(u0_a371) groups=10371(u0_a371),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50371(all_a371) context=u:r:runas_app:s0:c115,c257,c512,c768
+CASE deny
+P08_PROCESS foreground=1 android_art=1 libnsh_loaded=1
+CASE revoked
+CASE approve-loss
+P08_NSH_WINDOW_ANDROID_MAC_OK window
+REAL_DEVICE_window_OK
+# 7.2) window-refusal recheck after tightening
+
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_APK_SHA256 sha256=2b2bb1d6d92dafa999d8cd62e2c142cd8678e6f133e51c69695a60d596140c41 size=25686692
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10372(u0_a372) gid=10372(u0_a372) groups=10372(u0_a372),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50372(all_a372) context=u:r:runas_app:s0:c116,c257,c512,c768
+CASE deny
+P08_NSH_WINDOW_ANDROID_MAC_OK window-local-deny
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10373(u0_a373) gid=10373(u0_a373) groups=10373(u0_a373),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50373(all_a373) context=u:r:runas_app:s0:c117,c257,c512,c768
+CASE mac-reject
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10374(u0_a374) gid=10374(u0_a374) groups=10374(u0_a374),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50374(all_a374) context=u:r:runas_app:s0:c118,c257,c512,c768
+CASE mac-withheld
+P08_UNCONFIRMED_OK mac-withheld phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-withheld
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10375(u0_a375) gid=10375(u0_a375) groups=10375(u0_a375),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50375(all_a375) context=u:r:runas_app:s0:c119,c257,c512,c768
+CASE mac-close
+P08_UNCONFIRMED_OK mac-close phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-close
+P08_APK_GRANTS
+P08_APK_RUNAS uid=10376(u0_a376) gid=10376(u0_a376) groups=10376(u0_a376),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50376(all_a376) context=u:r:runas_app:s0:c120,c257,c512,c768
+CASE approve-loss
+P08_NSH_WINDOW_ANDROID_MAC_OK window-positive
+REAL_DEVICE_window-refusal_OK
+# 7.3) window-pair recheck timing failure (preserved, no assertion lowered)
+
+P08_MAC_PIN 714a4bd9e57e4b04b04688c695ac4966a1697771
+P08_APK_SHA256 sha256=35e114c03daae02a4f0a45b1755b9445d958bfca1b7fde49b1fde0e375ce8ab5 size=25686692
+P08_APK_RUNAS uid=10377(u0_a377) gid=10377(u0_a377) groups=10377(u0_a377),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50377(all_a377) context=u:r:runas_app:s0:c121,c257,c512,c768
+CASE mac-reject
+P08_UNCONFIRMED_OK mac-reject phone_submissions=1 mac_exports=0
+P08_NSH_WINDOW_ANDROID_MAC_OK window-reject
+P08_APK_RUNAS uid=10378(u0_a378) gid=10378(u0_a378) groups=10378(u0_a378),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs),50378(all_a378) context=u:r:runas_app:s0:c122,c257,c512,c768
+CASE handoff
+RuntimeError: unexpected child exit=2, stdout=0, stderr=50
+RECHECK_TIMING_FAILURE stage=handoff mac_auto_approve_window=0.5s child_exit=2 stdout=0 stderr=50 no_assertion_lowered=1 earlier_c0d41d3_window_pair_pass=1 local_temp_after_failure=none mac_process_after_failure=none
+# 7.4) Device offline checks
+
+OFFLINE_CHECK 2026-12-30T01:10:40Z adb_devices_empty=1
+OFFLINE_CHECK 2026-12-30T01:18:17Z adb_devices_empty=1 mdns_empty=1
+OFFLINE_CHECK 2026-12-30T01:46:58Z adb_devices_empty=1 mdns_empty=1
+OFFLINE_CHECK 2026-12-30T02:28:34Z adb_devices_empty=1 (U cert expires 02:31:25Z; no device retest)
+OFFLINE_CHECK adb_kill_server_start_server=attempted reconnect_offline=attempted device_recovered=0
+# 7.5) Offline validation after device loss
+
+OFFLINE_CERT_PREFLIGHT U_v1/v2 host=phone=1798593545 valid=1
+OFFLINE_CERT_PREFLIGHT old_equal_v1 not_before=1798517981 not_after=1798521641 host=1798593545 rejected=expired
+OFFLINE_CERT_PREFLIGHT old_equal_v2 not_before=1798518005 not_after=1798521665 host=1798593545 rejected=expired
+OFFLINE_EQUAL_OLD valid_build1_via_cli=1 then ValueError=synthetic certificate interval invalid or expired, fresh round required exit=1
+OFFLINE_EQUAL_FRESH prepare_equal_fresh.py with preserved e5a64a/verified-1.js sha256=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 exit=0 temp_removed=1
+OFFLINE_SYNTAX sh_n=ok py_compile=ok git_diff_check=ok
+# 7.6) Disk cleanup report
+
+CLEANUP_REMOVED build_dirs=46 approx_build_before=86GiB approx_build_after=14GiB approx_freed=72GiB
+CLEANUP_REMOVED tmp=/private/tmp/pawko-reconnect-task.GjXQ4T3Y,/private/tmp/pawko-chat-task.erohJdCx,/private/tmp/pawko-cross-*,/private/tmp/pawko-target-review.* approx_freed=3.9GiB
+CLEANUP_PRESERVED build/nsh-mac-source,build/nsh-official,build/pawko-native-929-cargo,build/mac-cross-cargo,build/nsh-avd,recent_small_build_dirs
+CLEANUP_PRESERVED_TMP /private/tmp/pawko-android-split-handoff-e5a64a,/private/tmp/pawko-task-4fa6a0097dd9,/private/tmp/pawko-nsh-v08-100
+CLEANUP_NOTE /private/tmp/pawko-nsh-v08-exchange.2P0kbKov was already absent before cleanup; build1 source now uses preserved e5a64a/verified-1.js (same sha256 6e3143...)
+CLEANUP_NOTE build/nsh-headless-android.hNf9t8/target removed; future signed appview retest rebuilds it from offline cargo cache
+CLEANUP_DISK_AVAIL before=37GiB immediately_after=165GiB later=143GiB (includes system changes; measured removed targets ~76GiB)
+OFFLINE_GUARD_REJECT signed_real_off_mode exit=1 output="signed appview real entry refuses off mode"

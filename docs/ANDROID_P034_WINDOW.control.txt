@@ -1,0 +1,24 @@
+P08 APK permissions=0 source=NSH API=35 ABI=arm64-v8a phone=embedded-debug-pie
+CASE deny
+tap 查看执行位置 x 540 y 560
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 拒绝传送 x 540 y 701
+denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0
+CASE revoked
+tap 查看执行位置 x 540 y 560
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许一次并模拟撤权 x 540 y 843
+denied bytes=0 submissions=0 dispatch=absent receiver_calls=0 exports=0
+CASE approve-loss
+tap 查看执行位置 x 540 y 560
+NSH 画册 · fixture-mac · 仅在 Mac 执行 仅发送 red.png 和 blue.png，第 2 张为封面 local_exporter=absent uid=app
+tap 允许仅发送这两张 x 540 y 985
+mac ready original-first round-robin checkpoints 1 exports 0
+NSH original-first progress=2 draft_visible=1 review submissions=1 files=2 bytes=138 wire=605 cover=2
+mac ready original-first round-robin checkpoints 1 exports 0
+mac explicit approve-loss exit=73 stdout=empty write_calls=1 approval=local_test_process
+mac submitted original-first round-robin checkpoints 5 exports 1
+tap 仅核对结果 x 540 y 1410
+mac verified original-first round-robin checkpoints 7 exports 1
+NSH phone_accept=verified query=109 extra_material=0 delivery_reads=1 digest_ok=1 cover=2 same_export=1
+P08_NSH_WINDOW_ANDROID_MAC_OK

@@ -1,0 +1,395 @@
+N05 Android target-directory copy journal. All paths, data and authority are isolated fixtures.
+APK execution uses the fixed NSH 0.11.1 Android SDK (9b9260c), Android API 35 arm64, NDK 27.1.12297006.
+
+[baseline]
+RUN_START 2026-12-31T01:08:48Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+libc v0.2.190
+libc v0.2.190
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+BASELINE_BUILD_STOP shell syntax while editing runner; no install
+
+[baseline-retry]
+RUN_START 2026-12-31T01:12:24Z
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+libc v0.2.190
+libc v0.2.190
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: `pawko-p08-window` (lib) generated 7 warnings
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=dcc93b079c51d58846e833dc2e0a4fdbeb850f2dea59fbdf7fa5b81f2f30ee69 size=25051808
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=279ed102ccbe29903f96c5e1640df4394843f9fefd3d19b28769020e056bb691
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+N05_HOST pid=3885 art=1 libnsh=1 apk=dcc93b079c51d58846e833dc2e0a4fdbeb850f2dea59fbdf7fa5b81f2f30ee69
+N05_WINDOW {"pid":3885,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":3885,"step":4,"op":"positive","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"positive","dispatches":0}
+N05_WINDOW {"pid":3885,"step":5,"op":"submit","outcome":"written","notice":"目标目录另存已回读","target":"positive","dispatches":1}
+N05_DISK phase=positive new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=positive sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":3885,"step":6,"op":"revoked","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"revoked","dispatches":1}
+N05_DISK phase=revoked-preview new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":3885,"step":7,"op":"revoke","outcome":"revoked","notice":"模拟目录许可已撤销","target":"revoked","dispatches":1}
+N05_WINDOW {"pid":3885,"step":8,"op":"submit","outcome":"Revoked","notice":"目标目录许可不可用，未导出","target":"revoked","dispatches":1}
+N05_DISK phase=same-page-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+TypeError: expected string or bytes-like object, got 'tuple'
+RUN_EXIT 1 2026-12-31T01:14:18Z
+
+[baseline-final]
+RUN_START 2026-12-31T01:14:57.685380+00:00
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+libc v0.2.190
+libc v0.2.190
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: unexpected `cfg` condition value: `n05-durable`
+warning: `pawko-p08-window` (lib) generated 7 warnings
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=7f7a716aac09f71a2e5d39232717c94c6128046631b3ee7db4486bda14f1b082 size=25051808
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=7e4dc6238a27d015e4b9a06d2ac5bf5ce53d1bd488e7bebfcc843cc3213bbb28
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Signer #1 certificate SHA-256 digest: 11d9299f1a1b14b25252d3fa2c59c7783a7ce69f771ca72842d19edffc3c2c80
+N05_HOST pid=4923 art=1 libnsh=1 apk=7f7a716aac09f71a2e5d39232717c94c6128046631b3ee7db4486bda14f1b082
+N05_WINDOW {"pid":4923,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":4923,"step":4,"op":"positive","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"positive","dispatches":0}
+N05_WINDOW {"pid":4923,"step":5,"op":"submit","outcome":"written","notice":"目标目录另存已回读","target":"positive","dispatches":1}
+N05_DISK phase=positive new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=positive sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":4923,"step":6,"op":"revoked","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"revoked","dispatches":1}
+N05_DISK phase=revoked-preview new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":4923,"step":7,"op":"revoke","outcome":"revoked","notice":"模拟目录许可已撤销","target":"revoked","dispatches":1}
+N05_WINDOW {"pid":4923,"step":8,"op":"submit","outcome":"Revoked","notice":"目标目录许可不可用，未导出","target":"revoked","dispatches":1}
+N05_DISK phase=same-page-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=5718 art=1 libnsh=1 apk=7f7a716aac09f71a2e5d39232717c94c6128046631b3ee7db4486bda14f1b082
+N05_COLD phase=revoked pid=4923->5718 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"pid":5718,"step":1,"op":"status","outcome":"no_restored_grant","notice":"目标目录许可不可用，未导出","target":"revoked","dispatches":0}
+N05_WINDOW {"pid":5718,"step":2,"op":"submit","outcome":"NotAuthorized","notice":"目标目录许可不可用，未导出","target":"revoked","dispatches":0}
+N05_DISK phase=cold-revoked new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":5718,"step":3,"op":"late","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"late","dispatches":0}
+N05_WINDOW {"pid":5718,"step":4,"op":"submit","outcome":"reply_held","notice":"另存结果待核实，暂未重发","target":"late","dispatches":1}
+N05_DISK phase=late-issued new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=late sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":5718,"step":5,"op":"submit","outcome":"already_issued","notice":"另存结果待核实，暂未重发","target":"late","dispatches":1}
+N05_WINDOW {"pid":5718,"step":6,"op":"query","outcome":"no_external_query","notice":"原私有相册已核实 · 另存结果仍待核实","target":"late","dispatches":1}
+N05_DISK phase=late-pending new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":5718,"step":7,"op":"deliver","outcome":"original_reply_delivered","notice":"目标目录另存已回读","target":"late","dispatches":1}
+N05_WINDOW {"pid":5718,"step":8,"op":"submit","outcome":"already_confirmed","notice":"目标目录另存已回读","target":"late","dispatches":1}
+N05_DISK phase=late-confirmed new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":5718,"step":9,"op":"lost","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"lost","dispatches":1}
+N05_WINDOW {"pid":5718,"step":10,"op":"submit","outcome":"reply_held","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":2}
+N05_DISK phase=lost-issued new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=lost sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":5718,"step":11,"op":"submit","outcome":"already_issued","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":2}
+N05_WINDOW {"pid":5718,"step":12,"op":"query","outcome":"no_external_query","notice":"原私有相册已核实 · 另存结果仍待核实","target":"lost","dispatches":2}
+N05_DISK phase=lost-pending new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=6804 art=1 libnsh=1 apk=7f7a716aac09f71a2e5d39232717c94c6128046631b3ee7db4486bda14f1b082
+N05_COLD phase=lost pid=5718->6804 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"pid":6804,"step":1,"op":"status","outcome":"observed_issued","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0}
+N05_WINDOW {"pid":6804,"step":2,"op":"submit","outcome":"already_issued","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0}
+N05_WINDOW {"pid":6804,"step":3,"op":"query","outcome":"no_external_query","notice":"原私有相册已核实 · 另存结果仍待核实","target":"lost","dispatches":0}
+N05_WINDOW {"pid":6804,"step":4,"op":"deliver","outcome":"no_current_reply","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0}
+N05_DISK phase=cold-unconfirmed new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_ANDROID_OK private=1 copies=3 unconfirmed=1 hosts=3 revoked_writes=0
+BUILD_PROCESSES (Python) (aapt2) (adb) (bash) (build-script-bui) (cargo) (clang) (clang-18) (cut) (dirname) (ld) (perl) (rust-objcopy) (rustc) (xcrun) <defunct> Python adb bash build-script-build cargo clang cut java keytool ld ld.lld nsh rm rustc sh xcodebuild
+RUN_EXIT 0 2026-12-31T01:18:24.283221+00:00
+
+[durable-1]
+RUN_START 2026-12-31T01:18:24.326929+00:00
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+N05_RECEIPT_INPUT pin=209238179a81606ef90e1358a18dc00376cf4c4e source_sha256=6155c8236c9df5b421dc93d12f5c7c582a93ccc59f9d544509e898827831e2da transport=in_process
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+libsqlite3-sys v0.30.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+warning: unused import: `services::AlbumRuntime`
+warning: constant `DENIED` is never used
+warning: fields `preview` and `held` are never read
+warning: field `key` is never read
+warning: method `marker` is never used
+warning: method `submit` is never used
+warning: `pawko-p08-window` (lib) generated 6 warnings (run `cargo fix --lib -p pawko-p08-window` to apply 1 suggestion)
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=da0dca6f4c016a9423d00ddb157b933f7a3f9f09d94e1f9809c894607878dbd6 size=25891488
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=c9f2b4793a0660f1fde371e54a2c7fd77e3f73a40f477bc179164f7d993a99d0
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Signer #1 certificate SHA-256 digest: d53544c7cf21fa55e7de58d22cb2b43507ef8a518465ecb84e3814eeb9cdbff2
+N05_HOST pid=7438 art=1 libnsh=1 apk=da0dca6f4c016a9423d00ddb157b933f7a3f9f09d94e1f9809c894607878dbd6
+N05_WINDOW {"pid":7438,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":7438,"step":4,"op":"positive","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"positive","dispatches":0,"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":7438,"step":5,"op":"submit","outcome":"copy_confirmed","notice":"目标目录另存已回读","target":"positive","dispatches":1,"record":{"confirmed":true,"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","operation":"local-output","request":1,"resource":"dir-gXjrRjdhZFHcRuc-p4Y2a7NM2I8Hfon4W0k0bIMhIUw","revision":5,"rows":1,"term":1,"view":"draft"},"adapter":{"registered_before_dispatch":true,"reply":"written","request":1},"directory_lookups":1,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-gXjrRjdhZFHcRuc-p4Y2a7NM2I8Hfon4W0k0bIMhIUw"}}
+N05_DISK phase=positive-adapter-copy new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=positive sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":7438,"step":6,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":7438,"step":7,"op":"positive","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":2,"inode":385334}
+N05_WINDOW {"pid":7438,"step":8,"op":"submit","outcome":"already_registered","notice":"已有另存请求，本次未重发","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":2,"inode":385334}
+N05_WINDOW {"pid":7438,"step":9,"op":"query","outcome":"history_confirmed","notice":"已核实当次另存历史回执，未检查当前副本","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":2,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-gXjrRjdhZFHcRuc-p4Y2a7NM2I8Hfon4W0k0bIMhIUw"},"unchanged_data_version":1}
+N05_DISK phase=positive-duplicate-and-query new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_DURABLE_OK case=positive requests=1 dispatches=1 copies=1 modified=0 confirmed=1
+N05_HOST pid=8348 art=1 libnsh=1 apk=da0dca6f4c016a9423d00ddb157b933f7a3f9f09d94e1f9809c894607878dbd6
+N05_WINDOW {"pid":8348,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":8348,"step":4,"op":"lost","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"lost","dispatches":0,"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":8348,"step":5,"op":"submit","outcome":"confirmed_reply_withheld","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":1,"record":{"confirmed":true,"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","operation":"local-output","request":1,"resource":"dir-AbL-ElWKx9VE53bnNkOOVgAgEVPn_7LtiS1kGcw6zrc","revision":5,"rows":1,"term":1,"view":"draft"},"adapter":{"registered_before_dispatch":true,"reply":"written","request":1},"directory_lookups":1,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-AbL-ElWKx9VE53bnNkOOVgAgEVPn_7LtiS1kGcw6zrc"}}
+N05_DISK phase=lost-adapter-copy new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=lost sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":8348,"step":6,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":1,"inode":385334}
+AssertionError
+BUILD_PROCESSES (Python) (adb) (bash) (build-script-bui) (cc) (clang) (clang-18) (cut) (dirname) (ld) (perl) (rustc) (xcrun) <defunct> Python aapt2 adb bash build-script-build cargo clang cut java keytool ld ld.lld llvm-strip nsh rm rustc sh xcodebuild
+RUN_EXIT 1 2026-12-31T01:21:09.976263+00:00
+
+[durable-final]
+RUN_START 2026-12-31T01:21:29.380399+00:00
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+N05_FIXED_ADAPTER blob=be1f839544d74e09ae24bb2d165d8434befe936c request_validation_and_copy_body_preserved=1
+N05_RECEIPT_INPUT pin=209238179a81606ef90e1358a18dc00376cf4c4e source_sha256=6155c8236c9df5b421dc93d12f5c7c582a93ccc59f9d544509e898827831e2da transport=in_process
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+libsqlite3-sys v0.30.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+warning: unused import: `services::AlbumRuntime`
+warning: constant `DENIED` is never used
+warning: fields `preview` and `held` are never read
+warning: field `key` is never read
+warning: method `marker` is never used
+warning: method `submit` is never used
+warning: `pawko-p08-window` (lib) generated 6 warnings (run `cargo fix --lib -p pawko-p08-window` to apply 1 suggestion)
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99 size=25891488
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=34e98e15a16e8075ea514b177c7d65c9e05f2e18e84363023fcc61981f3c34ca
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Signer #1 certificate SHA-256 digest: 7f34d6ec0e17c263f87ae4a96aa3b878df072c0232f9ff92fd1b390526b9965d
+N05_HOST pid=9130 art=1 libnsh=1 apk=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99
+N05_WINDOW {"pid":9130,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":9130,"step":4,"op":"positive","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"positive","dispatches":0,"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":9130,"step":5,"op":"submit","outcome":"copy_confirmed","notice":"目标目录另存已回读","target":"positive","dispatches":1,"record":{"confirmed":true,"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","operation":"local-output","request":1,"resource":"dir-gXjrRjdhZFHcRuc-p4Y2a7NM2I8Hfon4W0k0bIMhIUw","revision":5,"rows":1,"term":1,"view":"draft"},"adapter":{"registered_before_dispatch":true,"reply":"written","request":1},"directory_lookups":1,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-gXjrRjdhZFHcRuc-p4Y2a7NM2I8Hfon4W0k0bIMhIUw"}}
+N05_DISK phase=positive-adapter-copy new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=positive sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":9130,"step":6,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":9130,"step":7,"op":"positive","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":2,"inode":385334}
+N05_WINDOW {"pid":9130,"step":8,"op":"submit","outcome":"already_registered","notice":"已有另存请求，本次未重发","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":2,"inode":385334}
+N05_WINDOW {"pid":9130,"step":9,"op":"query","outcome":"history_confirmed","notice":"已核实当次另存历史回执，未检查当前副本","target":"positive","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":2,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-gXjrRjdhZFHcRuc-p4Y2a7NM2I8Hfon4W0k0bIMhIUw"},"unchanged_data_version":1}
+N05_DISK phase=positive-duplicate-and-query new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_DURABLE_OK case=positive requests=1 dispatches=1 copies=1 modified=0 confirmed=1
+N05_HOST pid=9999 art=1 libnsh=1 apk=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99
+N05_WINDOW {"pid":9999,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":9999,"step":4,"op":"lost","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"lost","dispatches":0,"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":9999,"step":5,"op":"submit","outcome":"confirmed_reply_withheld","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":1,"record":{"confirmed":true,"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","operation":"local-output","request":1,"resource":"dir-AbL-ElWKx9VE53bnNkOOVgAgEVPn_7LtiS1kGcw6zrc","revision":5,"rows":1,"term":1,"view":"draft"},"adapter":{"registered_before_dispatch":true,"reply":"written","request":1},"directory_lookups":1,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-AbL-ElWKx9VE53bnNkOOVgAgEVPn_7LtiS1kGcw6zrc"}}
+N05_DISK phase=lost-adapter-copy new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=lost sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":9999,"step":6,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":1,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":1,"inode":385334}
+N05_HOST pid=10598 art=1 libnsh=1 apk=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99
+N05_COLD phase=lost pid=9999->10598 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"pid":10598,"step":1,"op":"status","outcome":"no_page_receipt","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334}
+N05_WINDOW {"pid":10598,"step":2,"op":"bind","outcome":"view_rebound","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"view":"n05-10598-5","view_revision":6}
+N05_WINDOW {"pid":10598,"step":3,"op":"query","outcome":"permission_unavailable","notice":"当前目录许可不可用，另存结果仍待核实","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-10598-5","view_revision":6}
+N05_WINDOW {"pid":10598,"step":4,"op":"allow","outcome":"current_permission","notice":"已模拟提供当前目录许可","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"view":"n05-10598-5","view_revision":6}
+N05_DISK current_target_path_absent=1 moved_original=1 used_for_business_receipt=0
+N05_WINDOW {"pid":10598,"step":5,"op":"query","outcome":"history_confirmed","notice":"已核实当次另存历史回执，未检查当前副本","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-AbL-ElWKx9VE53bnNkOOVgAgEVPn_7LtiS1kGcw6zrc"},"unchanged_data_version":1,"view":"n05-10598-5","view_revision":6}
+N05_WINDOW {"pid":10598,"step":6,"op":"mismatch","outcome":"evidence_mismatch","notice":"另存回执与原请求不符，结果待核实","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-10598-5","view_revision":6}
+N05_WINDOW {"pid":10598,"step":7,"op":"query","outcome":"history_confirmed","notice":"已核实当次另存历史回执，未检查当前副本","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","request":1,"resource":"dir-AbL-ElWKx9VE53bnNkOOVgAgEVPn_7LtiS1kGcw6zrc"},"unchanged_data_version":1,"view":"n05-10598-5","view_revision":6}
+N05_WINDOW {"pid":10598,"step":8,"op":"revoke","outcome":"revoked","notice":"当前目录许可不可用，另存结果仍待核实","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"view":"n05-10598-5","view_revision":6}
+N05_WINDOW {"pid":10598,"step":9,"op":"query","outcome":"permission_unavailable","notice":"当前目录许可不可用，另存结果仍待核实","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-10598-5","view_revision":6}
+N05_DISK phase=revoked-current-view new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_HOST pid=11313 art=1 libnsh=1 apk=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99
+N05_COLD phase=revoked-confirmed pid=10598->11313 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"pid":11313,"step":1,"op":"bind","outcome":"view_rebound","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"view":"n05-11313-6","view_revision":7}
+N05_WINDOW {"pid":11313,"step":2,"op":"query","outcome":"permission_unavailable","notice":"当前目录许可不可用，另存结果仍待核实","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-11313-6","view_revision":7}
+N05_WINDOW {"pid":11313,"step":3,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"lost","dispatches":0,"record":{"request":1,"rows":1,"confirmed":true},"directory_lookups":0,"inode":385334,"view":"n05-11313-6","view_revision":7}
+N05_DISK phase=revoked-cold new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK phase=lost-final new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_DURABLE_OK case=lost requests=1 dispatches=1 copies=1 modified=0 confirmed=1
+N05_HOST pid=11758 art=1 libnsh=1 apk=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99
+N05_WINDOW {"pid":11758,"step":3,"op":"export","outcome":"private_written","notice":"私有相册已写入并回读","target":null,"dispatches":0,"private_receipt":{"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+N05_DISK phase=private-only new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_WINDOW {"pid":11758,"step":4,"op":"late","outcome":"copy_preview","notice":"已预览目标目录 · 封面二","target":"late","dispatches":0,"directory_lookups":1,"inode":385334}
+N05_WINDOW {"pid":11758,"step":5,"op":"submit","outcome":"pending","notice":"另存结果待核实，暂未重发","target":"late","dispatches":1,"record":{"confirmed":false,"digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20","name":"Pawko-00000000-0000-4000-8000-000000000005.html","operation":"local-output","request":1,"resource":"dir-pilhJR_OkNisH0PtZ5P7WpVclAnqI4ZMMQX-8XX9bP0","revision":5,"rows":1,"term":1,"view":"draft"},"adapter":{"registered_before_dispatch":true,"reply":"written","request":1},"directory_lookups":1,"inode":385334}
+N05_DISK phase=late-adapter-copy new=1 modified=0 private_artifact_and_task_unchanged=1
+N05_DISK_READBACK target=late sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d bytes=947 second_cover=1 used_for_business_receipt=0
+N05_WINDOW {"pid":11758,"step":6,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"late","dispatches":1,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":1,"inode":385334}
+N05_HOST pid=12342 art=1 libnsh=1 apk=a18be997ae5166986336d843c3e7127b5a12dd512aab5e41bc74c805c539bb99
+N05_COLD phase=late pid=11758->12342 launcher=1 same_install=1 no_mutating_callback=1
+N05_WINDOW {"pid":12342,"step":1,"op":"status","outcome":"no_page_receipt","notice":"另存结果待核实，暂未重发","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334}
+N05_WINDOW {"pid":12342,"step":2,"op":"bind","outcome":"view_rebound","notice":"另存结果待核实，暂未重发","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334,"view":"n05-12342-5","view_revision":6}
+N05_WINDOW {"pid":12342,"step":3,"op":"query","outcome":"permission_unavailable","notice":"当前目录许可不可用，另存结果仍待核实","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-12342-5","view_revision":6}
+N05_WINDOW {"pid":12342,"step":4,"op":"allow","outcome":"current_permission","notice":"已模拟提供当前目录许可","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334,"view":"n05-12342-5","view_revision":6}
+N05_WINDOW {"pid":12342,"step":5,"op":"query","outcome":"pending","notice":"另存结果待核实，暂未重发","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-12342-5","view_revision":6}
+N05_WINDOW {"pid":12342,"step":6,"op":"query","outcome":"pending","notice":"另存结果待核实，暂未重发","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334,"unchanged_data_version":1,"view":"n05-12342-5","view_revision":6}
+N05_WINDOW {"pid":12342,"step":7,"op":"submit","outcome":"no_new_dispatch","notice":"另存结果待核实，暂未重发","target":"late","dispatches":0,"record":{"request":1,"rows":1,"confirmed":false},"directory_lookups":0,"inode":385334,"view":"n05-12342-5","view_revision":6}
+N05_DISK phase=late-final new=0 modified=0 private_artifact_and_task_unchanged=1
+N05_DURABLE_OK case=late requests=1 dispatches=1 copies=1 modified=0 confirmed=0
+BUILD_PROCESSES (Python) (adb) (bash) (build-script-bui) (clang) (clang-18) (cut) (ld) (perl) (rust-objcopy) (rustc) (tr) (xcrun) Python aapt2 adb bash build-script-build cargo clang cut java keytool ld ld.lld llvm-strip nsh rustc sh xcodebuild
+RUN_EXIT 0 2026-12-31T01:26:22.452963+00:00
+
+[album-regression]
+RUN_START 2026-12-31T01:26:22.485537+00:00
+P06_CORE 023bf6d5f7fb21a6cf46738145be2a1f23364a6a
+jni v0.21.1
+jni-sys v0.3.1
+jni-sys v0.4.1
+nsh-core v0.11.1
+nsh-engine v0.11.1
+nsh-platform-android v0.11.1
+pawko-album v0.3.0
+jni v0.21.1
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-platform-android` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: `nsh-macros` (lib) generated 1 warning
+warn app id `com.example.pawkop06voice` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+P06_AUDIT official_d8_dex_equal=1 rust_host_equal=1 no_other_exec=1
+P08_APK_SHA256 sha256=2558c653d6a2dcc85a6d46f73f246b575659f53b0c6a2198c3ca8c4c8fe053de size=24986272
+P08_APK_PERMISSIONS package: com.example.pawkop06voice
+P08_APK_DEX sha256=cf4e96738d07ad2164baa71129c6c64347c1d0461dd3cd28509cbc18fa48506c
+P08_APK_LIBNSH sha256=a736c63578253a9f22e3f58c9bc9b7d9e6aab86286f37ce3dec9d0eee33b9b1d
+P08_ELF libnsh.so
+0x0000000000000001 (NEEDED)         Shared library: [liblog.so]
+0x0000000000000001 (NEEDED)         Shared library: [libjnigraphics.so]
+0x0000000000000001 (NEEDED)         Shared library: [libandroid.so]
+0x0000000000000001 (NEEDED)         Shared library: [libdl.so]
+0x0000000000000001 (NEEDED)         Shared library: [libm.so]
+0x0000000000000001 (NEEDED)         Shared library: [libc.so]
+Signer #1 certificate SHA-256 digest: 2edff3826b21cf9a1729df623ee097b7ab7b2037e392e7a28a9f84ab4ef7956e
+P06_READBACK 0 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_ALBUM_OK out=1 photos=2 first=2 last=1 sha256=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947
+P06_COLD_PASS 1 pause_pending force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 0
+P06_READBACK 2 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_READBACK 2 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 2 paused force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+P06_READBACK 3 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_READBACK 3 sha256 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 bytes 947 blue_first=1 red_second=1
+P06_COLD_PASS 3 done force-stop digest 9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 output 947
+N05_P06_ALBUM_REGRESSION_OK live=1 force_stop=3
+BUILD_PROCESSES (adb) (bash) (build-script-bui) (cargo) (cc) (clang) (cut) (ld) (rustc) (xcrun) <defunct> Python adb bash build-script-build cargo clang cut java keytool ld.lld llvm-strip nsh perl rm rustc sh xcodebuild
+RUN_EXIT 0 2026-12-31T01:32:46.324771+00:00
+N05_CLEANUP package_absent=1 guest_ui_dirs=0 host_build_dirs=0 checked=6 API=35 arm64=1
+N05_CLEANUP own_read_only_avd_pid=42220 exited=1
+N05_CLEANUP private_work_removed=1 fixed_inputs_and_cache_preserved=1

@@ -1,0 +1,60 @@
+P034_RESTART_CORE 4c6034be26e9a8b1bc9b9a70796ba482b18888db
+snapshot 2 ready original-first round-robin cover 2 progress 2 checkpoints 1 exports 0
+boundary mac switch-agent exit 0 discard 1
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+preserved cover=2 progress=2 draft=equal confirmed=0 scope=equal preview=equal
+query unknown write_calls 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac approve exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+agent replay=denied old_approve=denied segments=3 extra_submissions=0
+boundary mac resume-review exit 2 discard 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+boundary mac switch-agent exit 2 discard 0
+query unknown write_calls 0
+snapshot 4 ready date-first round-robin cover 2 progress 2 checkpoints 3 exports 0
+boundary mac approve-loss exit 73 discard 0
+export_loss exit=73 stale_agent_write=denied write_calls=1
+snapshot 7 submitted date-first round-robin cover 2 progress 2 checkpoints 7 exports 1
+boundary mac switch-scheduler exit 0 discard 1
+snapshot 9 submitted date-first priority cover 2 progress 2 checkpoints 9 exports 1
+scheduler submitted_unchanged=1 original_dispatch=stale old_execute=denied dispatch=blocked
+boundary mac resume-review exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+boundary mac switch-scheduler exit 2 discard 0
+snapshot 9 submitted date-first priority cover 2 progress 2 checkpoints 9 exports 1
+same_request_replays agent=2 scheduler=1 checkpoint_delta=0 export_delta=0
+query unknown write_calls 0
+snapshot 10 submitted date-first priority cover 2 progress 2 checkpoints 10 exports 1
+query unknown write_calls 0
+snapshot 11 submitted date-first priority cover 2 progress 2 checkpoints 11 exports 1
+absent checks=2 reapprove_unknown=2 delivery=0 new_writes=0
+query verified write_calls 0
+query verified write_calls 0
+snapshot 14 verified date-first priority cover 2 progress 2 checkpoints 14 exports 1
+boundary mac switch-scheduler exit 2 discard 0
+boundary mac switch-agent exit 2 discard 0
+snapshot 14 verified date-first priority cover 2 progress 2 checkpoints 14 exports 1
+delayed_same_requests after_verified=2 checkpoint_delta=0 export_delta=0
+late=4 stale=4 readbacks=2 ciphertext_unchanged=1 receipt_matches_preview=1 agent_once=1 scheduler_once=1 interview=3 retries=0
+P034 switch loss passed 56 processes dropped_switch_responses=2 sends=1 payload=138 staged=1 cover=2 digest_matches=1 replay_writes=0 {'checkpoints': 14, 'exports': 1}
+phone inspect exit=0 calls=1
+phone send exit=0 calls=1
+mac receive exit=0 calls=1
+mac stats exit=0 calls=12
+phone request exit=0 calls=2
+mac switch-agent exit=0 calls=1
+phone recover exit=0 calls=8
+mac query exit=0 calls=6
+mac switch-agent exit=2 calls=4
+mac approve exit=2 calls=1
+mac interview exit=0 calls=3
+mac resume-review exit=2 calls=2
+mac resume-review exit=0 calls=2
+mac approve-loss exit=73 calls=1
+mac switch-scheduler exit=0 calls=1
+mac switch-scheduler exit=2 calls=2
+mac late exit=0 calls=4
+mac approve exit=0 calls=2
+phone accept exit=0 calls=2
+P034_ANDROID_MAC_OK android_processes 14 mac_processes 42 {'submissions': 1, 'material': 138, 'queries_prepared': 7, 'initial_wire': 605, 'queries_sent': 6}
