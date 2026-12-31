@@ -1,6 +1,9 @@
 //! File-backed synthetic Head adapter copied verbatim from task-a0b854a2883a (lines 75-613); test-only, not a production signer/anchor.
 #![allow(dead_code)]
 use super::*;
+use pawko_personal_shared::experimental_activation::{
+    ActivationHead, ApprovalLease, ApprovalPublication, DOMAIN,
+};
 fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -64,6 +67,43 @@ impl HeadFiles {
             device,
             install,
         }
+    }
+    pub(crate) fn initialize(&self) {
+        fs::create_dir(&self.dir).unwrap();
+        self.write_record(
+            &serde_json::to_vec(&json!({
+                "domain": DOMAIN, "version": 0, "phase": "initialized",
+                "user": self.user, "device": self.device, "installation": self.install,
+            })).unwrap(),
+            0,
+        ).unwrap();
+    }
+
+    fn accepted_decision(
+        &self, prior: (u64, [u8; 32]), approved: &[u8],
+    ) -> Result<(), String> {
+        let next = prior.0.checked_add(1).ok_or("approval version overflow")?;
+        let accepted = self.accepted_at(&self.user, &self.device, &self.install, next)?;
+        if self.pointer()? != (next, accepted.0)
+            || self.accepted_at(&self.user, &self.device, &self.install, prior.0)?.0 != prior.1
+            || accepted.1 != approved
+        {
+            return Err("accepted approval mismatch".into());
+        }
+        Ok(())
+    }
+
+    fn decision(&self, prior: (u64, [u8; 32]), request: &str) -> Result<Vec<u8>, String> {
+        let approval: Value = serde_json::from_slice(
+            &fs::read(self.dir.join("decision.json")).map_err(|_| "approval unavailable")?,
+        ).map_err(|_| "bad approval")?;
+        if approval["prior"] != json!(prior)
+            || approval["approved"] != true
+            || approval["request"] != request
+        {
+            return Err("approval scope mismatch".into());
+        }
+        serde_json::to_vec(&approval["record"]).map_err(|_| "bad approval".into())
     }
     fn pointer(&self) -> Result<(u64, [u8; 32]), String> {
         let pointer: Value = serde_json::from_slice(
@@ -336,10 +376,11 @@ impl pawko_personal_shared::experimental_activation::ActivationHead for HeadFile
         self.scope_ok(&raw)?;
         Ok(raw)
     }
-    #[cfg(feature = "receipts")]
-    fn approval_publication(&self, prior: (u64,[u8;32]), approved: &[u8])
-        -> Result<pawko_personal_shared::experimental_activation::ApprovalPublication,String> {
-        upgrade::receipt::publication(self, prior, approved)
+    fn approval_publication(
+        &self, prior: (u64, [u8; 32]), approved: &[u8],
+    ) -> Result<ApprovalPublication, String> {
+        self.accepted_decision(prior, approved)?;
+        Ok(ApprovalPublication::Accepted)
     }
     fn accepted_at(
         &self,
@@ -485,12 +526,6 @@ impl pawko_personal_shared::experimental_activation::ActivationHeadStore for Hea
             return Err(PublishError::Conflict);
         }
         let next_version = expected.0 + 1;
-        #[cfg(feature = "receipts")]
-        if kind == "other" && fault.as_deref() == Some("unknown-nowrite") {
-            // Test-only final negative receipt from the serialized CAS adapter.
-            fs::write(self.dir.join("settled.json"), json!({"prior":expected,"proposed":hash(record)}).to_string())
-                .map_err(|_| PublishError::Unavailable)?;
-        }
         match fault.as_deref() {
             Some("conflict") => {
                 let mut competitor = value.clone();
@@ -557,16 +592,54 @@ impl pawko_personal_shared::experimental_activation::UpgradeAuthority for HeadFi
         if self.pointer()? != prior {
             return Err("approval scope mismatch".into());
         }
-        let approval: Value = serde_json::from_slice(
-            &fs::read(self.dir.join("decision.json")).map_err(|_| "upgrade not approved")?,
-        )
-        .map_err(|_| "bad approval")?;
-        if approval["prior"] != json!(prior)
-            || approval["approved"] != true
-            || approval["request"] != request
+        self.decision(prior, request)
+    }
+
+    fn approved_first(&self, initial: [u8; 32], request: &str) -> Result<Vec<u8>, String> {
+        let _cas = CasLock::acquire(&self.dir).map_err(|_| "approval unavailable")?;
+        let prior = (0, initial);
+        if self.pointer()? != prior
+            || fs::read_to_string(self.dir.join("accepted.log")).map_err(|_| "missing history")?
+                .lines().count() != 1
+            || fs::read_dir(&self.dir).map_err(|_| "missing history")?
+                .collect::<Result<Vec<_>, _>>().map_err(|_| "missing history")?
+                .iter().filter(|entry| entry.file_name().to_string_lossy().starts_with("record-"))
+                .count() != 1
         {
-            return Err("upgrade not approved".into());
+            return Err("first initialization unsettled".into());
         }
-        serde_json::to_vec(&approval["record"]).map_err(|_| "bad approval".into())
+        self.decision(prior, request)
+    }
+
+    fn hold_accepted_approval<'a>(
+        &'a self, prior: (u64, [u8; 32]), approved: &[u8],
+    ) -> Result<Box<dyn ApprovalLease + 'a>, String> {
+        let lease = AcceptedApproval {
+            head: self,
+            prior,
+            approved: approved.to_vec(),
+            _cas: CasLock::acquire(&self.dir).map_err(|_| "approval unavailable")?,
+        };
+        lease.check()?;
+        Ok(Box::new(lease))
+    }
+}
+
+struct AcceptedApproval<'a> {
+    head: &'a HeadFiles,
+    prior: (u64, [u8; 32]),
+    approved: Vec<u8>,
+    _cas: CasLock,
+}
+
+impl ApprovalLease for AcceptedApproval<'_> {
+    fn check(&self) -> Result<(), String> {
+        self.head.accepted_decision(self.prior, &self.approved)?;
+        let record: Value = serde_json::from_slice(&self.approved).map_err(|_| "bad approval")?;
+        let request = record["request"].as_str().ok_or("bad approval")?;
+        if self.head.decision(self.prior, request)? != self.approved {
+            return Err("approval changed".into());
+        }
+        Ok(())
     }
 }

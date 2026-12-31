@@ -15,6 +15,36 @@ fn list(h: &mut ExclusiveHost) -> Vec<String> {
     ids
 }
 
+fn snapshot(db: &Connection) -> Vec<String> {
+    let mut rows = Vec::new();
+    for table in [
+        "requests",
+        "drafts",
+        "candidates",
+        "recovery_intents",
+        "activations",
+        "current_versions",
+        "startup_attempts",
+    ] {
+        let mut query = db
+            .prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))
+            .unwrap();
+        let columns = query.column_count();
+        rows.extend(
+            query
+                .query_map([], |row| {
+                    let values = (0..columns)
+                        .map(|i| row.get::<_, rusqlite::types::Value>(i))
+                        .collect::<rusqlite::Result<Vec<_>>>()?;
+                    Ok(digest(format!("{table}:{values:?}").as_bytes()))
+                })
+                .unwrap()
+                .map(Result::unwrap),
+        );
+    }
+    rows
+}
+
 fn chat_read(h: &mut ExclusiveHost, id: &str) -> String {
     let read = issue(h, id, "conversation.read");
     let record = conversation::open(h, &read, APP, id).unwrap().unwrap();
@@ -58,7 +88,8 @@ pub(super) fn inspect(d: &Path, mut h: ExclusiveHost, t: &TrustInput, db: &Conne
             assert_eq!(chat_read(&mut h, id), "chat_pending");
         } else {
             let q = issue(&mut h, id, "draft.enqueue");
-            h.execute(|s| s.enqueue(&q, APP, id)).unwrap();
+            let source = h.execute(|s| s.enqueue(&q, APP, id)).unwrap();
+            draft_preview::dispatch(d, id, &source, BATCH, 4);
         }
         ids = list(&mut h);
     }
@@ -128,44 +159,64 @@ pub(super) fn inspect(d: &Path, mut h: ExclusiveHost, t: &TrustInput, db: &Conne
         }
     } else {
         let fresh = ids.iter().find(|name| name.as_str() == FRESH).unwrap();
-        let p = issue(&mut h, fresh, "version.preview");
+        if phase == "list_fault" {
+            let before = snapshot(db);
+            let err = draft_preview::select(d, &mut h, fresh, BATCH, 4)
+                .and_then(|job| job.deliver(&mut h, fresh, &v4, t))
+                .unwrap_err();
+            assert_eq!(snapshot(db), before);
+            assert_eq!(count(db, "SELECT count(*) FROM candidates WHERE build=4"), 0);
+            println!("FAULT rejected={err} candidates_delta=0 activation_delta=0 snapshots_equal=true");
+            return;
+        }
+        let before = snapshot(db);
+        let job = draft_preview::select(d, &mut h, fresh, BATCH, 4).unwrap();
         for old in &ids[..2] {
             let original = fs::read(d.join(if old == REVIEW { "v2.nshpkg" } else { "v3.nshpkg" })).unwrap();
-            let result = h
-                .execute(|s| Ok(s.preview_candidate(&p, APP, fresh, &original, &hash, t)))
-                .unwrap()
-                .unwrap_err();
+            let result = job.deliver(&mut h, fresh, &original, t).unwrap_err();
             assert_eq!(result, "build attestation mismatch");
             println!("STALE callback={old} fresh_attestation=denied");
         }
+        assert_eq!(snapshot(db), before);
         if phase == "list_mix" {
-            // A deliberately mis-bound attestation, separate from the conforming installation.
-            let outcome = h
-                .execute(|s| Ok(s.preview_candidate(&p, APP, &ids[0], &v4, &hash, t)))
-                .unwrap();
-            println!(
-                "MIX new_task={fresh} old_id={} preview={outcome:?} activations=0",
-                ids[0]
+            // HELD and FRESH have different immutable jobs, but share a task and source.
+            assert!(
+                matches!(draft_preview::select(d,&mut h,&ids[0],BATCH,4), Err(ref e) if e=="host build record missing")
             );
-            let retained = count(
-                db,
-                "SELECT count(*) FROM candidates WHERE request='network-preview' AND build=4",
+            assert!(
+                matches!(draft_preview::select(d,&mut h,fresh,REVIEW,4), Err(ref e) if e=="host selection mismatch")
             );
-            assert_eq!(retained, i64::from(outcome.is_ok()));
+            let older = draft_preview::select(d, &mut h, HELD, BATCH, 3).unwrap();
             assert_eq!(
-                count(
-                    db,
-                    "SELECT count(*) FROM authority_grants WHERE action='version.enable'"
-                ),
-                0
+                older.deliver(&mut h, HELD, &v4, t).unwrap_err(),
+                "build attestation mismatch"
             );
+            let denied = TrustInput {
+                approved: &None,
+                ..*t
+            };
+            assert_eq!(
+                job.deliver(&mut h, fresh, &v4, &denied).unwrap_err(),
+                "preview authority changed"
+            );
+            assert_eq!(snapshot(db), before);
+            for old in &ids[..2] {
+                let result = job.deliver(&mut h, old, &v4, t);
+                println!("MIX selected={fresh} old_id={old} package=4 result={result:?}");
+                assert_eq!(result.unwrap_err(), "preview request mismatch");
+                assert_eq!(snapshot(db), before);
+            }
+            h.recover().unwrap();
+            draft_preview::select(d, &mut h, fresh, BATCH, 4).unwrap();
+            assert_eq!(job.deliver(&mut h, fresh, &v4, t).unwrap_err(), "stale or denied");
+            h.recover().unwrap();
+            assert_eq!(snapshot(db), before);
+            assert_eq!(count(db, "SELECT count(*) FROM candidates WHERE build=4"), 0);
             println!(
-                "BOUNDARY old_candidate={retained} enable_grants=0 preview_has_internal_request_guard={}",
-                outcome.is_err()
+                "BOUNDARY old_candidate=0 enable_grants=0 host_guard=true same_task=true same_source=true stale_session=denied"
             );
         } else if phase == "list_preview" {
-            h.execute(|s| s.preview_candidate(&p, APP, fresh, &v4, &hash, t))
-                .unwrap();
+            job.deliver(&mut h, fresh, &v4, t).unwrap();
             println!("PREVIEW list_selected={fresh} activation=0");
         } else {
             assert!(matches!(phase, "list_offline" | "list_read"));

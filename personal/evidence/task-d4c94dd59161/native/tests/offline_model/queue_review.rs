@@ -4,6 +4,7 @@ use super::*;
 #[path = "offline_list.rs"]
 mod offline_list;
 
+const BATCH: &str = "offline-preview";
 const HELD: &str = "preview-withdrawn";
 const FRESH: &str = "separate-revision";
 
@@ -45,45 +46,42 @@ fn review(d: &Path, mut h: ExclusiveHost, t: &TrustInput, db: &Connection, retry
     drop(store);
 
     pending(&mut h, &[REVIEW]);
-    let queue = issue(&mut h, REVIEW, "draft.enqueue");
-    let preview = issue(&mut h, REVIEW, "version.preview");
+    let preview = draft_preview::select(d, &mut h, REVIEW, REVIEW, 2).unwrap();
     for _ in 0..2 {
+        let queue = issue(&mut h, REVIEW, "draft.enqueue");
         assert_eq!(
             h.execute(|s| s.enqueue(&queue, APP, REVIEW)).unwrap(),
             digest(b"approved test")
         );
+        let current = draft_preview::select(d, &mut h, REVIEW, REVIEW, 2).unwrap();
         assert_eq!(
-            h.execute(|s| Ok(s.preview_candidate(&preview, APP, REVIEW, &denied, &digest(&denied), t)))
-                .unwrap()
-                .unwrap_err(),
+            current.deliver(&mut h, REVIEW, &denied, t).unwrap_err(),
             "capability approval mismatch"
         );
+        h.recover().unwrap();
     }
     pending(&mut h, &[REVIEW]);
-    h.recover().unwrap();
-    issue(&mut h, REVIEW, "version.preview");
+    let fresh = draft_preview::select(d, &mut h, REVIEW, REVIEW, 2).unwrap();
     assert_eq!(
-        h.execute(|s| Ok(s.preview_candidate(&preview, APP, REVIEW, &denied, &digest(&denied), t)))
-            .unwrap()
-            .unwrap_err(),
+        preview.deliver(&mut h, REVIEW, &denied, t).unwrap_err(),
         "stale or denied"
     );
+    h.recover().unwrap();
     no_approval(&mut h, REVIEW);
     println!(
         "REPLAY enqueue_twice=one_row fresh_preview_twice=policy_denied stale_preview=denied network_enable_ticket=absent"
     );
-
-    let fresh = issue(&mut h, REVIEW, "version.preview");
     assert_eq!(
-        h.execute(|s| Ok(s.preview_candidate(&fresh, APP, REVIEW, &legal, &digest(&denied), t)))
-            .unwrap()
-            .unwrap_err(),
+        fresh.deliver(&mut h, REVIEW, &legal, t).unwrap_err(),
         "build attestation mismatch"
     );
     if retry {
-        // A separate installation models a trusted builder issuing a new result for the same source.
-        h.execute(|s| s.preview_candidate(&fresh, APP, REVIEW, &legal, &digest(&legal), t))
-            .unwrap();
+        // This separate installation explicitly dispatches a new trusted result for REVIEW.
+        let q = issue(&mut h, REVIEW, "draft.enqueue");
+        let source = h.execute(|s| s.enqueue(&q, APP, REVIEW)).unwrap();
+        draft_preview::dispatch(d, REVIEW, &source, REVIEW, 3);
+        let retry = draft_preview::select(d, &mut h, REVIEW, REVIEW, 3).unwrap();
+        retry.deliver(&mut h, REVIEW, &legal, t).unwrap();
         pending(&mut h, &[REVIEW]);
         assert_eq!(
             count(
@@ -112,10 +110,10 @@ fn review(d: &Path, mut h: ExclusiveHost, t: &TrustInput, db: &Connection, retry
         h.recover().unwrap();
     }
     let q = issue(&mut h, HELD, "draft.enqueue");
-    h.execute(|s| s.enqueue(&q, APP, HELD)).unwrap();
-    let p = issue(&mut h, HELD, "version.preview");
-    h.execute(|s| s.preview_candidate(&p, APP, HELD, &legal, &digest(&legal), t))
-        .unwrap();
+    let source = h.execute(|s| s.enqueue(&q, APP, HELD)).unwrap();
+    draft_preview::dispatch(d, HELD, &source, BATCH, 3);
+    let job = draft_preview::select(d, &mut h, HELD, BATCH, 3).unwrap();
+    job.deliver(&mut h, HELD, &legal, t).unwrap();
     let enable = issue(&mut h, HELD, "version.enable");
     h.execute(|s| s.revoke(&scope(HELD, "version.enable"))).unwrap();
     no_approval(&mut h, HELD);
@@ -209,8 +207,6 @@ pub(crate) fn run(d: &Path, phase: &str) {
         1
     );
     let new = fs::read(d.join("v4.nshpkg")).unwrap();
-    let hash = digest(&new);
-    assert_ne!(hash, digest(&fs::read(d.join("v3.nshpkg")).unwrap()));
     if matches!(phase, "approve" | "restore") {
         let old = fs::read(d.join("v1.nshpkg")).unwrap();
         let (page, shared) = open_page(d, h, (1, &old), &t, "after-revoke", &saved);
@@ -223,13 +219,14 @@ pub(crate) fn run(d: &Path, phase: &str) {
             selected
         } else {
             let q = issue(&mut h, FRESH, "draft.enqueue");
-            h.execute(|s| s.enqueue(&q, APP, FRESH)).unwrap();
+            let source = h.execute(|s| s.enqueue(&q, APP, FRESH)).unwrap();
+            draft_preview::dispatch(d, FRESH, &source, BATCH, 4);
             pending(&mut h, &[REVIEW, HELD, FRESH]);
             FRESH
         };
-        let p = issue(&mut h, request, "version.preview");
-        h.execute(|s| s.preview_candidate(&p, APP, request, &new, &hash, &t))
-            .unwrap();
+        let job = draft_preview::select(d, &mut h, request, BATCH, 4).unwrap();
+        job.deliver(&mut h, request, &new, &t).unwrap();
+        let hash = job.attestation().unwrap();
         no_approval(&mut h, request);
         assert_eq!(count(&db, "SELECT count(*) FROM activations WHERE build<>1"), 0);
         let e = issue(&mut h, request, "version.enable");
@@ -243,14 +240,14 @@ pub(crate) fn run(d: &Path, phase: &str) {
             "candidate attestation mismatch"
         );
         assert_eq!(count(&db, "SELECT count(*) FROM recovery_intents"), 0);
-        h.execute(|s| s.prepare_recovery(&e, APP, request, &hash, &t))
+        h.execute(|s| s.prepare_recovery(&e, APP, request, hash, &t))
             .unwrap();
         assert!(
-            h.execute(|s| s.resume_recovery(&e, APP, request, &hash, &t))
+            h.execute(|s| s.resume_recovery(&e, APP, request, hash, &t))
                 .unwrap()
         );
         assert!(
-            !h.execute(|s| s.resume_recovery(&e, APP, request, &hash, &t))
+            !h.execute(|s| s.resume_recovery(&e, APP, request, hash, &t))
                 .unwrap()
         );
         pending(&mut h, &[REVIEW, HELD]);

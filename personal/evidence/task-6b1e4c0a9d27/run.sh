@@ -6,24 +6,21 @@ set -eu
 root=$(git rev-parse --show-toplevel)
 case "$1" in "$root"/build/*) ;; *) echo 'output must be an absolute path under repository build' >&2; exit 2;; esac
 [ ! -e "$1" ] || { echo 'output already exists' >&2; exit 1; }
-export PATH=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin
-export RUSTC=/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
-cache=${PAWKO_CARGO_HOME:-"$root/build/task-f77315418bd4-cargo"}
-source_cache=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo
-if [ ! -d "$cache/registry" ] && [ -z "${PAWKO_CARGO_HOME:-}" ] && [ -d "$source_cache/registry" ]; then
-  echo "copying fixed offline cargo cache into $cache" >&2
-  mkdir -p "$root/build"
-  cp -R "$source_cache" "$cache"
-fi
-export CARGO_HOME="$cache"
+PAWKO_DOCKER=$(command -v docker)
+toolchain=$(dirname "$(rustup which --toolchain stable rustc)")
+export PAWKO_DOCKER
+export PATH="$toolchain:/usr/bin:/bin:/usr/sbin:/sbin" RUSTC="$toolchain/rustc"
+export CARGO_HOME=${PAWKO_CARGO_HOME:-"${CARGO_HOME:-$HOME/.cargo}"}
 export CARGO_TARGET_DIR=${PAWKO_ACT_TARGET:-"$root/build/task-6b1e4c0a9d27-target"}
 export CARGO_INCREMENTAL=0
 unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_RUSTC_WRAPPER CC CXX
 [ -d "$CARGO_HOME/registry" ] || { echo "offline cargo cache missing: $CARGO_HOME (set PAWKO_CARGO_HOME)" >&2; exit 1; }
 free=$(memory_pressure | awk '/System-wide memory free percentage/{gsub(/%/,"",$NF);print $NF}')
 [ -n "$free" ] && [ "$free" -ge 30 ] || { echo 'insufficient measured model headroom' >&2; exit 1; }
-export PAWKO_OFFLINE_SERVER=/Users/gouzi/.cache/lm-studio/extensions/backends/llama.cpp-mac-arm64-apple-metal-advsimd-2.86.1/llama-server
-export PAWKO_OFFLINE_MODEL=/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf
+: "${PAWKO_OFFLINE_SERVER:?set the fixed local llama-server path}"
+: "${PAWKO_OFFLINE_MODEL:?set the fixed local MiniCPM-o GGUF path}"
+export PAWKO_OFFLINE_SERVER PAWKO_OFFLINE_MODEL
+export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export PAWKO_OFFLINE_DIR="$1" PAWKO_PERSONAL_ROOT="$root/personal" PYTHONDONTWRITEBYTECODE=1
 check() { [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$2" ] || { echo "input digest mismatch: $1" >&2; exit 1; }; }
 check "$PAWKO_OFFLINE_SERVER" fb9b7d10a3fa21ae88c55bce6b160433fdcd9dffeb0289acc13e0a91ccc0ac19

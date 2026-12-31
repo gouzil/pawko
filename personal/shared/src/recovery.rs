@@ -157,9 +157,9 @@ fn require_nonconversation_request(
     Ok(())
 }
 #[cfg(feature = "experimental-build-activation")]
-type ExperimentalHead<'a> = Option<&'a dyn crate::experimental_activation::ActivationHead>;
+pub(crate) type ExperimentalHead<'a> = Option<&'a dyn crate::experimental_activation::ActivationHead>;
 #[cfg(not(feature = "experimental-build-activation"))]
-type ExperimentalHead<'a> = Option<&'a ()>;
+pub(crate) type ExperimentalHead<'a> = Option<&'a ()>;
 type Current = Option<(String, i64)>;
 fn current(db: &rusqlite::Connection, user: &str, app: &str) -> Result<Current, String> {
     db.query_row(
@@ -334,7 +334,7 @@ impl Service {
     ) -> Result<Option<Vec<u8>>, String> {
         self.reopen_inner(ticket, app, attested_sha256, t, Some(head))
     }
-    fn reopen_inner(
+    pub(crate) fn reopen_inner(
         &mut self,
         ticket: &Ticket,
         app: &str,
@@ -439,7 +439,7 @@ impl Service {
             }
             #[cfg(feature = "experimental-build-activation")]
             if let Some(head) = head {
-                let record = crate::experimental_activation::verify_confirmed(
+                let record = crate::experimental_activation::verify_confirmed_for_use(
                     &tx, ticket, app, &request, &bytes, &v, t, head,
                 )?;
                 // The older aff0 fixture predates the attempt fence; all new
@@ -544,7 +544,7 @@ impl Service {
             {
                 return Err("current trust mismatch".into());
             }
-            let record = crate::experimental_activation::verify_confirmed(
+            let record = crate::experimental_activation::verify_confirmed_for_use(
                 &tx, open, app, &request, &stored, &v, t, head,
             )?;
             if crate::table_exists(&tx, "experimental_attempts")? {

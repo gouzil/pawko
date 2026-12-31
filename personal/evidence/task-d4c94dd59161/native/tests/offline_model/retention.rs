@@ -342,16 +342,15 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
         CREATE TABLE grant_audit (action TEXT NOT NULL);
         CREATE TRIGGER granted AFTER INSERT ON authority_grants BEGIN INSERT INTO grant_audit VALUES (NEW.action); END;").unwrap();
     let q = issue(&mut h, REVIEW, "draft.enqueue");
-    h.execute(|s| s.enqueue(&q, APP, REVIEW).map(|_| ())).unwrap();
+    let source = h.execute(|s| s.enqueue(&q, APP, REVIEW)).unwrap();
+    draft_preview::dispatch(d, REVIEW, &source, REVIEW, 2);
     let (current, initial) = open_page(d, h, (1, old), t, "baseline", &input(d));
     audit(d, old, 0);
     cycles::stop(current);
     let mut baseline = initial.lock().unwrap();
     let h = &mut baseline.h;
-    let p = issue(h, REVIEW, "version.preview");
-    let error = h
-        .execute(|s| s.preview_candidate(&p, APP, REVIEW, candidate, &digest(candidate), t))
-        .unwrap_err();
+    let job = draft_preview::select(d, h, REVIEW, REVIEW, 2).unwrap();
+    let error = job.deliver(h, REVIEW, candidate, t).unwrap_err();
     assert_eq!(error, "capability approval mismatch");
     assert!(h.execute(|_| Ok(())).is_err());
     audit(d, old, 0);

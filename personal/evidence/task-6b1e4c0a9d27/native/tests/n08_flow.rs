@@ -3,7 +3,8 @@
 //! synthetic keys/installation/draft only. No production signer or platform.
 use nsh_package::{App, Contents, HostProfile, PublicKey, SecretKey, build, certify};
 use pawko_personal_shared::experimental_activation::{
-    Inspection, RecoveryOutcome, handoff_experimental, inspect_readonly,
+    ApprovalPublication, Inspection, RecoveryOutcome, confirm_handoff_experimental,
+    handoff_experimental, inspect_handoff_readonly, inspect_readonly, stage_first_experimental,
 };
 use pawko_personal_shared::{
     Service, Ticket,
@@ -12,7 +13,7 @@ use pawko_personal_shared::{
     policy::Scope,
     recovery::TrustInput,
 };
-use pawko_personal_trust::{StoreAccess, accept, open_store, verify};
+use pawko_personal_trust::{StoreAccess, open_store, verify};
 use rusqlite::{Connection, OpenFlags, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -29,10 +30,10 @@ use std::{
 mod flow_view;
 #[path = "n08_flow/head_files.rs"]
 mod head_files;
-use head_files::{HeadFiles, append_accepted_record, append_log};
+use head_files::HeadFiles;
 
 const APP: &str = "com.example.chat-split";
-const BOOTSTRAP: &str = "com.example.other";
+const FIRST: &str = "create";
 const USER: &str = "alice";
 const DEVICE: &str = "test-device";
 const PAGE: &str = "main-conversation";
@@ -89,19 +90,6 @@ fn jsonfile(path: &Path) -> Value {
 fn installation_slot(install: &Path, root: &PublicKey) -> String {
     let canonical = install.canonicalize().unwrap();
     digest(format!("{}\0{}", canonical.display(), root.to_base64()).as_bytes())
-}
-fn defaults(d: &Path) -> Value {
-    let m = jsonfile(&d.join("model-create.json"));
-    let members = m["plan"]["members"].as_array().unwrap();
-    let ids: Vec<String> = members
-        .iter()
-        .map(|m| m["id"].as_str().unwrap().into())
-        .collect();
-    let weights: Vec<u64> = members
-        .iter()
-        .map(|m| m["weight"].as_u64().unwrap())
-        .collect();
-    json!({"total":30000,"ids":ids,"weights":weights})
 }
 fn input(d: &Path) -> Value {
     let m = jsonfile(&d.join("model-create.json"));
@@ -176,64 +164,34 @@ fn child(d: &Path, phase: &str) {
     };
     match phase {
         "create" => {
-            // First creation has no protected entry in this baseline; the test
-            // harness invokes the real local model worker directly. The
-            // conversation first-create gap is probed separately in a clean
-            // installation because an unresolved chat_* request blocks the
-            // ordinary path for the same app.
-            let req = ConversationRequest {
-                prompt: CREATE.into(),
-                base: None,
-            };
-            launch_model(d, "create", &req, None).unwrap();
-            println!("FLOW_CREATE_MODEL");
+            let req = ConversationRequest { prompt: CREATE.into(), base: None };
+            let mut h = host(&install);
+            let q = issue(&mut h, FIRST, "conversation.queue");
+            let g = issue(&mut h, FIRST, "conversation.generate");
+            let o = issue(&mut h, FIRST, "version.open");
+            assert!(conversation::enqueue(&mut h, &q, &o, APP, FIRST, &req, &t).unwrap());
+            assert!(!conversation::enqueue(&mut h, &q, &o, APP, FIRST, &req, &t).unwrap());
+            assert!(conversation::claim(&mut h, &g, &o, APP, FIRST, &t, |job| {
+                launch_model(d, FIRST, job, None)
+            }).unwrap());
+            assert!(!conversation::claim(&mut h, &g, &o, APP, FIRST, &t, |_| {
+                panic!("duplicate creation generation")
+            }).unwrap());
+            println!("FLOW_CREATE_CLAIMED");
         }
         "offline" => {
             let one = fs::read(d.join("v1.nshpkg")).unwrap();
             let h1 = digest(&one);
             let src = fs::read_to_string(d.join("source-1/App.tsx")).unwrap();
-            let def = defaults(d);
+            let slot = installation_slot(&install, &public);
+            let head = HeadFiles::new(d.join("head"), USER.into(), DEVICE.into(), slot);
+            // The first real page writes the draft through its host callbacks.
+            flow_view::run(d, &install, &head, 1, FIRST);
+            let def = jsonfile(&d.join("view-create.json"))["inputs"].clone();
             let mut h = host(&install);
             let w = issue(&mut h, "create", "draft.write");
             let dq = issue(&mut h, "create", "draft.enqueue");
             let r = issue(&mut h, "create", "draft.read");
-            let p = issue(&mut h, "create", "version.preview");
-            let e = issue(&mut h, "create", "version.enable");
-            let o = issue(&mut h, "create", "version.open");
-            // First install uses the ordinary draft queue with the real v1 package.
-            h.execute(|s| s.save_draft(&w, APP, TITLE_V1, &src, &def.to_string()))
-                .unwrap();
-            let created = h.execute(|s| s.enqueue(&dq, APP, "create")).unwrap();
-            assert_eq!(created, digest(src.as_bytes()));
-            assert_eq!(
-                h.execute(|s| s.preview_candidate(&p, APP, "create", &one, &"0".repeat(64), &t))
-                    .unwrap_err(),
-                "build attestation mismatch"
-            );
-            h.recover().unwrap();
-            let w = issue(&mut h, "create", "draft.write");
-            let dq = issue(&mut h, "create", "draft.enqueue");
-            let r = issue(&mut h, "create", "draft.read");
-            let p = issue(&mut h, "create", "version.preview");
-            let e = issue(&mut h, "create", "version.enable");
-            let o = issue(&mut h, "create", "version.open");
-            h.execute(|s| s.preview_candidate(&p, APP, "create", &one, &h1, &t))
-                .unwrap();
-            h.execute(|s| s.prepare_recovery(&e, APP, "create", &h1, &t))
-                .unwrap();
-            assert!(h.execute(|s| s.resume_recovery(&e, APP, "create", &h1, &t)).unwrap());
-            assert!(!h.execute(|s| s.resume_recovery(&e, APP, "create", &h1, &t)).unwrap());
-            assert_eq!(
-                h.execute(|s| s.reopen_version(&o, APP, &h1, &t))
-                    .unwrap()
-                    .as_deref(),
-                Some(one.as_slice())
-            );
-            // Activation changed the current version; reissue view-bound tickets.
-            let w = issue(&mut h, "create", "draft.write");
-            let dq = issue(&mut h, "create", "draft.enqueue");
-            let r = issue(&mut h, "create", "draft.read");
-            let o = issue(&mut h, "create", "version.open");
             // A pre-existing ordinary pending request stays in the ordinary list.
             let legacy_src = "synthetic legacy draft source; contains no user data";
             let legacy_src2 = "synthetic withdrawn preview draft source; contains no user data";
@@ -276,24 +234,31 @@ fn child(d: &Path, phase: &str) {
             assert_eq!(source, src);
             assert_eq!(serde_json::from_str::<Value>(&inputs).unwrap(), def);
             assert_eq!(
-                h.execute(|s| s.reopen_version(&o, APP, &h1, &t))
+                h.reopen_experimental(&o, APP, &h1, &t, &head)
                     .unwrap()
                     .as_deref(),
                 Some(one.as_slice())
             );
             // Request a revision needing a build; no builder or model is running.
-            let q = issue(&mut h, "revision", "conversation.queue");
-            let v = issue(&mut h, "revision", "version.open");
-            let rr = issue(&mut h, "revision", "conversation.read");
-            let req = ConversationRequest {
+            let mut req = ConversationRequest {
                 prompt: REVISE.into(),
-                base: Some(BaseVersion {
-                    build: 1,
-                    package_sha256: h1.clone(),
-                }),
+                base: Some(BaseVersion { build: 2, package_sha256: h1.clone() }),
             };
-            assert!(conversation::enqueue(&mut h, &q, &v, APP, REQ, &req, &t).unwrap());
-            assert!(!conversation::enqueue(&mut h, &q, &v, APP, REQ, &req, &t).unwrap());
+            let q = issue(&mut h, REQ, "conversation.queue");
+            assert_eq!(
+                conversation::enqueue_revision(&mut h, &q, &o, APP, REQ, &req, &t, &head)
+                    .unwrap_err(),
+                "base build mismatch"
+            );
+            assert_eq!(count_rows(&install, "requests", REQ), 0);
+            h.recover().unwrap();
+            req.base.as_mut().unwrap().build = 1;
+            let q = issue(&mut h, REQ, "conversation.queue");
+            let o = issue(&mut h, FIRST, "version.open");
+            let r = issue(&mut h, FIRST, "draft.read");
+            let rr = issue(&mut h, REQ, "conversation.read");
+            assert!(conversation::enqueue_revision(&mut h, &q, &o, APP, REQ, &req, &t, &head).unwrap());
+            assert!(!conversation::enqueue_revision(&mut h, &q, &o, APP, REQ, &req, &t, &head).unwrap());
             let rec = conversation::open(&mut h, &rr, APP, REQ).unwrap().unwrap();
             assert_eq!(rec.status, "chat_pending");
             assert_eq!(rec.request, req);
@@ -320,15 +285,14 @@ fn child(d: &Path, phase: &str) {
             assert_eq!(pend[0].0, LEGACY);
             assert_eq!(pend[1].0, LEGACY2);
             assert_eq!(
-                h.execute(|s| s.reopen_version(&o, APP, &h1, &t))
+                h.reopen_experimental(&o, APP, &h1, &t, &head)
                     .unwrap()
                     .as_deref(),
                 Some(one.as_slice())
             );
             drop(h);
-            // Real NSH Headless v1: create with drags, then offline reuse.
-            flow_view::run(d, &install, None, 1, "create");
-            flow_view::run(d, &install, None, 1, "offline");
+            // A queued revision has no approval in flight. Reopen the protected base offline.
+            flow_view::run(d, &install, &head, 1, "offline");
             let mut h = host(&install);
             let r = issue(&mut h, "create", "draft.read");
             let o = issue(&mut h, "create", "version.open");
@@ -348,17 +312,19 @@ fn child(d: &Path, phase: &str) {
             assert_eq!(pend[0].0, LEGACY);
             assert_eq!(pend[1].0, LEGACY2);
             assert_eq!(
-                h.execute(|s| s.reopen_version(&o, APP, &h1, &t))
+                h.reopen_experimental(&o, APP, &h1, &t, &head)
                     .unwrap()
                     .as_deref(),
                 Some(one.as_slice())
             );
-            println!("FLOW_OFFLINE_OK title={title} inputs={}", input(d));
+            println!("FLOW_OFFLINE_OK title={title} inputs={offline_inputs}");
         }
         "resume" => {
             let one = fs::read(d.join("v1.nshpkg")).unwrap();
             let h1 = digest(&one);
             let offline_inputs = jsonfile(&d.join("view-offline.json"))["inputs"].clone();
+            let slot = installation_slot(&install, &public);
+            let head = HeadFiles::new(d.join("head"), USER.into(), DEVICE.into(), slot);
             let mut h = host(&install);
             let rr = issue(&mut h, "revision", "conversation.read");
             let dr = issue(&mut h, "revision", "draft.read");
@@ -382,28 +348,28 @@ fn child(d: &Path, phase: &str) {
             assert_eq!(pend[1].0, LEGACY2);
             // Revoked generation ticket must not reach the model.
             let g_bad = issue(&mut h, "revision", "conversation.generate");
-            let o_bad = issue(&mut h, "revision", "version.open");
+            let o_bad = issue(&mut h, FIRST, "version.open");
             h.execute(|s| s.revoke(&scope("revision", "conversation.generate")))
                 .unwrap();
             assert!(
-                conversation::claim(&mut h, &g_bad, &o_bad, APP, REQ, &t, |_| panic!(
+                conversation::claim_revision(&mut h, &g_bad, &o_bad, APP, REQ, &t, &head, |_| panic!(
                     "revoked generate reached model"
                 ))
                 .is_err()
             );
             h.recover().unwrap();
             let g = issue(&mut h, "revision", "conversation.generate");
-            let o = issue(&mut h, "revision", "version.open");
+            let o = issue(&mut h, FIRST, "version.open");
             let rr = issue(&mut h, "revision", "conversation.read");
             let raw = jsonfile(&d.join("model-create.json"))["raw_plan"].clone();
             assert!(
-                conversation::claim(&mut h, &g, &o, APP, REQ, &t, |job| launch_model(
+                conversation::claim_revision(&mut h, &g, &o, APP, REQ, &t, &head, |job| launch_model(
                     d, "revision", job, Some(raw)
                 ))
                 .unwrap()
             );
             assert!(
-                !conversation::claim(&mut h, &g, &o, APP, REQ, &t, |_| panic!(
+                !conversation::claim_revision(&mut h, &g, &o, APP, REQ, &t, &head, |_| panic!(
                     "duplicate revision generation"
                 ))
                 .unwrap()
@@ -414,120 +380,67 @@ fn child(d: &Path, phase: &str) {
             );
             println!("FLOW_REVISION_CLAIMED");
         }
-        "approve" => {
-            let install = &install;
-            let one = fs::read(d.join("v1.nshpkg")).unwrap();
-            let two = fs::read(d.join("v2.nshpkg")).unwrap();
-            let hash1 = digest(&one);
-            let hash2 = digest(&two);
+        "approve-first" | "approve-revision" => {
+            let first = phase == "approve-first";
+            let request_id = if first { FIRST } else { REQ };
+            let head_dir = d.join("head");
+            let slot = installation_slot(&install, &public);
+            if first {
+                HeadFiles::new(head_dir.clone(), USER.into(), DEVICE.into(), slot.clone())
+                    .initialize();
+            }
+            let prior = head_pointer(&head_dir);
+            assert_eq!(prior.0, if first { 0 } else { 3 });
             let db = Connection::open_with_flags(
-                install.join("state.sqlite"),
-                OpenFlags::SQLITE_OPEN_READ_ONLY,
-            )
-            .unwrap();
-            let (source, stored, status): (String, String, String) = db
-                .query_row(
-                    "SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
-                    params![USER, APP, REQ],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )
-                .unwrap();
+                install.join("state.sqlite"), OpenFlags::SQLITE_OPEN_READ_ONLY,
+            ).unwrap();
+            let (source, stored, status): (String, String, String) = db.query_row(
+                "SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+                params![USER, APP, request_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            ).unwrap();
             assert_eq!(status, "chat_claimed");
             assert_eq!(digest(source.as_bytes()), stored);
             let request: Value = serde_json::from_str(&source).unwrap();
             assert_eq!(request["kind"], "personal.conversation.v1");
-            assert_eq!(request["prompt"], REVISE);
-            assert_eq!(request["base"]["build"], 1);
-            assert_eq!(request["base"]["sha256"], hash1);
-            let (cur_req, cur_pkg, cur_build): (String, Vec<u8>, i64) = db
-                .query_row(
-                    "SELECT request,package,build FROM current_versions WHERE user=?1 AND app=?2",
-                    params![USER, APP],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )
-                .unwrap();
-            assert_eq!(cur_req, "create");
-            assert_eq!(cur_build, 1);
-            assert_eq!(cur_pkg, one);
-            let (title, src, inputs): (String, String, String) = db
-                .query_row(
-                    "SELECT title,source,inputs FROM drafts WHERE user=?1 AND app=?2",
-                    params![USER, APP],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )
-                .unwrap();
-            assert_eq!(title, TITLE_OFFLINE);
-            assert_eq!(src, fs::read_to_string(d.join("source-1/App.tsx")).unwrap());
-            assert_eq!(
-                serde_json::from_str::<Value>(&inputs).unwrap(),
-                jsonfile(&d.join("view-offline.json"))["inputs"].clone()
-            );
-            let mut tr = open_store(&install.join("trust"), StoreAccess::Existing).unwrap();
-            tr.add_root(public.clone());
-            let v1 = verify(&tr, &one, "", APP, &HostProfile::new("0.11.1"), &approved).unwrap();
-            let v2 = verify(&tr, &two, "", APP, &HostProfile::new("0.11.1"), &approved).unwrap();
-            assert_eq!(v1.app.build, 1);
-            assert_eq!(v2.app.build, 2);
-            let slot = installation_slot(install, &public);
-            let operation = digest(
-                format!(
-                    "personal-activation.v1\0{slot}\0{USER}\0{APP}\0{REQ}\0{stored}\0{hash2}"
-                )
-                .as_bytes(),
-            );
+            let target = if first { 1 } else { 2 };
+            let package = fs::read(d.join(format!("v{target}.nshpkg"))).unwrap();
+            let (output, capabilities) = verify_info(&install, &public, &approved, &package);
+            let package_hash = digest(&package);
+            if first {
+                assert_eq!(request["prompt"], CREATE);
+                assert!(request["base"].is_null());
+                assert_eq!(trust_floor(&install, &public), None);
+            } else {
+                let one = fs::read(d.join("v1.nshpkg")).unwrap();
+                assert_eq!(request["prompt"], REVISE);
+                assert_eq!(request["base"], json!({"build":1,"sha256":digest(&one)}));
+                assert_eq!(current_build(&install), 1);
+                assert_eq!(trust_floor(&install, &public), Some(1));
+            }
+            let operation = digest(format!(
+                "personal-activation.v1\0{slot}\0{USER}\0{APP}\0{request_id}\0{stored}\0{package_hash}"
+            ).as_bytes());
             let record = json!({
-                "version": 1,
-                "domain": "personal-build.v1",
-                "installation": slot,
-                "user": USER,
-                "device": DEVICE,
-                "authorization_page": PAGE,
-                "app": APP,
-                "request": REQ,
-                "request_digest": stored,
-                "base_digest": hash1,
-                "base_build": 1,
-                "target_build": 2,
-                "output_digest": digest(v2.source.as_bytes()),
-                "capabilities_digest": digest(v2.capabilities.as_ref().unwrap().to_string().as_bytes()),
-                "package_digest": hash2,
-                "phase": "approved",
-                "operation": operation,
+                "version": prior.0 + 1, "domain": "personal-build.v1", "installation": slot,
+                "user": USER, "device": DEVICE, "authorization_page": PAGE, "app": APP,
+                "request": request_id, "request_digest": stored,
+                "base_digest": request["base"]["sha256"], "base_build": request["base"]["build"],
+                "target_build": target, "output_digest": digest(output.as_bytes()),
+                "capabilities_digest": digest(capabilities.unwrap().to_string().as_bytes()),
+                "package_digest": package_hash, "phase": "approved", "operation": operation,
                 "pending_digest": null,
             });
-            let raw = serde_json::to_vec(&record).unwrap();
-            let digest_hex = digest(&raw);
-            let head_dir = d.join("head");
-            fs::create_dir_all(&head_dir).unwrap();
-            fs::write(head_dir.join(format!("record-{digest_hex}")), &raw).unwrap();
-            let dg: [u8; 32] = Sha256::digest(&raw).into();
             fs::write(
-                head_dir.join("head.json"),
-                serde_json::to_vec(&json!({"version": 1, "digest": dg})).unwrap(),
-            )
-            .unwrap();
-            append_accepted_record(&head_dir, &raw, 1).unwrap();
-            append_log(
-                &head_dir,
-                &json!({"pid": std::process::id(), "phase": "approved", "kind": "approved", "next_version": 1, "written_digest": digest_hex, "outcome": "provision", "fault": null}),
-            );
-            let report = json!({
-                "version": 1,
-                "digest": digest_hex,
-                "operation": operation,
-                "request_digest": stored,
-                "package_digest": hash2,
-                "base_digest": hash1,
-                "installation": slot,
-            });
-            fs::write(d.join("approve-report.json"), serde_json::to_vec_pretty(&report).unwrap())
-                .unwrap();
-            println!("FLOW_APPROVED version=1 digest={digest_hex} operation={operation}");
+                head_dir.join("decision.json"),
+                json!({"prior":prior,"request":request_id,"approved":true,"record":record}).to_string(),
+            ).unwrap();
+            println!("FLOW_APPROVAL_DECISION request={request_id} version={}", prior.0 + 1);
         }
         "reopen" | "after-failure" => {
             let slot = installation_slot(&install, &public);
             let head = HeadFiles::new(d.join("head"), USER.into(), DEVICE.into(), slot);
-            flow_view::run(d, &install, Some(&head), 2, phase);
+            flow_view::run(d, &install, &head, 2, phase);
         }
         _ => panic!("unexpected phase {phase}"),
     }
@@ -538,9 +451,10 @@ fn phase_status(d: &Path, phase: &str) -> std::process::ExitStatus {
     let page_phase = matches!(phase, "offline" | "reopen" | "after-failure");
     let mut cmd = if page_phase {
         let path = d.canonicalize().unwrap();
+        let home = PathBuf::from(env::var_os("HOME").unwrap()).canonicalize().unwrap();
         let mut exceptions = String::new();
         for p in path.ancestors().chain(exe.ancestors()) {
-            if p.starts_with("/Users/gouzi") {
+            if p.starts_with(&home) {
                 exceptions.push_str(&format!(
                     "(require-not (literal {}))",
                     serde_json::to_string(p.to_str().unwrap()).unwrap()
@@ -548,8 +462,9 @@ fn phase_status(d: &Path, phase: &str) -> std::process::ExitStatus {
             }
         }
         let profile = format!(
-            "(version 1)(allow default)(deny network* (remote ip))(deny process-exec (require-not (literal {})))(deny file-read* (require-all (subpath \"/Users/gouzi\") {} (require-not (subpath {}))))(deny file-write* (require-not (subpath {})))",
+            "(version 1)(allow default)(deny network* (remote ip))(deny process-exec (require-not (literal {})))(deny file-read* (require-all (subpath {}) {} (require-not (subpath {}))))(deny file-write* (require-not (subpath {})))",
             serde_json::to_string(exe.to_str().unwrap()).unwrap(),
+            serde_json::to_string(home.to_str().unwrap()).unwrap(),
             exceptions,
             serde_json::to_string(path.to_str().unwrap()).unwrap(),
             serde_json::to_string(path.to_str().unwrap()).unwrap()
@@ -581,7 +496,7 @@ fn run_phase(d: &Path, phase: &str) {
     );
 }
 
-fn compile_plan(d: &Path, plan: &Value, source: &Path, number: u64) {
+fn compile_plan(plan: &Value, source: &Path, number: u64) {
     let compiler = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
@@ -613,7 +528,7 @@ fn docker_build(source: &Path, output: &Path) -> std::process::Output {
         format!("type=bind,src={},dst=/input,readonly", source.display()),
         format!("type=bind,src={},dst=/output", output.display()),
     ];
-    Command::new("/Users/gouzi/.local/bin/docker").args(["run","--rm","--pull=never","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges","--pids-limit","64","--memory","1g","--cpus","2","--user","65534:65534","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","--mount","type=bind,src=/tmp/pawko-nsh-v08-100/linux/nsh,dst=/tool,readonly","--mount","type=bind,src=/tmp/pawko-nsh-v08-100/typescript-linux-arm64,dst=/compiler,readonly","--mount",&binds[0],"--mount",&binds[1],"--env","HOME=/tmp","--env","XDG_CACHE_HOME=/tmp/cache","--env","NSH_TSC=/compiler/package/lib/tsc","bbf0c3acf77c","/bin/sh","-c","cp -R /input /tmp/app && /tool/bin/nsh check /tmp/app --offline && /tool/bin/nsh build /tmp/app --offline -o /output/build"]).output().unwrap()
+    Command::new(env::var_os("PAWKO_DOCKER").expect("local Docker CLI path")).args(["run","--rm","--pull=never","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges","--pids-limit","64","--memory","1g","--cpus","2","--user","65534:65534","--tmpfs","/tmp:rw,nosuid,nodev,size=256m","--mount","type=bind,src=/tmp/pawko-nsh-v08-100/linux/nsh,dst=/tool,readonly","--mount","type=bind,src=/tmp/pawko-nsh-v08-100/typescript-linux-arm64,dst=/compiler,readonly","--mount",&binds[0],"--mount",&binds[1],"--env","HOME=/tmp","--env","XDG_CACHE_HOME=/tmp/cache","--env","NSH_TSC=/compiler/package/lib/tsc","bbf0c3acf77c","/bin/sh","-c","cp -R /input /tmp/app && /tool/bin/nsh check /tmp/app --offline && /tool/bin/nsh build /tmp/app --offline -o /output/build"]).output().unwrap()
 }
 
 fn build_package(
@@ -627,7 +542,7 @@ fn build_package(
 ) -> Vec<u8> {
     let source = d.join(format!("source-{number}"));
     let output = d.join(format!("output-{number}"));
-    compile_plan(d, plan, &source, number);
+    compile_plan(plan, &source, number);
     fs::create_dir(&output).unwrap();
     fs::set_permissions(&output, fs::Permissions::from_mode(0o777)).unwrap();
     let run = docker_build(&source, &output);
@@ -773,7 +688,7 @@ fn draft_row(install: &Path) -> (String, String, String) {
 fn failed_build(d: &Path, plan: &Value) -> i32 {
     let source = d.join("source-fail");
     let output = d.join("output-fail");
-    compile_plan(d, plan, &source, 3);
+    compile_plan(plan, &source, 3);
     // Simulate a real builder failure: generated TSX that fails nsh check.
     let mut tsx = fs::read_to_string(source.join("App.tsx")).unwrap();
     tsx.push_str("\nconst brokenGeneratedModule = ;\n");
@@ -812,46 +727,16 @@ fn continuous_offline_recovery() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    let cert = certify(
-        &root,
-        &release.public(),
-        &[APP.into(), BOOTSTRAP.into()],
-        now - 60,
-        now + 3600,
-    );
-    let other = build(
-        &Contents::new(
-            App {
-                id: BOOTSTRAP.into(),
-                name: "synthetic setup".into(),
-                version: "1".into(),
-                build: 1,
-            },
-            "setup",
-        ),
-        &release,
-        &cert,
-    )
-    .unwrap();
+    let cert = certify(&root, &release.public(), &[APP.into()], now - 60, now + 3600);
     let install = d.join("install");
     fs::create_dir(&install).unwrap();
     let mut store = open_store(
         &install.join("trust"),
         StoreAccess::AuthorizedFirstInitialization,
-    )
-    .unwrap();
+    ).unwrap();
     store.add_root(root.public());
-    accept(
-        &mut store,
-        &other,
-        "",
-        BOOTSTRAP,
-        &HostProfile::new("0.11.1"),
-        &None,
-    )
-    .unwrap();
+    store.update_revocations(nsh_package::revoke(&root, 1, &[], &[])).unwrap();
     drop(store);
-    fs::write(d.join("bootstrap.nshpkg"), &other).unwrap();
     fs::write(d.join("root.pub"), root.public().to_base64()).unwrap();
     drop(Service::initialize(&install.join("state.sqlite"), USER, DEVICE).unwrap());
     drop(
@@ -876,15 +761,6 @@ fn continuous_offline_recovery() {
     )
     .unwrap();
     let h1 = digest(&one);
-    // 3. First install via ordinary draft queue; offline rename, revision queued.
-    run_phase(&d, "offline");
-    // 4. Builder returns: real model revision generation, once.
-    run_phase(&d, "resume");
-    // 5. Official NSH offline build + signature for build 2.
-    let two = candidate(&d, &install, "revision", 2, &release, &cert, &public);
-    let h2 = digest(&two);
-    // 6. Independent simulated approval record for the exact revision package.
-    run_phase(&d, "approve");
     let head_dir = d.join("head");
     let slot = installation_slot(&install, &public);
     let head = HeadFiles::new(head_dir.clone(), USER.into(), DEVICE.into(), slot.clone());
@@ -895,73 +771,104 @@ fn continuous_offline_recovery() {
         approved: &approved,
         runtime: "0.11.1",
     };
-    let mut h = host(&install);
-    let open_v1 = issue(&mut h, "create", "version.open");
-    let dr = issue(&mut h, "create", "draft.read");
-    let pv = issue(&mut h, "revision", "version.preview");
-    let en = issue(&mut h, "revision", "version.enable");
-    let o_v2 = issue(&mut h, "revision", "version.open");
-    let p0 = head_pointer(&head_dir);
-    assert_eq!(p0.0, 1);
-    let pub0 = publishes(&head_dir).len();
-    // Negative: wrong attested digest and corrupted package never record a candidate.
-    assert_eq!(
-        h.preview_experimental(&pv, APP, REQ, &two, &"0".repeat(64), &t, &head)
-            .unwrap_err(),
-        "build attestation mismatch"
-    );
-    h.recover().unwrap();
-    let open_v1 = issue(&mut h, "create", "version.open");
-    let dr = issue(&mut h, "create", "draft.read");
-    let pv = issue(&mut h, "revision", "version.preview");
-    let en = issue(&mut h, "revision", "version.enable");
-    let o_v2 = issue(&mut h, "revision", "version.open");
-    let corrupt = {
-        let mut c = two.clone();
-        let n = c.len();
-        c[n - 1] ^= 1;
-        c
+
+    // Empty installation: only a separately initialized and approved Head can
+    // progress the existing claim. An error leaves it available for valid staging.
+    let stage_first = |h: &mut ExclusiveHost| {
+        let q = issue(h, FIRST, "conversation.queue");
+        let g = issue(h, FIRST, "conversation.generate");
+        let o = issue(h, FIRST, "version.open");
+        let p = issue(h, FIRST, "version.preview");
+        let e = issue(h, FIRST, "version.enable");
+        stage_first_experimental(h, &q, &g, &o, &p, &e, APP, FIRST, &one, &h1, &t, &head)
     };
-    let cerr = h
-        .preview_experimental(&pv, APP, REQ, &corrupt, &digest(&corrupt), &t, &head)
-        .unwrap_err();
-    println!("CORRUPT_PACKAGE_REJECTED {cerr}");
-    assert!(cerr.contains("signature"), "{cerr}");
-    h.recover().unwrap();
-    let open_v1 = issue(&mut h, "create", "version.open");
-    let dr = issue(&mut h, "create", "draft.read");
-    let pv = issue(&mut h, "revision", "version.preview");
-    let en = issue(&mut h, "revision", "version.enable");
-    let o_v2 = issue(&mut h, "revision", "version.open");
-    assert_eq!(count_rows(&install, "candidates", REQ), 0);
-    assert_eq!(head_pointer(&head_dir), p0);
-    assert_eq!(publishes(&head_dir).len(), pub0);
+    let mut h = host(&install);
+    assert_eq!(stage_first(&mut h).unwrap_err(), "missing history");
+    assert_eq!(request_status(&install, FIRST), "chat_claimed");
+    assert_eq!(count_rows(&install, "candidates", FIRST), 0);
+    assert_eq!(trust_floor(&install, &public), None);
+    drop(h);
+    run_phase(&d, "approve-first");
+    let mut h = host(&install);
+    stage_first(&mut h).unwrap();
+    assert_eq!(request_status(&install, FIRST), "chat_handoff");
+    let e = issue(&mut h, FIRST, "version.enable");
+    assert_eq!(h.prepare_experimental(&e, APP, FIRST, &h1, &t, &head).unwrap_err(),
+        "upgrade publication unacknowledged");
+    drop(h);
+    let reviewed = inspect_handoff_readonly(
+        &install.join("state.sqlite"), USER, DEVICE, PAGE, APP, FIRST, &h1, &t, &head,
+    ).unwrap();
+    assert_eq!(reviewed.publication, ApprovalPublication::Accepted);
+    assert_eq!((reviewed.version, reviewed.build), (1, 1));
+    let mut h = host(&install);
+    let q = issue(&mut h, FIRST, "conversation.queue");
+    let g = issue(&mut h, FIRST, "conversation.generate");
+    let o = issue(&mut h, FIRST, "version.open");
+    let p = issue(&mut h, FIRST, "version.preview");
+    let e = issue(&mut h, FIRST, "version.enable");
+    let c = issue(&mut h, FIRST, "version.confirm_first");
+    confirm_handoff_experimental(
+        &mut h, &c, &q, &g, &o, &p, &e, APP, FIRST, &reviewed, &t, &head,
+    ).unwrap();
+    assert_eq!(request_status(&install, FIRST), "chat_claimed");
+    h.preview_experimental(&p, APP, FIRST, &one, &h1, &t, &head).unwrap();
+    h.prepare_experimental(&e, APP, FIRST, &h1, &t, &head).unwrap();
+    assert!(h.activate_experimental(&e, APP, FIRST, &h1, &t, &head).unwrap());
+    assert!(!h.activate_experimental(&e, APP, FIRST, &h1, &t, &head).unwrap());
+    assert_eq!(count_rows(&install, "activations", FIRST), 1);
+    assert_eq!(request_status(&install, FIRST), "enabled");
+    assert_eq!(head_pointer(&head_dir).0, 3);
     assert_eq!(trust_floor(&install, &public), Some(1));
+    drop(h);
+    println!("FLOW_FIRST_CONFIRMED version=3 build=1 activations=1 repeat=false");
+
+    run_phase(&d, "offline");
+    run_phase(&d, "resume");
+    let two = candidate(&d, &install, REQ, 2, &release, &cert, &public);
+    let h2 = digest(&two);
+    run_phase(&d, "approve-revision");
+    let rev = ConversationRequest {
+        prompt: REVISE.into(),
+        base: Some(BaseVersion { build: 1, package_sha256: h1.clone() }),
+    };
+    let handoff = |h: &mut ExclusiveHost, package: &[u8], attestation: &str| {
+        let q = issue(h, REQ, "conversation.queue");
+        let g = issue(h, REQ, "conversation.generate");
+        let o = issue(h, FIRST, "version.open");
+        let p = issue(h, REQ, "version.preview");
+        let e = issue(h, REQ, "version.enable");
+        handoff_experimental(h, &q, &g, &o, &p, &e, APP, REQ, &rev, package, attestation, &t, &head)
+    };
+    let mut h = host(&install);
+    let base_head = head_pointer(&head_dir);
+    assert_eq!(handoff(&mut h, &two, &"0".repeat(64)).unwrap_err(), "build attestation mismatch");
+    h.recover().unwrap();
+    let mut corrupt = two.clone();
+    *corrupt.last_mut().unwrap() ^= 1;
+    let error = handoff(&mut h, &corrupt, &digest(&corrupt)).unwrap_err();
+    assert!(error.contains("signature"), "{error}");
+    h.recover().unwrap();
+    assert_eq!(count_rows(&install, "candidates", REQ), 0);
+    assert_eq!(head_pointer(&head_dir), base_head);
+    assert_eq!(trust_floor(&install, &public), Some(1));
+    let open_v1 = issue(&mut h, FIRST, "version.open");
     assert_eq!(
-        h.execute(|s| s.reopen_version(&open_v1, APP, &h1, &t))
-            .unwrap()
-            .as_deref(),
+        h.reopen_experimental(&open_v1, APP, &h1, &t, &head).unwrap().as_deref(),
         Some(one.as_slice())
     );
-    // Positive preview: candidate recorded, current version and trust unchanged.
+    handoff(&mut h, &two, &h2).unwrap();
+    let p0 = head_pointer(&head_dir);
+    assert_eq!(p0.0, 4);
+    let pub0 = publishes(&head_dir).len();
+    let pv = issue(&mut h, REQ, "version.preview");
+    let en = issue(&mut h, REQ, "version.enable");
     h.preview_experimental(&pv, APP, REQ, &two, &h2, &t, &head).unwrap();
     h.preview_experimental(&pv, APP, REQ, &two, &h2, &t, &head).unwrap();
     assert_eq!(count_rows(&install, "candidates", REQ), 1);
     assert_eq!(current_build(&install), 1);
     assert_eq!(trust_floor(&install, &public), Some(1));
-    assert_eq!(
-        h.execute(|s| s.reopen_version(&open_v1, APP, &h1, &t))
-            .unwrap()
-            .as_deref(),
-        Some(one.as_slice())
-    );
     h.prepare_experimental(&en, APP, REQ, &h2, &t, &head).unwrap();
-    assert_eq!(
-        h.execute(|s| s.reopen_version(&open_v1, APP, &h1, &t))
-            .unwrap()
-            .as_deref(),
-        Some(one.as_slice())
-    );
     // Revocation before activation: no Head publication, no activation, old build stays.
     h.execute(|s| s.revoke(&scope(REQ, "version.enable"))).unwrap();
     let denied = h
@@ -978,13 +885,10 @@ fn continuous_offline_recovery() {
     h.recover().unwrap();
     // Explicit activation: pending then confirmed Head, trust floor advances once.
     let en = issue(&mut h, "revision", "version.enable");
-    let open_v1 = issue(&mut h, "create", "version.open");
-    let dr = issue(&mut h, "create", "draft.read");
-    let o_v2 = issue(&mut h, "revision", "version.open");
     let changed = h.activate_experimental(&en, APP, REQ, &h2, &t, &head).unwrap();
     assert!(changed);
     let p1 = head_pointer(&head_dir);
-    assert_eq!(p1.0, 3);
+    assert_eq!(p1.0, 6);
     // Read-only inspection takes a shared lock; close the exclusive host first.
     drop(h);
     let insp = inspect_readonly(
@@ -1005,7 +909,7 @@ fn continuous_offline_recovery() {
             build,
             pending_digest,
         } => {
-            assert_eq!(*version, 3);
+            assert_eq!(*version, 6);
             assert_eq!(*build, 2);
             assert_eq!(dg, &hex_bytes(&p1.1));
             assert!(!pending_digest.is_empty());
@@ -1018,8 +922,6 @@ fn continuous_offline_recovery() {
     assert_eq!(request_status(&install, REQ), "enabled");
     let mut h = host(&install);
     let en = issue(&mut h, "revision", "version.enable");
-    let open_v1 = issue(&mut h, "create", "version.open");
-    let dr = issue(&mut h, "create", "draft.read");
     let o_v2 = issue(&mut h, "revision", "version.open");
     // Repeat activation and repeat recovery must not publish or enable again.
     let pub_before = publishes(&head_dir).len();
@@ -1034,7 +936,7 @@ fn continuous_offline_recovery() {
             pending_digest: _,
             fence_changed,
         } => {
-            assert_eq!(version, 3);
+            assert_eq!(version, 6);
             assert_eq!(build, 2);
             assert_eq!(dg, hex_bytes(&p1.1));
             assert!(!fence_changed);
@@ -1068,7 +970,7 @@ fn continuous_offline_recovery() {
     drop(h);
     // 7. Exit/reopen: real Headless v2 uses protected begin_start; draft preserved.
     // First open v2 with protected begin_start and verify in-flight revocation is denied.
-    flow_view::run(&d, &install, Some(&head), 2, "revision");
+    flow_view::run(&d, &install, &head, 2, "revision");
     let revision_inputs = jsonfile(&d.join("view-revision.json"))["inputs"].clone();
     assert_eq!(revision_inputs, jsonfile(&d.join("view-offline.json"))["inputs"].clone());
     run_phase(&d, "reopen");
@@ -1077,10 +979,27 @@ fn continuous_offline_recovery() {
 
     // 8. Real NSH build failure for the next revision: old v2 still usable.
     let plan2 = jsonfile(&d.join("model-revision.json"))["plan"].clone();
+    let req3 = ConversationRequest {
+        prompt: PROMPT3.into(),
+        base: Some(BaseVersion { build: 2, package_sha256: h2.clone() }),
+    };
+    let mut h = host(&install);
+    let q = issue(&mut h, REQ3, "conversation.queue");
+    let g = issue(&mut h, REQ3, "conversation.generate");
+    let o = issue(&mut h, REQ, "version.open");
+    assert!(conversation::enqueue_revision(&mut h, &q, &o, APP, REQ3, &req3, &t, &head).unwrap());
+    assert!(conversation::claim_revision(&mut h, &g, &o, APP, REQ3, &t, &head, |job| {
+        assert_eq!(job, &req3);
+        Ok(())
+    }).unwrap());
+    drop(h);
     let fail_code = failed_build(&d, &plan2);
     println!("REAL_BUILD_FAILURE code={fail_code}");
     assert_ne!(fail_code, 0);
     assert!(!d.join("v3.nshpkg").exists());
+    assert_eq!(request_status(&install, REQ3), "chat_claimed");
+    assert_eq!(count_rows(&install, "candidates", REQ3), 0);
+    assert_eq!(count_rows(&install, "activations", REQ3), 0);
     assert_eq!(head_pointer(&head_dir), p1);
     assert_eq!(trust_floor(&install, &public), Some(2));
     assert_eq!(current_build(&install), 2);
@@ -1099,8 +1018,8 @@ fn continuous_offline_recovery() {
     );
     drop(h);
 
-    // 9. A later successor (build 3) is built and independently approved, then
-    //    staged by handoff. Its enable grant is revoked before activation.
+    // 9. The fixture explicitly supplies a valid build for the same retained claim.
+    // Its separately approved handoff is fenced when enable is revoked.
     let three = build_package(&d, &install, &plan2, 3, &release, &cert, &public);
     let h3 = digest(&three);
     let (src3, caps3) = verify_info(&install, &public, &approved, &three);
@@ -1109,13 +1028,6 @@ fn continuous_offline_recovery() {
         serde_json::to_string(PROMPT3).unwrap()
     );
     let stored3 = digest(canonical.as_bytes());
-    let req3 = ConversationRequest {
-        prompt: PROMPT3.into(),
-        base: Some(BaseVersion {
-            build: 2,
-            package_sha256: h2.clone(),
-        }),
-    };
     let operation3 = digest(
         format!(
             "personal-activation.v1\0{slot}\0{USER}\0{APP}\0{REQ3}\0{stored3}\0{h3}"
@@ -1123,7 +1035,7 @@ fn continuous_offline_recovery() {
         .as_bytes(),
     );
     let record3 = json!({
-        "version": 4,
+        "version": p1.0 + 1,
         "domain": "personal-build.v1",
         "installation": slot,
         "user": USER,
@@ -1142,7 +1054,6 @@ fn continuous_offline_recovery() {
         "operation": operation3,
         "pending_digest": null,
     });
-    let raw3 = serde_json::to_vec(&record3).unwrap();
     let prior = head_pointer(&head_dir);
     assert_eq!(prior, p1);
     fs::write(
@@ -1154,7 +1065,6 @@ fn continuous_offline_recovery() {
     let mut h = host(&install);
     let q3 = issue(&mut h, REQ3, "conversation.queue");
     let g3 = issue(&mut h, REQ3, "conversation.generate");
-    let o3 = issue(&mut h, REQ3, "version.open");
     let pv3 = issue(&mut h, REQ3, "version.preview");
     let en3 = issue(&mut h, REQ3, "version.enable");
     let open_old = issue(&mut h, REQ, "version.open");
@@ -1176,7 +1086,7 @@ fn continuous_offline_recovery() {
     )
     .unwrap();
     let p4 = head_pointer(&head_dir);
-    assert_eq!(p4.0, 4);
+    assert_eq!(p4.0, 7);
     assert_eq!(publishes(&head_dir).len(), before + 1);
     assert_eq!(current_build(&install), 2);
     assert_eq!(trust_floor(&install, &public), Some(2));
@@ -1234,122 +1144,6 @@ fn continuous_offline_recovery() {
     assert_eq!(title, TITLE_OFFLINE);
     assert_eq!(serde_json::from_str::<Value>(&inputs).unwrap(), failed_inputs);
 
-    // Wiring gap probe in a separate, clean installation: conversation
-    // first-create has no implemented activation entry, and its unresolved
-    // chat_* row blocks the ordinary path for the same app.
-    let gap_install = d.join("gap-install");
-    fs::create_dir(&gap_install).unwrap();
-    {
-        let mut store = open_store(
-            &gap_install.join("trust"),
-            StoreAccess::AuthorizedFirstInitialization,
-        )
-        .unwrap();
-        store.add_root(public.clone());
-        accept(
-            &mut store,
-            &other,
-            "",
-            BOOTSTRAP,
-            &HostProfile::new("0.11.1"),
-            &None,
-        )
-        .unwrap();
-    }
-    drop(Service::initialize(&gap_install.join("state.sqlite"), USER, DEVICE).unwrap());
-    fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(gap_install.join("authority.lock"))
-        .unwrap();
-    let gtd = gap_install.join("trust");
-    let gt = TrustInput {
-        directory: &gtd,
-        root: &public,
-        approved: &approved,
-        runtime: "0.11.1",
-    };
-    let mut gh = host(&gap_install);
-    let gq = issue(&mut gh, "gap-create", "conversation.queue");
-    let gv = issue(&mut gh, "gap-create", "version.open");
-    let gg = issue(&mut gh, "gap-create", "conversation.generate");
-    let gr = issue(&mut gh, "gap-create", "conversation.read");
-    let greq = ConversationRequest {
-        prompt: CREATE.into(),
-        base: None,
-    };
-    assert!(
-        conversation::enqueue(&mut gh, &gq, &gv, APP, "gap-create", &greq, &gt).unwrap()
-    );
-    let mut gap_callbacks = 0;
-    assert!(
-        conversation::claim(&mut gh, &gg, &gv, APP, "gap-create", &gt, |_| {
-            gap_callbacks += 1;
-            Ok(())
-        })
-        .unwrap()
-    );
-    assert_eq!(gap_callbacks, 1);
-    assert_eq!(
-        conversation::open(&mut gh, &gr, APP, "gap-create")
-            .unwrap()
-            .unwrap()
-            .status,
-        "chat_claimed"
-    );
-    let gsrc = fs::read_to_string(d.join("source-1/App.tsx")).unwrap();
-    let gdef = defaults(&d);
-    let gw = issue(&mut gh, "first-install", "draft.write");
-    let gdq = issue(&mut gh, "first-install", "draft.enqueue");
-    let gp = issue(&mut gh, "first-install", "version.preview");
-    gh.execute(|s| s.save_draft(&gw, APP, TITLE_V1, &gsrc, &gdef.to_string()))
-        .unwrap();
-    gh.execute(|s| s.enqueue(&gdq, APP, "first-install")).unwrap();
-    let gperr = gh
-        .execute(|s| s.preview_candidate(&gp, APP, "first-install", &one, &h1, &gt))
-        .unwrap_err();
-    assert_eq!(gperr, "conversation build authority unavailable");
-    gh.recover().unwrap();
-    let ge = issue(&mut gh, "first-install", "version.enable");
-    let geerr = gh
-        .execute(|s| s.prepare_recovery(&ge, APP, "first-install", &h1, &gt))
-        .unwrap_err();
-    assert_eq!(geerr, "conversation build authority unavailable");
-    gh.recover().unwrap();
-    let gpp = issue(&mut gh, "gap-create", "version.preview");
-    let gap_head_dir = d.join("gap-head");
-    fs::create_dir(&gap_head_dir).unwrap();
-    let gap_head = HeadFiles::new(
-        gap_head_dir,
-        USER.into(),
-        DEVICE.into(),
-        installation_slot(&gap_install, &public),
-    );
-    let gperr3 = gh
-        .preview_experimental(&gpp, APP, "gap-create", &one, &h1, &gt, &gap_head)
-        .unwrap_err();
-    assert!(gperr3.contains("unavailable"), "{gperr3}");
-    gh.recover().unwrap();
-    let gr2 = issue(&mut gh, "gap-create", "conversation.read");
-    assert_eq!(
-        conversation::open(&mut gh, &gr2, APP, "gap-create")
-            .unwrap()
-            .unwrap()
-            .status,
-        "chat_claimed"
-    );
-    let gap_result = json!({
-        "conversation_request": "gap-create",
-        "conversation_status": "chat_claimed",
-        "conversation_claim_callbacks": gap_callbacks,
-        "ordinary_preview_error": gperr,
-        "ordinary_prepare_error": geerr,
-        "protected_preview_error": gperr3,
-        "trust_floor": trust_floor(&gap_install, &public),
-    });
-    println!("FLOW_FIRST_CREATE_GAP {gap_result}");
-
     // Summary of counts.
     let m1 = jsonfile(&d.join("model-create.json"));
     let m2 = jsonfile(&d.join("model-revision.json"));
@@ -1381,8 +1175,7 @@ fn continuous_offline_recovery() {
         "revision_three_activations": count_rows(&install, "activations", REQ3),
         "failed_real_builds": 1,
         "successful_nsh_builds": 3,
-        "approval_records": 2,
-        "head_publishes_provision": count_pub("approved", "approved"),
+        "head_publishes_approved": count_pub("approved", "other"),
         "head_publishes_pending": count_pub("activation_pending", "pending"),
         "head_publishes_confirmed": count_pub("confirmed", "confirm"),
         "head_pointer_version": head_pointer(&head_dir).0,
@@ -1397,7 +1190,6 @@ fn continuous_offline_recovery() {
         "build2_sha256": h2,
         "build3_sha256": h3,
         "root_sha256": digest(&fs::read(d.join("root.pub")).unwrap()),
-        "first_create_gap": gap_result,
     });
     fs::write(d.join("summary.json"), serde_json::to_vec_pretty(&summary).unwrap()).unwrap();
     println!("FLOW_SUMMARY {summary}");

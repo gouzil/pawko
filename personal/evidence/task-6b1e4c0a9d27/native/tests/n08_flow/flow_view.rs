@@ -40,7 +40,7 @@ fn answer(shared: Arc<Mutex<ViewHost>>, call: HostCall) {
         write,
         calc,
         APP,
-        "synthetic",
+        TITLE_V1,
         source,
         ids,
         &bytes,
@@ -94,7 +94,7 @@ fn saved_inputs(d: &Path, name: &str) -> Value {
 pub(super) fn run(
     d: &Path,
     installation: &Path,
-    head: Option<&HeadFiles>,
+    head: &HeadFiles,
     number: u64,
     mode: &str,
 ) {
@@ -113,13 +113,8 @@ pub(super) fn run(
     let st = issue(&mut h, task, "version.start");
     let op = issue(&mut h, task, "version.open");
     let attempt = format!("{mode}-{number}");
-    let prepared = if let Some(head) = head {
-        h.begin_start_experimental(&st, &op, APP, &digest(&pkg), &attempt, &t, head)
-            .unwrap()
-    } else {
-        h.execute(|s| s.begin_start(&st, &op, APP, &digest(&pkg), &attempt, &t))
-            .unwrap()
-    };
+    let prepared = h.begin_start_experimental(&st, &op, APP, &digest(&pkg), &attempt, &t, head)
+        .unwrap();
     assert_eq!(prepared.package, pkg);
     let read = issue(&mut h, task, "draft.read");
     let write = issue(&mut h, task, "draft.write");

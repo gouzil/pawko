@@ -20,6 +20,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 const APP: &str = "com.example.chat-split";
+#[path = "offline_model/draft_preview.rs"]
+mod draft_preview;
 #[path = "offline_model/view.rs"]
 mod view;
 const CREATE: &str =
@@ -834,6 +836,7 @@ fn signed_pages_without_model() {
     ];
     let mut packages = Vec::new();
     let queue = env::var("PAWKO_QUEUE_FIXTURE").as_deref() == Ok("1") && retention.as_deref() == Some("deny");
+    let mut receipts = Vec::new();
     let builds = if queue { 4 } else { 2 };
     for n in 1..=builds {
         let fixture = n.min(2);
@@ -854,8 +857,17 @@ fn signed_pages_without_model() {
         )
         .capabilities(declared);
         let pkg = build(&contents, &key, &cert).unwrap();
+        if retention.as_deref() == Some("deny") {
+            // Trusted fixture signer records its immutable output before delivery to the replay directory.
+            receipts.push(json!({"app": APP, "version": "1", "build": n, "bundle": expected[fixture - 1],
+                                 "package": digest(&pkg)}));
+        }
         fs::write(d.join(format!("v{n}.nshpkg")), &pkg).unwrap();
         packages.push(pkg);
+    }
+    if !receipts.is_empty() {
+        serde_json::to_writer(fs::File::create_new(d.join("builder-receipts.json")).unwrap(), &receipts)
+            .unwrap();
     }
     if env::var("PAWKO_FAILURE_RECOVER").as_deref() == Ok("1") {
         println!(

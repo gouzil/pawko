@@ -1,5 +1,7 @@
 # N08 连续业务验收：一次从创建、离线改标题、真实模型改版到受保护启用的隔离链路
 
+> 本页保留原始隔离验收及失败记录。当前 PR 的修复结论和复跑入口见 [PR1_RESULTS.md](PR1_RESULTS.md)。
+
 基线 `40aca4b`，独立工作树 `gouzil/pawko-n08-acceptance`。本任务只新增测试、固定输入副本与观测证据，**未修改任何产品源码**，未改动原工作区、其他工作区或其未提交改动。所有安装、密钥、草稿、输入与批准记录均为合成数据；未使用真实账号、真实用户数据或真实系统授权。
 
 ## 可复跑命令与结果
@@ -93,10 +95,9 @@ personal/evidence/task-6b1e4c0a9d27/run.sh "$PWD/build/task-6b1e4c0a9d27-out"
 - [observed/summary.json](observed/summary.json)：计数、哈希、最终标题/输入、首次创建缺口结果。
 - [observed/readback.json](observed/readback.json)：最终安装数据库与 Head 的只读回读（草稿、请求状态、候选、激活、尝试、交接、意图、发布/接受历史）。
 - [observed/model-create.json](observed/model-create.json)、[observed/model-revision.json](observed/model-revision.json)：两次真实模型调用的原始尝试、校验错误、耗时、token 用量与计划。
-- [observed/v1.nshpkg](observed/v1.nshpkg)、[observed/v2.nshpkg](observed/v2.nshpkg)、[observed/v3.nshpkg](observed/v3.nshpkg)、[observed/root.pub](observed/root.pub)、[observed/build-1.log](observed/build-1.log)、[observed/build-2.log](observed/build-2.log)、[observed/build-3.log](observed/build-3.log)、[observed/build-failure.log](observed/build-failure.log)：构建产物、公开根与真实失败日志。
+- [observed/build-1.log](observed/build-1.log)、[observed/build-2.log](observed/build-2.log)、[observed/build-3.log](observed/build-3.log)、[observed/build-failure.log](observed/build-failure.log)：原构建及失败日志。合成签包、公开根和安装库随复跑重新生成，原位摘要保留在 summary 和 readback 中。
 - [observed/head/](observed/head/)：模拟独立 Head 的指针、批准决定、四条不可变记录、发布日志与接受历史。
 - [observed/view-create.json](observed/view-create.json)、[observed/view-offline.json](observed/view-offline.json)、[observed/view-revision.json](observed/view-revision.json)、[observed/view-reopen.json](observed/view-reopen.json)、[observed/view-after-failure.json](observed/view-after-failure.json)：真实 Headless 各阶段回调输入、金额、渲染文本与撤销拒绝结果。
-- [observed/install/state.sqlite](observed/install/state.sqlite)：最终合成安装数据库副本。
 - [observed/approve-report.json](observed/approve-report.json)、[observed/plan-link.json](observed/plan-link.json)、[observed/compile.log](observed/compile.log)：模拟批准摘要、模型原始计划与构建计划绑定、编译日志。
 - [native/tests/n08_flow.rs](native/tests/n08_flow.rs)、[native/tests/n08_flow/flow_view.rs](native/tests/n08_flow/flow_view.rs)、[native/tests/n08_flow/head_files.rs](native/tests/n08_flow/head_files.rs)、[compile_plan.py](compile_plan.py)、[run.sh](run.sh)：可复跑测试与任务专用转译/脚本。
 
