@@ -1,0 +1,526 @@
+base=03bfc8a2ebe3f05258965ccfca855f8a8436396f
+Thu Dec 31 00:11:14 UTC 2026
+Darwin 27.3.0 arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+9866ccd3a0fb4215f8c3018ce8c5779cd7c5e3cfeaf09941026e8c198171cb7e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-f932b7730a5a/run.sh
+2aa224a4d280123a4cf09dd58eabf466c9ba5841ff80cda5df33f80d1da3b65c  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-f932b7730a5a/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+b6ec65c0c8ca94c5394d8e12ce87e5d7a1e04883ca47eaed2da7924c4c451719  personal/shared/src/app_lifecycle.rs
+0b02ea512b9d29d89916e6d65a1e34d8150a03ae86ea8ff2e6a383ced7376b26  personal/shared/src/lib.rs
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  personal/shared/src/exclusive.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  personal/shared/src/recovery.rs
+ae8133c963f37ffb86021fb23cf0060e22b77103860e22ea7ba3104708f1ab5e  personal/nsh_split_fixture/app_management.rs
+3b4b479e1a6c95a5360d358adc896e8d2bf92c11d1c2e42ba323a34589a4e883  personal/nsh_split_fixture/management_view.js
+6e0c22e5dfeb5bd0756719f23e9db7997686b4dad32e58f6ea0cc5ad06fc6646  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_lifecycle_case.rs
+ae4887c96cdd7f8e30e233e0f4c39cc6c96c874c2d397210ada7846d72f4f9b2  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_uninstall_case.rs
+
+running 1 test
+P09_CERT not_before=1798675944 not_after=1798679604
+REVIEW_PID 41737
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=bdea9669db3dff91d4203ae21b3dcbf3ae14207dd2563e52fd73ddc0e8b45b9f candidate=a3cd254d57bb11b8432270ebbb0a3bc2e8d479765a0bfba36fcc7f864fefca57 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLED pid=41737 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.70s
+
+
+running 1 test
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+REENABLED pid=41890 install_reused=true auto_start=0 auto_grants=0
+REOPEN_PID 41890
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+
+
+running 1 test
+REOPEN_PID 41919
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen-check build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.32s
+
+
+running 1 test
+P09_CERT not_before=1798675948 not_after=1798679608
+REVIEW_PID 41932
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=6cfce7901632c359d73c42b6ea30881692188ecdf904eeac1a971cd856946b87 candidate=1ec8f06f61c30f50b6b309ef58529152157c2f40f7f6dc68842942b709899841 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLE_WRITE_FAILURE pid=41932 success=false fence_rolled_back=true handlers_retained=2
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.68s
+
+
+running 1 test
+P09_CERT not_before=1798675951 not_after=1798679611
+REVIEW_PID 42029
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=39356095064d42929e58ef09f999e1e741b07db4dfedeb1b069d42927b8d4478 candidate=839502b1b96e584ff8877d9cce177ea3645fc1a222733418bcce97847ed3d6d9 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+DISABLED pid=42029 generation=1 repeat_no_change=true old_write=0 late_update=0 unrelated_write=1 healthy_starts=2
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REENABLE_REVOKED refused=true starts=2 disabled=true
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.69s
+
+
+running 1 test
+P09_CERT not_before=1798675954 not_after=1798679614
+REVIEW_PID 42206
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=7b04bdaf4271bc3e649ffaf000e013603ffe8fd65ee3916582660cb4056c2177 candidate=a409c4d96d00964c84b46bae6de2d275a5740d30647cd4fcef52b27f7797a3f2 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+MANAGEMENT_VISIBLE 应用启动失败 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REENABLE_STARTUP_FAILED refused=true verify=ok disabled=true engine="the app threw: the app created more than 1 nodes and was stopped"
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.56s
+
+
+running 1 test
+P09_CERT not_before=1798675954 not_after=1798679614
+REVIEW_PID 42223
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=cb99dd40e69a8cf7785947c5e30912288864827c1c4e1ec42a508e4a37c06a63 candidate=92e12019cdb6575f5a2b19159e2b78b970f621a68853b12f5ad0832d0fb381cc only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=1 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=1 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+NOTICE 此页已停用，分账编辑已停止 | 还有一项调整待核对，请勿重复提交 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 此页已停用，最后一项调整未写入 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+STOP handlers=0 sender_closed=true old_read_denied=true old_write_denied=true late_writes=0 grants_after_recovery=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.69s
+
+
+running 1 test
+REOPEN_PID 42363
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s
+
+
+running 1 test
+REOPEN_PID 42387
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen-check build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.31s
+
+
+running 1 test
+P09_CERT not_before=1798675958 not_after=1798679618
+REVIEW_PID 42400
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=a9dde1e728b6500c88759d2d8fa8c6d10c1ace619e395b7307d0031ad2103601 candidate=5923166f8efcbdf269d0fa305edc42421abce63abe6f198a1db06ff7ebe6335e only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=42400 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+UNINSTALLED pid=42400 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.67s
+
+
+running 1 test
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_UNAPPROVED pid=42509 stopped_before_registration=1
+MANAGEMENT_VISIBLE 已重新安装，打开须重新授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 已重新安装，打开须重新授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+REINSTALLED pid=42509 registrations=1 receipts=1 repeat_no_change=1 automatic_starts=0 automatic_grants=0
+REOPEN_PID 42509
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN fresh_authorization=true preserved_title=true retained_inputs=true old_build=1 open=1 update=1 writes=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.71s
+
+
+running 1 test
+REOPEN_PID 42539
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 已重开，编辑需重新授权 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=reopen-check build=1 verified=true ready=true stored_input=true
+NOTICE 本机分账页已重新打开 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=2
+REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.32s
+
+
+running 1 test
+P09_CERT not_before=1798675962 not_after=1798679622
+REVIEW_PID 42580
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=2e9b2ce51c0bc7757736fce1e0c5dc8f57b76a8368d7869dd0ee241420c513ed candidate=02d4241982c7f567810053a9c39d72685a64772135327f48d1f2f827c6549f17 only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=42580 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_WRITE_FAILURE success=false install_present=1 receipt=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.67s
+
+
+running 1 test
+P09_CERT not_before=1798675965 not_after=1798679625
+REVIEW_PID 42691
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=bb1d6b0a30d8bdc259ab56e8ce08e12057a170d4e6afa2b59ec51e0937f48377 candidate=1d93ea25beed0378fc1e97052a9cd8844c0e2cc3f8eb91fd417405d286dd1fad only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=42691 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+UNINSTALLED pid=42691 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.67s
+
+
+running 1 test
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_UNAPPROVED pid=42806 stopped_before_registration=1
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_REJECTED pid=42806 case=install-failure registrations=0 receipt_restored=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+
+
+running 1 test
+P09_CERT not_before=1798675968 not_after=1798679628
+REVIEW_PID 42828
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=276c099d7d58e4fb5bfa78b50d33666b89ddf3678c86b66f4ae021b14a35ef85 candidate=9b09dd8e15c381fcd7f0e8e64a9e90dcbae8701987af40ebff27f7485c2efcfe only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 已取消卸载 · 保留已安装版本 1 · 草稿和本地标题已保留
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+UNINSTALL_CANCELED pid=42828 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+UNINSTALLED pid=42828 registrations=0 receipts=1 retired_approval=1 late_writes=0 unrelated_write=1
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.68s
+
+
+running 1 test
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_UNAPPROVED pid=42967 stopped_before_registration=1
+MANAGEMENT_VISIBLE 操作结果未确认，请核对应用状态
+REINSTALL_REJECTED pid=42967 case=wrong-package registrations=0 receipt_restored=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+
+VERIFY_INSTALL case=main
+valid: com.example.chat-split 1 (build 1), release key 23773ee6a4899c67, sha256 c163d8d83e7ba426e5b30bda60ac469293a2262472d676f9607cae22fc452e2e, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 23773ee6a4899c67, sha256 4fa32c62723962aee8c52fb95b3d5c077691889e150fc7897b10df9cc4e288d2, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=write-failure
+valid: com.example.chat-split 1 (build 1), release key 242ea0892a5cef56, sha256 aaf0317d1db4932da7d1ebae816e856334a1f121cb84075ece92f6df30f79670, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 242ea0892a5cef56, sha256 4995eb4f2d82090d932c0c5ae37c51182566bb1078d1c8e1d3ced251b34d4c38, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=revoked
+valid: com.example.chat-split 1 (build 1), release key 78c12703dbb73568, sha256 57776f55cc79e68c72ca3e7ec30addc4dd828b4886fd8f9d82b1b16496597fff, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 78c12703dbb73568, sha256 3b02d626fa8f7f7d2b2b3da5dacc46b40189a6a1619a49208b838fde91616cd0, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=failed
+valid: com.example.chat-split 1 (build 1), release key dbe8320520e0eabd, sha256 7098ea8ff91d67bf9c7965c63a81c513e00d3652ea3e8d23b61343106bb419d2, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key dbe8320520e0eabd, sha256 c885389280a055dd311250bbce8677e38ef31e5e2e5b4f963f7da78514d564a8, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=control
+valid: com.example.chat-split 1 (build 1), release key 706975e0f1a9cf52, sha256 d2459b6eb7592af54d428a7a081b45cb77391ddf2937ab2de271ab940ee96ced, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 706975e0f1a9cf52, sha256 0b8f92ad3f0a9233a4db9af6a765412a34e19748586f6f5497af77530439fa5b, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=uninstall
+valid: com.example.chat-split 1 (build 1), release key 1a22d373c5898463, sha256 93ac6f09a134a66f2a9e64d01fe6d8fcd74f6f668850c45caea7882c5d8e6469, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 1a22d373c5898463, sha256 ff1e4e6190f146204f6a3203e5bbdf6d8071cad01b69197c605078c4b4bb9eb6, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=uninstall-failure
+valid: com.example.chat-split 1 (build 1), release key 5c6fa25382eea86b, sha256 e05b1adff3549a1471b0fdb4251d91d36b6cbe0654a8740b641351677772b443, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 5c6fa25382eea86b, sha256 be4af12c0097fbac17466435e6e218a4b550624e6eddd6ace2e3fbab6e59aede, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=reinstall-failure
+valid: com.example.chat-split 1 (build 1), release key 29f1ea381c1dbaad, sha256 2169137df88bb8a08925e7f45b509b71bfbf36e8093c346e5632dc151044e93f, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 29f1ea381c1dbaad, sha256 74ffaf62b42bb1fa4347f98ec678e59194cef249886ebf4d7585b8ea6769a098, 0 assets, bytecode for another runtime (the source runs)
+VERIFY_INSTALL case=mismatch
+valid: com.example.chat-split 1 (build 1), release key f2bd46a0fb4da19b, sha256 b4bce7f60e26b6a26e1c1740b02dd362e76ce02f956cb94bb1483043439de7cd, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key f2bd46a0fb4da19b, sha256 19f38803a868f644aeba5d556c306cd359cacd69d6b74cdc0c16a2c56ce60c5c, 0 assets, bytecode for another runtime (the source runs)
+/private/tmp/pawko-445a5916.h1EywbKW/regression/target/debug/deps/offline_model-86fb40c9c6669172: Mach-O 64-bit executable arm64
+7b9903ecfc2e7d9b269ce06a5b1c06c05cf877d30e8a1ce43db59e5b9dec554c  /private/tmp/pawko-445a5916.h1EywbKW/regression/target/debug/deps/offline_model-86fb40c9c6669172
+/private/tmp/pawko-445a5916.h1EywbKW/regression/target/debug/deps/offline_model-86fb40c9c6669172:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN images rows=    9802 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN symbols rows=  502163 java_runtime_hits=0
+SCAN strings rows=   73051 java_runtime_hits=0
+SCAN tree rows=    1768 java_runtime_hits=0
+APP_UNINSTALL_OFFLINE_NO_JAVA_OK

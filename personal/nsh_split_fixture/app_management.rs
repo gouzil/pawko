@@ -130,6 +130,12 @@ fn perform(
                 .lock()
                 .map_err(|_| "uninstall preview unavailable")? =
                 Some(authorize(host, "app.uninstall")?);
+            in_flight = selected
+                .split_views
+                .iter()
+                .filter(|(id, _)| id == app)
+                .map(|(_, channel)| channel.calls_in_flight())
+                .sum();
             status
         }
         "pawko.app.uninstall.cancel" => {

@@ -16,6 +16,7 @@ mount(() => {
 
     const status = signal("正在核对应用状态");
     const confirming = signal(false);
+    const affected = signal(0);
     const text = element("text");
     insert(text, status);
     append(panel, text);
@@ -25,6 +26,7 @@ mount(() => {
         busy = true;
         try {
             const receipt = await host.call(action, null);
+            if (action === "pawko.app.uninstall.preview") affected.set(receipt.in_flight);
             confirming.set(action === "pawko.app.uninstall.preview");
             const parts = [
                 action === "pawko.app.uninstall.cancel" ? "已取消卸载" :
@@ -69,6 +71,11 @@ mount(() => {
         const detail = element("text");
         insert(detail, "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。");
         append(confirmation, detail);
+        const impact = element("text");
+        insert(impact, () => affected()
+            ? `受影响的在途分账操作 ${affected()} 项，结果待核对`
+            : "当前没有待核对的在途分账操作");
+        append(confirmation, impact);
         append(confirmation, control("保留本机数据并卸载", "pawko.app.uninstall"));
         append(confirmation, control("取消卸载", "pawko.app.uninstall.cancel"));
         return confirmation;
