@@ -1,0 +1,7 @@
+CLEAN temporary=/private/tmp/pawko-n05-album.cii0yNZA
+CLEAN test_wiring=/private/tmp/pawko-n05-copy-replay.Z8Ala6VS
+CLEAN temporary=/private/tmp/pawko-n05-album.yZKLoWnV
+CLEAN test_wiring=/private/tmp/pawko-n05-receipt-wiring.Df71uvVd
+CLEAN temporary=/private/tmp/pawko-n05-album.zZgCt4OZ
+CLEAN test_wiring=/private/tmp/pawko-n05-receipt-wiring.geJ3z46BCleaned captured log staging directory /private/tmp/pawko-59c092f5.Ymu7Eu2z.
+Active native test or adapter processes in the above temporary roots: 0.

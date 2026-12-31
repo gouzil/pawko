@@ -1,0 +1,128 @@
+Extract from offline run; omitted repetitive dependency names and routine trace setup.
+eb0978e71f9c4cefd0c6e76474aa1aa758a02d4fc5049c942707aece9d55be16  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/run.sh
+2310888c30393044617ccb0680dbf3968d1dcaf68a190ee88fb84bb41901a13d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/wire.py
+2649c818976b87a26e47341406cc9de5dd1b918f0caa3f733a9009e8550c24df  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/copy_probe.rs
+temporary=/private/tmp/pawko-n05-album.cii0yNZA personal=19f1a301d1fdea9ccc405ddfd5e11b4d99287026 album=34b46f63441823e82b70566f5fb4018c965b3af1
+2026-12-31T00:26:04Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+274c631a680d8b5c8a17e5c1d602f0b2c23862e3dec87be25bea4a8a5892c66e  /private/tmp/pawko-n05-copy-replay.Z8Ala6VS/run.sh
+141bff32d91f8a0fb6b03f88eda57511e7ea1d5953c0fd4a7c91821d68713722  /private/tmp/pawko-n05-copy-replay.Z8Ala6VS/n05.rs
+c783730575f0292629539b97c79fb0d390a308064abf6668de74500d7fbba24b  /private/tmp/pawko-n05-copy-replay.Z8Ala6VS/album.js
+N05 case=revoked phase=initial pid=73564 install=/private/tmp/pawko-n05-album.cii0yNZA/revoked
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+EVENT archive_outcome=Written archive_writes=1
+EVENT verified_copy_gate=written gate_pid=73660
+EVENT destination_verified=true copy_writes=1
+CONTROL selected_distinct_restricted_directory=true
+CONTROL destination_revoked=true existing_page_retained=true
+EVENT destination_permission=Revoked copy_writes=1
+FILES destination_new_after_denial=0 destination_modified_after_denial=0 checked_fields=length,digest,inode,mtime prior_files=["sentinel.txt"]
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=1 copy_writes=1 readbacks=0 receipt_confirmed=true callbacks=["status", "preview", "archive", "destination", "copy", "destination", "copy"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+N05 case=revoked phase=reopen pid=73697 install=/private/tmp/pawko-n05-album.cii0yNZA/revoked
+EVENT destination_permission=NotAuthorized copy_writes=0
+FILES destination_new_after_denial=0 destination_modified_after_denial=0 checked_fields=length,digest,inode,mtime prior_files=["sentinel.txt"]
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=0 copy_writes=0 readbacks=0 receipt_confirmed=true callbacks=["status", "copy"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+N05 case=issued phase=initial pid=73704 install=/private/tmp/pawko-n05-album.cii0yNZA/issued
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+EVENT backend_synced=true completion_delivered=false archive_writes=1
+EVENT archive_outcome=Unknown archive_writes=1
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=1 copy_writes=0 readbacks=0 receipt_confirmed=false callbacks=["status", "preview", "archive"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+N05 case=issued phase=reopen pid=73718 install=/private/tmp/pawko-n05-album.cii0yNZA/issued
+EVENT original_result_available=false archive_reads=0
+EVENT reconcile_outcome=Unknown archive_writes=0 reconcile_calls=1 reconcile_reads=0
+CONTROL original_readback_released=true
+EVENT original_result_available=true archive_reads=1
+EVENT reconcile_outcome=Written archive_writes=0 reconcile_calls=2 reconcile_reads=1
+EVENT reconcile_outcome=Denied archive_writes=0 reconcile_calls=2 reconcile_reads=1
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=0 copy_writes=0 readbacks=1 receipt_confirmed=true callbacks=["status", "reconcile", "reconcile", "reconcile"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+N05 case=copy-live phase=initial pid=73724 install=/private/tmp/pawko-n05-album.cii0yNZA/copy-live
+COPY_CALLBACK action=status notice=String("合成相册待预览")
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+COPY_CALLBACK action=preview notice=String("合成相册预览，2 张，第 2 张封面")
+EVENT archive_outcome=Written archive_writes=1
+COPY_CALLBACK action=archive notice=String("本机相册已生成并回读")
+COPY_CALLBACK action=destination notice=String("目标目录预览，已选 2 张")
+EVENT verified_copy_gate=written gate_pid=73728
+EVENT destination_verified=true copy_writes=1
+COPY_TRANSPORT adapter_written=true original_reply_held=true page_completion_delivered=false
+COPY_CALLBACK action=copy-progress notice=String("另存结果待核实，暂未重发")
+COPY_BASELINE private_checkpoint_changed=false existing_receipt_is_private=true
+COPY_CALLBACK action=copy notice=String("另存结果仍待核实，本次未提交")
+COPY_CALLBACK action=copy-progress notice=String("另存结果待核实，暂未重发")
+COPY_LOOKUP current_copy_permission=true external_recovery_scope_available=false adapter_query_calls=0
+COPY_CALLBACK action=copy-status notice=String("另存结果待核实，现有接口无法只读核对")
+COPY_LATE direct_adapter_stdout=written original_reply=true delivered=true visible="目标目录导出完成，已回读"
+COPY_RESULT phase=live gate_calls=1 page_requests=9 page_answers=9 delivered_copy_receipts=1 copy_files=1 added_after_copy=0 modified=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.08s
+N05 case=copy-restart phase=initial pid=73926 install=/private/tmp/pawko-n05-album.cii0yNZA/copy-restart
+COPY_CALLBACK action=status notice=String("合成相册待预览")
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+COPY_CALLBACK action=preview notice=String("合成相册预览，2 张，第 2 张封面")
+EVENT archive_outcome=Written archive_writes=1
+COPY_CALLBACK action=archive notice=String("本机相册已生成并回读")
+COPY_CALLBACK action=destination notice=String("目标目录预览，已选 2 张")
+EVENT verified_copy_gate=written gate_pid=73930
+EVENT destination_verified=true copy_writes=1
+COPY_TRANSPORT adapter_written=true original_reply_held=true page_completion_delivered=false
+COPY_CALLBACK action=copy-progress notice=String("另存结果待核实，暂未重发")
+COPY_BASELINE private_checkpoint_changed=false existing_receipt_is_private=true
+COPY_CALLBACK action=copy notice=String("另存结果仍待核实，本次未提交")
+COPY_CALLBACK action=copy-progress notice=String("另存结果待核实，暂未重发")
+COPY_LOOKUP current_copy_permission=true external_recovery_scope_available=false adapter_query_calls=0
+COPY_CALLBACK action=copy-status notice=String("另存结果待核实，现有接口无法只读核对")
+COPY_LATE old_sender_closed=true late_event_accepted=false delivered=false
+COPY_RESULT phase=exit gate_calls=1 page_requests=9 page_answers=8 delivered_copy_receipts=0 copy_files=1 added_after_copy=0 modified=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.08s
+N05 case=copy-restart phase=reopen pid=74187 install=/private/tmp/pawko-n05-album.cii0yNZA/copy-restart
+COPY_CALLBACK action=status notice=String("另存结果待核实，暂未重发")
+COPY_CALLBACK action=copy notice=String("另存结果仍待核实，本次未提交")
+COPY_CALLBACK action=copy-progress notice=String("另存结果待核实，暂未重发")
+COPY_LOOKUP current_copy_permission=false external_recovery_scope_available=false adapter_query_calls=0
+COPY_CALLBACK action=copy-status notice=String("另存结果待核实，目标目录许可不可用")
+COPY_LATE prior_process_stdout=written original_reply_in_new_process=false delivered=false
+COPY_LOOKUP current_copy_permission=false external_recovery_scope_available=false adapter_query_calls=0
+COPY_CALLBACK action=copy-status notice=String("另存结果待核实，目标目录许可不可用")
+COPY_RESULT phase=reopen gate_calls=0 page_requests=5 page_answers=5 delivered_copy_receipts=0 copy_files=1 added=0 modified=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+/private/tmp/pawko-n05-album.cii0yNZA/target/debug/deps/n05-ba8a8fae5f595526: Mach-O 64-bit executable arm64
+/private/tmp/pawko-n05-album.cii0yNZA/target/debug/pawko-album-gate:          Mach-O 64-bit executable arm64
+d9426eb6433046853ea86747c745a90ad75fb581a3d21be24d635099ca221984  /private/tmp/pawko-n05-album.cii0yNZA/target/debug/deps/n05-ba8a8fae5f595526
+be2563974421932ef268d9c6366185b5000d31ade9dad0d1cc1f626765b6ae1e  /private/tmp/pawko-n05-album.cii0yNZA/target/debug/pawko-album-gate
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/copy-live/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/copy-restart/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/issued/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/revoked/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/revoked/positive/Pawko-00000000-0000-4000-8000-000000000005.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/copy-live/positive/Pawko-00000000-0000-4000-8000-000000000005.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.cii0yNZA/copy-restart/positive/Pawko-00000000-0000-4000-8000-000000000005.html
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN tree rows=    1777 java_runtime_hits=0
+SCAN linked rows=      12 java_runtime_hits=0
+SCAN images rows=    9977 java_runtime_hits=0
+SCAN symbols rows=  277249 java_runtime_hits=0
+SCAN strings rows=   42503 java_runtime_hits=0
+build PID 66210 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 66287 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 68074 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 73468 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+gate-build PID 73510 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+edd830e39fbe69708f1a64fbec2918c95be45c014778dba39b78d30fe0518a69  /private/tmp/pawko-n05-album.cii0yNZA/images
+N05_OFFLINE_NO_JAVA_OK
+CLEAN temporary=/private/tmp/pawko-n05-album.cii0yNZA
+CLEAN test_wiring=/private/tmp/pawko-n05-copy-replay.Z8Ala6VS
