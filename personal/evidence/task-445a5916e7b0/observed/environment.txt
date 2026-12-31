@@ -1,0 +1,2 @@
+/private/tmp/pawko-445a5916.h1EywbKW live_test_executables=0 java_artifacts=0
+Collected logs from baseline, chain and regression and removed the task-owned work directory.

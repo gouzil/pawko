@@ -1,0 +1,62 @@
+pinned=03bfc8a2ebe3f05258965ccfca855f8a8436396f mode=baseline
+30e5c5b3c43bd89e5d55b77d056aa398eb0f7ca24b04e96de5c08f42305b36a6  /private/tmp/pawko-445a5916.h1EywbKW/baseline/source/personal/nsh_split_fixture/app_management.rs
+b773337e0a8b0d8f6f286bfe7337f321e85b2924c8da45a1f6e455698e0d5621  /private/tmp/pawko-445a5916.h1EywbKW/baseline/source/personal/nsh_split_fixture/management_view.js
+0aaa94bcc0cb4c24f2303bda2d4f25df48613dfd3859d7d986afa29ce60e4388  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-445a5916e7b0/wire.py
+3e95d5cccf28deb80fc5fea2e0f008f6b995b04adfbd36b7fed373f1db9faf01  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-445a5916e7b0/stop_and_remove.rs.txt
+base=03bfc8a2ebe3f05258965ccfca855f8a8436396f
+Thu Dec 31 00:09:59 UTC 2026
+Darwin 27.3.0 arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+b6879aedd17d8769d940351d7830998aecf5a84d88a656a5c72ba432947cd9b6  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-445a5916e7b0/run.sh
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+b6ec65c0c8ca94c5394d8e12ce87e5d7a1e04883ca47eaed2da7924c4c451719  personal/shared/src/app_lifecycle.rs
+0b02ea512b9d29d89916e6d65a1e34d8150a03ae86ea8ff2e6a383ced7376b26  personal/shared/src/lib.rs
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  personal/shared/src/exclusive.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  personal/shared/src/recovery.rs
+30e5c5b3c43bd89e5d55b77d056aa398eb0f7ca24b04e96de5c08f42305b36a6  personal/nsh_split_fixture/app_management.rs
+b773337e0a8b0d8f6f286bfe7337f321e85b2924c8da45a1f6e455698e0d5621  personal/nsh_split_fixture/management_view.js
+6e0c22e5dfeb5bd0756719f23e9db7997686b4dad32e58f6ea0cc5ad06fc6646  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_lifecycle_case.rs
+APPLY_SOCKET_SAMPLE phase=deny-stop-remove samples=44 endpoints=[]
+
+running 1 test
+P09_CERT not_before=1798675873 not_after=1798679533
+REVIEW_PID 35562
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=b0093b4393424ba1705e0fa737114b8d6424dadf3fd272b2939c18ff5127113f candidate=b8907a505e4231a00605a9a5b2daaf112cbf65a2aaaaacb4238ebcdb10cc41af only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+CHAIN_OLD_ACTIVE pid=35562 sqlite_inode=350597212 installed=1 build=1 writes=1 pending_payload={"total":30000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对
+CHAIN_DISABLED pid=35562 sqlite_inode=350597212 installed=1 generation=1 removed_handlers=2 unrelated_handlers=1 pending=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+CHAIN_PREVIEW pid=35562 pending=1 screen=["旅行分账应用", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用", "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。", "保留本机数据并卸载", "取消卸载"]
+
+thread 'signed_pages_without_model' (62049322) panicked at tests/offline_model/app_lifecycle_case.rs:76:28:
+called `Result::unwrap()` on an `Err` value: "`受影响的在途分账操作 1 项，结果待核对` showing never happened in 5000 ms; on screen: [\"旅行分账应用\", \"停用将停止该应用的分账调用，保留本机草稿和安装版本\", \"应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留\", \"停用分账应用\", \"重新启用分账应用\", \"查看分账应用卸载影响\", \"重装分账应用\", \"卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。\", \"保留本机数据并卸载\", \"取消卸载\"]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 7.79s

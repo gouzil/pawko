@@ -1,0 +1,5 @@
+archive e1279 sha256=6ac6068f2ed397ec7d3380b39c88229fb2863ce333cd1a1947991af6a9c4ff8b
+chapter=21 archive_line=679 c3dc683:docs/PLUGIN_V09_ACCEPTANCE.md:62 exact_cells=3
+| N07 | 让页面触发运行限额，语音中打断播报，查看同时执行的清单 | 受影响页面可退出或恢复。仍能静音和停止，清单继续。分别记录模拟与真实录放 |
+chapter=22 archive_line=769 c3dc683:docs/PLUGIN_V09_ACCEPTANCE.md:68 exact_cells=3
+| P05 | 替换记忆插件，模拟迁移失败后恢复 | 已确认偏好仍可用，未授权记录不可见。已删除内容不会因回退重新出现 |

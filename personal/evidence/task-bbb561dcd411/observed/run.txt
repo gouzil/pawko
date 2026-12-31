@@ -1,0 +1,156 @@
+temporary=/private/tmp/pwrev.Fp22m7Ox/fixed personal=e8cb8d264e925402142860744af826b7ac4b04f1
+2026-12-30T21:56:33Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-d4c94dd59161-live3/output-1/build/bundle.js: OK
+/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-d4c94dd59161-live3/output-2/build/bundle.js: OK
+/private/tmp/pwrev.Fp22m7Ox/fixed/personal/evidence/task-d4c94dd59161/observed/run3-create.json: OK
+cb61a5ac8bf849d823ba3ba84577e31c92b93f760284988401630d93d42775f9  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-bbb561dcd411/run.sh
+563835713057a9bfd5b73c1492fcfcd024d90326eed89a29992bd3eec18edf8b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-bbb561dcd411/hot.rs
+321cbeca4145d46c57c8cc0898fc729e29be8b6d18ba268125f56a0560e5ca4b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-bbb561dcd411/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pwrev.Fp22m7Ox/fixed/personal/evidence/task-d4c94dd59161/native/Cargo.lock
+(deny network*)
+
+running 1 test
+N06 case=hot-candidate phase=review pid=94775 install=/private/tmp/pwrev.Fp22m7Ox/fixed/hot-candidate
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-candidate build=1 package=bc8b48c90bdc4e065eec54f0c808cee186cce2ac88bd1dabd9f4b87afb069b84 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=a4f33af8a48174d4 not_after=1798671482
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-candidate build=2 package=86a024eb519cd17edaf9b5bef2621d3df915334d01153d408050ae2c238c3ed7 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=a4f33af8a48174d4 not_after=1798671482
+START phase=baseline build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8333,10000,11667]} rendered=["成人A 83.33", "成人B 100.00", "儿童 116.67"]
+CALL method=pawko.split.update callbacks=4 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8889,10667,12444]} rendered=["成人A 88.89", "成人B 106.67", "儿童 124.44"]
+CALL method=pawko.split.update callbacks=5 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,6,7]},"amounts":[10105,10105,11790]} rendered=["成人A 101.05", "成人B 101.05", "儿童 117.90"]
+HOT_PENDING case=hot-candidate wall_ns=1798667885854345000 callbacks=5 writes=4 in_flight=1 payload={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+HOT_STORE case=hot-candidate submit_ns=1798667885855737000 accepted_ns=1798667885868068000 seq=2 package_id=4adbf9369edc8192d7dfc035df8377221175529e2ede03068030ba98d4cc1e7b old=Ok(1) candidate=Err(Revoked("package 4adbf9369edc8192d7dfc035df8377221175529e2ede03068030ba98d4cc1e7b")) live_host_notification=absent pending=1 writes=4 screen=["旅行分账", "Ready", "Total 320.00", "成人A 101.05", "成人B 101.05", "儿童 117.90"]
+CALL method=pawko.split.update callbacks=6 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]},"amounts":[10667,8889,12444]} rendered=["成人A 106.67", "成人B 88.89", "儿童 124.44"]
+HOT_DEFERRED case=hot-candidate dispatch_ns=1798667885870489000 writes_delta=1 in_flight=0 screen=["旅行分账", "Ready", "Total 320.00", "成人A 106.67", "成人B 88.89", "儿童 124.44"]
+CALL method=pawko.split.update callbacks=7 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,8]},"amounts":[10105,8421,13474]} rendered=["成人A 101.05", "成人B 84.21", "儿童 134.74"]
+HOT_NEW case=hot-candidate wall_ns=1798667886530433000 writes_delta=1 total_writes=6 running_package_revoked=false accepted_callback=true screen=["旅行分账", "Ready", "Total 320.00", "成人A 101.05", "成人B 84.21", "儿童 134.74"]
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.63s
+
+running 1 test
+N06 case=hot-candidate phase=reopen pid=94917 install=/private/tmp/pwrev.Fp22m7Ox/fixed/hot-candidate
+START phase=hot-reopen build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,8]},"amounts":[10105,8421,13474]} rendered=["成人A 101.05", "成人B 84.21", "儿童 134.74"]
+HOT_REOPEN case=hot-candidate new_starts=1 callbacks=1 writes_delta=0
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+CLOCK hot-candidate accepted_utc=2026-12-30T21:58:05.868068+00:00 store_ms=12.331 deferred_dispatch_after_accept_ms=2.421 new_receipt_observed_after_accept_ms=662.365 certificate_start_utc=2026-12-30T21:57:02.000000+00:00 certificate_end_utc=2026-12-30T22:58:02.000000+00:00
+SQLITE_READONLY hot-candidate requests=2 candidates=2 activations=1 startup_attempts=2 write_audit=6
+
+running 1 test
+N06 case=hot-current phase=review pid=94933 install=/private/tmp/pwrev.Fp22m7Ox/fixed/hot-current
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-current build=1 package=af09b03dc7792d3ff9b53a699c6e3e30cf7d0c6f7f9f3b78ba27ef8c5fa8aad2 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=a399cdeb2b472d13 not_after=1798671486
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-current build=2 package=613ebf99441d86b20666ea431af7ec6cb92c7f91e33d920e424b32de17ce32d4 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=a399cdeb2b472d13 not_after=1798671486
+START phase=baseline build=1 verified=true ready=true stored_input=true
+CALL method=pawko.split.open callbacks=1 rust={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8333,10000,11667]} rendered=["成人A 83.33", "成人B 100.00", "儿童 116.67"]
+CALL method=pawko.split.update callbacks=4 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[5,6,7]},"amounts":[8889,10667,12444]} rendered=["成人A 88.89", "成人B 106.67", "儿童 124.44"]
+CALL method=pawko.split.update callbacks=5 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,6,7]},"amounts":[10105,10105,11790]} rendered=["成人A 101.05", "成人B 101.05", "儿童 117.90"]
+HOT_PENDING case=hot-current wall_ns=1798667889782795000 callbacks=5 writes=4 in_flight=1 payload={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+HOT_STORE case=hot-current submit_ns=1798667889784240000 accepted_ns=1798667889797749000 seq=2 package_id=b8b7a44dddde28ec8009ed795883e1b83d063b28a2e9ec562f8177d96607e83d old=Err(Revoked("package b8b7a44dddde28ec8009ed795883e1b83d063b28a2e9ec562f8177d96607e83d")) candidate=Ok(2) live_host_notification=absent pending=1 writes=4 screen=["旅行分账", "Ready", "Total 320.00", "成人A 101.05", "成人B 101.05", "儿童 117.90"]
+CALL method=pawko.split.update callbacks=6 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]},"amounts":[10667,8889,12444]} rendered=["成人A 106.67", "成人B 88.89", "儿童 124.44"]
+HOT_DEFERRED case=hot-current dispatch_ns=1798667889800095000 writes_delta=1 in_flight=0 screen=["旅行分账", "Ready", "Total 320.00", "成人A 106.67", "成人B 88.89", "儿童 124.44"]
+CALL method=pawko.split.update callbacks=7 rust={"inputs":{"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,8]},"amounts":[10105,8421,13474]} rendered=["成人A 101.05", "成人B 84.21", "儿童 134.74"]
+HOT_NEW case=hot-current wall_ns=1798667890458133000 writes_delta=1 total_writes=6 running_package_revoked=true accepted_callback=true screen=["旅行分账", "Ready", "Total 320.00", "成人A 101.05", "成人B 84.21", "儿童 134.74"]
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.63s
+
+running 1 test
+N06 case=hot-current phase=reopen pid=95048 install=/private/tmp/pwrev.Fp22m7Ox/fixed/hot-current
+NOTICE 旧版已吊销，本机分账页保持停用 | 原草稿和本地标题已保留
+HOT_REOPEN case=hot-current error="revoked: package b8b7a44dddde28ec8009ed795883e1b83d063b28a2e9ec562f8177d96607e83d" new_starts=0 callbacks=0 writes_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+CLOCK hot-current accepted_utc=2026-12-30T21:58:09.797749+00:00 store_ms=13.509 deferred_dispatch_after_accept_ms=2.346 new_receipt_observed_after_accept_ms=660.384 certificate_start_utc=2026-12-30T21:57:06.000000+00:00 certificate_end_utc=2026-12-30T22:58:06.000000+00:00
+SQLITE_READONLY hot-current requests=2 candidates=2 activations=1 startup_attempts=1 write_audit=6
+
+N06 original five cases, review and reopen:
+N06 case=content phase=review pid=95058 install=/private/tmp/pwrev.Fp22m7Ox/fixed/content
+REFUSAL phase=builder-digest reason="build attestation mismatch" host_blocked=false user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 候选内容与构建记录不符，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
+N06 case=content phase=reopen pid=95078 install=/private/tmp/pwrev.Fp22m7Ox/fixed/content
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+N06 case=revoked-next phase=review pid=95111 install=/private/tmp/pwrev.Fp22m7Ox/fixed/revoked-next
+REFUSAL phase=candidate-revocation reason="revoked: package 2ba91e6890468ed6bcb670fd0cede484a44f316c82cca7a151bb6500d72607fc" host_blocked=true user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 候选已吊销，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.52s
+N06 case=revoked-next phase=reopen pid=95131 install=/private/tmp/pwrev.Fp22m7Ox/fixed/revoked-next
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+N06 case=version phase=review pid=95157 install=/private/tmp/pwrev.Fp22m7Ox/fixed/version
+REFUSAL phase=candidate-runtime reason="this host cannot run the package: it needs runtime 0.11.1 or newer; the host runs 0.11.0" host_blocked=true user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 候选需要 NSH 0.11.1，目标宿主配置为 0.11.0，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
+N06 case=version phase=reopen pid=95178 install=/private/tmp/pwrev.Fp22m7Ox/fixed/version
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+N06 case=expanded phase=review pid=95203 install=/private/tmp/pwrev.Fp22m7Ox/fixed/expanded
+REFUSAL phase=candidate-capabilities reason="capability approval mismatch" host_blocked=true user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 候选新增联网权限未经批准，宿主策略拒绝更新 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
+N06 case=expanded phase=reopen pid=95218 install=/private/tmp/pwrev.Fp22m7Ox/fixed/expanded
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+N06 case=revoked-both phase=review pid=95244 install=/private/tmp/pwrev.Fp22m7Ox/fixed/revoked-both
+REFUSAL phase=base-reverification reason="revoked: package c0bed80cf2ce3363b4c10cf8b0a244caf4b818a862b844cdc1014894cc9ed220" host_blocked=true user_choice=not_reached grants_unchanged=9 candidate_page_launches=0
+NOTICE 安装版本已吊销，停止加载，更新未启用 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
+N06 case=revoked-both phase=reopen pid=95270 install=/private/tmp/pwrev.Fp22m7Ox/fixed/revoked-both
+NOTICE 旧版已吊销，本机分账页保持停用 | 原草稿和本地标题已保留
+REOPEN old_trusted=false reason="revoked: package c0bed80cf2ce3363b4c10cf8b0a244caf4b818a862b844cdc1014894cc9ed220" new_old_starts=0 page_callbacks=0 reopen_writes=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+
+Artifact, links, build notices and audited process scope:
+c012f7f91afc19cbbf1a19182b79c70e077d6d1d1b113977de6704e80642c379  /private/tmp/pwrev.Fp22m7Ox/fixed/target/debug/deps/offline_model-119d52edb3599ac3
+/private/tmp/pwrev.Fp22m7Ox/fixed/target/debug/deps/offline_model-119d52edb3599ac3: Mach-O 64-bit executable arm64
+/private/tmp/pwrev.Fp22m7Ox/fixed/target/debug/deps/offline_model-119d52edb3599ac3:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN tree rows=    1768 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN images rows=    9943 java_runtime_hits=0
+SCAN symbols rows=  501296 java_runtime_hits=0
+SCAN strings rows=   72438 java_runtime_hits=0
+build PID 89007 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 89070 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 90765 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 94732 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+hot-candidate-review PID 94775 TEXT /private/tmp/pwrev.Fp22m7Ox/fixed/target/debug/deps/offline_model-119d52edb3599ac3
+hot-current-review PID 94933 TEXT /private/tmp/pwrev.Fp22m7Ox/fixed/target/debug/deps/offline_model-119d52edb3599ac3
+d4435c31d977e8180055bd2e1289bfa8c3fb10a48b4ae306a69683e30a8586b5  /private/tmp/pwrev.Fp22m7Ox/fixed/images
+N06_OFFLINE_NO_JAVA_OK
+PID results recorded for 14 different test processes.
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)

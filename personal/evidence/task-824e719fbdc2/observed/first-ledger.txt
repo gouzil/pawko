@@ -1,0 +1,12 @@
+First-install prefix from the independent simulated ledger
+
+[accepted.log]
+{"digest": "8ff01f6e030b04e1abcccddf34d8d40b98c87557077764dc3994c5e19e72d2c3", "operation": "", "phase": "initialized", "version": 0}
+{"digest": "1bc25be5fe7cfe12f1e61bbc426bc455bfac5123ea0ca3f370cbd4436be33753", "operation": "fdd87686dc5f07fe0da92f0ea2c85b6c0050c777d56e1055fd434e900ec78907", "phase": "approved", "version": 1}
+{"digest": "93cc3dacb94c28f3cd8221d687ea40a14ac7f9dcfff6d9f20f8e31db9342ab89", "operation": "fdd87686dc5f07fe0da92f0ea2c85b6c0050c777d56e1055fd434e900ec78907", "phase": "activation_pending", "version": 2}
+{"digest": "b837cb099eb409cbd3e6b86205831d2bddf6ba0f716c90054468a8cb1fc430df", "operation": "fdd87686dc5f07fe0da92f0ea2c85b6c0050c777d56e1055fd434e900ec78907", "phase": "confirmed", "version": 3}
+
+[publishes.log]
+{"expected_digest": "8ff01f6e030b04e1abcccddf34d8d40b98c87557077764dc3994c5e19e72d2c3", "expected_version": 0, "fault": "unknown-write", "kind": "other", "next_version": 1, "outcome": "unknown", "phase": "approved", "pid": 14374, "written_digest": "1bc25be5fe7cfe12f1e61bbc426bc455bfac5123ea0ca3f370cbd4436be33753"}
+{"expected_digest": "1bc25be5fe7cfe12f1e61bbc426bc455bfac5123ea0ca3f370cbd4436be33753", "expected_version": 1, "fault": null, "kind": "pending", "next_version": 2, "outcome": "ok", "phase": "activation_pending", "pid": 14386, "written_digest": "93cc3dacb94c28f3cd8221d687ea40a14ac7f9dcfff6d9f20f8e31db9342ab89"}
+{"expected_digest": "93cc3dacb94c28f3cd8221d687ea40a14ac7f9dcfff6d9f20f8e31db9342ab89", "expected_version": 2, "fault": "unknown-write", "kind": "confirm", "next_version": 3, "outcome": "unknown", "phase": "confirmed", "pid": 14386, "written_digest": "b837cb099eb409cbd3e6b86205831d2bddf6ba0f716c90054468a8cb1fc430df"}

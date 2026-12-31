@@ -1,0 +1,352 @@
+
+running 1 test
+
+running 1 test
+N01_INITIALIZED pid=19968 head=0 installed=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+PHASE stage=install-init wall_ms=41
+FIRST_QUEUE request=base queued=1 duplicate=0 wall_ms=1
+MODEL_PROCESS worker=19975 server=19977 port=54685
+MODEL_READY seconds=5.028
+MODEL_WALL turn=create seconds=50.685
+GENERATED_TSX turn=create seconds=0.075
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffffacc5d000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffffa7700000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffa7630000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffa7460000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffffacc10000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (7.6 KB js, 18.8 KB bytecode, 23ms)
+ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f  /private/tmp/pawko-n01-live.DSmYoI2v/activation/source-create/App.tsx
+d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06  /private/tmp/pawko-n01-live.DSmYoI2v/activation/built-create/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.DSmYoI2v/activation/built-create/build/capabilities.json
+NSH_WALL turn=create seconds=0.437
+GENERATOR turn=create status=exit status: 0 wall_ms=51268
+MODEL_RESULT turn=create requests=2 corrections=1 raw_sha256=3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984 evidence_sha256=48c770029a6944899904edc4d731a9110cf9113559c1d90b9b12a4b46a0a7bac
+CANDIDATE turn=create build=1 pid=19906 package_sha256=d8723d4ab4f40678bb97ffef9e95bdc6e8a7e70591867f2ce70d7e8dbb86ecbe source_sha256=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 sign_verify_ms=11
+FIRST_CERT not_before=1798698268 not_after=1798701928 keys_persisted=0
+FIRST_QUEUE request=base queued=1 duplicate=0 wall_ms=1
+
+running 1 test
+N01_STAGE pid=22221 mode=install-missing-init error=missing history
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-missing-init wall_ms=24
+
+running 1 test
+N01_INITIALIZED pid=22224 head=0 installed=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-init wall_ms=37
+FIRST_QUEUE request=base queued=1 duplicate=0 wall_ms=1
+
+running 1 test
+N01_STAGE pid=22227 mode=install-unapproved error=first decision unavailable
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-unapproved wall_ms=26
+
+running 1 test
+N01_INITIALIZED pid=22228 head=0 installed=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-init wall_ms=37
+FIRST_QUEUE request=base queued=1 duplicate=0 wall_ms=2
+
+running 1 test
+N01_DECISION pid=22230 request=base approved=false package=d8723d4ab4f40678bb97ffef9e95bdc6e8a7e70591867f2ce70d7e8dbb86ecbe
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PHASE stage=install-decline wall_ms=20
+
+running 1 test
+N01_STAGE pid=22231 mode=install-declined error=first install not approved
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-declined wall_ms=25
+
+running 1 test
+N01_INITIALIZED pid=22233 head=0 installed=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-init wall_ms=45
+FIRST_QUEUE request=base queued=1 duplicate=0 wall_ms=1
+
+running 1 test
+N01_DECISION pid=22237 request=base approved=true package=d8723d4ab4f40678bb97ffef9e95bdc6e8a7e70591867f2ce70d7e8dbb86ecbe
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PHASE stage=install-approve wall_ms=18
+
+running 1 test
+N01_STAGE pid=22238 mode=install-not-written error=activation head outcome unknown
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-not-written wall_ms=34
+
+running 1 test
+N01_APPROVAL_RECEIPT pid=22242 publication=NotAccepted digest=8185f4f3e3cdbdc7d0d3d6844f063c963543a963bbbf1897dfe8753684e4f0eb
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-check-not-written wall_ms=27
+
+running 1 test
+N01_ACK pid=22245 accepted upgrade receipt required
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-confirm-not-written wall_ms=33
+
+running 1 test
+N01_APPROVAL_RECEIPT pid=22247 receipt material missing
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-check-unsettled wall_ms=29
+
+running 1 test
+N01_STAGE pid=22249 mode=install-repeat-stage error=first install requires a claimed creation request
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-repeat-stage wall_ms=26
+
+running 1 test
+N01_DECISION pid=22251 request=base approved=true package=d8723d4ab4f40678bb97ffef9e95bdc6e8a7e70591867f2ce70d7e8dbb86ecbe
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-approve wall_ms=19
+
+running 1 test
+N01_STAGE pid=22253 mode=install-stage error=activation head outcome unknown
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+PHASE stage=install-stage wall_ms=53
+
+running 1 test
+N01_APPROVAL_RECEIPT pid=22260 publication=Accepted digest=fcb5ae7c2d07b3f34268ff595f4b6b4366b8a7567b7da8e99b9213ce33643a84
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-check-approval wall_ms=26
+
+running 1 test
+N01_STAGE pid=22262 mode=install-repeat-stage error=first install requires a claimed creation request
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-repeat-stage wall_ms=23
+
+running 1 test
+N01_PREPARE pid=22263 upgrade publication unacknowledged
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-prepare-before-ack wall_ms=25
+
+running 1 test
+N01_ACK pid=22264 acknowledged=1 repeat=denied
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+PHASE stage=install-confirm-approval wall_ms=48
+
+running 1 test
+N01_PREVIEW_PREPARE pid=22273 request=base
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-prepare wall_ms=31
+
+running 1 test
+N01_ACTIVATE pid=22278 activation head outcome unknown
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+PHASE stage=install-activate wall_ms=97
+
+running 1 test
+N01_ACTIVATION_RECEIPT pid=22280 Confirmed { version: 3, digest: "b42f7b138795539ef8d02607c939c7871191182b8b699f0785697e4eca5b913a", build: 1, pending_digest: "90e48c5637a7d9095c2491f521ff7bd1ea30a6e851e41334a03e2504f7653584" }
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-check-activation wall_ms=29
+
+running 1 test
+N01_RECOVER pid=22282 Confirmed { version: 3, digest: "b42f7b138795539ef8d02607c939c7871191182b8b699f0785697e4eca5b913a", build: 1, pending_digest: "90e48c5637a7d9095c2491f521ff7bd1ea30a6e851e41334a03e2504f7653584", fence_changed: true }
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-recover wall_ms=31
+
+running 1 test
+N01_ACTIVATE pid=22284 changed=false
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-repeat-activate wall_ms=25
+
+running 1 test
+PROCESS mode=n02-base pid=22286 sqlite_inode=351585996 writes=0
+VERIFY mode=n02-base build=1 sha=d8723d4ab4f40678bb97ffef9e95bdc6e8a7e70591867f2ce70d7e8dbb86ecbe source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n02-base child_y=418 adult_y=256 child_first=false
+PAGE event=empty_base method=pawko.split.open callbacks=1 writes=0 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:Total typed=275 field=Some("275")
+PAGE event=keyboard_275 method=pawko.split.update callbacks=4 writes=3 request={"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9167,9167,9166]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 275.00", "成人A 91.67", "成人B 91.67", "儿童 91.66"]
+KEYBOARD selector=label:Total typed=300 field=Some("300")
+PAGE event=keyboard_300 method=pawko.split.update callbacks=7 writes=6 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:车费 typed=0 field=Some("0")
+PAGE event=keyboard_fare_zero method=pawko.split.update callbacks=8 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+PAGE event=first_drag method=pawko.split.update callbacks=9 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]},"amounts":[9310,10345,10345]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 93.10", "成人B 103.45", "儿童 103.45"]
+N02_BASE_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+PHASE stage=n02-base wall_ms=1311
+
+running 1 test
+PROCESS mode=n01-reopen pid=22324 sqlite_inode=351585996 writes=8
+VERIFY mode=n01-reopen build=1 sha=d8723d4ab4f40678bb97ffef9e95bdc6e8a7e70591867f2ce70d7e8dbb86ecbe source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n01-reopen child_y=418 adult_y=256 child_first=false
+PAGE event=first_reopen method=pawko.split.open callbacks=1 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]},"amounts":[9310,10345,10345]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 93.10", "成人B 103.45", "儿童 103.45"]
+N01_REOPEN_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+PHASE stage=n01-reopen wall_ms=54
+
+running 1 test
+N01_PROTECTED_BASE pid=22326 rebuild_as_first=denied build=1
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-check-base wall_ms=27
+MODEL_PROCESS worker=22330 server=22335 port=55663
+MODEL_READY seconds=2.014
+test activation_transaction has been running for over 60 seconds
+MODEL_WALL turn=revision seconds=24.593
+GENERATED_TSX turn=revision seconds=0.073
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff9d536000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff97fe0000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff97f10000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff97d40000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff9d4f0000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=21
+✓ Built tmp/app/App.tsx into output/build (8.0 KB js, 20.0 KB bytecode, 27ms)
+0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b  /private/tmp/pawko-n01-live.DSmYoI2v/activation/source-revision/App.tsx
+e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794  /private/tmp/pawko-n01-live.DSmYoI2v/activation/built-revision/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n01-live.DSmYoI2v/activation/built-revision/build/capabilities.json
+NSH_WALL turn=revision seconds=0.429
+GENERATOR turn=revision status=exit status: 0 wall_ms=25174
+MODEL_RESULT turn=revision requests=1 corrections=0 raw_sha256=a2ffd1d3ca8abdd3c64f5000e23a0a2622322408c4e84fcffeaf200f2d0af2ae evidence_sha256=02980602d66634b65548fd9f684e9ba489ddda76628ff474a80fdc0ded9333a9
+CANDIDATE turn=revision build=2 pid=19906 package_sha256=0800c8d247ba98a683d258da3786999cd92aa9e5e4ca52da6ae29a01990c3705 source_sha256=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 sign_verify_ms=11
+
+running 1 test
+N01_DECISION pid=24251 request=offline-revision approved=true package=0800c8d247ba98a683d258da3786999cd92aa9e5e4ca52da6ae29a01990c3705
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-approve-revision wall_ms=20
+
+running 1 test
+N01_UPGRADE_HANDOFF pid=24252 target=2
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+PHASE stage=install-stage-revision wall_ms=83
+
+running 1 test
+N01_PREVIEW_PREPARE pid=24255 request=offline-revision
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-prepare-revision wall_ms=41
+
+running 1 test
+ACTIVATED changed=true
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+PHASE stage=activate wall_ms=129
+
+running 1 test
+PROCESS mode=n02-revision pid=24261 sqlite_inode=351585996 writes=8
+VERIFY mode=n02-revision build=2 sha=0800c8d247ba98a683d258da3786999cd92aa9e5e4ca52da6ae29a01990c3705 source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-revision child_y=281 adult_y=362 child_first=true
+PAGE event=revision_preserved method=pawko.split.open callbacks=1 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]},"amounts":[9310,10345,10345]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 103.45", "成人A 93.10", "成人B 103.45"]
+PAGE event=explicit_half method=pawko.split.update callbacks=2 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 60.00", "成人A 120.00", "成人B 120.00"]
+PAGE event=actual_child_drag method=pawko.split.update callbacks=3 writes=10 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REVISION_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+PHASE stage=n02-revision wall_ms=697
+
+running 1 test
+PROCESS mode=n02-reopen pid=24285 sqlite_inode=351585996 writes=10
+VERIFY mode=n02-reopen build=2 sha=0800c8d247ba98a683d258da3786999cd92aa9e5e4ca52da6ae29a01990c3705 source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-reopen child_y=281 adult_y=362 child_first=true
+PAGE event=new_process_reopen method=pawko.split.open callbacks=1 writes=10 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REOPEN_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+PHASE stage=n02-reopen wall_ms=56
+PROTECTED_FIRST_COMPLETE requests=2 first_dispatch=1 approvals=2 activations=2 first_reopen_writes=0 revision_reopen_writes=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.85s

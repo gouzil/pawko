@@ -1,0 +1,220 @@
+Actual run, baseline 62472a113b832f3505740f452db23b872e1b4e2e
+
+[environment.txt]
+START_UTC=2026-12-30T21:41:11Z
+Darwin 27.3.0 Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:31 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6031 arm64
+cargo 1.99.1 (5f94df478 2026-08-27)
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+nsh 0.11.1 (9b9260c)
+92ede7a7885812d9f72a05cbb8e9a5d8b34c41f95c77c15f8bd6551caea065eb  /private/tmp/pawko-nsh-v08-100/nsh/bin/nsh
+82abf0793f70ed8901f40e61d8774ee206a3407abe3cb75c6a06bc82e2541045  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/plan_signer/Cargo.lock
+cfc1db9ed4be3b6f10944ec04baaf0b9b521bbcf537b68d6af2ac35fcc52998e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.lock
+
+[signed.txt]
+SIGNED_UTC=2026-12-30T21:41:23Z
+22b7d1d3f852fb556e98603bdcf6415a44841465b33a9bd01e50bf489c06f668  /private/tmp/n01.QDvToRa9/s/signed/plan-1.nshpkg
+e022fe0094fa56fef5dab1d7fe69286b835dde057239132e03b3353abdc27124  /private/tmp/n01.QDvToRa9/s/signed/plan-2.nshpkg
+fdaa70dc9e6ff6d7de340e8f6525a8a9bd21f96811f8fe0f7dcd31f00821cfb5  /private/tmp/n01.QDvToRa9/s/signed/root.pub
+7104e15a0e863756a264044b9a2ecea097b9620c6c28176788df488af69781c7  /private/tmp/n01.QDvToRa9/s/signed/verified-1.js
+4be55dbea8784a01ea560a10306eb9e150b8c3c5c3bd606b85a3218c54a3cff4  /private/tmp/n01.QDvToRa9/s/signed/verified-2.js
+
+[official-verify.log]
+valid: com.example.pawko.planexperiment 1.0.0 (build 1), release key cf37a6a58856e01d, sha256 ca7bcd4aeb290795bc3d4f0edc307be07ca30f38793b98e4afbbf041a23cf5df, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.pawko.planexperiment 1.0.0 (build 2), release key cf37a6a58856e01d, sha256 47301a94594a627fd30ae7949f231dbf1ed52e9806c5a136cedfcf6c541039ce, 0 assets, bytecode for another runtime (the source runs)
+
+[fence-input.txt]
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  bundle-1.js
+4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc  bundle-2.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  capabilities.json
+
+[binary.txt]
+MODE default
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/pawko_personal_shared-b38448150b2c6837: Mach-O 64-bit executable arm64
+64e2395e7104641be374f17b355d030ca2e1f1dabecc87f119ed4cc320dcea4c  /private/tmp/n01.QDvToRa9/s/target/debug/deps/pawko_personal_shared-b38448150b2c6837
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/pawko_personal_shared-b38448150b2c6837:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+MODE experimental
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42: Mach-O 64-bit executable arm64
+b4b455fc3045969a2c96f2a4eb40e55b1ccb39d8a755dc46a8efd36cea349520  /private/tmp/n01.QDvToRa9/s/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+
+[fence-images.txt]
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/version_fence-e1e4b1d5d1130172: Mach-O 64-bit executable arm64
+c05738a5b7c0ad924525e8925a4233bfe7b561e13fef7f688f69b0c01f607b54  /private/tmp/n01.QDvToRa9/s/target/debug/deps/version_fence-e1e4b1d5d1130172
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/version_fence-e1e4b1d5d1130172:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/version_fence-8971046101d9ba61: Mach-O 64-bit executable arm64
+9d9c031928243df892f031a8d9548245f8d28304a7cd93508fc02a6821a942cf  /private/tmp/n01.QDvToRa9/s/target/debug/deps/version_fence-8971046101d9ba61
+/private/tmp/n01.QDvToRa9/s/target/debug/deps/version_fence-8971046101d9ba61:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+
+[signer-binary.txt]
+/private/tmp/n01.QDvToRa9/s/target/debug/pawko-plan-test-signer: Mach-O 64-bit executable arm64
+fde484db70b73cbcdd5932c19d80b0331f79894a47a3fbfb1bc5b486489d0cda  /private/tmp/n01.QDvToRa9/s/target/debug/pawko-plan-test-signer
+/private/tmp/n01.QDvToRa9/s/target/debug/pawko-plan-test-signer:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+
+[receipts.json]
+{
+  "baseline": {
+    "default": [
+      17,
+      0,
+      5
+    ],
+    "experimental": [
+      17,
+      0,
+      5
+    ]
+  },
+  "controls": {
+    "expired_fixture_exit": 101,
+    "missing_fixture_exit": 101
+  },
+  "epoch": 1798666872,
+  "files": {
+    "plan1": {
+      "build": 1,
+      "certificate_valid_at_signing_run": true,
+      "notAfter": 1798670483,
+      "notBefore": 1798666823,
+      "sha256": "22b7d1d3f852fb556e98603bdcf6415a44841465b33a9bd01e50bf489c06f668"
+    },
+    "plan2": {
+      "build": 2,
+      "certificate_valid_at_signing_run": true,
+      "notAfter": 1798670483,
+      "notBefore": 1798666823,
+      "sha256": "e022fe0094fa56fef5dab1d7fe69286b835dde057239132e03b3353abdc27124"
+    },
+    "root": "fdaa70dc9e6ff6d7de340e8f6525a8a9bd21f96811f8fe0f7dcd31f00821cfb5",
+    "verified1": "7104e15a0e863756a264044b9a2ecea097b9620c6c28176788df488af69781c7",
+    "verified2": "4be55dbea8784a01ea560a10306eb9e150b8c3c5c3bd606b85a3218c54a3cff4"
+  },
+  "ignored": {
+    "ignored-default-dispatch": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-exclusive": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-local-rule": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-recovery": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-selected-inputs": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-dispatch": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-exclusive": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-local-rule": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-recovery": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-selected-inputs": [
+      1,
+      0,
+      0
+    ]
+  }
+}
+
+[Exact-name results]
+ignored-default-dispatch.log
+test handoff::tests::host_dispatch_saved_revision_and_denial ...
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s
+ignored-default-exclusive.log
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-default-local-rule.log
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-default-recovery.log
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.12s
+ignored-default-selected-inputs.log
+test handoff::tests::selected_inputs_between_independent_installations ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.19s
+fence-default.log
+test old_view_after_upgrade ... VERSION_FENCE denied added network, old/mixed/direct tickets, pending write, stopped ticket; new view preserved input and duplicate activation=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+ignored-experimental-dispatch.log
+test handoff::tests::host_dispatch_saved_revision_and_denial ...
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s
+ignored-experimental-exclusive.log
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-experimental-local-rule.log
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s
+ignored-experimental-recovery.log
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.11s
+ignored-experimental-selected-inputs.log
+test handoff::tests::selected_inputs_between_independent_installations ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.20s
+fence-experimental.log
+test old_view_after_upgrade ... VERSION_FENCE denied added network, old/mixed/direct tickets, pending write, stopped ticket; new view preserved input and duplicate activation=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+[Expected negative controls]
+control-missing-fixture.log
+thread 'recovery::tests::host_plan_restart_and_concurrent_recovery' (60247447) panicked at src/recovery.rs:1979:13:
+PAWKO_HOST_PLAN fixture required
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+control-expired-fixture.log
+thread 'handoff::tests::selected_inputs_between_independent_installations' (60247470) panicked at src/handoff.rs:334:70:
+called `Result::unwrap()` on an `Err` value: "certificate not currently valid"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+
+[Runner markers]
+TASK068_OFFLINE_OK
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+FIRST_RECOVERY_SIGNED_MATRIX_OK
+
+[Audited scope]
+identical normal/build dependency trees: 72 rows per config
+sampled process and image records: 722
+no Java-family matches in dependencies, process or linkage records; no Java artifacts in target

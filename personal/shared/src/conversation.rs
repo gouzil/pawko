@@ -154,7 +154,7 @@ fn checked_base(
         .as_ref()
         .map(|b| b.package_sha256.as_str())
         .unwrap_or("");
-    let bytes = s.reopen_inner(version, app, digest, trust, head)?;
+    let bytes = s.reopen_inner(version, app, digest, trust, head, false)?;
     let mut tr = open_store(trust.directory, StoreAccess::Existing)?;
     tr.add_root(trust.root.clone());
     match (base, bytes) {

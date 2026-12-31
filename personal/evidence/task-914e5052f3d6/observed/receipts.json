@@ -1,0 +1,90 @@
+{
+  "baseline": {
+    "default": [
+      17,
+      0,
+      5
+    ],
+    "experimental": [
+      17,
+      0,
+      5
+    ]
+  },
+  "controls": {
+    "expired_fixture_exit": 101,
+    "missing_fixture_exit": 101
+  },
+  "epoch": 1798641245,
+  "files": {
+    "plan1": {
+      "build": 1,
+      "certificate_valid_at_signing_run": true,
+      "notAfter": 1798644850,
+      "notBefore": 1798641190,
+      "sha256": "a361e3fa48d57b40a51a8288d1807b5883380a7c78d37f415c0edb380c3abf30"
+    },
+    "plan2": {
+      "build": 2,
+      "certificate_valid_at_signing_run": true,
+      "notAfter": 1798644850,
+      "notBefore": 1798641190,
+      "sha256": "40d38236004411978d52f888d3c6b2c9010c669725dc17415335ba13766e39ce"
+    },
+    "root": "72875879f37c3519e46b49b78950c40aac08f657c07ad50c413361ae343a9825",
+    "verified1": "7104e15a0e863756a264044b9a2ecea097b9620c6c28176788df488af69781c7",
+    "verified2": "4be55dbea8784a01ea560a10306eb9e150b8c3c5c3bd606b85a3218c54a3cff4"
+  },
+  "ignored": {
+    "ignored-default-dispatch": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-exclusive": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-local-rule": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-recovery": [
+      1,
+      0,
+      0
+    ],
+    "ignored-default-selected-inputs": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-dispatch": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-exclusive": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-local-rule": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-recovery": [
+      1,
+      0,
+      0
+    ],
+    "ignored-experimental-selected-inputs": [
+      1,
+      0,
+      0
+    ]
+  }
+}

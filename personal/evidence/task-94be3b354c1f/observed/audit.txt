@@ -1,0 +1,4 @@
+prior/red inputs_match_before_revoke=true writes=2 requests_candidates_current_intents_activations_match=true
+green/boundary inputs_match_before_revoke=true writes=2 requests_candidates_current_intents_activations_match=true
+green/chat inputs_match_before_revoke=true writes=2 requests_candidates_current_intents_activations_match=true
+green/install inputs_match_before_revoke=true writes=2 requests_candidates_current_intents_activations_match=true

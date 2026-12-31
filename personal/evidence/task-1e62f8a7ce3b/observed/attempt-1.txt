@@ -1,0 +1,11 @@
+eb0978e71f9c4cefd0c6e76474aa1aa758a02d4fc5049c942707aece9d55be16  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/run.sh
+53e01cc2f37b80918ccb3c558bece9af33171a278879260a50c12419fd751838  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/wire.py
+2649c818976b87a26e47341406cc9de5dd1b918f0caa3f733a9009e8550c24df  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/copy_probe.rs
+Traceback (most recent call last):
+  File "/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/wire.py", line 27, in <module>
+    source = replace(source, old, new)
+  File "/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-1e62f8a7ce3b/wire.py", line 10, in replace
+    assert source.count(old) == 1, old
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: base=49feeca439d62ebf9b9496e7383b17d184dade
+CLEAN test_wiring=/private/tmp/pawko-n05-copy-replay.20kkv4XW

@@ -1,0 +1,186 @@
+patching file overlap.rs
+patching file run.sh
+patching file connect.py
+77c58b472940fadf6a05ddd198077fd6d59d98af3dce77dfe66301587ff4ae3e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8d856c7d625c/emergency.rs
+3e1d56e33ada6e0f1ea59e7dba581891171f20a8f5c0f9ebae8062c8eb7713cc  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8d856c7d625c/host.patch
+573293453c3aec251c36278bd45a454fac30405fa19954822192fd9f1980b986  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8d856c7d625c/run.sh
+personal=f9017aec60b9a767b2807cdb57c7c73a55e1c500 voice=34b46f63441823e82b70566f5fb4018c965b3af1
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin arm64
+559fbce38570b7d62c589d051f90a0a6c1d99c94 shared/album/src/voice_service.rs
+3d1cec74425b6ea411efa1900e6a1415ee582fd2 shared/album/src/checklist.rs
+3598240a2cbff86b7546384c52ace63292f25fc2 shared/album/src/services.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 shared/album/vendor/policy.rs
+58d8da2c5faff27d6bdec6cc910bbc840f173746 personal/evidence/task-d4c94dd59161/native/tests/resource_limit.rs
+6658379426157027c34594ca383695874cc05039 personal/evidence/task-d4c94dd59161/native/Cargo.lock
+nsh_limit_source (read-only)
+d3cdbe1758d808965617102ab44b1ecffa410f035d72729450eb4e561d8ad66c  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js/src/sandbox.rs
+f26fe3ce6cca6dd1a8faa1c0b9b4d5cba9b386c28210504ddd39fe711b4363c8  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js/src/platform_modules.rs
+7b958ecd9bb4c9e7e0acb44f8fa2d823c88659d16ad302feff0ae9a4566500ad  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine/src/host_channel.rs
+67d9777a89c8419ed01eee6fa5f133a658f1ea88219b1f6f61baebbd46459c91  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing/src/headless/pointer.rs
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/pawko-n07-voice.kAnXlXOP/success/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n07-voice.kAnXlXOP/success/capabilities.json
+     Locking 1 package to highest Rust 1.99.1 compatible version
+      Adding pawko-album v0.3.0 (/private/tmp/pawko-n07-voice.kAnXlXOP/shared/album)
+--- /private/tmp/pawko-n07-voice.kAnXlXOP/baseline.lock	2026-12-31 02:01:22
++++ Cargo.lock	2026-12-31 02:01:23
+@@ -2729,11 +2729,13 @@
+ name = "nsh-personal-offline-model"
+ version = "0.1.0"
+ dependencies = [
++ "base64 0.22.1",
+  "nsh-base",
+  "nsh-core",
+  "nsh-engine",
+  "nsh-package 0.11.1 (registry+https://github.com/rust-lang/crates.io-index)",
+  "nsh-testing",
++ "pawko-album",
+  "pawko-personal-shared",
+  "pawko-personal-trust",
+  "rusqlite",
+@@ -3465,6 +3467,17 @@
+ checksum = "df94ce210e5bc13cb6651479fa48d14f601d9858cfe0467f43ae157023b938d3"
+
+ [[package]]
++name = "pawko-album"
++version = "0.3.0"
++dependencies = [
++ "base64 0.22.1",
++ "libc",
++ "serde",
++ "serde_json",
++ "sha2 0.10.9",
++]
++
++[[package]]
+ name = "pawko-personal-shared"
+ version = "0.1.0"
+ dependencies = [
+d65ea760a748cefb8ba00e4b3a48d75b04efa011ff6be54d86599f02ba23a658  tests/fixture.inc
+fccee9a26932d5db1eae8f6d6b852396a24b638618e7e500d516bf996f185ea6  tests/resource_limit.rs
+/private/tmp/pawko-n07-voice.kAnXlXOP/target/debug/deps/resource_limit-8d2b6c59c51885db: Mach-O 64-bit executable arm64
+/private/tmp/pawko-n07-voice.kAnXlXOP/target/debug/deps/resource_limit-8d2b6c59c51885db:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+64147ce33ff76351ffc57f46f7f01d95caa5ca6999b59c01ab9ac8446b4835a0  /private/tmp/pawko-n07-voice.kAnXlXOP/target/debug/deps/resource_limit-8d2b6c59c51885db
+351ea7af289bc81efe53692acdcab4de4885975614b8215359749591ccc9294a  Cargo.lock
+3db9246522264222c924c8dbae1de96a5fe2de16287147a890039318096598f0  /private/tmp/pawko-emergency.rmhCEFXB/personal/evidence/task-4a9c763eba4c/overlap.rs
+3078b11971e63d876e727097a64e2f71fc21ca7dc7914f4bf479e91da0c28853  /private/tmp/pawko-emergency.rmhCEFXB/personal/evidence/task-4a9c763eba4c/connect.py
+93cf2ad326c8dc42a9450ee3c916494fabe4d93a5f094967546c1c7dd9b07694  /private/tmp/pawko-emergency.rmhCEFXB/personal/evidence/task-4a9c763eba4c/run.sh
+  = note: dyld[80051]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[80665]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[82698]: Library not loaded: @rpath/libLLVM.dylib
+warning: `nsh-macros` (lib) generated 1 warning
+warning: `nsh-personal-offline-model` (test "resource_limit") generated 3 warnings
+warning: `pawko-album` (lib) generated 1 warning
+warning: function `binding` is never used
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+RUN case=nodes test=node_limit_isolates_personal_page
+
+running 1 test
+REAL_LIMIT mode=nodes the app threw: the app created more than 5 nodes and was stopped
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=nodes other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test node_limit_isolates_personal_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.34s
+
+RUN case=memory test=memory_limit_isolates_personal_page
+
+running 1 test
+REAL_LIMIT mode=memory the app threw: the script ran out of memory (the JS heap is limited to 16 MB) and was stopped. Keep large data out of JS: load it in pages, or keep it on the native side (a server, a native module) and hand JS only what it shows.
+Error: out of memory
+    at updateWeight (bundle.js:121:104)
+    at onChange (bundle.js:226:45)
+
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=memory other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test memory_limit_isolates_personal_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.46s
+
+RUN case=call test=call_budget_isolates_personal_page
+
+running 1 test
+REAL_LIMIT mode=call the app threw: the script was interrupted: a call into JS exceeded its budget of 50 ms
+Error: interrupted
+    at updateWeight (bundle.js:121:45)
+    at onChange (bundle.js:226:45)
+
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=call other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test call_budget_isolates_personal_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.77s
+
+RUN case=spoof test=forged_budget_error_is_not_a_trusted_signal
+
+running 1 test
+REAL_LIMIT mode=spoof the app threw: Exception generated by quickjs: String(Ok("the script was interrupted: a call into JS exceeded its budget of 50 ms\nError: interrupted"))
+
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=spoof other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test forged_budget_error_is_not_a_trusted_signal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.82s
+
+RUN case=exit test=trusted_exit_fences_timed_out_page
+
+running 1 test
+REAL_LIMIT mode=exit the app threw: the script was interrupted: a call into JS exceeded its budget of 50 ms
+Error: interrupted
+    at updateWeight (bundle.js:121:45)
+    at onChange (bundle.js:252:45)
+
+EXIT_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+TRUSTED_EXIT fenced before dropping view
+LIMITED_SENDER captured and closed
+TRUSTED_EXIT actual held and synthetic queued calls denied, writes=0
+TRUSTED_EXIT reopened page, old request denied, no replay
+N07_LIMIT mode=exit other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test trusted_exit_fences_timed_out_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.25s
+
+RUN case=success test=restart_owner_after_timeout
+
+running 1 test
+INJECTION modified_page_hash=321a6087c1b1268544abcc2a3f684bf16a462de132987d4c25bc138db06f8747 method=host.post writes=none
+SYNTHETIC host_pid=83008 main=ThreadId(2) package=synthetic-clear hardware=0 network=0 owner_scope=alice/isolated
+LIST t_us=14123 id=checklist-first step=1 item=one done=false
+PAIR t_us=116039 id=before generation=1 capture=c-before playback=p-before duplicate_segments=denied
+RESULT t_us=152953 request=c-before sequence=1 hash=bbfYA-dPH_p9j1rcC_lbPhW_TINz__rfVGInzGxnQss
+RESULT t_us=152999 request=p-before sequence=2 hash=yNJQnPQJd8q3tAmChcH81gTekIAuFXq9906eYwVGXjk
+PAIR t_us=255539 id=interrupt generation=1 capture=c-interrupt playback=p-interrupt duplicate_segments=denied
+GATE t_us=2526400 same_owner=true worker=ThreadId(5)
+ACK t_us=2956592 kind=mute capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=3450391 kind=mute confirmed=true generation=1 stop_generation=2 capture_seq=3 playback_seq=4 late=denied
+LIST t_us=3651979 id=checklist-first step=2 item=two done=false
+PAIR t_us=4394908 id=inside generation=3 capture=c-inside playback=p-inside duplicate_segments=denied
+RESULT t_us=4674021 request=c-inside sequence=5 hash=EGsIYiSk2UXq4l9744BakxqHMnAybdhosOQfce6f_3I
+RESULT t_us=4674069 request=p-inside sequence=6 hash=oq0GI8wdsyalzTfH7WHZSQkDlUeBP4lYOjhA9fgDHh4
+PAIR t_us=5538337 id=cancel generation=3 capture=c-cancel playback=p-cancel duplicate_segments=denied
+ACK t_us=5956122 kind=stop capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=6288795 kind=stop confirmed=true generation=3 stop_generation=4 capture_seq=7 playback_seq=8 late=denied
+PAIR t_us=6488785 id=across generation=1 capture=c-across playback=p-across duplicate_segments=denied
+WINDOW start=2394357 first_js=2526375 inside=2526400 done=6488858 last_js=3326412 returned=3327234 pulses=1912 budget_ms=800 unit=us
+
+thread 'restart_owner_after_timeout' (57891006) panicked at tests/overlap.rs:289:13:
+assertion failed: start <= first && first <= inside && done < last && last <= returned
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test restart_owner_after_timeout ... FAILED
+
+failures:
+
+failures:
+    restart_owner_after_timeout
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.63s

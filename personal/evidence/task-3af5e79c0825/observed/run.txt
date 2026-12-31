@@ -1,0 +1,77 @@
+pinned=299549fa326c05e486f74fe01ab9c7a25e488a1c mode=check
+ae8133c963f37ffb86021fb23cf0060e22b77103860e22ea7ba3104708f1ab5e  /private/tmp/pawko-3af5e79c.1QukOHNk/run/source/personal/nsh_split_fixture/app_management.rs
+3b4b479e1a6c95a5360d358adc896e8d2bf92c11d1c2e42ba323a34589a4e883  /private/tmp/pawko-3af5e79c.1QukOHNk/run/source/personal/nsh_split_fixture/management_view.js
+0aaa94bcc0cb4c24f2303bda2d4f25df48613dfd3859d7d986afa29ce60e4388  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-445a5916e7b0/wire.py
+3e95d5cccf28deb80fc5fea2e0f008f6b995b04adfbd36b7fed373f1db9faf01  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-445a5916e7b0/stop_and_remove.rs.txt
+e843fdb02abace700dbd59e19e62d14d40cb75f6f30969816d9e3d949204c57d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-3af5e79c0825/run.sh
+948848e660d12bfd6d6fea53cd15d5d808098379f1993dee67715e5ae855e825  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-3af5e79c0825/wire.py
+b5950ef4b3ab97d81cc69c77d2a50faaf5a1b84b4a62b825f41e0f522fd02d27  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-3af5e79c0825/old_gesture.rs.txt
+base=299549fa326c05e486f74fe01ab9c7a25e488a1c
+Thu Dec 31 00:19:16 UTC 2026
+Darwin 27.3.0 arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+b6879aedd17d8769d940351d7830998aecf5a84d88a656a5c72ba432947cd9b6  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-445a5916e7b0/run.sh
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+b6ec65c0c8ca94c5394d8e12ce87e5d7a1e04883ca47eaed2da7924c4c451719  personal/shared/src/app_lifecycle.rs
+0b02ea512b9d29d89916e6d65a1e34d8150a03ae86ea8ff2e6a383ced7376b26  personal/shared/src/lib.rs
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  personal/shared/src/exclusive.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  personal/shared/src/recovery.rs
+ae8133c963f37ffb86021fb23cf0060e22b77103860e22ea7ba3104708f1ab5e  personal/nsh_split_fixture/app_management.rs
+3b4b479e1a6c95a5360d358adc896e8d2bf92c11d1c2e42ba323a34589a4e883  personal/nsh_split_fixture/management_view.js
+6e0c22e5dfeb5bd0756719f23e9db7997686b4dad32e58f6ea0cc5ad06fc6646  personal/evidence/task-d4c94dd59161/native/tests/offline_model/app_lifecycle_case.rs
+APPLY_SOCKET_SAMPLE phase=old-gesture samples=24 endpoints=[]
+
+running 1 test
+P09_CERT not_before=1798676411 not_after=1798680071
+REVIEW_PID 59714
+SIGNATURE id=com.example.chat-split old_build=1 new_build=2 key_same=true old=11ec9153149a669786be05966226bc4cf74756cbba60937e7eac521848a7a866 candidate=7e2431ac693386d9d33bdfb7210d1192532825dd4198ddf83c62d5d8b6dbed7c only_capability_delta=network.hosts[example.invalid] tamper_rejected=true
+BASELINE old_enable_ticket_available=true explicit_session_recovery=true old_grant_after=false
+START phase=baseline build=1 verified=true ready=true stored_input=true
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=0
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+BEFORE_PREVIEW open=1 update=1 writes=1
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+NOTICE 本地数据暂时无法核对
+PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+VIEW_CLOSED installed=1 application_uninstall=not_called
+NOTICE 本地数据暂时无法核对
+NOTICE 本地数据暂时无法核对
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 当前未获编辑授权
+START phase=after-policy build=1 verified=true ready=true stored_input=true
+NOTICE 新版要求联网，宿主策略已拒绝更新 | 候选版本 2 未启用，版本 1 可继续使用 | 原编辑许可已失效 | 草稿和本地标题已保留 | 本机保留版本 1 | 升级请求仍待处理 | 本次已重新获准编辑
+AUDIT installed=1 candidate=0 intent=0 activation2=0 startup2=0 network_or_enable_grants=0 draft_updates=1
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+OLD_GESTURE_STOPPED pid=59714 attached=true handlers=0 old_screen=["旅行分账", "Update denied", "Total 300.00", "成人A 94.74", "成人B 94.74", "儿童 110.52"] new_rust_callbacks=0 writes_delta=0
+MANAGEMENT_VISIBLE 当前没有待核对的在途分账操作
+MANAGEMENT_VISIBLE 应用已卸载 · 已移除当前安装 · 卸载回执 2 · 草稿和本地标题已保留
+OLD_GESTURE_REMOVED pid=59714 attached=true handlers=0 drag_submission=Ok(()) new_rust_callbacks=0 writes_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.15s
+
+valid: com.example.chat-split 1 (build 1), release key 3413c6922747ffc2, sha256 c221eb29224375737147ad44191a4d924b20e2d8e76fc3398fa7aec466978d3a, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 1 (build 2), release key 3413c6922747ffc2, sha256 ef22db75ea18782f2f0954b93b0daa7db0aad153ef79738ce36aa9f0f982fc1c, 0 assets, bytecode for another runtime (the source runs)
+/private/tmp/pawko-3af5e79c.1QukOHNk/run/target/debug/deps/offline_model-89eeb4221d5d484f: Mach-O 64-bit executable arm64
+702514aa3fd6c2ea19229d3064366f25e31b2b1ad4e86ed482d213065daeb6ef  /private/tmp/pawko-3af5e79c.1QukOHNk/run/target/debug/deps/offline_model-89eeb4221d5d484f
+/private/tmp/pawko-3af5e79c.1QukOHNk/run/target/debug/deps/offline_model-89eeb4221d5d484f:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN images rows=    9737 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN symbols rows=  502162 java_runtime_hits=0
+SCAN strings rows=   73208 java_runtime_hits=0
+SCAN tree rows=    1768 java_runtime_hits=0
+P09_OLD_GESTURE_OFFLINE_NO_JAVA_OK

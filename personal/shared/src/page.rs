@@ -13,6 +13,15 @@ pub(crate) fn inputs(value: &Value) -> Result<(u64, Vec<String>, Vec<u64>), Stri
     Ok((total,ids,weights))
 }
 
+fn local_fixed(value: &mut Value) -> Result<Option<u64>, String> {
+    value
+        .as_object_mut()
+        .ok_or("invalid input")?
+        .remove("fixed")
+        .map(|fixed| fixed.as_u64().ok_or_else(|| "invalid fixed fare".into()))
+        .transpose()
+}
+
 /// The host passes currently authorized tickets, stable app and its own title/source.
 /// It must serialize the call with session changes and revocations across all instances.
 pub fn handle(service: &mut Service, read: &Ticket, write: &Ticket, calc: &Ticket, app: &str, title: &str, source: &str, expected_ids: &[String], request: &Value, update: bool) -> Result<Value,String> {
@@ -24,14 +33,29 @@ pub fn handle(service: &mut Service, read: &Ticket, write: &Ticket, calc: &Ticke
     service.check(read,"draft.read",app)?;
     service.check_with_pending(write,"draft.write",app,true)?;
     service.check(calc,"split.calculate",app)?;
-    let (_, ids, _)=inputs(request)?;
+    let mut local_request = request.clone();
+    local_fixed(&mut local_request)?;
+    let (_, ids, _)=inputs(&local_request)?;
     if ids != expected_ids { return Err("untrusted member ids".into()); }
     let current=service.open_draft(read,app)?;
-    let selected=if update { request.clone() } else if let Some((_,_,saved))=&current { serde_json::from_str(saved).map_err(|_|"invalid stored inputs")? } else { request.clone() };
-    let (chosen_total, chosen_ids, chosen_weights)=inputs(&selected)?;
+    let mut selected=if update { request.clone() } else if let Some((_,_,saved))=&current { serde_json::from_str(saved).map_err(|_|"invalid stored inputs")? } else { request.clone() };
+    let mut selected_core = selected.clone();
+    let mut fixed = local_fixed(&mut selected_core)?;
+    let (chosen_total, chosen_ids, chosen_weights)=inputs(&selected_core)?;
     if chosen_ids != ids { return Err("member ids changed".into()); }
-    if update { if let Some((_,_,saved))=&current { let v:Value=serde_json::from_str(saved).map_err(|_|"invalid stored inputs")?; if inputs(&v)?.1 != ids { return Err("member ids changed".into()); } } }
-    let amounts=service.calculate(calc,app,chosen_total,0,&chosen_weights)?;
+    if let (true, Some((_, _, saved))) = (update, &current) {
+        let mut prior: Value = serde_json::from_str(saved).map_err(|_| "invalid stored inputs")?;
+        let prior_fixed = local_fixed(&mut prior)?;
+        if inputs(&prior)?.1 != ids {
+            return Err("member ids changed".into());
+        }
+        // A page using the earlier three-field request does not edit the saved fare.
+        if let (None, Some(value)) = (fixed, prior_fixed) {
+            fixed = Some(value);
+            selected["fixed"] = json!(value);
+        }
+    }
+    let amounts=service.calculate(calc,app,chosen_total,fixed.unwrap_or(0),&chosen_weights)?;
     if update { let local_title=current.as_ref().map(|(name,_,_)|name.as_str()).unwrap_or(title); service.save_draft(write,app,local_title,source,&selected.to_string())?; }
     Ok(json!({"inputs":selected,"amounts":amounts}))
 }
@@ -39,6 +63,7 @@ pub fn handle(service: &mut Service, read: &Ticket, write: &Ticket, calc: &Ticke
 /// Platform resolves authority and serializes lifecycle before invoking this entry.
 /// An error leaves the exclusive host unready until explicit recovery.
 pub fn dispatch(host: &mut crate::exclusive::ExclusiveHost, method: &str, read: &Ticket, write: &Ticket, calc: &Ticket, app: &str, title: &str, source: &str, expected_ids: &[String], request: &Value) -> Result<Value, String> {
+    host.check_page_tickets([read, write, calc])?;
     host.execute(|service| {
         let update = match method {
             "pawko.split.open" => false,

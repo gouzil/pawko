@@ -1,0 +1,471 @@
+source=cf56c9adb10e36307484cfbd1f02e6d6186beaf5 temporary=/private/tmp/pawko-8bf8385-final.fwKprmCW/run
+2026-12-30T23:49:45Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+sha256:bbf0c3acf77c22871590aa7e904b993b20c780696ecf5aa7c04ca1fc0ed1496d arm64
+5885faaed99c9147d501fb4cd526e79770c1d3a2724d5590225890f6d73113ae  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8bf8385bf3f5/run.sh
+7d602ff2433b192e94b984116f90240c6603fbe94589a87d182fb080e28a00b8  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8bf8385bf3f5/wire.py
+faad99b6cd3eba3853c4bbf2697e58f1379aa9f33f5e684a4b5fcab6e4c16b1e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8bf8385bf3f5/protected_removal.rs
+c36b70860c593611ad7dbb7a2d2c25de02f427772490df0a2a8ffc4a007d8eb2  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8bf8385bf3f5/scenario.rs.txt
+b6ec65c0c8ca94c5394d8e12ce87e5d7a1e04883ca47eaed2da7924c4c451719  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/app_lifecycle.rs
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/exclusive.rs
+30e5c5b3c43bd89e5d55b77d056aa398eb0f7ca24b04e96de5c08f42305b36a6  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/nsh_split_fixture/app_management.rs
+b773337e0a8b0d8f6f286bfe7337f321e85b2924c8da45a1f6e455698e0d5621  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/nsh_split_fixture/management_view.js
+02b5086762f667f9080d175ac70bc4d4a085512d7f1cacffe123c7063bf30be7  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-645686726445/run.sh
+a2c54a7e4323ae51fa22ff7394b25c4cd481b252c7c3d89b733e8c066fbd3184  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-645686726445/wire.py
+41499bddc292417049ee1e99ee75cff68c32595b948d7b651f2a0cca484a463b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-645686726445/replay.py
+3014bf1e60c8ba12602f729aefd176c5f6221abb549a528db98652a065d5ae8d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-645686726445/revision.rs
+1eedb1a30439196a7091093b4d54885fdbb2a88bfab0766f241823103105a545  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-645686726445/upgrade.rs
+879502e2f819ced42ebfcbcd12a7b8697b08b1775a779149a2e95120dec7b7c9  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/evidence/task-824e719fbdc2/observed/model-revision.json
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/exclusive.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/recovery.rs
+21812398d352260ccf51aaef87dc4b4825fc9cbea01b4e5ebfab8106180045ac  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-33735c8c0a77/run.sh
+15157dd6593e94c75dbf3d183d5507437bb7092495dd04721eb31bb67cd2da0f  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-33735c8c0a77/race.rs
+bd59526700be726bc3078c838697c4f31bdbd670d0fb72c8290a55cda8bf1d96  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-33735c8c0a77/replay.py
+032388eece2756d44895539ad62843ad64755abb44b9f20874b75bebb972caa1  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-33735c8c0a77/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/evidence/task-a0b854a2883a/native/Cargo.lock
+c0f96f697c45f099d225773ada9585dc7beab4e07b94aba2c53e8ad29331ffa0  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/experimental_activation.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/shared/src/recovery.rs
+9e0795467130aeaec36ea7f93f6ab6a92a5e016047446bc87605352746779389  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/personal/evidence/task-824e719fbdc2/observed/model-create.json
+
+running 1 test
+
+running 1 test
+N01_INITIALIZED pid=72717 head=0 installed=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+PHASE stage=install-init wall_ms=48
+FIRST_QUEUE request=base queued=1 duplicate=0 wall_ms=1
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff8e87c000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff89330000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff89260000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff89090000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff8e840000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=20
+✓ Built tmp/app/App.tsx into output/build (7.6 KB js, 18.8 KB bytecode, 29ms)
+ba47f5d1d23d7ebe64e8cbc194c7f07d174add471b0d5374ce40b9d65f07f52f  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/activation-check/source-create/App.tsx
+d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/activation-check/built-create/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/activation-check/built-create/build/capabilities.json
+FIRST_REPLAY_BUILD source=ca6ab0fa5c62 recorded_attempts=2 model_processes=0
+GENERATOR turn=create status=exit status: 0 wall_ms=683
+MODEL_RESULT turn=create requests=2 corrections=1 raw_sha256=3d9f687a6c49a237364317238ed346b8bd94781356ed26da45bc3c8654bc8984 evidence_sha256=9e0795467130aeaec36ea7f93f6ab6a92a5e016047446bc87605352746779389
+CANDIDATE turn=create build=1 pid=72537 package_sha256=15dddaf0cc5e0998697c057fcf6ab9ff3c1796c2eb726db4f027acd4ea03466b source_sha256=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06 sign_verify_ms=15
+FIRST_CERT not_before=1798674639 not_after=1798678299 keys_persisted=0
+
+running 1 test
+N01_DECISION pid=72854 request=base approved=true package=15dddaf0cc5e0998697c057fcf6ab9ff3c1796c2eb726db4f027acd4ea03466b
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-approve wall_ms=29
+
+running 1 test
+N01_STAGE pid=72861 mode=install-stage error=activation head outcome unknown
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+PHASE stage=install-stage wall_ms=64
+RACE_EVENT phase=approval-missing event=release pid=72537 wall_ns=1798674699137862000
+
+running 1 test
+RACE_EVENT phase=approval-missing event=ready-a pid=72874 wall_ns=1798674699136773000
+RACE_EVENT phase=approval-missing event=enter-a pid=72874 wall_ns=1798674699140897000
+RACE_EVENT phase=approval-missing event=inside-a pid=72874 wall_ns=1798674699150563000
+RACE_RESULT phase=approval-missing lane=a pid=72874 Err(approval receipt unavailable)
+RACE_ELAPSED phase=approval-missing lane=a us=9851
+RACE_EVENT phase=approval-missing event=return-a pid=72874 wall_ns=1798674699150755000
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+RACE_EVENT phase=approval-missing event=ready-b pid=72875 wall_ns=1798674699136773000
+RACE_EVENT phase=approval-missing event=enter-b pid=72875 wall_ns=1798674699140354000
+RACE_EVENT phase=approval-missing event=inside-b pid=72875 wall_ns=1798674699150524000
+RACE_RESULT phase=approval-missing lane=b pid=72875 Err(approval receipt unavailable)
+RACE_ELAPSED phase=approval-missing lane=b us=10387
+RACE_EVENT phase=approval-missing event=return-b pid=72875 wall_ns=1798674699150754000
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+RACE_EVENT phase=approval-accepted event=release pid=72537 wall_ns=1798674699175555000
+
+running 1 test
+RACE_EVENT phase=approval-accepted event=ready-a pid=72883 wall_ns=1798674699173862000
+RACE_EVENT phase=approval-accepted event=enter-a pid=72883 wall_ns=1798674699177065000
+RACE_EVENT phase=approval-accepted event=inside-a pid=72883 wall_ns=1798674699185258000
+RACE_RESULT phase=approval-accepted lane=a pid=72883 Ok(ApprovalInspection { publication: Accepted, version: 1, digest: "1f0ec492781f51eb6c0c51b5c8d1c121a6ce6f7df43873c702c8863012f3078d", build: 1, package_digest: "15dddaf0cc5e0998697c057fcf6ab9ff3c1796c2eb726db4f027acd4ea03466b", operation: "ca9fb315e7b23ff0331622ff5ab92d986f9816757aa7c6e588b8fd2ab86a4667" })
+RACE_ELAPSED phase=approval-accepted lane=a us=9304
+RACE_EVENT phase=approval-accepted event=return-a pid=72883 wall_ns=1798674699186370000
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+RACE_EVENT phase=approval-accepted event=ready-b pid=72884 wall_ns=1798674699172874000
+RACE_EVENT phase=approval-accepted event=enter-b pid=72884 wall_ns=1798674699175689000
+RACE_EVENT phase=approval-accepted event=inside-b pid=72884 wall_ns=1798674699183023000
+RACE_RESULT phase=approval-accepted lane=b pid=72884 Ok(ApprovalInspection { publication: Accepted, version: 1, digest: "1f0ec492781f51eb6c0c51b5c8d1c121a6ce6f7df43873c702c8863012f3078d", build: 1, package_digest: "15dddaf0cc5e0998697c057fcf6ab9ff3c1796c2eb726db4f027acd4ea03466b", operation: "ca9fb315e7b23ff0331622ff5ab92d986f9816757aa7c6e588b8fd2ab86a4667" })
+RACE_ELAPSED phase=approval-accepted lane=b us=12146
+RACE_EVENT phase=approval-accepted event=return-b pid=72884 wall_ns=1798674699187837000
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+RACE_INSPECTIONS_DONE approvals_written=1 activations=0 snapshot_unchanged=true
+
+running 1 test
+N01_ACK pid=72891 acknowledged=1 repeat=denied
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+PHASE stage=install-confirm-approval wall_ms=49
+
+running 1 test
+N01_PREVIEW_PREPARE pid=72899 request=base
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-prepare wall_ms=33
+
+running 1 test
+N01_ACTIVATE pid=72906 activation head outcome unknown
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+PHASE stage=install-activate wall_ms=87
+RACE_EVENT phase=recover-pending event=release pid=72537 wall_ns=1798674699378696000
+
+running 1 test
+RACE_EVENT phase=recover-pending event=ready-a pid=72928 wall_ns=1798674699377764000
+RACE_EVENT phase=recover-pending event=enter-a pid=72928 wall_ns=1798674699380950000
+RACE_RESULT phase=recover-pending lane=a pid=72928 Err(installation already owned)
+RACE_EVENT phase=recover-pending event=busy pid=72928 wall_ns=1798674699381134000
+RACE_ELAPSED phase=recover-pending lane=a us=265
+RACE_EVENT phase=recover-pending event=return-a pid=72928 wall_ns=1798674699381219000
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+RACE_EVENT phase=recover-pending event=ready-b pid=72929 wall_ns=1798674699377569000
+RACE_EVENT phase=recover-pending event=enter-b pid=72929 wall_ns=1798674699380153000
+RACE_EVENT phase=recover-pending event=owner-b pid=72929 wall_ns=1798674699382219000
+RACE_EVENT phase=recover-pending event=inside-b pid=72929 wall_ns=1798674699393773000
+RACE_RESULT phase=recover-pending lane=b pid=72929 Ok(PendingConfirmed { version: 3, digest: "2ddc0de4af46237c7313e14584c999a2179cf2909e0ac706a6e612c76a601665", build: 1, pending_digest: "5cf9e46f9092342502e3ce425034b4e8521c2753f734cefff16f85fa6feda27a", changed: true })
+RACE_EVENT phase=recover-pending event=return-b pid=72929 wall_ns=1798674699429949000
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+RACE_RECOVERY_DONE approval_attempts=1 approvals_accepted=1 activations=1 confirmation_attempts=2 confirmations_accepted=1 accepted_versions=[0, 1, 2, 3]
+
+running 1 test
+N01_ACTIVATE pid=72940 changed=false
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-repeat-activate wall_ms=36
+
+running 1 test
+PROCESS mode=n02-base pid=72945 sqlite_inode=350486589 writes=0
+VERIFY mode=n02-base build=1 sha=15dddaf0cc5e0998697c057fcf6ab9ff3c1796c2eb726db4f027acd4ea03466b source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n02-base child_y=418 adult_y=256 child_first=false
+PAGE event=empty_base method=pawko.split.open callbacks=1 writes=0 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:Total typed=275 field=Some("275")
+PAGE event=keyboard_275 method=pawko.split.update callbacks=4 writes=3 request={"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9167,9167,9166]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 275.00", "成人A 91.67", "成人B 91.67", "儿童 91.66"]
+KEYBOARD selector=label:Total typed=300 field=Some("300")
+PAGE event=keyboard_300 method=pawko.split.update callbacks=7 writes=6 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:车费 typed=0 field=Some("0")
+PAGE event=keyboard_fare_zero method=pawko.split.update callbacks=8 writes=7 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+PAGE event=first_drag method=pawko.split.update callbacks=9 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]},"amounts":[9310,10345,10345]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 93.10", "成人B 103.45", "儿童 103.45"]
+N02_BASE_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+PHASE stage=n02-base wall_ms=1444
+
+running 1 test
+PROCESS mode=n01-reopen pid=73201 sqlite_inode=350486589 writes=8
+VERIFY mode=n01-reopen build=1 sha=15dddaf0cc5e0998697c057fcf6ab9ff3c1796c2eb726db4f027acd4ea03466b source=d0246f57d71a856ad3e276396780037c0e1abf8f63e6e08cd6d9ee2f200b7c06
+LAYOUT mode=n01-reopen child_y=418 adult_y=256 child_first=false
+PAGE event=first_reopen method=pawko.split.open callbacks=1 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]},"amounts":[9310,10345,10345]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 93.10", "成人B 103.45", "儿童 103.45"]
+N01_REOPEN_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+PHASE stage=n01-reopen wall_ms=66
+FIRST_RECOVERY_RACE_OK pending_pairs=3 approvals=1 activations=1 confirmations=1 replay_builds=1 rebuilds=0 reopen_writes=0
+
+running 1 test
+N01_PROTECTED_BASE pid=73215 rebuild_as_first=denied build=1
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-check-base wall_ms=33
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffffb407c000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffffaeb30000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffffaea60000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffffae890000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffffb4040000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=19
+✓ Built tmp/app/App.tsx into output/build (8.0 KB js, 20.0 KB bytecode, 11ms)
+0d8b435650c269c590aa48b6ea101cc575dd2c810f01b8f5e7bd8bfd671d250b  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/activation-check/source-revision/App.tsx
+e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/activation-check/built-revision/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/activation-check/built-revision/build/capabilities.json
+REVISION_REPLAY_BUILD source=ca6ab0fa5c62 recorded_attempts=1 model_processes=0
+GENERATOR turn=revision status=exit status: 0 wall_ms=520
+MODEL_RESULT turn=revision requests=1 corrections=0 raw_sha256=a2ffd1d3ca8abdd3c64f5000e23a0a2622322408c4e84fcffeaf200f2d0af2ae evidence_sha256=879502e2f819ced42ebfcbcd12a7b8697b08b1775a779149a2e95120dec7b7c9
+CANDIDATE turn=revision build=2 pid=72537 package_sha256=2ac19fb5116bb4f63ca9e9accb264b0363fc362fc79741d952c0e45613ae0aef source_sha256=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794 sign_verify_ms=12
+
+running 1 test
+N01_DECISION pid=73333 request=offline-revision approved=true package=2ac19fb5116bb4f63ca9e9accb264b0363fc362fc79741d952c0e45613ae0aef
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PHASE stage=install-approve-revision wall_ms=29
+
+running 1 test
+N01_UPGRADE_HANDOFF pid=73340 target=2
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+PHASE stage=install-stage-revision wall_ms=87
+
+running 1 test
+N01_PREVIEW_PREPARE pid=73358 request=offline-revision
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=install-prepare-revision wall_ms=43
+
+running 1 test
+ACTIVATED changed=true
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+PHASE stage=activate wall_ms=123
+
+running 1 test
+PROCESS mode=n02-revision pid=73396 sqlite_inode=350486589 writes=8
+VERIFY mode=n02-revision build=2 sha=2ac19fb5116bb4f63ca9e9accb264b0363fc362fc79741d952c0e45613ae0aef source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=n02-revision child_y=281 adult_y=362 child_first=true
+PAGE event=revision_preserved method=pawko.split.open callbacks=1 writes=8 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,10]},"amounts":[9310,10345,10345]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 103.45", "成人A 93.10", "成人B 103.45"]
+PAGE event=explicit_half method=pawko.split.update callbacks=2 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 60.00", "成人A 120.00", "成人B 120.00"]
+PAGE event=actual_child_drag method=pawko.split.update callbacks=3 writes=10 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REVISION_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+PHASE stage=n02-revision wall_ms=721
+
+running 1 test
+PROCESS mode=p09-remove-failure pid=73577 sqlite_inode=350486589 writes=10
+P09_BUTTON label="查看分账应用卸载影响" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "打开应用须按现有规则授权 · 保留已安装版本 2 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用", "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。", "保留本机数据并卸载", "取消卸载"]
+P09_BUTTON label="保留本机数据并卸载" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REMOVAL_REJECTED registrations=1 writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+P09_MANAGER_DENIED method=pawko.app.uninstall error="synthetic uninstall write failure"
+PHASE stage=p09-remove-failure wall_ms=54
+
+running 1 test
+PROCESS mode=p09-remove pid=73591 sqlite_inode=350486589 writes=10
+VERIFY mode=p09-remove build=2 sha=2ac19fb5116bb4f63ca9e9accb264b0363fc362fc79741d952c0e45613ae0aef source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=p09-remove child_y=281 adult_y=362 child_first=true
+PAGE event=protected_removal_before method=pawko.split.open callbacks=1 writes=10 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+P09_BUTTON label="查看分账应用卸载影响" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "打开应用须按现有规则授权 · 保留已安装版本 2 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用", "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。", "保留本机数据并卸载", "取消卸载"]
+P09_BUTTON label="取消卸载" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "已取消卸载 · 保留已安装版本 2 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_BUTTON label="查看分账应用卸载影响" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "打开应用须按现有规则授权 · 保留已安装版本 2 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用", "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。", "保留本机数据并卸载", "取消卸载"]
+P09_BUTTON label="保留本机数据并卸载" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留 · 在途结果待核对", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_BUTTON label="查看分账应用卸载影响" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用", "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。", "保留本机数据并卸载", "取消卸载"]
+P09_BUTTON label="保留本机数据并卸载" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "应用已卸载 · 已移除当前安装 · 卸载回执 1 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REMOVAL installed=false build=2 late_denied=1 old_handlers=0 stale_launch_denied=1 old_approval_retired=true repeat_no_change=true writes_delta=0 title="N02"
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s
+
+PHASE stage=p09-remove wall_ms=2248
+
+running 1 test
+PROCESS mode=p09-unapproved pid=73935 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-unapproved registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="denied"
+PHASE stage=p09-unapproved wall_ms=37
+
+running 1 test
+PROCESS mode=p09-wrong-package pid=73942 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-wrong-package registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="reinstall package differs from uninstall receipt"
+PHASE stage=p09-wrong-package wall_ms=40
+
+running 1 test
+PROCESS mode=p09-wrong-scope pid=73948 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-wrong-scope registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="protected record scope mismatch"
+PHASE stage=p09-wrong-scope wall_ms=44
+
+running 1 test
+PROCESS mode=p09-head-missing pid=73955 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-head-missing registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="protected head unavailable"
+PHASE stage=p09-head-missing wall_ms=47
+
+running 1 test
+PROCESS mode=p09-receipt-missing pid=73964 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-receipt-missing registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="protected uninstall receipt missing"
+PHASE stage=p09-receipt-missing wall_ms=43
+
+running 1 test
+PROCESS mode=p09-receipt-mismatch pid=73970 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-receipt-mismatch registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="protected uninstall receipt mismatch"
+PHASE stage=p09-receipt-mismatch wall_ms=47
+
+running 1 test
+PROCESS mode=p09-install-failure pid=73981 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "操作结果未确认，请核对应用状态", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALL_REJECTED case=p09-install-failure registrations=0 restored=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+P09_MANAGER_DENIED method=pawko.app.reinstall error="synthetic reinstall write failure"
+PHASE stage=p09-install-failure wall_ms=56
+
+running 1 test
+PROCESS mode=p09-verify-removed pid=73989 sqlite_inode=350486589 writes=10
+P09_STATUS_ONLY registrations=0 status_callbacks=1 writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PHASE stage=p09-verify-removed wall_ms=42
+
+running 1 test
+PROCESS mode=p09-install pid=74000 sqlite_inode=350486589 writes=10
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "已重新安装，打开须重新授权 · 保留已安装版本 2 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_BUTTON label="重装分账应用" rendered=["本机分账应用管理", "停用将停止该应用的分账调用，保留本机草稿和安装版本", "已重新安装，打开须重新授权 · 保留已安装版本 2 · 草稿和本地标题已保留", "停用分账应用", "重新启用分账应用", "查看分账应用卸载影响", "重装分账应用"]
+P09_REINSTALLED exact_build=2 approvals=1 registrations=1 repeat_no_change=true automatic_page_grant=false writes_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+PHASE stage=p09-install wall_ms=63
+
+running 1 test
+PROCESS mode=p09-reopen pid=74012 sqlite_inode=350486589 writes=10
+VERIFY mode=p09-reopen build=2 sha=2ac19fb5116bb4f63ca9e9accb264b0363fc362fc79741d952c0e45613ae0aef source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=p09-reopen child_y=281 adult_y=362 child_first=true
+PAGE event=p09-reopen method=pawko.split.open callbacks=1 writes=10 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+PAGE event=p09-drag method=pawko.split.update callbacks=2 writes=11 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,6]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,6]},"amounts":[10800,12000,7200]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 72.00", "成人A 108.00", "成人B 120.00"]
+P09_REOPEN mode=p09-reopen initial_writes=10 after=11 title="N02"
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+PHASE stage=p09-reopen wall_ms=471
+
+running 1 test
+PROCESS mode=p09-final pid=74075 sqlite_inode=350486589 writes=11
+VERIFY mode=p09-final build=2 sha=2ac19fb5116bb4f63ca9e9accb264b0363fc362fc79741d952c0e45613ae0aef source=e211fe3815eeb167bfd98af708ca596b1f275f30725223255a480ac790540794
+LAYOUT mode=p09-final child_y=281 adult_y=362 child_first=true
+PAGE event=p09-final method=pawko.split.open callbacks=1 writes=11 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[9,10,6]},"amounts":[10800,12000,7200]} rendered=["旅行分账（新版）", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 72.00", "成人A 108.00", "成人B 120.00"]
+P09_REOPEN mode=p09-final initial_writes=11 after=11 title="N02"
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+PHASE stage=p09-final wall_ms=64
+P09_PROOF head_version=6 head_digest=0bf49e2d2a1e19c8a1e15bae5a13d6f6a5af39b9335ef46cf67676ee9e9e490b floor=2 removals=1 registration_delete=1 registration_insert=1
+PROTECTED_REMOVAL_DONE mode=check head_publications_unchanged=7 activations_unchanged=2 trust_unchanged=true
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.60s
+
+PROTECTED_REMOVAL_DONE mode=check head_publications_unchanged=7 activations_unchanged=2 trust_unchanged=true
+valid: com.example.chat-split 1 (build 1), release key ead5bb588e60452c, sha256 7aab88a3b717cf966618487479d71868b6f6f5def5e907df68b943e7f8c434dc, 0 assets, bytecode for another runtime (the source runs)
+valid: com.example.chat-split 2 (build 2), release key ead5bb588e60452c, sha256 c461198b39dfc29bb4ab300407b8bfc127f222d15c76500e84f409af7ebcb636, 0 assets, bytecode for another runtime (the source runs)
+/private/tmp/pawko-8bf8385-final.fwKprmCW/run/target/debug/deps/activation_transaction-3dcadd5ef1c501d9: Mach-O 64-bit executable arm64
+92bc9f56261bbb185e78bfbebeabf765988492b9acd6c29f241133f574388cd7  /private/tmp/pawko-8bf8385-final.fwKprmCW/run/target/debug/deps/activation_transaction-3dcadd5ef1c501d9
+/private/tmp/pawko-8bf8385-final.fwKprmCW/run/target/debug/deps/activation_transaction-3dcadd5ef1c501d9:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN tree rows=    1768 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN images rows=    9946 java_runtime_hits=0
+SCAN symbols rows=  501478 java_runtime_hits=0
+SCAN strings rows=   73428 java_runtime_hits=0
+build PID 63127 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 63216 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 65244 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 72354 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+check PID 72537 TEXT /private/tmp/pawko-8bf8385-final.fwKprmCW/run/target/debug/deps/activation_transaction-3dcadd5ef1c501d9
+PROTECTED_REMOVAL_OFFLINE_NO_JAVA_OK

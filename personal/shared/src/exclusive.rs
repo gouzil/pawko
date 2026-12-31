@@ -1,7 +1,10 @@
 //! Testable cooperating-host gate. The platform must protect this directory,
 //! authenticate callers, and forbid all access that bypasses this host.
 use crate::Service;
+#[cfg(feature = "experimental-build-activation")]
+pub use crate::app_lifecycle::manage::InstalledApp;
 use std::{
+    collections::HashSet,
     fs::{File, OpenOptions},
     os::{
         fd::AsRawFd,
@@ -15,7 +18,21 @@ pub struct ExclusiveHost {
     path: PathBuf,
     service: Service,
     ready: bool,
+    revoked_views: HashSet<(String, Option<String>)>,
 }
+
+pub struct PackageRevocation {
+    pub sequence: u64,
+    stopped: Vec<(String, Option<String>)>,
+}
+
+impl PackageRevocation {
+    /// The identity is the NSH identity from the host's verified package.
+    pub fn stops(&self, identity: &str) -> bool {
+        self.stopped.iter().any(|(package, _)| package == identity)
+    }
+}
+
 impl ExclusiveHost {
     fn lock(installation: &Path) -> Result<(File, PathBuf), String> {
         let directory = installation.canonicalize().map_err(|e| e.to_string())?;
@@ -63,6 +80,7 @@ impl ExclusiveHost {
             path,
             service,
             ready: false,
+            revoked_views: HashSet::new(),
         };
         host.check_lock()?;
         Ok(host)
@@ -78,6 +96,7 @@ impl ExclusiveHost {
             path,
             service,
             ready: false,
+            revoked_views: HashSet::new(),
         };
         host.check_lock()?;
         Ok(host)
@@ -91,6 +110,111 @@ impl ExclusiveHost {
         self.check_lock()?;
         self.ready = true;
         Ok(())
+    }
+
+    /// Trusted owner only. Use the installation's startup trust store and the
+    /// same serialization as page callbacks. Before returning to the event
+    /// loop, detach the affected views using the result; the callback fence is
+    /// already in place and does not depend on successful UI teardown.
+    pub fn apply_package_revocations(
+        &mut self,
+        trust: &crate::recovery::TrustInput<'_>,
+        list: nsh_package::Revocations,
+    ) -> Result<PackageRevocation, String> {
+        let (sequence, stopped) = self.execute(|s| s.apply_package_revocations(trust, list))?;
+        self.revoked_views.extend(stopped.iter().cloned());
+        Ok(PackageRevocation { sequence, stopped })
+    }
+
+    pub(crate) fn check_page_tickets(&mut self, tickets: [&crate::Ticket; 3]) -> Result<(), String> {
+        for ticket in tickets {
+            if let Some(Some((_, identity, _, attempt))) = &ticket.version {
+                if self.revoked_views.iter().any(|(package, startup)| package == identity && startup == attempt) {
+                    return Err("page package revoked".into());
+                }
+            }
+        }
+        let stopped = self.execute(|service| {
+            for ticket in tickets {
+                if crate::app_lifecycle::ticket_stopped(&service.db, ticket)? {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        })?;
+        if stopped {
+            return Err("application disabled or permission retired".into());
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn installed_app(&mut self, ticket: &crate::Ticket, app: &str) -> Result<InstalledApp, String> {
+        self.execute(|service| service.installed_app(ticket, app))
+    }
+
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn disable_app(&mut self, ticket: &crate::Ticket, app: &str) -> Result<InstalledApp, String> {
+        self.execute(|service| service.disable_app(ticket, app))
+    }
+
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn uninstall_retaining_data(
+        &mut self, ticket: &crate::Ticket, app: &str, expected_digest: &str,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| service.uninstall_retaining_data(ticket, app, expected_digest, None))
+    }
+
+    /// Restore the exact package named by the durable removal receipt.
+    /// The host separately approves this action and provides the signed package.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reinstall_retained_app(
+        &mut self, ticket: &crate::Ticket, app: &str, package: &[u8],
+        trust: &crate::recovery::TrustInput<'_>,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| service.reinstall_retained_app(ticket, app, package, trust, None))
+    }
+
+    /// Remove a protected registration only after verifying its original confirmed Head.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn uninstall_retaining_data_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        expected_digest: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| {
+            service.uninstall_retaining_data(ticket, app, expected_digest, Some((trust, head)))
+        })
+    }
+
+    /// Restore the exact protected registration without publishing a new activation.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reinstall_retained_app_experimental(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        package: &[u8],
+        trust: &crate::recovery::TrustInput<'_>,
+        head: &dyn crate::experimental_activation::ActivationHead,
+    ) -> Result<InstalledApp, String> {
+        self.execute(|service| service.reinstall_retained_app(ticket, app, package, trust, Some(head)))
+    }
+
+    /// Recheck the installed package and its original activation evidence.
+    /// This does not grant page scopes or launch the application.
+    #[cfg(feature = "experimental-build-activation")]
+    pub fn reenable_app(
+        &mut self,
+        ticket: &crate::Ticket,
+        app: &str,
+        digest: &str,
+        trust: &crate::recovery::TrustInput<'_>,
+        head: Option<&dyn crate::experimental_activation::ActivationHead>,
+    ) -> Result<(), String> {
+        self.execute(|service| service.reenable_app(ticket, app, digest, trust, head))
     }
     #[cfg(feature = "experimental-build-activation")]
     pub fn reopen_experimental(

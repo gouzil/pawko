@@ -47,12 +47,12 @@ pub enum StartupState {
     Failed,
     LegacyUntracked,
 }
-fn trust(t: &TrustInput<'_>) -> Result<nsh_package::TrustStore, String> {
+pub(crate) fn trust(t: &TrustInput<'_>) -> Result<nsh_package::TrustStore, String> {
     let mut x = open_store(t.directory, StoreAccess::Existing)?;
     x.add_root(t.root.clone());
     Ok(x)
 }
-fn hash(bytes: &[u8]) -> String {
+pub(crate) fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 fn schema(db: &rusqlite::Connection) -> Result<(), String> {
@@ -114,7 +114,7 @@ fn experimental_evidence(
 }
 // A pending conversation blocks version changes for its app until a trusted
 // build result and explicit approval can be checked at each recovery boundary.
-fn require_nonconversation_request(
+pub(crate) fn require_nonconversation_request(
     db: &rusqlite::Connection,
     user: &str,
     app: &str,
@@ -171,6 +171,37 @@ fn current(db: &rusqlite::Connection, user: &str, app: &str) -> Result<Current, 
     .map_err(|e| e.to_string())
 }
 impl Service {
+    pub(crate) fn apply_package_revocations(
+        &self,
+        t: &TrustInput<'_>,
+        list: nsh_package::Revocations,
+    ) -> Result<(u64, Vec<(String, Option<String>)>), String> {
+        let sequence = trust(t)?.update_revocations(list).map_err(|e| e.to_string())?;
+        let store = trust(t)?;
+        let mut stopped = Vec::new();
+        if crate::table_exists(&self.db, "current_versions")? {
+            let mut query = self.db.prepare(
+                "SELECT app, package FROM current_versions WHERE user=?1",
+            ).map_err(|e| e.to_string())?;
+            let installed = query.query_map([&self.user], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+            }).map_err(|e| e.to_string())?;
+            for row in installed {
+                let (app, package) = row.map_err(|e| e.to_string())?;
+                match store.verify(&package, "") {
+                    Ok(_) => (),
+                    Err(nsh_package::Error::Revoked(_)) => {
+                        let (_, identity, _, attempt) = crate::current_version(&self.db, &self.user, &app)?
+                            .ok_or("current version missing")?;
+                        stopped.push((identity, attempt));
+                    }
+                    Err(error) => return Err(error.to_string()),
+                }
+            }
+        }
+        Ok((sequence, stopped))
+    }
+
     /// Stores an immutable, verified candidate for an existing queued draft.
     /// `attested_sha256` is independently supplied by the trusted build authority.
     pub fn preview_candidate(
@@ -321,7 +352,7 @@ impl Service {
         attested_sha256: &str,
         t: &TrustInput<'_>,
     ) -> Result<Option<Vec<u8>>, String> {
-        self.reopen_inner(ticket, app, attested_sha256, t, None)
+        self.reopen_inner(ticket, app, attested_sha256, t, None, false)
     }
     #[cfg(feature = "experimental-build-activation")]
     pub(crate) fn reopen_experimental(
@@ -332,7 +363,20 @@ impl Service {
         t: &TrustInput<'_>,
         head: &dyn crate::experimental_activation::ActivationHead,
     ) -> Result<Option<Vec<u8>>, String> {
-        self.reopen_inner(ticket, app, attested_sha256, t, Some(head))
+        self.reopen_inner(ticket, app, attested_sha256, t, Some(head), false)
+    }
+    #[cfg(feature = "experimental-build-activation")]
+    pub(crate) fn reenable_app(
+        &mut self,
+        ticket: &Ticket,
+        app: &str,
+        attested_sha256: &str,
+        t: &TrustInput<'_>,
+        head: ExperimentalHead<'_>,
+    ) -> Result<(), String> {
+        self.reopen_inner(ticket, app, attested_sha256, t, head, true)?
+            .ok_or_else(|| "application not installed".into())
+            .map(|_| ())
     }
     pub(crate) fn reopen_inner(
         &mut self,
@@ -341,8 +385,9 @@ impl Service {
         attested_sha256: &str,
         t: &TrustInput<'_>,
         head: ExperimentalHead<'_>,
+        reenable: bool,
     ) -> Result<Option<Vec<u8>>, String> {
-        self.check(ticket, "version.open", app)?;
+        self.check(ticket, if reenable { "app.reenable" } else { "version.open" }, app)?;
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -362,6 +407,9 @@ impl Service {
             // For versions installed by this recovery path, a start must never be
             // retried while its receipt is missing or its failure is recorded.
             let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,id,build],|r|r.get(0)).map_err(|e|e.to_string())?;
+            if reenable && !tracked {
+                return Err("version requires explicit migration".into());
+            }
             if head.is_none() {
                 match experimental_evidence(&tx, &self.user, app)? {
                     ExperimentalEvidence::Confirmed => {
@@ -460,6 +508,13 @@ impl Service {
         } else {
             None
         };
+        if reenable && result.is_some() && crate::app_lifecycle::state(&tx, &self.user, app)?.1 {
+            tx.execute(
+                "UPDATE app_lifecycle SET disabled=0 WHERE user=?1 AND app=?2 AND disabled=1",
+                params![self.user, app],
+            )
+            .map_err(|e| e.to_string())?;
+        }
         tx.commit().map_err(|e| e.to_string())?;
         Ok(result)
     }
@@ -514,7 +569,7 @@ impl Service {
             return Err("invalid start attempt".into());
         }
         let package = self
-            .reopen_inner(open, app, digest, t, head)?
+            .reopen_inner(open, app, digest, t, head, false)?
             .ok_or("no current version")?;
         let tx = self
             .db

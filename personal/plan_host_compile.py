@@ -2,13 +2,14 @@
 from plan_compile import compile_plan
 
 
-def compile_host_plan(plan):
+def compile_host_plan(plan, *, travel=False, revision=False):
     s=compile_plan(plan)
-    s=s.replace('mount, signal, Storage, Text, View','mount, signal, host, Text, View')
-    s=s.replace('import { split, validStored } from "./plan_runtime";','')
-    start=s.index('const ready = signal(false)')
-    end=s.index('function App()',start)
-    s=s[:start]+'''const ready = signal(false), error = signal("");
+    s = s.replace('mount, signal, Storage, Text, View', 'mount, signal, host, Text, View', 1)
+    s = s.replace('import { split, validStored } from "./plan_runtime";', '', 1)
+    start = s.index('\nconst ready = signal(false)') + 1
+    end = s.index('\nfunction App()', start) + 1
+    prelude, body = s[:start], s[end:]
+    runtime = '''const ready = signal(false), error = signal("");
 const amounts = signal(plan.members.map(() => 0));
 const ids = plan.members.map(m => m.id);
 function request() { return {total:total(), ids, weights:weights()}; }
@@ -59,5 +60,32 @@ function updateTotal(value:number | null) {
   update({total:cents,ids,weights:weights().slice()});
 }
 void open();
-''' + s[end:]
-    return s
+'''
+    if not travel:
+        return prelude + runtime + body
+
+    runtime = 'const fixed = signal(0);\n' + runtime
+    runtime = runtime.replace('return {total:total(), ids, weights:weights()}', 'return {total:total(), fixed:fixed(), ids, weights:weights()}')
+    runtime = runtime.replace('type Input = {total:number,', 'type Input = {total:number,fixed:number,')
+    runtime = runtime.replace('total.set(result.inputs.total);', 'total.set(result.inputs.total); fixed.set(result.inputs.fixed ?? 0);')
+    runtime = runtime.replace('total.set(value.total);', 'total.set(value.total); fixed.set(value.fixed);')
+    runtime = runtime.replace('update({total:total(),ids,weights:next});', 'update({...request(),weights:next});')
+    runtime = runtime.replace('update({total:cents,ids,weights:weights().slice()});', 'if (cents >= fixed()) update({...request(),total:cents});')
+    runtime = runtime.replace('void open();', '''function updateFare(value:number | null) {
+  if (!ready() || value===null || !Number.isFinite(value)) return;
+  const cents=Math.round(value*100);
+  if (cents>=0 && cents<=total()) update({...request(),fixed:cents});
+}
+void open();
+'''.rstrip())
+    body = body.replace('  <Text>{`Total', '''  <Text>{`车费 ${(fixed()/100).toFixed(2)}`}</Text>
+  <NumberInput accessibilityLabel="车费" value={fixed()/100} min={0} max={total()/100} step={1} disabled={!ready()} onChange={({value})=>updateFare(value)} inputStyle={{fontSize:16,color:"#111111"}} style={{width:200,height:40}} />
+  <Text>{`Total''')
+    if revision:
+        prelude = prelude.replace('import { Slider, NumberInput }', 'import { Button, Slider, NumberInput }', 1)
+        body = body.replace(
+            '  <Text>{plan.title}</Text><Text>{error() || (ready() ? "Ready" : "Loading")}</Text>',
+            '''  <Text>{plan.title}</Text><Text>{error() || (ready() ? "Ready" : "Loading")}</Text>
+  <Button accessibilityLabel="应用新版分账比例" disabled={!ready()} onPress={()=>update({...request(),weights:plan.members.map(m=>m.weight)})}>应用新版分账比例</Button>''',
+        )
+    return prelude + runtime + body

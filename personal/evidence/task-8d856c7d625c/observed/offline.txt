@@ -1,0 +1,1252 @@
+patching file overlap.rs
+patching file run.sh
+patching file connect.py
+77c58b472940fadf6a05ddd198077fd6d59d98af3dce77dfe66301587ff4ae3e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8d856c7d625c/emergency.rs
+15ccb314d312283fda35f25e48b011949f6c01e1e8b6023a29f2d50bdabcbdb0  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8d856c7d625c/host.patch
+573293453c3aec251c36278bd45a454fac30405fa19954822192fd9f1980b986  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-8d856c7d625c/run.sh
+personal=f9017aec60b9a767b2807cdb57c7c73a55e1c500 voice=34b46f63441823e82b70566f5fb4018c965b3af1
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin arm64
+559fbce38570b7d62c589d051f90a0a6c1d99c94 shared/album/src/voice_service.rs
+3d1cec74425b6ea411efa1900e6a1415ee582fd2 shared/album/src/checklist.rs
+3598240a2cbff86b7546384c52ace63292f25fc2 shared/album/src/services.rs
+78c39af24bfa05be1213bf5e904f7ceafb425ff2 shared/album/vendor/policy.rs
+58d8da2c5faff27d6bdec6cc910bbc840f173746 personal/evidence/task-d4c94dd59161/native/tests/resource_limit.rs
+6658379426157027c34594ca383695874cc05039 personal/evidence/task-d4c94dd59161/native/Cargo.lock
+nsh_limit_source (read-only)
+d3cdbe1758d808965617102ab44b1ecffa410f035d72729450eb4e561d8ad66c  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js/src/sandbox.rs
+f26fe3ce6cca6dd1a8faa1c0b9b4d5cba9b386c28210504ddd39fe711b4363c8  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js/src/platform_modules.rs
+7b958ecd9bb4c9e7e0acb44f8fa2d823c88659d16ad302feff0ae9a4566500ad  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine/src/host_channel.rs
+67d9777a89c8419ed01eee6fa5f133a658f1ea88219b1f6f61baebbd46459c91  /tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing/src/headless/pointer.rs
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/pawko-n07-voice.LHDtJw35/success/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n07-voice.LHDtJw35/success/capabilities.json
+     Locking 1 package to highest Rust 1.99.1 compatible version
+      Adding pawko-album v0.3.0 (/private/tmp/pawko-n07-voice.LHDtJw35/shared/album)
+--- /private/tmp/pawko-n07-voice.LHDtJw35/baseline.lock	2026-12-31 02:03:18
++++ Cargo.lock	2026-12-31 02:03:18
+@@ -2729,11 +2729,13 @@
+ name = "nsh-personal-offline-model"
+ version = "0.1.0"
+ dependencies = [
++ "base64 0.22.1",
+  "nsh-base",
+  "nsh-core",
+  "nsh-engine",
+  "nsh-package 0.11.1 (registry+https://github.com/rust-lang/crates.io-index)",
+  "nsh-testing",
++ "pawko-album",
+  "pawko-personal-shared",
+  "pawko-personal-trust",
+  "rusqlite",
+@@ -3465,6 +3467,17 @@
+ checksum = "df94ce210e5bc13cb6651479fa48d14f601d9858cfe0467f43ae157023b938d3"
+
+ [[package]]
++name = "pawko-album"
++version = "0.3.0"
++dependencies = [
++ "base64 0.22.1",
++ "libc",
++ "serde",
++ "serde_json",
++ "sha2 0.10.9",
++]
++
++[[package]]
+ name = "pawko-personal-shared"
+ version = "0.1.0"
+ dependencies = [
+d65ea760a748cefb8ba00e4b3a48d75b04efa011ff6be54d86599f02ba23a658  tests/fixture.inc
+fccee9a26932d5db1eae8f6d6b852396a24b638618e7e500d516bf996f185ea6  tests/resource_limit.rs
+/private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925: Mach-O 64-bit executable arm64
+/private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+79b180a03bd95047a68c7c75aa8188ecc357389021a989e2d63bfbc82f2e41c9  /private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925
+351ea7af289bc81efe53692acdcab4de4885975614b8215359749591ccc9294a  Cargo.lock
+3db9246522264222c924c8dbae1de96a5fe2de16287147a890039318096598f0  /private/tmp/pawko-emergency.vIBF6pEr/personal/evidence/task-4a9c763eba4c/overlap.rs
+3078b11971e63d876e727097a64e2f71fc21ca7dc7914f4bf479e91da0c28853  /private/tmp/pawko-emergency.vIBF6pEr/personal/evidence/task-4a9c763eba4c/connect.py
+93cf2ad326c8dc42a9450ee3c916494fabe4d93a5f094967546c1c7dd9b07694  /private/tmp/pawko-emergency.vIBF6pEr/personal/evidence/task-4a9c763eba4c/run.sh
+  = note: dyld[87253]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[87814]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[89176]: Library not loaded: @rpath/libLLVM.dylib
+warning: `nsh-macros` (lib) generated 1 warning
+warning: `nsh-personal-offline-model` (test "resource_limit") generated 3 warnings
+warning: `pawko-album` (lib) generated 1 warning
+warning: function `binding` is never used
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+RUN case=nodes test=node_limit_isolates_personal_page
+
+running 1 test
+REAL_LIMIT mode=nodes the app threw: the app created more than 5 nodes and was stopped
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=nodes other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test node_limit_isolates_personal_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.35s
+
+RUN case=memory test=memory_limit_isolates_personal_page
+
+running 1 test
+REAL_LIMIT mode=memory the app threw: the script ran out of memory (the JS heap is limited to 16 MB) and was stopped. Keep large data out of JS: load it in pages, or keep it on the native side (a server, a native module) and hand JS only what it shows.
+Error: out of memory
+    at updateWeight (bundle.js:121:104)
+    at onChange (bundle.js:226:45)
+
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=memory other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test memory_limit_isolates_personal_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.49s
+
+RUN case=call test=call_budget_isolates_personal_page
+
+running 1 test
+REAL_LIMIT mode=call the app threw: the script was interrupted: a call into JS exceeded its budget of 50 ms
+Error: interrupted
+    at updateWeight (bundle.js:121:45)
+    at onChange (bundle.js:226:45)
+
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=call other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test call_budget_isolates_personal_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.50s
+
+RUN case=spoof test=forged_budget_error_is_not_a_trusted_signal
+
+running 1 test
+REAL_LIMIT mode=spoof the app threw: Exception generated by quickjs: String(Ok("the script was interrupted: a call into JS exceeded its budget of 50 ms\nError: interrupted"))
+
+LIMITED_SENDER captured and closed
+N07_LIMIT mode=spoof other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test forged_budget_error_is_not_a_trusted_signal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.44s
+
+RUN case=exit test=trusted_exit_fences_timed_out_page
+
+running 1 test
+REAL_LIMIT mode=exit the app threw: the script was interrupted: a call into JS exceeded its budget of 50 ms
+Error: interrupted
+    at updateWeight (bundle.js:121:45)
+    at onChange (bundle.js:252:45)
+
+EXIT_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+TRUSTED_EXIT fenced before dropping view
+LIMITED_SENDER captured and closed
+TRUSTED_EXIT actual held and synthetic queued calls denied, writes=0
+TRUSTED_EXIT reopened page, old request denied, no replay
+N07_LIMIT mode=exit other real page updated, 2 queued tasks listed, 2 simulated task handoffs once, revoke denied old ticket, sender closed after host drop
+test trusted_exit_fences_timed_out_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.91s
+
+RUN case=success test=restart_owner_after_timeout
+
+running 1 test
+INJECTION modified_page_hash=321a6087c1b1268544abcc2a3f684bf16a462de132987d4c25bc138db06f8747 method=host.post writes=none
+SYNTHETIC host_pid=89501 main=ThreadId(2) package=synthetic-clear hardware=0 network=0 owner_scope=alice/isolated
+LIST t_us=14372 id=checklist-first step=1 item=one done=false
+PAIR t_us=95354 id=before generation=1 capture=c-before playback=p-before duplicate_segments=denied
+RESULT t_us=131839 request=c-before sequence=1 hash=bbfYA-dPH_p9j1rcC_lbPhW_TINz__rfVGInzGxnQss
+RESULT t_us=131883 request=p-before sequence=2 hash=yNJQnPQJd8q3tAmChcH81gTekIAuFXq9906eYwVGXjk
+PAIR t_us=232657 id=interrupt generation=1 capture=c-interrupt playback=p-interrupt duplicate_segments=denied
+GATE t_us=2510904 same_owner=true worker=ThreadId(5)
+ACK t_us=2564796 kind=mute capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2624530 kind=mute confirmed=true generation=1 stop_generation=2 capture_seq=3 playback_seq=4 late=denied
+LIST t_us=2644701 id=checklist-first step=2 item=two done=false
+PAIR t_us=2742675 id=inside generation=3 capture=c-inside playback=p-inside duplicate_segments=denied
+RESULT t_us=2786557 request=c-inside sequence=5 hash=EGsIYiSk2UXq4l9744BakxqHMnAybdhosOQfce6f_3I
+RESULT t_us=2786602 request=p-inside sequence=6 hash=oq0GI8wdsyalzTfH7WHZSQkDlUeBP4lYOjhA9fgDHh4
+PAIR t_us=2926506 id=cancel generation=3 capture=c-cancel playback=p-cancel duplicate_segments=denied
+ACK t_us=3018919 kind=stop capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=3098940 kind=stop confirmed=true generation=3 stop_generation=4 capture_seq=7 playback_seq=8 late=denied
+PAIR t_us=3199570 id=across generation=1 capture=c-across playback=p-across duplicate_segments=denied
+WINDOW start=2371488 first_js=2510881 inside=2510904 done=3199589 last_js=3310911 returned=3311819 pulses=1920 budget_ms=800 unit=us
+REAL_LIMIT mode=restart-success the app threw: the script was interrupted: a call into JS exceeded its budget of 800 ms
+Error: interrupted
+    at updateWeight (bundle.js:122:93)
+    at onChange (bundle.js:253:45)
+
+ENGINE t_us=5443363 post_error_callback=1 auto_stop=false real_held=1 writes=0
+LIST t_us=5443424 id=checklist-first step=3 item=three done=false
+RESULT t_us=5475936 request=c-across sequence=1 hash=3rU4tQy2MYsAjOZZNRMF9WbT10U94DMtW-IPoeabjEc
+RESULT t_us=5475974 request=p-across sequence=2 hash=ivMZEP-Jkrqo5NtC0tUDGUBNeZ4bgpi_iWLNybqs5eE
+VOICE t_us=5491918 pre_exit=confirmed after_engine_return=true
+HOST explicit_revoke=true failure_injected=false result=Ok(())
+HOST explicit_drop=true
+INNER denial="stale or denied"
+FENCE request=actual denied=true host_blocked=false
+INNER denial="stale or denied"
+FENCE request=queued denied=true host_blocked=false
+OWNER success: other page updated, claimed task not repeated
+LIST t_us=5629236 id=checklist-first step=4 item=four done=true
+PAIR t_us=5717566 id=after generation=1 capture=c-after playback=p-after duplicate_segments=denied
+RESULT t_us=5753572 request=c-after sequence=3 hash=85WSOT7whZyxlqUmk9LOoA-y33hLPASuVKp8rbjlYvg
+RESULT t_us=5753613 request=p-after sequence=4 hash=PbBO0yLvN2GqKlJFYQbpWsFfeDH5mX5antCEnn6Ew_w
+JOURNAL t_us=5778313 entered=1 host_error=None steps=4 capture=["mic-before", "mic-interrupt", "mic-inside", "mic-cancel", "mic-across", "mic-after"] playback=["speaker-before", "speaker-interrupt", "speaker-inside", "speaker-cancel", "speaker-across", "speaker-after"] results=["c-before", "p-before", "c-inside", "p-inside", "c-across", "p-across", "c-after", "p-after"] stopped=[(3, 4), (7, 8)] replay=0 omissions=0
+WRITES affected=0 healthy=1 apps=["com.example.n07.healthy"] claimed_once=true input_equal=true
+OWNER pid=89501 case=restart-success audit=1 queued_saved=true
+test restart_owner_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 5.84s
+
+RUN case=success test=restart_recovery_after_timeout
+
+running 1 test
+NEW_GESTURE same content as old in-flight update, exactly one write
+RECOVERY pid=89726 failure=false blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes=1
+test restart_recovery_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.43s
+
+RUN case=success test=restart_verify_business_deduplication
+
+running 1 test
+VERIFY pid=89745 old/new task claims once each, activation once, no extra draft writes
+test restart_verify_business_deduplication ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+RUN case=failure test=restart_owner_after_timeout
+
+running 1 test
+INJECTION modified_page_hash=321a6087c1b1268544abcc2a3f684bf16a462de132987d4c25bc138db06f8747 method=host.post writes=none
+SYNTHETIC host_pid=89755 main=ThreadId(2) package=synthetic-clear hardware=0 network=0 owner_scope=alice/isolated
+LIST t_us=13265 id=checklist-first step=1 item=one done=false
+PAIR t_us=93292 id=before generation=1 capture=c-before playback=p-before duplicate_segments=denied
+RESULT t_us=132958 request=c-before sequence=1 hash=bbfYA-dPH_p9j1rcC_lbPhW_TINz__rfVGInzGxnQss
+RESULT t_us=133012 request=p-before sequence=2 hash=yNJQnPQJd8q3tAmChcH81gTekIAuFXq9906eYwVGXjk
+PAIR t_us=274029 id=interrupt generation=1 capture=c-interrupt playback=p-interrupt duplicate_segments=denied
+GATE t_us=2531170 same_owner=true worker=ThreadId(5)
+ACK t_us=2581783 kind=mute capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2633962 kind=mute confirmed=true generation=1 stop_generation=2 capture_seq=3 playback_seq=4 late=denied
+LIST t_us=2654277 id=checklist-first step=2 item=two done=false
+PAIR t_us=2742866 id=inside generation=3 capture=c-inside playback=p-inside duplicate_segments=denied
+RESULT t_us=2774866 request=c-inside sequence=5 hash=EGsIYiSk2UXq4l9744BakxqHMnAybdhosOQfce6f_3I
+RESULT t_us=2774908 request=p-inside sequence=6 hash=oq0GI8wdsyalzTfH7WHZSQkDlUeBP4lYOjhA9fgDHh4
+PAIR t_us=2878796 id=cancel generation=3 capture=c-cancel playback=p-cancel duplicate_segments=denied
+ACK t_us=2930963 kind=stop capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2984266 kind=stop confirmed=true generation=3 stop_generation=4 capture_seq=7 playback_seq=8 late=denied
+PAIR t_us=3081002 id=across generation=1 capture=c-across playback=p-across duplicate_segments=denied
+WINDOW start=2408145 first_js=2531145 inside=2531170 done=3081014 last_js=3330969 returned=3332093 pulses=1913 budget_ms=800 unit=us
+REAL_LIMIT mode=restart-failure the app threw: the script was interrupted: a call into JS exceeded its budget of 800 ms
+Error: interrupted
+    at updateWeight (bundle.js:122:93)
+    at onChange (bundle.js:253:45)
+
+ENGINE t_us=5468008 post_error_callback=1 auto_stop=false real_held=1 writes=0
+LIST t_us=5468077 id=checklist-first step=3 item=three done=false
+PENDING t_us=5483162 across=both after_engine_return=true
+HOST explicit_revoke=true failure_injected=true result=Err("synthetic gate failure")
+CHECKLIST owner_read_denied="host recovery required"
+HOST explicit_drop=true
+BLOCK t_us=5485716 command=mute entered=0
+BLOCK t_us=5485721 command=stop entered=0
+BLOCK t_us=5485724 command=capture entered=0
+BLOCK t_us=5485727 command=playback entered=0
+BASELINE pid=89755 t_us=5486065 normal_stop="host recovery required" active_generation=1 across=[1, 2] completed=0 auto_stop=0
+EMERGENCY t_us=5561923 trusted_owner=true pending=both settled=0 old_ack=stale
+PARTIAL t_us=5654341 capture=true playback=false duplicate=denied settled=0 gate=closed
+SETTLED t_us=5762936 receipt=StopReceipt { binding: VoiceBinding { package: "synthetic-clear", package_version: "1.0.0", capture_capability: "voice.capture", capture_interface_version: 1, playback_capability: "voice.playback", playback_interface_version: 1 }, generation: 1, stop_generation: 2, capture_sequence: Some(1), playback_sequence: Some(2) } settled=1 callbacks=0 late=denied gate=closed
+JOURNAL t_us=5763214 entered=0 host_error=Some("host recovery required") steps=3 capture=["mic-before", "mic-interrupt", "mic-inside", "mic-cancel", "mic-across"] playback=["speaker-before", "speaker-interrupt", "speaker-inside", "speaker-cancel", "speaker-across"] results=["c-before", "p-before", "c-inside", "p-inside"] stopped=[(3, 4), (7, 8), (1, 2)] replay=0 omissions=0
+AFTER_STOP page_read=denied checklist=denied start_gate=closed
+FENCE request=actual denied=true host_blocked=true
+FENCE request=queued denied=true host_blocked=true
+OWNER failure: other page denied, checklist blocked
+WRITES affected=0 healthy=0 apps=[] claimed_once=true input_equal=true
+OWNER pid=89755 case=restart-failure audit=0 queued_saved=true
+test restart_owner_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 5.96s
+
+RUN case=failure test=restart_recovery_after_timeout
+
+running 1 test
+NEW_GESTURE same content as old in-flight update, exactly one write
+RECOVERY pid=90042 failure=true blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes=0
+test restart_recovery_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.43s
+
+RUN case=failure test=restart_verify_business_deduplication
+
+running 1 test
+VERIFY pid=90060 old/new task claims once each, activation once, no extra draft writes
+test restart_verify_business_deduplication ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+RUN case=success1600 test=restart_owner_after_timeout
+
+running 1 test
+INJECTION modified_page_hash=321a6087c1b1268544abcc2a3f684bf16a462de132987d4c25bc138db06f8747 method=host.post writes=none
+SYNTHETIC host_pid=90074 main=ThreadId(2) package=synthetic-clear hardware=0 network=0 owner_scope=alice/isolated
+LIST t_us=14215 id=checklist-first step=1 item=one done=false
+PAIR t_us=95212 id=before generation=1 capture=c-before playback=p-before duplicate_segments=denied
+RESULT t_us=127263 request=c-before sequence=1 hash=bbfYA-dPH_p9j1rcC_lbPhW_TINz__rfVGInzGxnQss
+RESULT t_us=127316 request=p-before sequence=2 hash=yNJQnPQJd8q3tAmChcH81gTekIAuFXq9906eYwVGXjk
+PAIR t_us=223223 id=interrupt generation=1 capture=c-interrupt playback=p-interrupt duplicate_segments=denied
+GATE t_us=2492299 same_owner=true worker=ThreadId(5)
+ACK t_us=2545171 kind=mute capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2598825 kind=mute confirmed=true generation=1 stop_generation=2 capture_seq=3 playback_seq=4 late=denied
+LIST t_us=2618703 id=checklist-first step=2 item=two done=false
+PAIR t_us=2699755 id=inside generation=3 capture=c-inside playback=p-inside duplicate_segments=denied
+RESULT t_us=2732695 request=c-inside sequence=5 hash=EGsIYiSk2UXq4l9744BakxqHMnAybdhosOQfce6f_3I
+RESULT t_us=2732738 request=p-inside sequence=6 hash=oq0GI8wdsyalzTfH7WHZSQkDlUeBP4lYOjhA9fgDHh4
+PAIR t_us=2829607 id=cancel generation=3 capture=c-cancel playback=p-cancel duplicate_segments=denied
+ACK t_us=2881759 kind=stop capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2933951 kind=stop confirmed=true generation=3 stop_generation=4 capture_seq=7 playback_seq=8 late=denied
+PAIR t_us=3025731 id=across generation=1 capture=c-across playback=p-across duplicate_segments=denied
+WINDOW start=2366401 first_js=2492279 inside=2492299 done=3025744 last_js=4092047 returned=4093127 pulses=3817 budget_ms=1600 unit=us
+REAL_LIMIT mode=restart-success the app threw: the script was interrupted: a call into JS exceeded its budget of 1600 ms
+Error: interrupted
+    at updateWeight (bundle.js:122:93)
+    at onChange (bundle.js:253:45)
+
+ENGINE t_us=6219009 post_error_callback=1 auto_stop=false real_held=1 writes=0
+LIST t_us=6219063 id=checklist-first step=3 item=three done=false
+RESULT t_us=6252969 request=c-across sequence=1 hash=3rU4tQy2MYsAjOZZNRMF9WbT10U94DMtW-IPoeabjEc
+RESULT t_us=6253022 request=p-across sequence=2 hash=ivMZEP-Jkrqo5NtC0tUDGUBNeZ4bgpi_iWLNybqs5eE
+VOICE t_us=6268898 pre_exit=confirmed after_engine_return=true
+HOST explicit_revoke=true failure_injected=false result=Ok(())
+HOST explicit_drop=true
+INNER denial="stale or denied"
+FENCE request=actual denied=true host_blocked=false
+INNER denial="stale or denied"
+FENCE request=queued denied=true host_blocked=false
+OWNER success: other page updated, claimed task not repeated
+LIST t_us=6390618 id=checklist-first step=4 item=four done=true
+PAIR t_us=6470644 id=after generation=1 capture=c-after playback=p-after duplicate_segments=denied
+RESULT t_us=6502689 request=c-after sequence=3 hash=85WSOT7whZyxlqUmk9LOoA-y33hLPASuVKp8rbjlYvg
+RESULT t_us=6502729 request=p-after sequence=4 hash=PbBO0yLvN2GqKlJFYQbpWsFfeDH5mX5antCEnn6Ew_w
+JOURNAL t_us=6518974 entered=1 host_error=None steps=4 capture=["mic-before", "mic-interrupt", "mic-inside", "mic-cancel", "mic-across", "mic-after"] playback=["speaker-before", "speaker-interrupt", "speaker-inside", "speaker-cancel", "speaker-across", "speaker-after"] results=["c-before", "p-before", "c-inside", "p-inside", "c-across", "p-across", "c-after", "p-after"] stopped=[(3, 4), (7, 8)] replay=0 omissions=0
+WRITES affected=0 healthy=1 apps=["com.example.n07.healthy"] claimed_once=true input_equal=true
+OWNER pid=90074 case=restart-success audit=1 queued_saved=true
+test restart_owner_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.58s
+
+RUN case=success1600 test=restart_recovery_after_timeout
+
+running 1 test
+NEW_GESTURE same content as old in-flight update, exactly one write
+RECOVERY pid=90353 failure=false blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes=1
+test restart_recovery_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.42s
+
+RUN case=success1600 test=restart_verify_business_deduplication
+
+running 1 test
+VERIFY pid=90371 old/new task claims once each, activation once, no extra draft writes
+test restart_verify_business_deduplication ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+RUN case=failure1600 test=restart_owner_after_timeout
+
+running 1 test
+INJECTION modified_page_hash=321a6087c1b1268544abcc2a3f684bf16a462de132987d4c25bc138db06f8747 method=host.post writes=none
+SYNTHETIC host_pid=90379 main=ThreadId(2) package=synthetic-clear hardware=0 network=0 owner_scope=alice/isolated
+LIST t_us=13748 id=checklist-first step=1 item=one done=false
+PAIR t_us=108473 id=before generation=1 capture=c-before playback=p-before duplicate_segments=denied
+RESULT t_us=150436 request=c-before sequence=1 hash=bbfYA-dPH_p9j1rcC_lbPhW_TINz__rfVGInzGxnQss
+RESULT t_us=150477 request=p-before sequence=2 hash=yNJQnPQJd8q3tAmChcH81gTekIAuFXq9906eYwVGXjk
+PAIR t_us=247560 id=interrupt generation=1 capture=c-interrupt playback=p-interrupt duplicate_segments=denied
+GATE t_us=2533435 same_owner=true worker=ThreadId(5)
+ACK t_us=2588090 kind=mute capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=2647540 kind=mute confirmed=true generation=1 stop_generation=2 capture_seq=3 playback_seq=4 late=denied
+LIST t_us=2668208 id=checklist-first step=2 item=two done=false
+PAIR t_us=2750147 id=inside generation=3 capture=c-inside playback=p-inside duplicate_segments=denied
+RESULT t_us=2782207 request=c-inside sequence=5 hash=EGsIYiSk2UXq4l9744BakxqHMnAybdhosOQfce6f_3I
+RESULT t_us=2782255 request=p-inside sequence=6 hash=oq0GI8wdsyalzTfH7WHZSQkDlUeBP4lYOjhA9fgDHh4
+PAIR t_us=2900199 id=cancel generation=3 capture=c-cancel playback=p-cancel duplicate_segments=denied
+ACK t_us=2948146 kind=stop capture=1 playback=0 waiting=true duplicate=denied
+ACK t_us=3011592 kind=stop confirmed=true generation=3 stop_generation=4 capture_seq=7 playback_seq=8 late=denied
+PAIR t_us=3109274 id=across generation=1 capture=c-across playback=p-across duplicate_segments=denied
+WINDOW start=2397565 first_js=2533414 inside=2533435 done=3109297 last_js=4133345 returned=4134391 pulses=3803 budget_ms=1600 unit=us
+REAL_LIMIT mode=restart-failure the app threw: the script was interrupted: a call into JS exceeded its budget of 1600 ms
+Error: interrupted
+    at updateWeight (bundle.js:122:93)
+    at onChange (bundle.js:253:45)
+
+ENGINE t_us=6262916 post_error_callback=1 auto_stop=false real_held=1 writes=0
+LIST t_us=6262989 id=checklist-first step=3 item=three done=false
+PENDING t_us=6277953 across=both after_engine_return=true
+HOST explicit_revoke=true failure_injected=true result=Err("synthetic gate failure")
+CHECKLIST owner_read_denied="host recovery required"
+HOST explicit_drop=true
+BLOCK t_us=6280499 command=mute entered=0
+BLOCK t_us=6280504 command=stop entered=0
+BLOCK t_us=6280508 command=capture entered=0
+BLOCK t_us=6280511 command=playback entered=0
+BASELINE pid=90379 t_us=6280854 normal_stop="host recovery required" active_generation=1 across=[1, 2] completed=0 auto_stop=0
+EMERGENCY t_us=6355313 trusted_owner=true pending=both settled=0 old_ack=stale
+PARTIAL t_us=6439347 capture=false playback=true duplicate=denied settled=0 gate=closed
+SETTLED t_us=6536697 receipt=StopReceipt { binding: VoiceBinding { package: "synthetic-clear", package_version: "1.0.0", capture_capability: "voice.capture", capture_interface_version: 1, playback_capability: "voice.playback", playback_interface_version: 1 }, generation: 1, stop_generation: 2, capture_sequence: Some(1), playback_sequence: Some(2) } settled=1 callbacks=0 late=denied gate=closed
+JOURNAL t_us=6536931 entered=0 host_error=Some("host recovery required") steps=3 capture=["mic-before", "mic-interrupt", "mic-inside", "mic-cancel", "mic-across"] playback=["speaker-before", "speaker-interrupt", "speaker-inside", "speaker-cancel", "speaker-across"] results=["c-before", "p-before", "c-inside", "p-inside"] stopped=[(3, 4), (7, 8), (1, 2)] replay=0 omissions=0
+AFTER_STOP page_read=denied checklist=denied start_gate=closed
+FENCE request=actual denied=true host_blocked=true
+FENCE request=queued denied=true host_blocked=true
+OWNER failure: other page denied, checklist blocked
+WRITES affected=0 healthy=0 apps=[] claimed_once=true input_equal=true
+OWNER pid=90379 case=restart-failure audit=0 queued_saved=true
+test restart_owner_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.72s
+
+RUN case=failure1600 test=restart_recovery_after_timeout
+
+running 1 test
+NEW_GESTURE same content as old in-flight update, exactly one write
+RECOVERY pid=90715 failure=true blocked then explicit recovery, old grant absent, input unchanged, task not replayed, writes=0
+test restart_recovery_after_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.42s
+
+RUN case=failure1600 test=restart_verify_business_deduplication
+
+running 1 test
+VERIFY pid=90730 old/new task claims once each, activation once, no extra draft writes
+test restart_verify_business_deduplication ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+00000001000d9650 T <pawko_album::voice_service::VoiceRuntime>::emergency_stop
+FOUND VoiceRuntime::emergency_stop
+00000001000e6f5c T <core::option::Option<&pawko_album::voice_service::WaitingStop>>::map::<&pawko_album::voice_service::StopTicket, <pawko_album::voice_service::VoiceRuntime>::acknowledge_stop::{closure#0}::{closure#0}>
+FOUND VoiceRuntime::acknowledge_stop
+00000001000e9fb0 T <core::result::Result<(), ()>>::map_err::<pawko_album::voice_service::Error, <pawko_album::voice_service::VoiceRuntime>::with_lock<alloc::string::String, <pawko_album::voice_service::VoiceRuntime>::play_segment::{closure#
+FOUND VoiceRuntime::play_segment
+00000001000e2468 T <pawko_album::checklist::Checklist>::step
+FOUND Checklist::step
+0000000100034fd4 t <pawko_personal_shared::exclusive::ExclusiveHost>::execute::<core::option::Option<alloc::vec::Vec<u8>>, resource_limit::offline_n08::start::{closure#0}>
+FOUND ExclusiveHost::execute
+adler2 v2.0.1
+aead v0.6.1
+aead v0.6.1 (*)
+aes v0.9.3
+aes v0.9.3 (*)
+aes-gcm v0.11.1
+aes-kw v0.3.1
+ahash v0.8.15
+aho-corasick v1.1.5
+aho-corasick v1.1.5 (*)
+alloc-no-stdlib v3.0.0
+alloc-stdlib v0.3.0
+alloc-stdlib v0.3.0 (*)
+allocator-api2 v0.2.21
+ambient-authority v0.0.2
+annotate-snippets v0.12.17
+anstyle v1.0.14
+anyhow v1.0.104
+append-only-vec v0.1.10
+arc-swap v1.9.3
+arc-swap v1.9.3 (*)
+arcstr v1.2.0
+arraydeque v0.5.1
+arrayref v0.3.9
+arrayvec v0.7.8
+async-lock v3.4.2
+async-scoped v0.9.0
+autocfg v1.5.1
+base-encode v0.3.1
+base16ct v1.0.0
+base62 v2.2.6
+base64 v0.22.1
+base64 v0.23.1
+base64-simd v0.8.0
+base64-simd v0.8.0 (*)
+base64ct v1.8.3
+bincode v1.3.3
+bit-set v0.10.0
+bit-set v0.8.0
+bit-vec v0.8.0
+bit-vec v0.9.1
+bitflags v1.3.2
+bitflags v2.13.2
+bitflags v2.13.2 (*)
+blake3 v1.8.7
+block-buffer v0.10.4
+block-buffer v0.12.1
+block-buffer v0.12.1 (*)
+block-padding v0.4.2
+brotli v9.1.3
+brotli-decompressor v6.4.0
+bstr v1.13.1
+bumpalo v3.20.3
+bytecount v0.6.9
+bytemuck v1.25.2
+bytemuck v1.25.2 (*)
+bytemuck_derive v1.12.1 (proc-macro)
+bytemuck_derive v1.12.1 (proc-macro) (*)
+byteorder v1.5.0
+byteorder-lite v0.1.0
+bytes v1.12.1
+cap-primitives v4.0.3
+cap-std v4.0.3
+castaway v0.2.4
+cbc v0.2.1
+cc v1.8.0
+cc v1.8.0 (*)
+cfg_aliases v0.2.2
+cfg-if v1.0.5
+chacha20 v0.10.2
+chacha20 v0.10.2 (*)
+chacha20poly1305 v0.11.0
+chrono v0.4.45
+cipher v0.5.2
+cipher v0.5.2 (*)
+cmov v0.5.4
+cobs v0.3.0
+codespan-reporting v0.13.1
+color_quant v1.1.0
+compact_str v0.10.0
+compact_str v0.10.0 (*)
+concurrent_lru v0.2.0
+const-oid v0.10.2
+constant_time_eq v0.4.2
+convert_case v0.12.0
+core-foundation v0.10.1
+core-foundation v0.10.1 (*)
+core-foundation-sys v0.8.7
+cow-utils v0.1.3
+cpubits v0.1.1
+cpufeatures v0.2.17
+cpufeatures v0.2.17 (*)
+cpufeatures v0.3.1
+cpufeatures v0.3.1 (*)
+crc32c v0.6.8
+crc32fast v1.5.2
+crc32fast v1.5.2 (*)
+crossbeam-channel v0.5.17
+crossbeam-channel v0.5.17 (*)
+crossbeam-deque v0.8.8
+crossbeam-deque v0.8.8 (*)
+crossbeam-epoch v0.9.21
+crossbeam-utils v0.8.23
+crypto-bigint v0.7.12
+crypto-bigint v0.7.12 (*)
+crypto-common v0.1.7
+crypto-common v0.2.2
+crypto-common v0.2.2 (*)
+crypto-primes v0.7.2
+cshake v0.2.1
+ctr v0.10.1
+ctr v0.10.1 (*)
+ctutils v0.4.9
+ctutils v0.4.9 (*)
+curve25519-dalek v5.1.0
+curve25519-dalek v5.1.0 (*)
+dashmap v6.2.1
+dashmap v6.2.1 (*)
+data-encoding v2.11.1
+data-url v0.3.2
+der v0.8.2
+der v0.8.2 (*)
+der_derive v0.8.0 (proc-macro)
+derive_more v2.1.1
+derive_more v2.1.1 (*)
+derive_more-impl v2.1.1 (proc-macro)
+digest v0.10.7
+digest v0.10.7 (*)
+digest v0.11.3
+digest v0.11.3 (*)
+displaydoc v0.2.7 (proc-macro)
+displaydoc v0.2.7 (proc-macro) (*)
+dragonbox_ecma v0.1.12
+dunce v1.0.5
+ecdsa v0.17.1
+ecdsa v0.17.1 (*)
+ed25519 v3.0.0
+ed25519-dalek v3.0.0
+ed25519-dalek v3.0.0 (*)
+either v1.19.0
+elliptic-curve v0.14.3
+elliptic-curve v0.14.3 (*)
+encoding_rs v0.8.44
+encoding_rs_io v0.1.8
+endian-type v0.2.0
+env_filter v2.0.0
+equivalent v1.0.3
+errno v0.3.14
+escape-simd v0.1.0
+event-listener v5.4.2
+event-listener v5.4.2 (*)
+event-listener-strategy v0.5.4
+fallible-iterator v0.3.0
+fallible-streaming-iterator v0.1.9
+fancy-regex v0.16.2
+fast-glob v1.1.2
+fast-glob v1.1.2 (*)
+fastrand v2.5.0
+fdeflate v0.3.7
+fearless_simd v1.4.0
+ff v0.14.0
+ff v0.14.0 (*)
+filetime v0.2.29
+filetime v0.2.29 (*)
+filtra v0.1.1
+filtra v0.1.1 (*)
+filtra_core v0.1.1
+filtra_core v0.1.1 (*)
+filtra_kernels v0.1.1
+filtra_types v0.1.1
+find-msvc-tools v0.1.14
+fixedbitset v0.5.7
+flate2 v1.1.10
+flate2 v1.1.10 (*)
+float-cmp v0.10.0
+float-cmp v0.9.0
+fnv v1.0.7
+foldhash v0.1.5
+foldhash v0.2.0
+font-types v0.12.7
+fontdb v0.24.0
+form_urlencoded v1.2.3
+form_urlencoded v1.2.3 (*)
+fs-set-times v0.20.3
+futf v0.1.5
+futures v0.3.34
+futures v0.3.34 (*)
+futures-channel v0.3.34
+futures-channel v0.3.34 (*)
+futures-core v0.3.34
+futures-executor v0.3.34
+futures-io v0.3.34
+futures-macro v0.3.34 (proc-macro)
+futures-sink v0.3.34
+futures-task v0.3.34
+futures-util v0.3.34
+futures-util v0.3.34 (*)
+generic-array v0.14.7
+generic-array v0.14.7 (*)
+getrandom v0.2.17
+getrandom v0.3.4
+getrandom v0.3.4 (*)
+getrandom v0.4.4
+getrandom v0.4.4 (*)
+ghash v0.6.0
+gif v0.14.2
+gif v0.14.2 (*)
+glob v0.3.4
+globset v0.4.21
+globwalk v0.8.1
+globwalk v0.8.1 (*)
+granit-parser v1.3.0
+group v0.14.0
+group v0.14.0 (*)
+half v2.7.1
+half v2.7.1 (*)
+halfbrown v0.4.0
+halfbrown v0.4.0 (*)
+harfrust v0.16.2
+hashbrown v0.14.5
+hashbrown v0.14.5 (*)
+hashbrown v0.15.5
+hashbrown v0.15.5 (*)
+hashbrown v0.16.1
+hashbrown v0.17.1
+hashbrown v0.17.1 (*)
+hashlink v0.9.1
+heck v0.5.0
+hex-simd v0.8.0
+hkdf v0.13.0
+hkdf v0.13.0 (*)
+hmac v0.13.0
+hmac v0.13.0 (*)
+hmac-sha1-compact v1.1.8
+html5ever v0.27.0
+html5ever v0.27.0 (*)
+http v1.5.0
+http v1.5.0 (*)
+httparse v1.10.1
+httpdate v1.0.3
+hybrid-array v0.4.15
+hybrid-array v0.4.15 (*)
+iana-time-zone v0.1.65
+icu_collections v2.3.0
+icu_collections v2.3.0 (*)
+icu_locale_core v2.3.0
+icu_locale_core v2.3.0 (*)
+icu_locale_fallback v2.3.0
+icu_locale_fallback_data v2.3.0
+icu_normalizer v2.3.0
+icu_normalizer v2.3.0 (*)
+icu_normalizer_data v2.3.0
+icu_properties v2.3.0
+icu_properties_data v2.3.0
+icu_provider v2.3.1
+icu_provider v2.3.1 (*)
+icu_segmenter v2.3.0
+icu_segmenter_data v2.3.0
+idna v1.1.0
+idna_adapter v1.2.2
+ignore v0.4.34
+image-webp v0.2.4
+imagesize v0.15.0
+imara-diff v0.2.0
+indexmap v2.14.2
+indexmap v2.14.2 (*)
+infer v0.22.0
+inout v0.2.5
+inout v0.2.5 (*)
+io-extras v0.19.0
+io-extras v0.19.0 (*)
+io-lifetimes v2.0.4
+io-lifetimes v3.0.1
+ipnet v2.12.2
+itertools v0.11.0
+itertools v0.15.0
+itertools v0.15.0 (*)
+itoa v1.0.18
+jiff-tzdb v1.0.0
+jobserver v0.1.35
+json-escape-simd v3.1.2
+json-escape-simd v3.1.2 (*)
+json-strip-comments v3.1.2
+keccak v0.2.2
+keccak v0.2.2 (*)
+kurbo v0.13.1
+kurbo v0.13.1 (*)
+lazy_static v1.5.1
+lazy-regex v3.6.2
+lazy-regex-proc_macros v3.6.2 (proc-macro)
+libc v0.2.192
+libm v0.2.16
+libsqlite3-sys v0.30.1
+litemap v0.8.3
+lock_api v0.4.14
+lock_api v0.4.14 (*)
+log v0.4.34
+mac v0.1.1
+markdown v1.0.0
+markup5ever v0.12.1
+markup5ever v0.12.1 (*)
+markup5ever_rcdom v0.3.0
+maybe-owned v0.3.4
+md-5 v0.11.0
+memchr v2.8.3
+memmap2 v0.9.12
+mime v0.3.17
+miniz_oxide v0.8.9
+miniz_oxide v0.9.1
+miniz_oxide v0.9.1 (*)
+mio v1.2.4
+multiversion_no_op v1.0.0 (proc-macro)
+naga v30.0.2
+naga-types v30.0.2
+new_debug_unreachable v1.0.6
+nibble_vec v0.1.0
+nix v0.31.3
+nodejs-built-in-modules v1.0.0
+nohash-hasher v0.2.0
+nom v8.0.0
+nonmax v0.5.5
+normpath v1.5.2
+nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base)
+nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base) (*)
+nsh-bundler v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-bundler)
+nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core)
+nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core) (*)
+nsh-dev v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-dev)
+nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine)
+nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine) (*)
+nsh-i18n v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-i18n)
+nsh-i18n v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-i18n) (*)
+nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js)
+nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js) (*)
+nsh-macros v0.11.1 (proc-macro) (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-macros)
+nsh-package v0.11.1
+nsh-package v0.11.1 (*)
+nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package)
+nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package) (*)
+nsh-personal-offline-model v0.1.0 (JOB/personal/evidence/task-d4c94dd59161/native)
+nsh-testing v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing)
+nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater)
+nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater) (*)
+nu-ansi-term v0.50.3
+num-bigint v0.5.1
+num-bigint v0.5.1 (*)
+num-integer v0.1.47
+num-traits v0.2.19
+num-traits v0.2.19 (*)
+objc2 v0.6.5
+objc2 v0.6.5 (*)
+objc2-core-foundation v0.3.2
+objc2-encode v4.1.0
+objc2-io-surface v0.3.2
+once_cell v1.21.4
+onig v6.5.3
+onig_sys v69.9.3
+ordered-float v5.5.1
+outref v0.5.2
+oxc v0.153.0
+oxc v0.153.0 (*)
+oxc_allocator v0.153.0
+oxc_allocator v0.153.0 (*)
+oxc_ast v0.153.0
+oxc_ast v0.153.0 (*)
+oxc_ast_macros v0.153.0 (proc-macro)
+oxc_ast_macros v0.153.0 (proc-macro) (*)
+oxc_ast_visit v0.153.0
+oxc_ast_visit v0.153.0 (*)
+oxc_codegen v0.153.0
+oxc_compat v0.153.0
+oxc_compat v0.153.0 (*)
+oxc_data_structures v0.153.0
+oxc_data_structures v0.153.0 (*)
+oxc_diagnostics v0.153.0
+oxc_diagnostics v0.153.0 (*)
+oxc_ecmascript v0.153.0
+oxc_ecmascript v0.153.0 (*)
+oxc_estree v0.153.0
+oxc_estree v0.153.0 (*)
+oxc_index v5.0.0
+oxc_index v5.0.0 (*)
+oxc_isolated_declarations v0.153.0
+oxc_mangler v0.153.0
+oxc_mangler v0.153.0 (*)
+oxc_minifier v0.153.0
+oxc_parser v0.153.0
+oxc_parser v0.153.0 (*)
+oxc_regular_expression v0.153.0
+oxc_regular_expression v0.153.0 (*)
+oxc_resolver v11.24.3
+oxc_resolver v11.24.3 (*)
+oxc_semantic v0.153.0
+oxc_semantic v0.153.0 (*)
+oxc_sourcemap v9.0.0
+oxc_sourcemap v9.0.0 (*)
+oxc_span v0.153.0
+oxc_span v0.153.0 (*)
+oxc_str v0.153.0
+oxc_str v0.153.0 (*)
+oxc_syntax v0.153.0
+oxc_syntax v0.153.0 (*)
+oxc_transformer v0.153.0
+oxc_transformer v0.153.0 (*)
+oxc_transformer_plugins v0.153.0
+oxc_traverse v0.153.0
+oxc_traverse v0.153.0 (*)
+oxc-browserslist v5.0.1
+p256 v0.14.0
+p384 v0.14.0
+p521 v0.14.1
+parking_lot v0.12.5
+parking_lot_core v0.9.12
+parking_lot_core v0.9.12 (*)
+pathdiff v0.2.3
+pawko-album v0.3.0 (JOB/shared/album)
+pawko-personal-shared v0.1.0 (JOB/personal/shared)
+pawko-personal-trust v0.1.0 (JOB/personal/trust)
+pawko-personal-trust v0.1.0 (JOB/personal/trust) (*)
+pbkdf2 v0.13.0
+pem-rfc7468 v1.0.0
+percent-encoding v2.3.2
+petgraph v0.8.3
+phf v0.11.3
+phf v0.14.0
+phf v0.14.0 (*)
+phf_codegen v0.11.3
+phf_generator v0.11.3
+phf_generator v0.11.3 (*)
+phf_generator v0.14.0
+phf_macros v0.14.0 (proc-macro)
+phf_shared v0.11.3
+phf_shared v0.11.3 (*)
+phf_shared v0.14.0
+phf_shared v0.14.0 (*)
+pico-args v0.5.0
+pin-project v1.1.13
+pin-project-internal v1.1.13 (proc-macro)
+pin-project-lite v0.2.17
+pkcs1 v0.8.0-rc.5
+pkcs8 v0.11.0
+pkcs8 v0.11.0 (*)
+pkg-config v0.3.34
+png v0.18.1
+pnp v0.12.12
+poly1305 v0.9.1
+polycool v0.4.0
+polyval v0.7.3
+postcard v1.1.3
+potential_utf v0.1.6
+potential_utf v0.1.6 (*)
+ppv-lite86 v0.2.21
+precomputed-hash v0.1.1
+primefield v0.14.0
+primefield v0.14.0 (*)
+primeorder v0.14.0
+primeorder v0.14.0 (*)
+proc-macro-crate v3.5.0
+proc-macro2 v1.0.107
+proc-macro2 v1.0.107 (*)
+quick-error v2.0.1
+quickjs-jit v0.15.3
+quickjs-jit v0.15.3 (*)
+quickjs-jit-core v0.15.3
+quickjs-jit-macro v0.15.3 (proc-macro)
+quickjs-jit-stdlib v0.15.3
+quickjs-jit-sys v0.15.3
+quickjs-jit-sys v0.15.3 (*)
+quote v1.0.47
+quote v1.0.47 (*)
+radix_trie v0.3.0
+rand v0.10.3
+rand v0.10.3 (*)
+rand v0.8.8
+rand v0.9.5
+rand_chacha v0.9.0
+rand_core v0.10.1
+rand_core v0.6.4
+rand_core v0.9.5
+rand_core v0.9.5 (*)
+rayon v1.12.0
+rayon v1.12.0 (*)
+rayon-core v1.13.0
+read-fonts v0.47.0
+read-fonts v0.47.0 (*)
+regex v1.13.1
+regex v1.13.1 (*)
+regex-automata v0.4.18
+regex-automata v0.4.18 (*)
+regex-cursor v0.1.5
+regex-syntax v0.8.11
+regress v0.12.0
+regress v0.12.0 (*)
+relative-path v2.0.2
+resvg v0.51.0
+resvg v0.51.0 (*)
+rfc6979 v0.6.0
+rgb v0.8.53
+ring v0.17.14
+ring v0.17.14 (*)
+rolldown v1.2.13
+rolldown_common v1.2.13
+rolldown_common v1.2.13 (*)
+rolldown_dev_common v1.2.13
+rolldown_devtools v1.2.13
+rolldown_devtools v1.2.13 (*)
+rolldown_devtools_action v1.2.13
+rolldown_devtools_action v1.2.13 (*)
+rolldown_ecmascript v1.2.13
+rolldown_ecmascript v1.2.13 (*)
+rolldown_ecmascript_utils v1.2.13
+rolldown_error v1.2.13
+rolldown_error v1.2.13 (*)
+rolldown_fs v1.2.13
+rolldown_fs v1.2.13 (*)
+rolldown_plugin v1.2.13
+rolldown_plugin v1.2.13 (*)
+rolldown_plugin_asset_module v1.2.13
+rolldown_plugin_chunk_import_map v1.2.13
+rolldown_plugin_copy_module v1.2.13
+rolldown_plugin_data_url v1.2.13
+rolldown_plugin_hmr v1.2.13
+rolldown_plugin_lazy_compilation v1.2.13
+rolldown_plugin_oxc_runtime v1.2.13
+rolldown_plugin_utils v1.2.13
+rolldown_plugin_utils v1.2.13 (*)
+rolldown_resolver v1.2.13
+rolldown_resolver v1.2.13 (*)
+rolldown_sourcemap v1.2.13
+rolldown_sourcemap v1.2.13 (*)
+rolldown_std_utils v1.2.13
+rolldown_std_utils v1.2.13 (*)
+rolldown_tracing v1.2.13
+rolldown_tracing v1.2.13 (*)
+rolldown_utils v1.2.13
+rolldown_utils v1.2.13 (*)
+rolldown-ariadne v0.6.0
+ropey v1.6.1
+ropey v1.6.1 (*)
+roxmltree v0.21.3
+roxmltree v0.21.3 (*)
+rsa v0.10.0-rc.19
+rusqlite v0.32.1
+rusqlite v0.32.1 (*)
+rust-i18n v4.2.4
+rust-i18n-macro v4.2.4 (proc-macro)
+rust-i18n-support v4.2.4
+rust-i18n-support v4.2.4 (*)
+rustc_version v0.4.1
+rustc_version v0.4.1 (*)
+rustc-hash v1.1.0
+rustc-hash v2.1.3
+rustix v1.1.6
+rustix v1.1.6 (*)
+rustls v0.23.46
+rustls v0.23.46 (*)
+rustls-pki-types v1.15.1
+rustls-pki-types v1.15.1 (*)
+rustls-platform-verifier v0.7.1
+rustls-platform-verifier v0.7.1 (*)
+rustls-webpki v0.103.17
+rustversion v1.0.23 (proc-macro)
+ryu v1.0.23
+same-file v1.0.6
+scopeguard v1.2.0
+sec1 v0.8.1
+security-framework v3.7.0
+security-framework-sys v2.17.0
+security-framework-sys v2.17.0 (*)
+self_cell v1.3.0
+semver v1.0.28
+seq-macro v0.3.6 (proc-macro)
+serde v1.0.229
+serde v1.0.229 (*)
+serde_core v1.0.229
+serde_derive v1.0.229 (proc-macro)
+serde_derive v1.0.229 (proc-macro) (*)
+serde_json v1.0.154
+serde_json v1.0.154 (*)
+serde_spanned v0.6.9
+serde_spanned v0.6.9 (*)
+serde-saphyr v1.3.0
+sha1 v0.10.7
+sha1 v0.11.0
+sha1 v0.11.0 (*)
+sha2 v0.10.9
+sha2 v0.10.9 (*)
+sha2 v0.11.1
+sha2 v0.11.1 (*)
+sha3 v0.12.0
+shake v0.1.0
+sharded-slab v0.1.7
+shlex v2.0.1
+signature v3.0.0
+signature v3.0.0 (*)
+simd-adler32 v0.3.10
+simd-json v0.18.1
+simd-json v0.18.1 (*)
+simdutf8 v0.1.5
+simplecss v0.2.2
+simplecss v0.2.2 (*)
+siphasher v1.0.4
+skrifa v0.50.0
+skrifa v0.50.0 (*)
+slab v0.4.12
+slotmap v1.1.1
+smallvec v1.16.3
+smallvec v1.16.3 (*)
+smawk v0.3.3
+socket2 v0.6.5
+spki v0.8.1
+spki v0.8.1 (*)
+sponge-cursor v0.1.0
+stable_deref_trait v1.2.1
+static_assertions v1.1.0
+str_indices v0.4.4
+strict-num v0.1.1
+strict-num v0.1.1 (*)
+string_cache v0.8.9
+string_cache_codegen v0.5.4
+string_wizard v1.2.13
+string_wizard v1.2.13 (*)
+subtle v2.6.1
+sugar_path v3.0.0
+sugar_path v3.0.0 (*)
+svgtypes v0.16.2
+svgtypes v0.16.2 (*)
+syn v2.0.119
+syn v2.0.119 (*)
+syn v3.0.9
+syn v3.0.9 (*)
+synstructure v0.14.0
+synstructure v0.14.0 (*)
+syntect v5.3.0
+syntect v5.3.0 (*)
+taffy v0.17.0
+tar v0.4.46
+tendril v0.4.3
+tendril v0.4.3 (*)
+termcolor v1.4.1
+textwrap v0.16.4
+thiserror v2.0.21
+thiserror v2.0.21 (*)
+thiserror-impl v2.0.21 (proc-macro)
+thread_local v1.1.10
+tiny-skia v0.12.0
+tiny-skia-path v0.12.0
+tiny-skia-path v0.12.0 (*)
+tinystr v0.8.4
+tinystr v0.8.4 (*)
+tinyvec v1.13.3
+tokio v1.53.3
+tokio v1.53.3 (*)
+tokio-macros v2.7.2 (proc-macro)
+tokio-rustls v0.26.6
+tokio-tungstenite v0.28.0
+tokio-tungstenite v0.28.0 (*)
+toml v0.8.23
+toml_datetime v0.6.11
+toml_datetime v0.6.11 (*)
+toml_datetime v1.1.2+spec-1.1.0
+toml_edit v0.22.27
+toml_edit v0.25.17+spec-1.1.0
+toml_parser v1.1.5+spec-1.1.0
+toml_write v0.1.2
+tracing v0.1.44
+tracing v0.1.44 (*)
+tracing-attributes v0.1.31 (proc-macro)
+tracing-core v0.1.36
+tracing-core v0.1.36 (*)
+tracing-serde v0.2.0
+tracing-subscriber v0.3.23
+tracing-subscriber v0.3.23 (*)
+triomphe v0.1.17
+ts-rs v12.0.1
+ts-rs-macros v12.0.1 (proc-macro)
+tungstenite v0.28.0
+tungstenite v0.30.0
+two-face v0.4.5
+typed-path v0.13.0
+typedmap v0.6.0
+typenum v1.20.1
+unicode-bidi v0.3.18
+unicode-id v0.3.7
+unicode-id-start v1.5.0
+unicode-ident v1.0.27
+unicode-linebreak v0.1.5
+unicode-properties v0.1.5
+unicode-script v0.5.9
+unicode-segmentation v1.13.3
+unicode-vo v0.1.0
+unicode-width v0.2.2
+unicode-xid v0.2.6
+universal-hash v0.6.1
+universal-hash v0.6.1 (*)
+untrusted v0.9.0
+ureq v3.5.2
+ureq v3.5.2 (*)
+ureq-proto v0.7.1
+url v2.5.9
+url v2.5.9 (*)
+usvg v0.51.0
+utf-8 v0.7.6
+utf8_iter v1.0.4
+utf8-zero v0.8.1
+uuid v1.28.0
+value-trait v0.12.2
+vcpkg v0.2.15
+version_check v0.9.5
+vfs v0.13.0
+vsimd v0.8.0
+vte v0.15.0
+walkdir v2.5.0
+walkdir v2.5.0 (*)
+webpki-roots v0.26.11
+webpki-roots v1.0.12
+webpki-roots v1.0.12 (*)
+weezl v0.1.12
+winnow v0.7.15
+winnow v1.0.4
+wnaf v0.14.1
+writeable v0.6.4
+wuff v0.2.10
+wuff v0.2.10 (*)
+x25519-dalek v3.0.0
+xml5ever v0.18.1
+xmlwriter v0.1.0
+xxhash-rust v0.8.19
+yansi v1.0.1
+yoke v0.8.3
+yoke v0.8.3 (*)
+yoke-derive v0.8.4 (proc-macro)
+zerocopy v0.8.63
+zerocopy v0.8.63 (*)
+zerocopy-derive v0.8.63 (proc-macro)
+zerofrom v0.1.8
+zerofrom v0.1.8 (*)
+zerofrom-derive v0.1.8 (proc-macro)
+zeroize v1.9.1
+zerotrie v0.2.5
+zerotrie v0.2.5 (*)
+zerovec v0.11.8
+zerovec v0.11.8 (*)
+zerovec-derive v0.11.6 (proc-macro)
+zip v9.4.1
+zlib-rs v0.6.8
+zmij v1.0.23
+zopfli v0.8.4
+zstd v0.14.3
+zstd v0.14.3 (*)
+zstd-safe v8.2.0
+zstd-sys v2.1.2+zstd.1.5.7
+zune-core v0.5.3
+zune-jpeg v0.5.15
+SYNTAX sha256 ea0da56d0446cefc5df95e277ce25d1d1b2ada6d143946d12493bcfe93134fe5 embedded_bytes 921717
+METADATA syntax gradle
+METADATA syntax Java Server Page (JSP)
+METADATA syntax Java
+METADATA syntax java
+METADATA syntax Javadoc
+METADATA syntax javadoc_block_tag_terminator
+METADATA syntax Java Properties
+METADATA syntax Kotlin
+METADATA syntax java
+METADATA component_doc `name` (Swift `NshAppView.register(component:)`, Java
+SCAN tree rows=    1775 java_hits=0
+SCAN images rows=    9802 java_hits=0
+SCAN symbols rows=  501234 java_hits=0
+SCAN linked rows=       9 java_hits=0
+SCAN strings rows=   73179 runtime_hits=0 generic_hits_above
+failure-restart_owner_after_timeout PID 89755 TEXT /private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925
+failure1600-restart_owner_after_timeout PID 90379 TEXT /private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925
+success-restart_owner_after_timeout PID 89501 TEXT /private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925
+success1600-restart_owner_after_timeout PID 90074 TEXT /private/tmp/pawko-n07-voice.LHDtJw35/target/debug/deps/resource_limit-8b525ffb6fb67925
+ 443 build
+   2 call-call_budget_isolates_personal_page
+   2 exit-trusted_exit_fences_timed_out_page
+   1 failure-restart_owner_after_timeout
+   1 failure-restart_recovery_after_timeout
+   1 failure-restart_verify_business_deduplication
+   1 failure1600-restart_owner_after_timeout
+   1 failure1600-restart_recovery_after_timeout
+   1 failure1600-restart_verify_business_deduplication
+   2 memory-memory_limit_isolates_personal_page
+   2 nodes-node_limit_isolates_personal_page
+   2 spoof-forged_budget_error_is_not_a_trusted_signal
+   1 success-restart_owner_after_timeout
+   1 success-restart_recovery_after_timeout
+   1 success-restart_verify_business_deduplication
+   2 success1600-restart_owner_after_timeout
+   1 success1600-restart_recovery_after_timeout
+   1 success1600-restart_verify_business_deduplication
+build PID 83648 PPID 83646 COMM (cargo)
+build PID 83648 PPID 83646 COMM cargo
+build PID 83657 PPID 83648 COMM (rustc)
+build PID 83675 PPID 83648 COMM (rustc)
+build PID 83676 PPID 83648 COMM /Users/gouzi/.ru
+build PID 83648 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 83712 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 85577 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 89139 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+e98cc88c924ef6b32a1c86f4b5a09cbdbbc514cfed58473e7487f447f01ada5d  /private/tmp/pawko-n07-voice.LHDtJw35/images
+(ar)
+(build-script-bu
+(cargo)
+(cc)
+(clang)
+(ld)
+(resource_limit-
+(rust-objcopy)
+(rustc)
+(sandbox-exec)
+/Applications/Xc
+/private/tmp/paw
+/Users/gouzi/.ru
+<defunct>
+cargo
+N07_OFFLINE_OK

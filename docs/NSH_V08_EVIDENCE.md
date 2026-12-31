@@ -1250,9 +1250,19 @@ Personal verification now rejects certificates outside their current validity wi
 
 [The anchored migration tests](../personal/evidence/task-bbd8f586b029/RESULTS.md) preserve authenticated prior request IDs, reject missing or uncertain migration state, and detect an older whole-SQLite snapshot against a separately retained synthetic anchor. The `ReplayAnchor` interface requires platform-protected, rollback-resistant storage and a complete authenticated migration history; the test file is not such a platform implementation, and this is not a protected version-floor test.
 
+### P07: durable mock decisions and live split gestures in one installation
+
+[Five signed-page processes](../personal/evidence/task-030812f8e2e8/RESULTS.md) combined the fixed test authenticator, replay anchor and original synthetic output sink with a signed Headless page on the same exclusive owner. The six local refusal and regrant checks produced zero restricted files. Each gesture produced one actual update, one audited SQLite draft change and a rendered total of 300.00. A separate fresh confirmation created one file. Reopening and duplicate IDs added none. The final host-wide failure denied a real update and preserved the draft. Voice commands, real system permissions, protected storage and production integration remain open.
+
+### P07: same-owner synthetic pause and resume callbacks
+
+[Directed P07 replay](../personal/evidence/task-8f9bc62928ca/RESULTS.md) links the built-in text capture callback to the fixed D04 scripted command parser and its progress fixture only in the isolated host. Across six local refusal or regrant cases, twelve commands paused or advanced the modeled album and restricted writes stayed at zero. The fresh confirmed request wrote one file. The closed authority gate denied ordinary callbacks and draft updates even after both simulated acknowledgements settled one emergency stop. The personal app has no production route from voice capture to command dispatch.
+
 ### P05: experimental memory in a synthetic personal host
 
 [The personal P05 evidence](../personal/evidence/task-51a2f6b7c8dd/RESULTS.md) composes the fixed shared `950cd0b` experimental memory protocol with a personal `ExclusiveHost`: known switch failure preserves the confirmed preference, unknown commit requires reconciliation, and deleted/revoked or unauthorized records do not reappear through reopen and provider rollback. Torn test-anchor updates remain blocked. The independently protected platform anchor, real identity and permissions, and production memory integration are not verified.
+
+[Cross-process personal P05 replay](../personal/evidence/task-3fe00792d15f/RESULTS.md) pins the personal host at `80b25f6` and experimental memory at `fa2fa46`. Four cancelled requests published zero times. Four committed requests had one receipt each and no recovery writes. The independent personal split task completed in all eight installations. The test host simulates grant epochs and protected storage. Production authorization, rollback protection and device recovery remain open.
 
 ### N07: real NSH node quota in an isolated personal host
 
@@ -1278,6 +1288,14 @@ Personal verification now rejects certificates outside their current validity wi
 
 [The personal operation evidence](../personal/evidence/task-121b7c5185e0/RESULTS.md) retries existing task and activation IDs across three processes without duplicate claim or activation, and a distinct task ID with the same prompt is claimed once. A new real split-page gesture with the same content as an old in-flight update writes once; the page has no durable update ID or old-operation replay entry, so rebinding old payloads to fresh authority remains outside the established boundary.
 
+### N07: synthetic voice and checklist during a live JS interruption
+
+[Personal host replay](../personal/evidence/task-4a9c763eba4c/RESULTS.md) uses the archived N07 and P05 rows and tests 17 offline phases. Four JS loops bracket both route acknowledgements for mute and stop and the second checklist step. The engine still ran a fresh gesture before explicit revocation and exit. The held update and a queued copy wrote nothing. A successful local fence let the other page write once, completed the checklist and stored a new pair of synthetic results. A failed authority write blocked all work through that owner, including the four synthetic control probes. Test-only voice wiring, simulated receipts and text markers leave real audio, automatic shutdown and platform controls open.
+
+[Emergency stop with both routes pending](../personal/evidence/task-8d856c7d625c/RESULTS.md) leaves capture and playback outstanding through the failed authority write. The ordinary stop was denied while both routes were still active. The isolated Rust owner called the existing emergency stop, waited for two simulated acknowledgements in either order and recorded one stop. The global fence stayed closed. Production controls, hardware receipts and checklist continuity under a global fence remain open.
+
+[Owner exit during emergency stop](../personal/evidence/task-4b1ca0b5e24a/RESULTS.md) records zero, capture-only, playback-only and both simulated receipts at process exit. Fresh owners acquired the same installation before and after explicit authority recovery. No voice or business data replay was observed. Only the complete control has a final stop for this pair. The isolated owner cannot recover the old waiting ticket or establish physical release.
+
 ### N08: offline local title and simulated revision recovery
 
 [The N08 personal evidence and Android handoff](../personal/evidence/task-143a74a0d736/RESULTS.md) verify a signed cached page in one isolated installation, preserve host-owned local title and input through real Headless callbacks and reopen, and queue a revision while IP networking is denied. A simulated builder-available phase claims and enables a separately approved hand-prepared signed candidate once; this is not a device reconnect, model run, phone build, native title display or direct package AppView test.
@@ -1296,7 +1314,7 @@ Personal verification now rejects certificates outside their current validity wi
 
 ### 事项 100：最新逐项证据索引
 
-[个人侧、Mac 隔离实窗与 Android 模拟器逐项索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md) 固定个人基线 `9e709d9`，只读核对 Mac `7264055` 与 Android `bed84ef`，区分同包独立安装、真实模型、人工转译、模拟授权及未验的真机/跨端事项。
+[事项 100 当前逐项验收](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md#current-acceptance)从个人 `7f5ae6f` 核对 N01–N08 与个人侧 P05、P07、P09。固定 Mac 实窗、Android AVD 和历史真机记录分别归位，其中 Android N07 来自 `ca7d3c0f` 已完成的同 PID 合成控制与实际 SDK 超限记录。双端同场、首败与未验项按用例列明。
 
 ### P09: real Headless call-handler teardown (not event subscriptions)
 
@@ -1375,6 +1393,26 @@ In the [main installation](../personal/evidence/task-52b471f4a7ed/observed/insta
 
 The [wrong-request control](../personal/evidence/task-70ef976bdaa5/observed/boundary-list_mix.txt) supplied a fresh preview ticket, a compliant package, its matching digest and an old request ID. Ordinary preview recorded the candidate under the old ID. The control had zero enable grants and zero additional activations. The [trusted host contract](../personal/shared/README.md#L31) places source-to-request binding on the caller. Human refusal, per-draft cancellation, physical reconnect and device uninstall remain open. [Current acceptance](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md)
 
+### N08 / P09 ordinary draft delivery in the isolated host
+
+[Host binding and offline replay](../personal/evidence/task-94be3b354c1f/RESULTS.md) reproduce the preceding 40aca4b result and reject both stale IDs before candidate writes. The selected draft and independent builder receipts permit distinct requests with identical task and source. Eight missing or inconsistent record checks preserved the snapshots. Separate simulated approval enabled build 4 once across reopen. [Before](../personal/evidence/task-94be3b354c1f/observed/before.json) · [After](../personal/evidence/task-94be3b354c1f/observed/readback.json) · [Session control](../personal/evidence/task-94be3b354c1f/observed/chat-list_chat_repeat.txt). The native test host owns this check. Platform integration and protected build storage remain open.
+
+### Shared test coverage and ordinary draft callers
+
+[Offline replay and call sites](../personal/evidence/task-914e5052f3d6/RESULTS.md) account for the five library skips and the separate version fence integration test. All six passed by exact name in both configurations. The isolated host rejected mismatched deliveries and activated the selected build once after simulated approval. The review found one ordinary selection flow using the host check. Production integration remains open.
+
+### N03 同一签名包的个人隔离双安装
+
+[个人 Headless 复测](../personal/evidence/task-c27104ec9971/RESULTS.md)使用同一份现签固定分账页，四个页面进程各自核权。A 先保存重命名的草稿，B 空安装首屏仍显示包内默认规则且零写入。两边相同拖动的回执一致，不同输入在各自新进程重开后分别保留标题与分账金额。每次拖动一次写入，每次重开零补写，对侧库和许可快照相同。首次夹具拒绝及无 Java 离线过程单列。真实配对换机、跨端数据与家庭成员访问待验。正式加载及跨端输入保持关闭。[验收索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md#n03-同包双安装补验)
+
+### N02 手填车费、应用儿童半份比例和改版后重开
+
+[个人隔离实测](../personal/evidence/task-55f340075e9f/RESULTS.md)从默认 280 元的空草稿页面键入 300 元和零车费。现有实验性改版入口保留已存输入，显式应用签名计划比例后页面和 Rust 显示 120、120、60 元。新版布局儿童卡片在前，拖动后合计仍为 300 元，新进程读回实际金额、比例及布局且草稿零补写。旧包缺少车费控件和应用新版比例入口的对照，以及 N03 双安装回归，见同一证据。正式加载、跨端输入、现场新模型运行和平台验收保持各自边界。
+
+### N01／N02 本地 MiniCPM 现场创建与改版
+
+[个人隔离现场证据](../personal/evidence/task-9db13283055d/RESULTS.md)记录同一安装中两次现场计划生成、离线构建现签和独立模拟批准。首轮改版三次未保留成员数据顺序，未出候选。澄清布局顺序后，两版各一次启用。实际键入 300 元和零车费，显式应用新版比例得到 120、120、60 元。拖动后总额守恒，重开保留输入和新版布局，零草稿补写。固定输出复测、模型原始响应和正式平台缺口分列。[验收索引](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md#n01n02-现场生成与改版)
+
 ### N08 continuous offline recovery, protected revision and real build failure
 
 [PR 1 verification](../personal/evidence/task-6b1e4c0a9d27/PR1_RESULTS.md) covers protected first install and request-bound ordinary previews. The records below describe the historical `40aca4b` flow.
@@ -1387,4 +1425,8 @@ Counts: real model calls 3 (create 2, one schema-rejected; revision 1); successf
 
 A failed NSH build left build 2 current and usable: a real Headless reopen restored `[4,6,7]` and one drag saved `[4,7,7]`. After the later successor's approved record was published by `handoff_experimental`, revoking `version.enable` prevented activation but both protected and default reopen of build 2 failed closed (`activation outcome unconfirmed` / `confirmed experimental activation requires protected reopen`); title and inputs remained in SQLite. The local title lives in `drafts.title`; the module-baked page title stayed `旅行分账` / `旅行费用分摊`, and after the build-2 page saved an update the draft source was build 2's source while inputs and title were preserved. [View outputs](../personal/evidence/task-6b1e4c0a9d27/observed/view-after-failure.json) · [Acceptance](../personal/evidence/task-dbc0aa779ab8/ACCEPTANCE.md#n08-flow-40aca4b)
 
-This is macOS sandboxed isolated evidence: no physical phone, real OS approval or platform trust anchor, phone-independent build, real reconnection, formal dynamic loading or cross-device input transfer was exercised. The first-create gap, per-item cancellation/visibility and the post-handoff fail-closed loss of the old page entry remain product follow-ups.
+This is macOS sandboxed isolated evidence: no physical phone, real OS approval or platform trust anchor, phone-independent build, real reconnection, formal dynamic loading or cross-device input transfer was exercised. Per-item cancellation/visibility and the post-handoff fail-closed loss of the old page entry remain product follow-ups.
+
+### 事项 100 合并 main 后的现场生成与改版复验
+
+[个人隔离现场复验](../personal/evidence/task-f8d137588e18/RESULTS.md) 在整合 main 的 `7088b35` 上用既有 MiniCPM-o 4.5 Q4_0 缓存实际完成首版生成（2 答 1 纠错）与一次改版（1 答）。两版经离线 NSH 构建、现签与验签后由真实 Headless 加载；受保护首装与改版各启用一次，键入 300 元与零车费后拖动守恒，换进程重开保留输入和新版布局，草稿补写为 0。连续 N08 链路同轮现场推理 3 次，第三版真实构建失败 `TS1109` 后旧版仍可重开。正式加载、跨端输入与真机仍未验。

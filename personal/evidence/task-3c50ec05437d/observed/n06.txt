@@ -1,0 +1,99 @@
+N06 case=hot-candidate phase=review pid=79345 install=/private/tmp/pwap.wxp16jGd/n06/hot-candidate
+SIGNED case=hot-candidate build=1 package=867edf44044a01961c1a70a5b4ab8d81bfed90ba42fe87eeb96bdf41d0c5f40f source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=b8c8290785032e01 not_after=1798676290
+SIGNED case=hot-candidate build=2 package=5ad78698a2836a2a31c07bb2d20f0f819803a1b07a5f94eee9070fab9a9234ac source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=b8c8290785032e01 not_after=1798676290
+HOT_PENDING case=hot-candidate wall_ns=1798672693663242000 callbacks=5 writes=4 in_flight=1 payload={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+HOT_APPLIED case=hot-candidate submit_ns=1798672693665841000 accepted_ns=1798672693681387000 complete_ns=1798672693681388000 seq=2 stop_count=0 callbacks=5 writes=4 old=Ok(1) candidate=Err(Revoked("package ce3f7551f0162e0b90b7d1ffa297cef0f7a84cb3c836fd36e1c92165bc6104d9")) screen=["旅行分账", "Ready", "Total 320.00", "成人A 101.05", "成人B 101.05", "儿童 117.90"]
+HOT_CONTINUED case=hot-candidate pending_writes=1 new_drag_writes=1 total_writes=6 draft={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,8]}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.64s
+N06 case=hot-candidate phase=reopen pid=79596 install=/private/tmp/pwap.wxp16jGd/n06/hot-candidate
+HOT_REOPEN case=hot-candidate new_starts=1 callbacks=1 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+N06 case=hot-current phase=review pid=79609 install=/private/tmp/pwap.wxp16jGd/n06/hot-current
+SIGNED case=hot-current build=1 package=4224b0b96edf63035e525eaf3d3d714ae591943631ffa207e32519e089d2a6b3 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=bf26401a7e95c818 not_after=1798676294
+SIGNED case=hot-current build=2 package=773c92744e85c29c0261bcd866a53b59456b33adc2886b67aca73b75745a70d1 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=bf26401a7e95c818 not_after=1798676294
+HOT_PENDING case=hot-current wall_ns=1798672697557996000 callbacks=5 writes=4 in_flight=1 payload={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+HOT_FENCED case=hot-current wall_ns=1798672697576526000 before_teardown=true replay_rejected=1 writes_delta=0
+NOTICE 分账页已停用 | 当前包已吊销，原草稿已保留
+HOT_APPLIED case=hot-current submit_ns=1798672697560565000 accepted_ns=1798672697576422000 complete_ns=1798672697581420000 seq=2 stop_count=1 callbacks=5 writes=4 old=Err(Revoked("package 9f07524a17d463a53cd6e1b3169f09bb43dc73c498171e054bd4ea3e57d56952")) candidate=Ok(2) screen=["分账页已停用", "当前包已吊销，原草稿已保留"]
+HOT_STOPPED case=hot-current wall_ns=1798672697583956000 pending_rejected=1 new_drag_blocked=1 replay_rejected=1 writes_delta=0 total_writes=4 draft={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,6,7]}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.95s
+N06 case=hot-current phase=reopen pid=79785 install=/private/tmp/pwap.wxp16jGd/n06/hot-current
+NOTICE 旧版已吊销，本机分账页保持停用 | 原草稿和本地标题已保留
+HOT_REOPEN case=hot-current error="revoked: package 9f07524a17d463a53cd6e1b3169f09bb43dc73c498171e054bd4ea3e57d56952" new_starts=0 callbacks=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+N06 case=content phase=review pid=79798 install=/private/tmp/pwap.wxp16jGd/n06/content
+SIGNED case=content build=1 package=f2a48112daf046965fa2fa25f04434d79ed3f2d7bca1a3801f4828366e8c6458 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=435e8ba9c4bc72ef not_after=1798676297
+SIGNED case=content build=2 package=134505d6f28ab0d04aa7381074b578170f802fa1855ee50b193fc32f4aebc32a source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=435e8ba9c4bc72ef not_after=1798676297
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选内容与构建记录不符，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.49s
+N06 case=content phase=reopen pid=79827 install=/private/tmp/pwap.wxp16jGd/n06/content
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s
+N06 case=revoked-next phase=review pid=79863 install=/private/tmp/pwap.wxp16jGd/n06/revoked-next
+SIGNED case=revoked-next build=1 package=154c67d67c9e2678bc641b95e71c13463d96776f8cc4d5874b64d186e68d49c4 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=3a8b9172bfcf93ff not_after=1798676299
+SIGNED case=revoked-next build=2 package=84191add924152db534d44fe548087135b0bbd3d3a1ff6ece05e3614394f0e78 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=3a8b9172bfcf93ff not_after=1798676299
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选已吊销，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.52s
+N06 case=revoked-next phase=reopen pid=79900 install=/private/tmp/pwap.wxp16jGd/n06/revoked-next
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.41s
+N06 case=version phase=review pid=79937 install=/private/tmp/pwap.wxp16jGd/n06/version
+SIGNED case=version build=1 package=05846c2836528bce08bf54b1481eafe17bc59915992c651142ee11d8bc0f2c66 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=d2d9a570d3a701fb not_after=1798676300
+SIGNED case=version build=2 package=8fae3d1a9f1cd8b69fe8f546bfcf31da649cd83bb7ac9654333388152843b47b source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=d2d9a570d3a701fb not_after=1798676300
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选需要 NSH 0.11.1，目标宿主配置为 0.11.0，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.49s
+N06 case=version phase=reopen pid=79970 install=/private/tmp/pwap.wxp16jGd/n06/version
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.42s
+N06 case=expanded phase=review pid=80010 install=/private/tmp/pwap.wxp16jGd/n06/expanded
+SIGNED case=expanded build=1 package=1899d7b8eb940f41cdc3d0c2dbc060e7c03594d379800315b7c67d23796d5bc6 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=16f182521dc4699c not_after=1798676301
+SIGNED case=expanded build=2 package=7654a6819eaf128b8c4bfd98d05c6e2edcaefe6dadf879b9a0a4974cd09f916c source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=16f182521dc4699c not_after=1798676301
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选新增联网权限未经批准，宿主策略拒绝更新 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.51s
+N06 case=expanded phase=reopen pid=80046 install=/private/tmp/pwap.wxp16jGd/n06/expanded
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.44s
+N06 case=revoked-both phase=review pid=80080 install=/private/tmp/pwap.wxp16jGd/n06/revoked-both
+SIGNED case=revoked-both build=1 package=df46fba4dff6abc4f254b91688d577f55f7c10ad3362c43ed16d09b89b8af881 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=7548c2be458b005d not_after=1798676302
+SIGNED case=revoked-both build=2 package=dfd386340680a68b39ea03879251472f5e3e85d3674755654cb7f24cd9d3f100 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=7548c2be458b005d not_after=1798676302
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 安装版本已吊销，停止加载，更新未启用 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.52s
+N06 case=revoked-both phase=reopen pid=80124 install=/private/tmp/pwap.wxp16jGd/n06/revoked-both
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版已吊销，本机分账页保持停用 | 原草稿和本地标题已保留
+REOPEN old_trusted=false reason="revoked: package 292980ea2e5bc518a3758407d6d3b7c25a70a8e55a00dd18810df819b97826e8" new_old_starts=0 page_callbacks=0 reopen_writes=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+SCAN tree rows=    1768 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN images rows=    9965 java_runtime_hits=0
+SCAN symbols rows=  501479 java_runtime_hits=0
+SCAN strings rows=   72529 java_runtime_hits=0
+N06_OFFLINE_NO_JAVA_OK
+14 recorded N06 test PIDs exited.

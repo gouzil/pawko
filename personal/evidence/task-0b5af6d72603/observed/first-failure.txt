@@ -1,0 +1,27 @@
+PROTECTED_FIRST_COMPLETE requests=2 first_dispatch=1 approvals=2 activations=2 first_reopen_writes=0 revision_reopen_writes=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.25s
+
+PROTECTED_FIRST_COMPLETE requests=2 first_dispatch=1 approvals=2 activations=2 first_reopen_writes=0 revision_reopen_writes=0
+92ede7a7885812d9f72a05cbb8e9a5d8b34c41f95c77c15f8bd6551caea065eb  /tmp/pawko-nsh-v08-100/nsh/bin/nsh
+698be3e6c1340b621659699a3a444ade864f8dfee25c8f181ac9f21b5bc0031e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-0b5af6d72603/public.py
+valid: com.example.chat-split 1 (build 1), release key 70d8970d574af4ab, sha256 4d6d3a96e058f3d0b4183b1007d9416b6c12ab70cec5966aa03959bcd80d74ab, 0 assets, bytecode for another runtime (the source runs)
+real 0.00
+user 0.00
+sys 0.00
+valid: com.example.chat-split 2 (build 2), release key 70d8970d574af4ab, sha256 5cefc1e0718d6e763a943a9a9c8069ba2609d3903626dc737694ca57322a52f9, 0 assets, bytecode for another runtime (the source runs)
+real 0.00
+user 0.00
+sys 0.00
+Traceback (most recent call last):
+  File "/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-0b5af6d72603/public.py", line 71, in <module>
+    check((stage / f"verified-{build}.js").read_bytes(), bundle, "independently verified JS")
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/pawko-n01-live.N99mXWTH/public-handoff/verified-1.js'
+CLEAN temporary=/private/tmp/pawko-n01-live.N99mXWTH

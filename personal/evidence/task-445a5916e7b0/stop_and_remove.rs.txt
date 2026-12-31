@@ -1,0 +1,61 @@
+    assert_eq!(mode, "remove");
+    db.execute_batch(
+        "CREATE TABLE chain_registration(action TEXT);
+         CREATE TRIGGER chain_register AFTER INSERT ON current_versions BEGIN
+            INSERT INTO chain_registration VALUES('insert'); END;
+         CREATE TRIGGER chain_unregister AFTER DELETE ON current_versions BEGIN
+            INSERT INTO chain_registration VALUES('delete'); END;",
+    ).unwrap();
+    let inode = std::os::unix::fs::MetadataExt::ino(&fs::metadata(d.join("state.sqlite")).unwrap());
+    assert_eq!(channel.calls_in_flight(), 1);
+    assert!(!sender.is_closed());
+    println!("CHAIN_OLD_ACTIVE pid={} sqlite_inode={inode} installed=1 build=1 writes=1 pending_payload={}",
+        std::process::id(), call.data());
+    manager.press("label:停用分账应用").unwrap();
+    status(&mut manager, "应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对");
+    assert_eq!(count(&db, "SELECT generation FROM app_lifecycle"), 1);
+    assert_eq!(count(&db, "SELECT count(*) FROM chain_registration"), 0);
+    assert_eq!(count(&db, "SELECT count(*) FROM startup_attempts"), 2);
+    assert_eq!(stored(&db), saved);
+    assert_eq!(channel.calls_in_flight(), 1);
+    assert!(format!("{channel:?}").contains("handlers: []"));
+    assert!(format!("{other_channel:?}").contains(r#"handlers: ["pawko.split.open"]"#));
+    shared.lock().unwrap().h.execute(|s| {
+        assert!(s.authorize(scope("view", "draft.write")).is_err());
+        assert!(s.authorize(scope("view", "version.open")).is_err());
+        Ok(())
+    }).unwrap();
+    println!("CHAIN_DISABLED pid={} sqlite_inode={inode} installed=1 generation=1 removed_handlers=2 unrelated_handlers=1 pending=1 writes=1",
+        std::process::id());
+
+    manager.press(PREVIEW_REMOVAL).unwrap();
+    status(&mut manager, DETAIL);
+    println!("CHAIN_PREVIEW pid={} pending={} screen={:?}", std::process::id(),
+        channel.calls_in_flight(), manager.screen().texts());
+    status(&mut manager, "受影响的在途分账操作 1 项，结果待核对");
+    assert_eq!(count(&db, "SELECT count(*) FROM chain_registration"), 0);
+
+    manager.press(CONFIRM).unwrap();
+    status(&mut manager, "应用已卸载 · 已移除当前安装 · 卸载回执 2 · 草稿和本地标题已保留 · 在途结果待核对");
+    check_removed(&db, t);
+    assert_eq!(count(&db, "SELECT count(*) FROM chain_registration WHERE action='delete'"), 1);
+    assert_eq!(count(&db, "SELECT count(*) FROM chain_registration WHERE action='insert'"), 0);
+    assert!(format!("{channel:?}").contains("handlers: []"));
+    assert!(format!("{other_channel:?}").contains(r#"handlers: ["pawko.split.open"]"#));
+    drop(page);
+    assert!(sender.is_closed());
+    answer(shared.clone(), call);
+    assert_eq!(channel.calls_in_flight(), 0);
+    let mut state = shared.lock().unwrap();
+    assert_eq!(state.calls.last().unwrap().1["error"], "application disabled or permission retired");
+    let ViewHost { h, write, .. } = &mut *state;
+    h.execute(|s| {
+        assert!(s.rename_draft(write, APP, "retired").is_err());
+        assert!(s.authorize(scope("independent-reinstall", "app.reinstall")).is_err());
+        assert!(s.begin_start(&start, &open, APP, &digest(package), "retired", t).is_err());
+        s.save_draft(&other, "com.example.other-page", "other", "synthetic", "{}")
+    }).unwrap();
+    assert_eq!(stored(&db), saved);
+    assert_eq!(count(&db, "SELECT count(*) FROM write_audit"), 1);
+    println!("CHAIN_UNINSTALLED pid={} sqlite_inode={inode} registered=0 removal_receipt=2 old_update_denied=1 retired_ticket_denied=1 unrelated_write=1 writes=1",
+        std::process::id());

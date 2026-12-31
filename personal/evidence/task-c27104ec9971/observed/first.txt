@@ -1,0 +1,89 @@
+temporary=/private/tmp/pawko-n03-same.B84bgqQn personal=330545ccf524cb63a277a710c510971981a7a696
+2026-12-30T19:00:38Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+nsh=9b9260cd8ce04e797729e424c6188f79715bce85
+6658379426157027c34594ca383695874cc05039 personal/evidence/task-d4c94dd59161/native/Cargo.lock
+75cc23709d8103c464b25892b971c4a0c911b336 personal/evidence/task-d4c94dd59161/native/tests/offline_model.rs
+7480beca5272bc73e205ffd5accb5c63a6cc0c65 personal/evidence/task-d4c94dd59161/native/tests/offline_model/view.rs
+/private/tmp/pawko-n03-same.B84bgqQn/output-2/build/bundle.js: OK
+0f521bb814238dc4a799f082acc956507fe229079d711d6d2c534e0c522b545b  /private/tmp/pawko-n03-same.B84bgqQn/model-revision.json
+0e240e16961da017dcd4b921306f4e47ac4dfe4e7ece5e16ca09f50fac73a67c  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-c27104ec9971/run.sh
+af643ffc6acec89e9643e54063ebf8e2ec5b9e7ff24d20243f824d0d5177409a  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-c27104ec9971/n03.rs
+b75f61c80f8ba3a8101be3c0ec48d7788b0e45ced279b9062f016e75731cdec7  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-c27104ec9971/wire.py
+/private/tmp/pawko-n03-same.B84bgqQn/target/debug/deps/offline_model-5fe9e6eb00c908dc: Mach-O 64-bit executable arm64
+0c75f8f0109d8a87a2f00fa257e58f42d2f7bd665a4e63bfa331694ca65b41e7  /private/tmp/pawko-n03-same.B84bgqQn/target/debug/deps/offline_model-5fe9e6eb00c908dc
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  Cargo.lock
+warning: `nsh-macros` (lib) generated 1 warning
+warning: `nsh-personal-offline-model` (test "offline_model") generated 46 warnings
+warning: constant `ACTIVE` is never used
+warning: constant `BATCH` is never used
+warning: constant `CHECK` is never used
+warning: constant `DENIED` is never used
+warning: constant `FRESH` is never used
+warning: constant `HELD` is never used
+warning: constant `OPEN` is never used
+warning: constant `OTHER` is never used
+warning: constant `REVIEW` is never used
+warning: constant `STOPPED` is never used
+warning: constant `TITLE` is never used
+warning: constant `UNKNOWN` is never used
+warning: constant `UPDATE` is never used
+warning: function `across_upgrade` is never used
+warning: function `audit` is never used
+warning: function `binding` is never used
+warning: function `chat_read` is never used
+warning: function `context` is never used
+warning: function `count` is never used
+warning: function `cross_process_phase` is never used
+warning: function `deny` is never used
+warning: function `dispatch` is never used
+warning: function `drag` is never used
+warning: function `exercise` is never used
+warning: function `inspect` is never used
+warning: function `inspector` is never used
+warning: function `list` is never used
+warning: function `no_approval` is never used
+warning: function `notice` is never used
+warning: function `open_page` is never used
+warning: function `pending` is never used
+warning: function `reject_late` is never used
+warning: function `reopen` is never used
+warning: function `repeat` is never used
+warning: function `review` is never used
+warning: function `run` is never used
+warning: function `select` is never used
+warning: function `show` is never used
+warning: function `snapshot` is never used
+warning: function `stop` is never used
+warning: function `unknown_build_guard` is never used
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+warning: methods `attestation` and `deliver` are never used
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+warning: struct `Preview` is never constructed
+RUN phase=sign
+
+running 1 test
+SIGN pid=25788 package=5ccbfa696c00ad502e2ccd84706fca3d069b4da7b22fec16ac12f4870d256180 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc not_before=1798657281 not_after=1798660941
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+RUN phase=a-edit
+
+running 1 test
+
+thread 'signed_pages_without_model' (58568162) panicked at tests/offline_model.rs:805:10:
+called `Result::unwrap()` on an `Err` value: "conversation build authority unavailable"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+
+CLEAN temporary=/private/tmp/pawko-n03-same.B84bgqQn

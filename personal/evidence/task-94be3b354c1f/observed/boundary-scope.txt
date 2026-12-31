@@ -1,0 +1,11 @@
+running 1 test
+QUEUE phase=list_fault pid=49221
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+ORDINARY id=separate-revision claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+FAULT rejected=host selection mismatch candidates_delta=0 activation_delta=0 snapshots_equal=true
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s

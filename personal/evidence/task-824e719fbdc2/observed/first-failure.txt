@@ -1,0 +1,56 @@
+First protected fixture build, source pin aeb0afb61bbc
+error[E0603]: function `grant` is private
+   --> tests/install.rs:321:27
+    |
+321 |         upgrade::receipt::grant(head, &decision);
+    |                           ^^^^^ private function
+    |
+note: the function `grant` is defined here
+   --> tests/../../../task-e96c89e9d370/../task-0b7ffcbd7bd7/receipt.rs:14:1
+    |
+ 14 | pub(super) fn grant(head: &HeadFiles, decision: &Value) {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0277]: the trait bound `pawko_personal_shared::recovery::TrustInput<'_>: ActivationHead` is not satisfied
+   --> tests/install.rs:419:73
+    |
+419 |                     &state, USER, DEVICE, PAGE, APP, BASE_REQ, &digest, &trust, &head,
+    |                                                                         ^^^^^^ the trait `ActivationHead` is not implemented for `pawko_personal_shared::recovery::TrustInput<'_>`
+    |
+help: the following other types implement trait `ActivationHead`
+   --> tests/activation_transaction.rs:369:1
+    |
+369 | impl pawko_personal_shared::experimental_activation::ActivationHead for HeadFiles {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `HeadFiles`
+...
+476 | impl pawko_personal_shared::experimental_activation::ActivationHead for NoProofHead {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `NoProofHead`
+    = note: required for the cast from `&pawko_personal_shared::recovery::TrustInput<'_>` to `&dyn ActivationHead`
+
+error[E0061]: this function takes 8 arguments but 9 arguments were supplied
+    --> tests/install.rs:418:30
+     |
+ 418 |                 let result = inspect_readonly(
+     |                              ^^^^^^^^^^^^^^^^
+ 419 |                     &state, USER, DEVICE, PAGE, APP, BASE_REQ, &digest, &trust, &head,
+     |                                                                -------          ----- unexpected argument #9 of type `&HeadFiles`
+     |                                                                |
+     |                                                                expected `&TrustInput<'_>`, found `&String`
+     |
+     = note: expected reference `&pawko_personal_shared::recovery::TrustInput<'_>`
+                found reference `&std::string::String`
+note: function defined here
+    --> /private/tmp/pawko-n01-live.0GDev1DG/personal/shared/src/experimental_activation.rs:1783:8
+     |
+1783 | pub fn inspect_readonly(
+     |        ^^^^^^^^^^^^^^^^
+help: remove the extra argument
+     |
+ 419 -                     &state, USER, DEVICE, PAGE, APP, BASE_REQ, &digest, &trust, &head,
+ 419 +                     &state, USER, DEVICE, PAGE, APP, BASE_REQ, /* &TrustInput<'_> */, &trust,
+     |
+
+Some errors have detailed explanations: E0061, E0277, E0603.
+For more information about an error, try `rustc --explain E0061`.
+error: could not compile `nsh-personal-offline-model` (test "activation_transaction") due to 3 previous errors
+CLEAN temporary=/private/tmp/pawko-n01-live.0GDev1DG

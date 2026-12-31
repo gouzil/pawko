@@ -1,0 +1,13 @@
+temporary=/private/tmp/pawko-n06.GJSFGESw personal=8659e6fff8e5b5b3706cd4c0ceef1657d184dade
+2026-12-30T20:08:16Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-d4c94dd59161-live3/output-1/build/bundle.js: OK
+/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-d4c94dd59161-live3/output-2/build/bundle.js: OK
+/private/tmp/pawko-n06.GJSFGESw/personal/evidence/task-d4c94dd59161/observed/run3-create.json: OK
+6eebebdc3d45770af0281e3b2acc726544b2aa703910f5579102d64962348dc3  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-2fd895179ede/run.sh
+a569a36296ed8466b793610a6786c8a6cf148b46abf4acde403a4d1a15c654a3  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-2fd895179ede/n06.rs
+c3635e4a7f7fedae19c7e523aaaea40da60cb68d838c23001fdd55a9ea64b0f9  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-2fd895179ede/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-n06.GJSFGESw/personal/evidence/task-d4c94dd59161/native/Cargo.lock

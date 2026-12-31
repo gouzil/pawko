@@ -1,0 +1,14 @@
+matched run.sh 3fa542566a805639ef7c517ed2c6123a93c31b29a76890cd13595260a8e19511
+matched exit.patch ea6a27f908b0dcd25e0dc00be1d5af5f5e25be12c995bbf10dfd09ef2bd86575
+matched audit.py f9eaaeee8d0f786d8f5af5fc00e15c252265b52d8ce00d7a92c5c6c39271582f
+absent /private/tmp/pawko-n07-exit.8lfZNmj1
+fixed build/task-d4c94dd59161-live3/output-1/build/bundle.js 6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9
+fixed build/task-d4c94dd59161-live3/output-1/build/capabilities.json 03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc
+absent /private/tmp/pawko-n07-voice.1ujJuNb4
+isolated job roots and patch-check roots absent, offline registry retained
+4 different installations, each identified by database inode
+none pids=16720,16915,16923,16936 inode=349182182 window=[2395823, 2524109, 2524137, 3158669, 3324108, 3324914] stable_files=28 across_tail=[] business=934098f7c69db0 gate_db=0 grants=15->15->0->0
+capture pids=16950,17191,17199,17207 inode=349182413 window=[2371858, 2500545, 2500559, 3072990, 3300284, 3301365] stable_files=28 across_tail=['stop_acknowledged'] business=7ce6326450d14f gate_db=0 grants=15->15->0->0
+playback pids=17240,17489,17503,17511 inode=349182644 window=[2369645, 2492052, 2492072, 3069988, 4092292, 4093214] stable_files=28 across_tail=['stop_acknowledged'] business=66c3e49be0c5f7 gate_db=0 grants=15->15->0->0
+both pids=17524,17786,17805,17819 inode=349182915 window=[2386270, 2510179, 2510194, 3231669, 4110313, 4111141] stable_files=28 across_tail=['stop_acknowledged', 'stopped'] business=7041a8652018d8 gate_db=0 grants=15->15->0->0
+4 owners + 12 takeover processes + 5 NSH controls passed, four observations per route

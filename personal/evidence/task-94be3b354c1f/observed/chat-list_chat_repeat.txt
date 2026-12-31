@@ -1,0 +1,16 @@
+running 1 test
+QUEUE phase=list_chat_repeat pid=48800
+DRAFT visible=["network-preview", "preview-withdrawn"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn"]
+CHAT before=chat_claimed via=open only explicit_id=true
+CHAT stale_ticket=denied callback=0
+CHAT new_ticket_for=network-preview result=request scope mismatch callback=0
+CHAT new_ticket_for=preview-withdrawn result=request scope mismatch callback=0
+CHAT id=separate-revision sent=0 post=chat_claimed
+DRAFT visible=["network-preview", "preview-withdrawn"]
+OFFLINE phase=list_chat_repeat grants_old=0 extra_writes=0 activation_delta=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s

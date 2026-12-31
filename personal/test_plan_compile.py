@@ -1,3 +1,4 @@
+import json
 import unittest
 from plan_probe import validate, validate_id, check_short, check_travel
 from plan_compile import compile_plan
@@ -62,3 +63,15 @@ class HostPlanTest(unittest.TestCase):
         self.assertIn('host.call("pawko.split.update"', source)
         self.assertNotIn('Storage.', source)
         self.assertNotIn('split(total()', source)
+
+    def test_travel_controls_keep_plan_data_and_require_explicit_apply(self):
+        from plan_host_compile import compile_host_plan
+
+        plan = sample(3)
+        plan["title"] = '  <Text>{`Total'
+        source = compile_host_plan(plan, travel=True, revision=True)
+        payload = next(line for line in source.splitlines() if line.startswith("const plan = "))
+        self.assertEqual(json.loads(payload.removeprefix("const plan = ").removesuffix(";")), plan)
+        self.assertIn('accessibilityLabel="车费"', source)
+        self.assertIn('onPress={()=>update({...request(),weights:plan.members.map(m=>m.weight)})}', source)
+        self.assertNotIn('应用新版分账比例', compile_host_plan(plan, travel=True))

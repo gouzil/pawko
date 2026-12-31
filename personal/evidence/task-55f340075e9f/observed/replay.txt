@@ -1,0 +1,957 @@
+temporary=/private/tmp/pawko-n02.zuTibrhL personal=3096635a79ee060d9b3e420ee7bb69e90d0756d4 mode=fixed
+2026-12-30T19:17:01Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+nsh=9b9260cd8ce04e797729e424c6188f79715bce85
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-n02.zuTibrhL/personal/evidence/task-d4c94dd59161/native/Cargo.lock
+c8c5bb0344b0d6ffc6bd47e379d893a79a7b6d6ee9a8b3912396cd86d177d029  /private/tmp/pawko-n02.zuTibrhL/personal/evidence/task-d4c94dd59161/native/tests/activation_transaction.rs
+18f4aadeb91720c8c76c4f1aeb7791ff4ae1b07e0f39264e36a1374eaf35af1d  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-55f340075e9f/run.sh
+84a20de723a4b8e6578a8bbc238413699a176015e3b1cd485b1273f5aa26d500  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-55f340075e9f/n02.rs
+1fadaabb77e454af83dc178805bbe1898e4dcf196404e73854dde9276c0090f4  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-55f340075e9f/wire.py
+89aec9509c0a6ff279fd9a2a14e872fb7917750033bbd682a2e7c4bb9fcc1056  personal/compile_chat_plan.py
+b52e0cd9c59510004e3404ebf5d8f82e0c37a89e4892762e3819f0d22009a375  personal/plan_host_compile.py
+ae31399cc60c78b9d83270be4c86a2beb13ff87758df4cdc87dad9b32990e3a8  personal/shared/src/page.rs
+e86b9090e767326af48661d4b142f083aef2083df6891d81e1d8e3fd6cc11b0a  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-55f340075e9f/fixture.py
+PLAN build=1 provenance=fixed_model_with_test_edits {"title": "旅行分账", "total_cents": 28000, "members": [{"id": "adult1", "name": "成人A", "weight": 10}, {"id": "adult2", "name": "成人B", "weight": 10}, {"id": "child", "name": "儿童", "weight": 10}], "layout": [{"kind": "total", "index": 0, "bar": false}, {"kind": "member", "index": 0, "bar": true}, {"kind": "member", "index": 1, "bar": true}, {"kind": "member", "index": 2, "bar": true}]}
+PLAN build=2 provenance=fixed_model_with_test_edits {"title": "旅行费用分摊", "total_cents": 28000, "members": [{"id": "adult1", "name": "成人A", "weight": 10}, {"id": "adult2", "name": "成人B", "weight": 10}, {"id": "child", "name": "儿童", "weight": 5}], "layout": [{"kind": "total", "index": 0, "bar": false}, {"kind": "member", "index": 2, "bar": true}, {"kind": "member", "index": 0, "bar": true}, {"kind": "member", "index": 1, "bar": true}]}
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff892cc000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff83d80000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff83cb0000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff83ae0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff89290000)
+NSH_PROCESS pid=11 command=check
+✓ No type errors in tmp/app-1
+NSH_PROCESS pid=19 command=build
+✓ Built tmp/app-1/App.tsx into output/build-1 (7.6 KB js, 18.8 KB bytecode, 5ms)
+NSH_PROCESS pid=33 command=check
+✓ No type errors in tmp/app-2
+NSH_PROCESS pid=42 command=build
+✓ Built tmp/app-2/App.tsx into output/build-2 (8.0 KB js, 20.0 KB bytecode, 3ms)
+NSH_OFFLINE_OK
+206f34984b8faad99b7f8307af38027f1ccfa8fc572c89a17ddb4c12d336a6d4  /private/tmp/pawko-n02.zuTibrhL/unsigned/bundle-1.js
+66bdcdebf02954efe0581f47c9bb7b287ca90601d44a18e89fda57b3967da54c  /private/tmp/pawko-n02.zuTibrhL/unsigned/bundle-2.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n02.zuTibrhL/unsigned/capabilities.json
+
+running 1 test
+BUILDER_OK pid=59284 signed=false signer_only_denied=true
+SIGNER_OK pid=59285 packages_signed=3 keys_persisted=false v1=2c55b9aed3d85d8105c09527b1f0d78a2cc50f730a0f036b5c9dc9bb06480ed0 v2=47647e37446347eff2a2a9266a247c1f7d2b88eec019974facc3dad152449ff0
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=59285 builder_pid=59284 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+
+running 1 test
+PROCESS mode=n02-base pid=59299 sqlite_inode=349457739 writes=0
+VERIFY mode=n02-base build=1 sha=2c55b9aed3d85d8105c09527b1f0d78a2cc50f730a0f036b5c9dc9bb06480ed0 source=206f34984b8faad99b7f8307af38027f1ccfa8fc572c89a17ddb4c12d336a6d4
+LAYOUT mode=n02-base child_y=418 adult_y=256 child_first=false
+PAGE event=empty_base method=pawko.split.open callbacks=1 writes=0 request={"total":28000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":28000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9334,9333,9333]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 280.00", "成人A 93.34", "成人B 93.33", "儿童 93.33"]
+KEYBOARD selector=label:Total typed=275 field=Some("275")
+PAGE event=keyboard_275 method=pawko.split.update callbacks=4 writes=3 request={"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":27500,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9167,9167,9166]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 275.00", "成人A 91.67", "成人B 91.67", "儿童 91.66"]
+KEYBOARD selector=label:Total typed=300 field=Some("300")
+PAGE event=keyboard_300 method=pawko.split.update callbacks=7 writes=6 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+KEYBOARD selector=label:车费 typed=12 field=Some("12")
+PAGE event=keyboard_fare_12 method=pawko.split.update callbacks=9 writes=8 request={"total":30000,"fixed":1200,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":1200,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[9600,9600,9600]} rendered=["旅行分账", "Ready", "车费 12.00", "Total 300.00", "成人A 96.00", "成人B 96.00", "儿童 96.00"]
+KEYBOARD selector=label:车费 typed=0 field=Some("0")
+PAGE event=keyboard_fare_zero method=pawko.split.update callbacks=10 writes=9 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行分账", "Ready", "车费 0.00", "Total 300.00", "成人A 100.00", "成人B 100.00", "儿童 100.00"]
+N02_BASE_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+APPROVED pid=59393 version=1 digest=2e248111011280d7a52bfa8dbb29df597f5fbf31c2924d7c0d05755a5df2d010 operation=f9c06a55f2999eb9496301c7faf69545ac049891e9286ee16c3839c2716de240
+PREVIEW build=1 revision_approved_test_only=true writes=9 draft=Some("{\"total\":30000,\"fixed\":0,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[10,10,10]}")
+
+running 1 test
+ACTIVATED changed=true
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 1 test
+PROCESS mode=n02-revision pid=59396 sqlite_inode=349457739 writes=9
+VERIFY mode=n02-revision build=2 sha=47647e37446347eff2a2a9266a247c1f7d2b88eec019974facc3dad152449ff0 source=66bdcdebf02954efe0581f47c9bb7b287ca90601d44a18e89fda57b3967da54c
+LAYOUT mode=n02-revision child_y=281 adult_y=362 child_first=true
+PAGE event=revision_preserved method=pawko.split.open callbacks=1 writes=9 request={"total":28000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]} rendered=["旅行费用分摊", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 100.00", "成人A 100.00", "成人B 100.00"]
+PAGE event=explicit_half method=pawko.split.update callbacks=2 writes=10 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]} rendered=["旅行费用分摊", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 60.00", "成人A 120.00", "成人B 120.00"]
+PAGE event=actual_child_drag method=pawko.split.update callbacks=3 writes=11 request={"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行费用分摊", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REVISION_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+
+running 1 test
+PROCESS mode=n02-reopen pid=59424 sqlite_inode=349457739 writes=11
+VERIFY mode=n02-reopen build=2 sha=47647e37446347eff2a2a9266a247c1f7d2b88eec019974facc3dad152449ff0 source=66bdcdebf02954efe0581f47c9bb7b287ca90601d44a18e89fda57b3967da54c
+LAYOUT mode=n02-reopen child_y=281 adult_y=362 child_first=true
+PAGE event=new_process_reopen method=pawko.split.open callbacks=1 writes=11 request={"total":28000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,5]} receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,6]},"amounts":[11539,11538,6923]} rendered=["旅行费用分摊", "Ready", "应用新版分账比例", "车费 0.00", "Total 300.00", "儿童 69.23", "成人A 115.39", "成人B 115.38"]
+N02_REOPEN_OK
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+N02_COMPLETE baseline=false revision_activation=1 revision_healthy=2 reopen_delta=0
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+
+N02_COMPLETE baseline=false revision_activation=1 revision_healthy=2 reopen_delta=0
+/private/tmp/pawko-n02.zuTibrhL/regression/output-2/build/bundle.js: OK
+
+running 1 test
+SIGN pid=59529 package=7d16736abde3e2699c6aacd8a42579744514a2d1a6d71618aefef0e18c76af04 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc not_before=1798658255 not_after=1798661915
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+
+running 1 test
+EMPTY phase=a-edit activations=1 drafts=0 writes=0
+PROCESS phase=a-edit pid=60048 install=A db_dev=16777234 db_ino=349458041
+AUTH mode=n03-a-edit blocked_before_recover=true grants=2->0 denied_before_new_grant=5
+RENAME mode=n03-a-edit prior_to_drag=true synthetic_seed=1 rename=1
+VERIFY mode=n03-a-edit id=com.example.chat-split version=1 build=2 package=7d16736abde3e2699c6aacd8a42579744514a2d1a6d71618aefef0e18c76af04 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc caps={"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}
+OPEN mode=n03-a-edit method=pawko.split.open callbacks=1 draft_delta=0 writes=2 local_title=Some("合成安装 A 的本地标题") page_title=旅行费用分摊 receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]}
+DRAG event=n03-a-edit method=pawko.split.update callback_delta=1 draft_delta=1 writes=2->3 graph=Bounds { origin: Point { x: 20pt, y: 207pt }, size: Size { width: 112pt, height: 8pt } }->Bounds { origin: Point { x: 20pt, y: 207pt }, size: Size { width: 105pt, height: 8pt } } receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[9,10,5]},"amounts":[11250,12500,6250]}
+DURABLE mode=n03-a-edit title="合成安装 A 的本地标题" grants=6 audit=[("insert", "合成初始标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[10,10,5]}"), ("update", "合成安装 A 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[10,10,5]}"), ("update", "合成安装 A 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,5]}")]
+PEER phase=a-edit peer=B unchanged=true files={}
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.48s
+
+
+running 1 test
+EMPTY phase=b-edit activations=1 drafts=0 writes=0
+PROCESS phase=b-edit pid=60080 install=B db_dev=16777234 db_ino=349458113
+AUTH mode=n03-b-edit blocked_before_recover=true grants=2->0 denied_before_new_grant=5
+VERIFY mode=n03-b-edit id=com.example.chat-split version=1 build=2 package=7d16736abde3e2699c6aacd8a42579744514a2d1a6d71618aefef0e18c76af04 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc caps={"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}
+OPEN mode=n03-b-edit method=pawko.split.open callbacks=1 draft_delta=0 writes=0 local_title=None page_title=旅行费用分摊 receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[10,10,5]},"amounts":[12000,12000,6000]}
+DRAG event=n03-b-edit method=pawko.split.update callback_delta=1 draft_delta=1 writes=0->1 graph=Bounds { origin: Point { x: 20pt, y: 207pt }, size: Size { width: 112pt, height: 8pt } }->Bounds { origin: Point { x: 20pt, y: 207pt }, size: Size { width: 105pt, height: 8pt } } receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[9,10,5]},"amounts":[11250,12500,6250]}
+RENAME mode=n03-b-edit synthetic_seed=0 rename=1
+DRAG event=n03-b-different method=pawko.split.update callback_delta=1 draft_delta=1 writes=2->3 graph=Bounds { origin: Point { x: 20pt, y: 369pt }, size: Size { width: 58pt, height: 8pt } }->Bounds { origin: Point { x: 20pt, y: 369pt }, size: Size { width: 67pt, height: 8pt } } receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[9,10,6]},"amounts":[10800,12000,7200]}
+DURABLE mode=n03-b-edit title="合成安装 B 的本地标题" grants=6 audit=[("insert", "synthetic", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,5]}"), ("update", "合成安装 B 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,5]}"), ("update", "合成安装 B 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,6]}")]
+PEER phase=b-edit peer=A unchanged=true files={"authority.lock":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","state.sqlite":"0ef897ad18d9041b777812527a78af87a47536ad12d51af560efbf4967d39ec2","trust/nsh-trust.json":"48bded5add529cfa95907abfd31bab3698138ee5f94f0e034a9eb46318478b56","trust/nsh-trust.json.bak":"48bded5add529cfa95907abfd31bab3698138ee5f94f0e034a9eb46318478b56"}
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.87s
+
+
+running 1 test
+PROCESS phase=a-reopen pid=60113 install=A db_dev=16777234 db_ino=349458041
+AUTH mode=n03-a-reopen blocked_before_recover=true grants=6->0 denied_before_new_grant=5
+VERIFY mode=n03-a-reopen id=com.example.chat-split version=1 build=2 package=7d16736abde3e2699c6aacd8a42579744514a2d1a6d71618aefef0e18c76af04 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc caps={"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}
+OPEN mode=n03-a-reopen method=pawko.split.open callbacks=1 draft_delta=0 writes=3 local_title=Some("合成安装 A 的本地标题") page_title=旅行费用分摊 receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[9,10,5]},"amounts":[11250,12500,6250]}
+DURABLE mode=n03-a-reopen title="合成安装 A 的本地标题" grants=5 audit=[("insert", "合成初始标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[10,10,5]}"), ("update", "合成安装 A 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[10,10,5]}"), ("update", "合成安装 A 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,5]}")]
+PEER phase=a-reopen peer=B unchanged=true files={"authority.lock":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","state.sqlite":"c370092a919c9510f081deac09da3398cdef313bde659d9004ea35099c0a9a39","trust/nsh-trust.json":"48bded5add529cfa95907abfd31bab3698138ee5f94f0e034a9eb46318478b56","trust/nsh-trust.json.bak":"48bded5add529cfa95907abfd31bab3698138ee5f94f0e034a9eb46318478b56"}
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+
+
+running 1 test
+PROCESS phase=b-reopen pid=60119 install=B db_dev=16777234 db_ino=349458113
+AUTH mode=n03-b-reopen blocked_before_recover=true grants=6->0 denied_before_new_grant=5
+VERIFY mode=n03-b-reopen id=com.example.chat-split version=1 build=2 package=7d16736abde3e2699c6aacd8a42579744514a2d1a6d71618aefef0e18c76af04 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc caps={"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}
+OPEN mode=n03-b-reopen method=pawko.split.open callbacks=1 draft_delta=0 writes=3 local_title=Some("合成安装 B 的本地标题") page_title=旅行费用分摊 receipt={"inputs":{"total":30000,"ids":["adult1","adult2","child"],"weights":[9,10,6]},"amounts":[10800,12000,7200]}
+DURABLE mode=n03-b-reopen title="合成安装 B 的本地标题" grants=5 audit=[("insert", "synthetic", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,5]}"), ("update", "合成安装 B 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,5]}"), ("update", "合成安装 B 的本地标题", "{\"total\":30000,\"ids\":[\"adult1\",\"adult2\",\"child\"],\"weights\":[9,10,6]}")]
+PEER phase=b-reopen peer=A unchanged=true files={"authority.lock":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","state.sqlite":"da92c2c3a55ab9926696552a971f13194d750db719e22bb23b95b14c4d95af72","trust/nsh-trust.json":"48bded5add529cfa95907abfd31bab3698138ee5f94f0e034a9eb46318478b56","trust/nsh-trust.json.bak":"48bded5add529cfa95907abfd31bab3698138ee5f94f0e034a9eb46318478b56"}
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+
+N03_CURRENT_HOST_OK
+adler2 v2.0.1
+aead v0.6.1
+aead v0.6.1 (*)
+aes v0.9.3
+aes v0.9.3 (*)
+aes-gcm v0.11.1
+aes-kw v0.3.1
+ahash v0.8.15
+aho-corasick v1.1.5
+aho-corasick v1.1.5 (*)
+alloc-no-stdlib v3.0.0
+alloc-stdlib v0.3.0
+alloc-stdlib v0.3.0 (*)
+allocator-api2 v0.2.21
+ambient-authority v0.0.2
+annotate-snippets v0.12.17
+anstyle v1.0.14
+anyhow v1.0.104
+append-only-vec v0.1.10
+arc-swap v1.9.3
+arc-swap v1.9.3 (*)
+arcstr v1.2.0
+arraydeque v0.5.1
+arrayref v0.3.9
+arrayvec v0.7.8
+async-lock v3.4.2
+async-scoped v0.9.0
+autocfg v1.5.1
+base-encode v0.3.1
+base16ct v1.0.0
+base62 v2.2.6
+base64 v0.22.1
+base64 v0.23.1
+base64-simd v0.8.0
+base64-simd v0.8.0 (*)
+base64ct v1.8.3
+bincode v1.3.3
+bit-set v0.10.0
+bit-set v0.8.0
+bit-vec v0.8.0
+bit-vec v0.9.1
+bitflags v1.3.2
+bitflags v2.13.2
+bitflags v2.13.2 (*)
+blake3 v1.8.7
+block-buffer v0.10.4
+block-buffer v0.12.1
+block-buffer v0.12.1 (*)
+block-padding v0.4.2
+brotli v9.1.3
+brotli-decompressor v6.4.0
+bstr v1.13.1
+bumpalo v3.20.3
+bytecount v0.6.9
+bytemuck v1.25.2
+bytemuck v1.25.2 (*)
+bytemuck_derive v1.12.1 (proc-macro)
+bytemuck_derive v1.12.1 (proc-macro) (*)
+byteorder v1.5.0
+byteorder-lite v0.1.0
+bytes v1.12.1
+cap-primitives v4.0.3
+cap-std v4.0.3
+castaway v0.2.4
+cbc v0.2.1
+cc v1.8.0
+cc v1.8.0 (*)
+cfg_aliases v0.2.2
+cfg-if v1.0.5
+chacha20 v0.10.2
+chacha20 v0.10.2 (*)
+chacha20poly1305 v0.11.0
+chrono v0.4.45
+cipher v0.5.2
+cipher v0.5.2 (*)
+cmov v0.5.4
+cobs v0.3.0
+codespan-reporting v0.13.1
+color_quant v1.1.0
+compact_str v0.10.0
+compact_str v0.10.0 (*)
+concurrent_lru v0.2.0
+const-oid v0.10.2
+constant_time_eq v0.4.2
+convert_case v0.12.0
+core-foundation v0.10.1
+core-foundation v0.10.1 (*)
+core-foundation-sys v0.8.7
+cow-utils v0.1.3
+cpubits v0.1.1
+cpufeatures v0.2.17
+cpufeatures v0.2.17 (*)
+cpufeatures v0.3.1
+cpufeatures v0.3.1 (*)
+crc32c v0.6.8
+crc32fast v1.5.2
+crc32fast v1.5.2 (*)
+crossbeam-channel v0.5.17
+crossbeam-channel v0.5.17 (*)
+crossbeam-deque v0.8.8
+crossbeam-deque v0.8.8 (*)
+crossbeam-epoch v0.9.21
+crossbeam-utils v0.8.23
+crypto-bigint v0.7.12
+crypto-bigint v0.7.12 (*)
+crypto-common v0.1.7
+crypto-common v0.2.2
+crypto-common v0.2.2 (*)
+crypto-primes v0.7.2
+cshake v0.2.1
+ctr v0.10.1
+ctr v0.10.1 (*)
+ctutils v0.4.9
+ctutils v0.4.9 (*)
+curve25519-dalek v5.1.0
+curve25519-dalek v5.1.0 (*)
+dashmap v6.2.1
+dashmap v6.2.1 (*)
+data-encoding v2.11.1
+data-url v0.3.2
+der v0.8.2
+der v0.8.2 (*)
+der_derive v0.8.0 (proc-macro)
+derive_more v2.1.1
+derive_more v2.1.1 (*)
+derive_more-impl v2.1.1 (proc-macro)
+digest v0.10.7
+digest v0.10.7 (*)
+digest v0.11.3
+digest v0.11.3 (*)
+displaydoc v0.2.7 (proc-macro)
+displaydoc v0.2.7 (proc-macro) (*)
+dragonbox_ecma v0.1.12
+dunce v1.0.5
+ecdsa v0.17.1
+ecdsa v0.17.1 (*)
+ed25519 v3.0.0
+ed25519-dalek v3.0.0
+ed25519-dalek v3.0.0 (*)
+either v1.19.0
+elliptic-curve v0.14.3
+elliptic-curve v0.14.3 (*)
+encoding_rs v0.8.44
+encoding_rs_io v0.1.8
+endian-type v0.2.0
+env_filter v2.0.0
+equivalent v1.0.3
+errno v0.3.14
+escape-simd v0.1.0
+event-listener v5.4.2
+event-listener v5.4.2 (*)
+event-listener-strategy v0.5.4
+fallible-iterator v0.3.0
+fallible-streaming-iterator v0.1.9
+fancy-regex v0.16.2
+fast-glob v1.1.2
+fast-glob v1.1.2 (*)
+fastrand v2.5.0
+fdeflate v0.3.7
+fearless_simd v1.4.0
+ff v0.14.0
+ff v0.14.0 (*)
+filetime v0.2.29
+filetime v0.2.29 (*)
+filtra v0.1.1
+filtra v0.1.1 (*)
+filtra_core v0.1.1
+filtra_core v0.1.1 (*)
+filtra_kernels v0.1.1
+filtra_types v0.1.1
+find-msvc-tools v0.1.14
+fixedbitset v0.5.7
+flate2 v1.1.10
+flate2 v1.1.10 (*)
+float-cmp v0.10.0
+float-cmp v0.9.0
+fnv v1.0.7
+foldhash v0.1.5
+foldhash v0.2.0
+font-types v0.12.7
+fontdb v0.24.0
+form_urlencoded v1.2.3
+form_urlencoded v1.2.3 (*)
+fs-set-times v0.20.3
+futf v0.1.5
+futures v0.3.34
+futures v0.3.34 (*)
+futures-channel v0.3.34
+futures-channel v0.3.34 (*)
+futures-core v0.3.34
+futures-executor v0.3.34
+futures-io v0.3.34
+futures-macro v0.3.34 (proc-macro)
+futures-sink v0.3.34
+futures-task v0.3.34
+futures-util v0.3.34
+futures-util v0.3.34 (*)
+generic-array v0.14.7
+generic-array v0.14.7 (*)
+getrandom v0.2.17
+getrandom v0.3.4
+getrandom v0.3.4 (*)
+getrandom v0.4.4
+getrandom v0.4.4 (*)
+ghash v0.6.0
+gif v0.14.2
+gif v0.14.2 (*)
+glob v0.3.4
+globset v0.4.21
+globwalk v0.8.1
+globwalk v0.8.1 (*)
+granit-parser v1.3.0
+group v0.14.0
+group v0.14.0 (*)
+half v2.7.1
+half v2.7.1 (*)
+halfbrown v0.4.0
+halfbrown v0.4.0 (*)
+harfrust v0.16.2
+hashbrown v0.14.5
+hashbrown v0.14.5 (*)
+hashbrown v0.15.5
+hashbrown v0.15.5 (*)
+hashbrown v0.16.1
+hashbrown v0.17.1
+hashbrown v0.17.1 (*)
+hashlink v0.9.1
+heck v0.5.0
+hex-simd v0.8.0
+hkdf v0.13.0
+hkdf v0.13.0 (*)
+hmac v0.13.0
+hmac v0.13.0 (*)
+hmac-sha1-compact v1.1.8
+html5ever v0.27.0
+html5ever v0.27.0 (*)
+http v1.5.0
+http v1.5.0 (*)
+httparse v1.10.1
+httpdate v1.0.3
+hybrid-array v0.4.15
+hybrid-array v0.4.15 (*)
+iana-time-zone v0.1.65
+icu_collections v2.3.0
+icu_collections v2.3.0 (*)
+icu_locale_core v2.3.0
+icu_locale_core v2.3.0 (*)
+icu_locale_fallback v2.3.0
+icu_locale_fallback_data v2.3.0
+icu_normalizer v2.3.0
+icu_normalizer v2.3.0 (*)
+icu_normalizer_data v2.3.0
+icu_properties v2.3.0
+icu_properties_data v2.3.0
+icu_provider v2.3.1
+icu_provider v2.3.1 (*)
+icu_segmenter v2.3.0
+icu_segmenter_data v2.3.0
+idna v1.1.0
+idna_adapter v1.2.2
+ignore v0.4.34
+image-webp v0.2.4
+imagesize v0.15.0
+imara-diff v0.2.0
+indexmap v2.14.2
+indexmap v2.14.2 (*)
+infer v0.22.0
+inout v0.2.5
+inout v0.2.5 (*)
+io-extras v0.19.0
+io-extras v0.19.0 (*)
+io-lifetimes v2.0.4
+io-lifetimes v3.0.1
+ipnet v2.12.2
+itertools v0.11.0
+itertools v0.15.0
+itertools v0.15.0 (*)
+itoa v1.0.18
+jiff-tzdb v1.0.0
+jobserver v0.1.35
+json-escape-simd v3.1.2
+json-escape-simd v3.1.2 (*)
+json-strip-comments v3.1.2
+keccak v0.2.2
+keccak v0.2.2 (*)
+kurbo v0.13.1
+kurbo v0.13.1 (*)
+lazy_static v1.5.1
+lazy-regex v3.6.2
+lazy-regex-proc_macros v3.6.2 (proc-macro)
+libc v0.2.192
+libm v0.2.16
+libsqlite3-sys v0.30.1
+litemap v0.8.3
+lock_api v0.4.14
+lock_api v0.4.14 (*)
+log v0.4.34
+mac v0.1.1
+markdown v1.0.0
+markup5ever v0.12.1
+markup5ever v0.12.1 (*)
+markup5ever_rcdom v0.3.0
+maybe-owned v0.3.4
+md-5 v0.11.0
+memchr v2.8.3
+memmap2 v0.9.12
+mime v0.3.17
+miniz_oxide v0.8.9
+miniz_oxide v0.9.1
+miniz_oxide v0.9.1 (*)
+mio v1.2.4
+multiversion_no_op v1.0.0 (proc-macro)
+naga v30.0.2
+naga-types v30.0.2
+new_debug_unreachable v1.0.6
+nibble_vec v0.1.0
+nix v0.31.3
+nodejs-built-in-modules v1.0.0
+nohash-hasher v0.2.0
+nom v8.0.0
+nonmax v0.5.5
+normpath v1.5.2
+nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base)
+nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base) (*)
+nsh-bundler v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-bundler)
+nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core)
+nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core) (*)
+nsh-dev v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-dev)
+nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine)
+nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine) (*)
+nsh-i18n v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-i18n)
+nsh-i18n v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-i18n) (*)
+nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js)
+nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js) (*)
+nsh-macros v0.11.1 (proc-macro) (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-macros)
+nsh-package v0.11.1
+nsh-package v0.11.1 (*)
+nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package)
+nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package) (*)
+nsh-personal-offline-model v0.1.0 (JOB/personal/evidence/task-d4c94dd59161/native)
+nsh-testing v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing)
+nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater)
+nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater) (*)
+nu-ansi-term v0.50.3
+num-bigint v0.5.1
+num-bigint v0.5.1 (*)
+num-integer v0.1.47
+num-traits v0.2.19
+num-traits v0.2.19 (*)
+objc2 v0.6.5
+objc2 v0.6.5 (*)
+objc2-core-foundation v0.3.2
+objc2-encode v4.1.0
+objc2-io-surface v0.3.2
+once_cell v1.21.4
+onig v6.5.3
+onig_sys v69.9.3
+ordered-float v5.5.1
+outref v0.5.2
+oxc v0.153.0
+oxc v0.153.0 (*)
+oxc_allocator v0.153.0
+oxc_allocator v0.153.0 (*)
+oxc_ast v0.153.0
+oxc_ast v0.153.0 (*)
+oxc_ast_macros v0.153.0 (proc-macro)
+oxc_ast_macros v0.153.0 (proc-macro) (*)
+oxc_ast_visit v0.153.0
+oxc_ast_visit v0.153.0 (*)
+oxc_codegen v0.153.0
+oxc_compat v0.153.0
+oxc_compat v0.153.0 (*)
+oxc_data_structures v0.153.0
+oxc_data_structures v0.153.0 (*)
+oxc_diagnostics v0.153.0
+oxc_diagnostics v0.153.0 (*)
+oxc_ecmascript v0.153.0
+oxc_ecmascript v0.153.0 (*)
+oxc_estree v0.153.0
+oxc_estree v0.153.0 (*)
+oxc_index v5.0.0
+oxc_index v5.0.0 (*)
+oxc_isolated_declarations v0.153.0
+oxc_mangler v0.153.0
+oxc_mangler v0.153.0 (*)
+oxc_minifier v0.153.0
+oxc_parser v0.153.0
+oxc_parser v0.153.0 (*)
+oxc_regular_expression v0.153.0
+oxc_regular_expression v0.153.0 (*)
+oxc_resolver v11.24.3
+oxc_resolver v11.24.3 (*)
+oxc_semantic v0.153.0
+oxc_semantic v0.153.0 (*)
+oxc_sourcemap v9.0.0
+oxc_sourcemap v9.0.0 (*)
+oxc_span v0.153.0
+oxc_span v0.153.0 (*)
+oxc_str v0.153.0
+oxc_str v0.153.0 (*)
+oxc_syntax v0.153.0
+oxc_syntax v0.153.0 (*)
+oxc_transformer v0.153.0
+oxc_transformer v0.153.0 (*)
+oxc_transformer_plugins v0.153.0
+oxc_traverse v0.153.0
+oxc_traverse v0.153.0 (*)
+oxc-browserslist v5.0.1
+p256 v0.14.0
+p384 v0.14.0
+p521 v0.14.1
+parking_lot v0.12.5
+parking_lot_core v0.9.12
+parking_lot_core v0.9.12 (*)
+pathdiff v0.2.3
+pawko-personal-shared v0.1.0 (JOB/personal/shared)
+pawko-personal-trust v0.1.0 (JOB/personal/trust)
+pawko-personal-trust v0.1.0 (JOB/personal/trust) (*)
+pbkdf2 v0.13.0
+pem-rfc7468 v1.0.0
+percent-encoding v2.3.2
+petgraph v0.8.3
+phf v0.11.3
+phf v0.14.0
+phf v0.14.0 (*)
+phf_codegen v0.11.3
+phf_generator v0.11.3
+phf_generator v0.11.3 (*)
+phf_generator v0.14.0
+phf_macros v0.14.0 (proc-macro)
+phf_shared v0.11.3
+phf_shared v0.11.3 (*)
+phf_shared v0.14.0
+phf_shared v0.14.0 (*)
+pico-args v0.5.0
+pin-project v1.1.13
+pin-project-internal v1.1.13 (proc-macro)
+pin-project-lite v0.2.17
+pkcs1 v0.8.0-rc.5
+pkcs8 v0.11.0
+pkcs8 v0.11.0 (*)
+pkg-config v0.3.34
+png v0.18.1
+pnp v0.12.12
+poly1305 v0.9.1
+polycool v0.4.0
+polyval v0.7.3
+postcard v1.1.3
+potential_utf v0.1.6
+potential_utf v0.1.6 (*)
+ppv-lite86 v0.2.21
+precomputed-hash v0.1.1
+primefield v0.14.0
+primefield v0.14.0 (*)
+primeorder v0.14.0
+primeorder v0.14.0 (*)
+proc-macro-crate v3.5.0
+proc-macro2 v1.0.107
+proc-macro2 v1.0.107 (*)
+quick-error v2.0.1
+quickjs-jit v0.15.3
+quickjs-jit v0.15.3 (*)
+quickjs-jit-core v0.15.3
+quickjs-jit-macro v0.15.3 (proc-macro)
+quickjs-jit-stdlib v0.15.3
+quickjs-jit-sys v0.15.3
+quickjs-jit-sys v0.15.3 (*)
+quote v1.0.47
+quote v1.0.47 (*)
+radix_trie v0.3.0
+rand v0.10.3
+rand v0.10.3 (*)
+rand v0.8.8
+rand v0.9.5
+rand_chacha v0.9.0
+rand_core v0.10.1
+rand_core v0.6.4
+rand_core v0.9.5
+rand_core v0.9.5 (*)
+rayon v1.12.0
+rayon v1.12.0 (*)
+rayon-core v1.13.0
+read-fonts v0.47.0
+read-fonts v0.47.0 (*)
+regex v1.13.1
+regex v1.13.1 (*)
+regex-automata v0.4.18
+regex-automata v0.4.18 (*)
+regex-cursor v0.1.5
+regex-syntax v0.8.11
+regress v0.12.0
+regress v0.12.0 (*)
+relative-path v2.0.2
+resvg v0.51.0
+resvg v0.51.0 (*)
+rfc6979 v0.6.0
+rgb v0.8.53
+ring v0.17.14
+ring v0.17.14 (*)
+rolldown v1.2.13
+rolldown_common v1.2.13
+rolldown_common v1.2.13 (*)
+rolldown_dev_common v1.2.13
+rolldown_devtools v1.2.13
+rolldown_devtools v1.2.13 (*)
+rolldown_devtools_action v1.2.13
+rolldown_devtools_action v1.2.13 (*)
+rolldown_ecmascript v1.2.13
+rolldown_ecmascript v1.2.13 (*)
+rolldown_ecmascript_utils v1.2.13
+rolldown_error v1.2.13
+rolldown_error v1.2.13 (*)
+rolldown_fs v1.2.13
+rolldown_fs v1.2.13 (*)
+rolldown_plugin v1.2.13
+rolldown_plugin v1.2.13 (*)
+rolldown_plugin_asset_module v1.2.13
+rolldown_plugin_chunk_import_map v1.2.13
+rolldown_plugin_copy_module v1.2.13
+rolldown_plugin_data_url v1.2.13
+rolldown_plugin_hmr v1.2.13
+rolldown_plugin_lazy_compilation v1.2.13
+rolldown_plugin_oxc_runtime v1.2.13
+rolldown_plugin_utils v1.2.13
+rolldown_plugin_utils v1.2.13 (*)
+rolldown_resolver v1.2.13
+rolldown_resolver v1.2.13 (*)
+rolldown_sourcemap v1.2.13
+rolldown_sourcemap v1.2.13 (*)
+rolldown_std_utils v1.2.13
+rolldown_std_utils v1.2.13 (*)
+rolldown_tracing v1.2.13
+rolldown_tracing v1.2.13 (*)
+rolldown_utils v1.2.13
+rolldown_utils v1.2.13 (*)
+rolldown-ariadne v0.6.0
+ropey v1.6.1
+ropey v1.6.1 (*)
+roxmltree v0.21.3
+roxmltree v0.21.3 (*)
+rsa v0.10.0-rc.19
+rusqlite v0.32.1
+rusqlite v0.32.1 (*)
+rust-i18n v4.2.4
+rust-i18n-macro v4.2.4 (proc-macro)
+rust-i18n-support v4.2.4
+rust-i18n-support v4.2.4 (*)
+rustc_version v0.4.1
+rustc_version v0.4.1 (*)
+rustc-hash v1.1.0
+rustc-hash v2.1.3
+rustix v1.1.6
+rustix v1.1.6 (*)
+rustls v0.23.46
+rustls v0.23.46 (*)
+rustls-pki-types v1.15.1
+rustls-pki-types v1.15.1 (*)
+rustls-platform-verifier v0.7.1
+rustls-platform-verifier v0.7.1 (*)
+rustls-webpki v0.103.17
+rustversion v1.0.23 (proc-macro)
+ryu v1.0.23
+same-file v1.0.6
+scopeguard v1.2.0
+sec1 v0.8.1
+security-framework v3.7.0
+security-framework-sys v2.17.0
+security-framework-sys v2.17.0 (*)
+self_cell v1.3.0
+semver v1.0.28
+seq-macro v0.3.6 (proc-macro)
+serde v1.0.229
+serde v1.0.229 (*)
+serde_core v1.0.229
+serde_derive v1.0.229 (proc-macro)
+serde_derive v1.0.229 (proc-macro) (*)
+serde_json v1.0.154
+serde_json v1.0.154 (*)
+serde_spanned v0.6.9
+serde_spanned v0.6.9 (*)
+serde-saphyr v1.3.0
+sha1 v0.10.7
+sha1 v0.11.0
+sha1 v0.11.0 (*)
+sha2 v0.10.9
+sha2 v0.10.9 (*)
+sha2 v0.11.1
+sha2 v0.11.1 (*)
+sha3 v0.12.0
+shake v0.1.0
+sharded-slab v0.1.7
+shlex v2.0.1
+signature v3.0.0
+signature v3.0.0 (*)
+simd-adler32 v0.3.10
+simd-json v0.18.1
+simd-json v0.18.1 (*)
+simdutf8 v0.1.5
+simplecss v0.2.2
+simplecss v0.2.2 (*)
+siphasher v1.0.4
+skrifa v0.50.0
+skrifa v0.50.0 (*)
+slab v0.4.12
+slotmap v1.1.1
+smallvec v1.16.3
+smallvec v1.16.3 (*)
+smawk v0.3.3
+socket2 v0.6.5
+spki v0.8.1
+spki v0.8.1 (*)
+sponge-cursor v0.1.0
+stable_deref_trait v1.2.1
+static_assertions v1.1.0
+str_indices v0.4.4
+strict-num v0.1.1
+strict-num v0.1.1 (*)
+string_cache v0.8.9
+string_cache_codegen v0.5.4
+string_wizard v1.2.13
+string_wizard v1.2.13 (*)
+subtle v2.6.1
+sugar_path v3.0.0
+sugar_path v3.0.0 (*)
+svgtypes v0.16.2
+svgtypes v0.16.2 (*)
+syn v2.0.119
+syn v2.0.119 (*)
+syn v3.0.9
+syn v3.0.9 (*)
+synstructure v0.14.0
+synstructure v0.14.0 (*)
+syntect v5.3.0
+syntect v5.3.0 (*)
+taffy v0.17.0
+tar v0.4.46
+tendril v0.4.3
+tendril v0.4.3 (*)
+termcolor v1.4.1
+textwrap v0.16.4
+thiserror v2.0.21
+thiserror v2.0.21 (*)
+thiserror-impl v2.0.21 (proc-macro)
+thread_local v1.1.10
+tiny-skia v0.12.0
+tiny-skia-path v0.12.0
+tiny-skia-path v0.12.0 (*)
+tinystr v0.8.4
+tinystr v0.8.4 (*)
+tinyvec v1.13.3
+tokio v1.53.3
+tokio v1.53.3 (*)
+tokio-macros v2.7.2 (proc-macro)
+tokio-rustls v0.26.6
+tokio-tungstenite v0.28.0
+tokio-tungstenite v0.28.0 (*)
+toml v0.8.23
+toml_datetime v0.6.11
+toml_datetime v0.6.11 (*)
+toml_datetime v1.1.2+spec-1.1.0
+toml_edit v0.22.27
+toml_edit v0.25.17+spec-1.1.0
+toml_parser v1.1.5+spec-1.1.0
+toml_write v0.1.2
+tracing v0.1.44
+tracing v0.1.44 (*)
+tracing-attributes v0.1.31 (proc-macro)
+tracing-core v0.1.36
+tracing-core v0.1.36 (*)
+tracing-serde v0.2.0
+tracing-subscriber v0.3.23
+tracing-subscriber v0.3.23 (*)
+triomphe v0.1.17
+ts-rs v12.0.1
+ts-rs-macros v12.0.1 (proc-macro)
+tungstenite v0.28.0
+tungstenite v0.30.0
+two-face v0.4.5
+typed-path v0.13.0
+typedmap v0.6.0
+typenum v1.20.1
+unicode-bidi v0.3.18
+unicode-id v0.3.7
+unicode-id-start v1.5.0
+unicode-ident v1.0.27
+unicode-linebreak v0.1.5
+unicode-properties v0.1.5
+unicode-script v0.5.9
+unicode-segmentation v1.13.3
+unicode-vo v0.1.0
+unicode-width v0.2.2
+unicode-xid v0.2.6
+universal-hash v0.6.1
+universal-hash v0.6.1 (*)
+untrusted v0.9.0
+ureq v3.5.2
+ureq v3.5.2 (*)
+ureq-proto v0.7.1
+url v2.5.9
+url v2.5.9 (*)
+usvg v0.51.0
+utf-8 v0.7.6
+utf8_iter v1.0.4
+utf8-zero v0.8.1
+uuid v1.28.0
+value-trait v0.12.2
+vcpkg v0.2.15
+version_check v0.9.5
+vfs v0.13.0
+vsimd v0.8.0
+vte v0.15.0
+walkdir v2.5.0
+walkdir v2.5.0 (*)
+webpki-roots v0.26.11
+webpki-roots v1.0.12
+webpki-roots v1.0.12 (*)
+weezl v0.1.12
+winnow v0.7.15
+winnow v1.0.4
+wnaf v0.14.1
+writeable v0.6.4
+wuff v0.2.10
+wuff v0.2.10 (*)
+x25519-dalek v3.0.0
+xml5ever v0.18.1
+xmlwriter v0.1.0
+xxhash-rust v0.8.19
+yansi v1.0.1
+yoke v0.8.3
+yoke v0.8.3 (*)
+yoke-derive v0.8.4 (proc-macro)
+zerocopy v0.8.63
+zerocopy v0.8.63 (*)
+zerocopy-derive v0.8.63 (proc-macro)
+zerofrom v0.1.8
+zerofrom v0.1.8 (*)
+zerofrom-derive v0.1.8 (proc-macro)
+zeroize v1.9.1
+zerotrie v0.2.5
+zerotrie v0.2.5 (*)
+zerovec v0.11.8
+zerovec v0.11.8 (*)
+zerovec-derive v0.11.6 (proc-macro)
+zip v9.4.1
+zlib-rs v0.6.8
+zmij v1.0.23
+zopfli v0.8.4
+zstd v0.14.3
+zstd v0.14.3 (*)
+zstd-safe v8.2.0
+zstd-sys v2.1.2+zstd.1.5.7
+zune-core v0.5.3
+zune-jpeg v0.5.15
+/private/tmp/pawko-n02.zuTibrhL/target/debug/deps/activation_transaction-6f2aa8321b7faf27: Mach-O 64-bit executable arm64
+2aa573f353103a488ff0549300518dbf781baf5455e47ccfc2a4d8891d4cc01c  /private/tmp/pawko-n02.zuTibrhL/target/debug/deps/activation_transaction-6f2aa8321b7faf27
+/private/tmp/pawko-n02.zuTibrhL/target/debug/deps/activation_transaction-6f2aa8321b7faf27:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+/private/tmp/pawko-n02.zuTibrhL/target/debug/deps/offline_model-8a7ffd65d49367f3: Mach-O 64-bit executable arm64
+500e6f2cc3efa3967a5f0bca219272f1bef01bd9db83777346599cea75fc4555  /private/tmp/pawko-n02.zuTibrhL/target/debug/deps/offline_model-8a7ffd65d49367f3
+/private/tmp/pawko-n02.zuTibrhL/target/debug/deps/offline_model-8a7ffd65d49367f3:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN tree rows=    1768 java_runtime_hits=0
+SCAN images rows=   11030 java_runtime_hits=0
+SCAN linked rows=      18 java_runtime_hits=0
+SCAN symbols rows=  998151 java_runtime_hits=0
+SCAN strings rows=  144465 java_runtime_hits=0
+n02-build PID 54319 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+n02-build PID 54374 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+n02-build PID 55790 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+n02-build PID 59191 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+n02 PID 59226 TEXT /private/tmp/pawko-n02.zuTibrhL/target/debug/deps/activation_transaction-6f2aa8321b7faf27
+n03-build PID 59441 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+n03-build PID 59451 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+n03-build PID 59475 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+n03-build PID 59477 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+n03-sign PID 59529 TEXT /private/tmp/pawko-n02.zuTibrhL/target/debug/deps/offline_model-8a7ffd65d49367f3
+n03-a-edit PID 60048 TEXT /private/tmp/pawko-n02.zuTibrhL/target/debug/deps/offline_model-8a7ffd65d49367f3
+n03-b-edit PID 60080 TEXT /private/tmp/pawko-n02.zuTibrhL/target/debug/deps/offline_model-8a7ffd65d49367f3
+3abaf0e6dbef4884273e0e60eb9464196d43db572b0a30919fa1033d255ecbe7  /private/tmp/pawko-n02.zuTibrhL/images
+NO_JAVA_ARTIFACTS mode=fixed
+CLEAN temporary=/private/tmp/pawko-n02.zuTibrhL

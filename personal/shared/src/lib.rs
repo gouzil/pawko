@@ -2,6 +2,7 @@
 //! service with revocation, session changes, and actual platform operations.
 #[cfg(test)]
 mod cross_process;
+mod app_lifecycle;
 pub mod exclusive;
 pub mod auth_replay;
 pub mod conversation;
@@ -40,6 +41,7 @@ pub struct Ticket {
     session: u64,
     instance: u64,
     generation: i64,
+    app_generation: i64,
     version: Option<Option<(String, String, i64, Option<String>)>>,
 }
 
@@ -78,6 +80,9 @@ fn current_version(db: &Connection, user: &str, app: &str) -> Result<ViewVersion
 // Must run while holding the same SQLite transaction as any protected write.
 fn authority(db: &Connection, t: &Ticket, issuing: bool) -> Result<(), String> {
     let s = &t.scope;
+    if app_lifecycle::ticket_stopped(db, t)? {
+        return Err("application disabled or permission retired".into());
+    }
     let allowed:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM authority a JOIN authority_grants g ON g.user=a.user AND g.device=a.device JOIN authority_gate gate ON gate.id=1 AND gate.blocked=0 WHERE a.id=1 AND a.user=?1 AND a.device=?2 AND a.generation=?3 AND g.page=?4 AND g.action=?5 AND g.task=?6 AND g.resource=?7)",params![s.user,s.device,t.generation,s.page,s.action,s.task,s.resource],|r|r.get(0)).map_err(|e|e.to_string())?;
     if !allowed {
         return Err("shared authority stale or denied".into());
@@ -349,6 +354,7 @@ impl Service {
         if self.blocked {
             return Err("authority recovery required".into());
         }
+        app_lifecycle::check_grant(&self.db, &scope)?;
         if !self.armed && scope.user == self.user && scope.device == self.device {
             let exists=self.db.query_row("SELECT EXISTS(SELECT 1 FROM authority a JOIN authority_grants g ON g.user=a.user AND g.device=a.device JOIN authority_gate x ON x.id=1 AND x.blocked=0 WHERE a.id=1 AND a.user=?1 AND a.device=?2 AND g.page=?3 AND g.action=?4 AND g.task=?5 AND g.resource=?6)",params![scope.user,scope.device,scope.page,scope.action,scope.task,scope.resource],|r|r.get::<_,bool>(0));
             match exists {
@@ -390,6 +396,7 @@ impl Service {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|e| e.to_string())?;
         active(&tx, &self.user, &self.device)?;
+        app_lifecycle::check_grant(&tx, &scope)?;
         let inserted = tx
             .execute(
                 "INSERT OR IGNORE INTO authority_grants VALUES (?1,?2,?3,?4,?5,?6)",
@@ -496,12 +503,14 @@ impl Service {
         let version = if matches!(scope.action.as_str(), "draft.read" | "draft.write" | "split.calculate") {
             Some(current_version(&self.db, &scope.user, &scope.resource)?)
         } else { None };
+        let app_generation = app_lifecycle::state(&self.db, &scope.user, &scope.resource)?.0;
         let t = Ticket {
             scope,
             permit,
             session: self.session,
             instance: self.instance,
             generation,
+            app_generation,
             version,
         };
         authority(&self.db, &t, true)?;

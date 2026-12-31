@@ -1,0 +1,8 @@
+START_UTC=2026-12-30T14:34:04Z
+Darwin MacBook-Pro-Plus-Ultra-Max-Turbo.local 27.3.0 Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:31 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6031 arm64
+cargo 1.99.1 (5f94df478 2026-08-27)
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+nsh 0.11.1 (9b9260c)
+92ede7a7885812d9f72a05cbb8e9a5d8b34c41f95c77c15f8bd6551caea065eb  /private/tmp/pawko-nsh-v08-100/nsh/bin/nsh
+82abf0793f70ed8901f40e61d8774ee206a3407abe3cb75c6a06bc82e2541045  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/plan_signer/Cargo.lock
+cfc1db9ed4be3b6f10944ec04baaf0b9b521bbcf537b68d6af2ac35fcc52998e  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared/Cargo.lock

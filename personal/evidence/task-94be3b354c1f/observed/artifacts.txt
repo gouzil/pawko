@@ -1,0 +1,22 @@
+Wed Dec 30 12:57:58 UTC 2026
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin 27.3.0 arm64
+/private/tmp/draft-bind.CFUIY5mS/green/target/debug/deps/offline_model-ad3de13a3fea48a9: Mach-O 64-bit executable arm64
+df7d624afae4e724742348288ac730401dc20d7da939491e8a0002a31a7cdb0b  /private/tmp/draft-bind.CFUIY5mS/green/target/debug/deps/offline_model-ad3de13a3fea48a9
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/draft-bind.CFUIY5mS/green/source/bundle-1.js
+4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc  /private/tmp/draft-bind.CFUIY5mS/green/source/bundle-2.js
+522302c227530c544986270a1c54a9cd60d68e1651d27728d65d9e30ccbe882b  /private/tmp/draft-bind.CFUIY5mS/green/install/v1.nshpkg
+b461d579fbd510202b4c6d4dcabcf943af51afdd4a48ca194e8cc86b362534c5  /private/tmp/draft-bind.CFUIY5mS/green/install/v2.nshpkg
+771b9b6cdb7e59a103e796ab2b4bab5d8564eee29079df7010b555ebb850bbe7  /private/tmp/draft-bind.CFUIY5mS/green/install/v3.nshpkg
+0d20f2f75fcd2e6c742c4c43bf382b5fc9b8c79de8fe9f9ca787d56a7bd63d9e  /private/tmp/draft-bind.CFUIY5mS/green/install/v4.nshpkg
+/private/tmp/draft-bind.CFUIY5mS/green/target/debug/deps/offline_model-ad3de13a3fea48a9:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

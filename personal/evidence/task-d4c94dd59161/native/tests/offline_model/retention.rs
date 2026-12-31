@@ -4,6 +4,12 @@ use pawko_personal_shared::recovery::StartupState;
 
 #[path = "queue_review.rs"]
 pub(crate) mod queue_review;
+#[cfg(feature = "app-lifecycle")]
+#[path = "app_lifecycle_case.rs"]
+pub(crate) mod app_lifecycle_case;
+#[cfg(feature = "app-lifecycle")]
+#[path = "app_uninstall_case.rs"]
+pub(crate) mod app_uninstall_case;
 
 const CHECK: &str = "host-inspection";
 const TITLE: &str = "合成的本地标题";
@@ -15,23 +21,9 @@ const DENIED: &str = "新版要求联网，宿主策略已拒绝更新";
 
 // Only host-owned labels reach this separate NSH view. The test reads the rendered text.
 fn show(lines: &[&str]) {
-    let source = format!(
-        r#"
-        import {{ element, append, insert, setup }} from "nsh:rt";
-        import {{ mount }} from "nsh";
-        setup(null, null, null, null, '{{"id":"com.example.local-status","name":"Local status","version":"1","build":1,"development":true}}');
-        mount(() => {{
-            const panel = element("view");
-            for (const label of {}) {{
-                const row = element("text");
-                insert(row, label);
-                append(panel, row);
-            }}
-            return panel;
-        }});
-    "#,
-        serde_json::to_string(lines).unwrap()
-    );
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../nsh_split_fixture/management_view.js"))
+        .replace("__PAWKO_MANAGEMENT_CONTROLS__", "false")
+        .replace("__PAWKO_STATUS_LABELS__", &serde_json::to_string(lines).unwrap());
     let mut local = caps().unwrap();
     local["host"] = json!([]);
     let shell = Bundle::source(source)
@@ -139,7 +131,8 @@ fn audit(d: &Path, old: &[u8], expected_writes: i64) {
         .query_row(
             "SELECT count(*) FROM grant_audit
          WHERE action NOT IN ('draft.enqueue','draft.read','draft.write','split.calculate',
-                              'version.start','version.open','version.status','version.preview')",
+                              'version.start','version.open','version.status','version.preview',
+                              'app.status','app.disable','app.reenable','app.uninstall','app.reinstall')",
             [],
             |r| r.get(0),
         )
@@ -344,18 +337,28 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let q = issue(&mut h, REVIEW, "draft.enqueue");
     let source = h.execute(|s| s.enqueue(&q, APP, REVIEW)).unwrap();
     draft_preview::dispatch(d, REVIEW, &source, REVIEW, 2);
-    let (current, initial) = open_page(d, h, (1, old), t, "baseline", &input(d));
+    let (mut current, initial) = open_page(d, h, (1, old), t, "baseline", &input(d));
     audit(d, old, 0);
-    cycles::stop(current);
+    let changed = exercise(&mut current, &initial, 30.);
+    fs::write(d.join("expected.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
+    audit(d, old, 1);
+    println!("BEFORE_PREVIEW open=1 update=1 writes=1");
     let mut baseline = initial.lock().unwrap();
     let h = &mut baseline.h;
     let job = draft_preview::select(d, h, REVIEW, REVIEW, 2).unwrap();
     let error = job.deliver(h, REVIEW, candidate, t).unwrap_err();
     assert_eq!(error, "capability approval mismatch");
     assert!(h.execute(|_| Ok(())).is_err());
-    audit(d, old, 0);
+    assert!(current.screen().texts().contains(&"Ready"));
+    audit(d, old, 1);
     notice(h, t, old, DENIED);
     println!("PREVIEW signed=true policy=capability_mismatch user_decision=not_reached blocked=true");
+    drop(baseline);
+    cycles::stop(current);
+    audit(d, old, 1);
+    println!("VIEW_CLOSED installed=1 application_uninstall=not_called");
+    let mut baseline = initial.lock().unwrap();
+    let h = &mut baseline.h;
     h.recover().unwrap();
     assert!(
         h.execute(|s| Ok(s.authorize(scope("view", "draft.write"))))
@@ -367,15 +370,18 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let mut h = host(d);
     inspector(&mut h, t, old);
     notice(&mut h, t, old, DENIED);
-    let (mut page, shared) = open_page(d, h, (1, old), t, "after-policy", &input(d));
+    let (mut page, shared) = open_page(d, h, (1, old), t, "after-policy", &changed);
     {
         let mut state = shared.lock().unwrap();
         assert_eq!(inspect(&mut state.h, t, old), Some(true));
         notice(&mut state.h, t, old, DENIED);
     }
-    let changed = exercise(&mut page, &shared, 30.);
-    fs::write(d.join("expected.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
     audit(d, old, 1);
+    #[cfg(feature = "app-lifecycle")]
+    if std::env::var("PAWKO_APP_LIFECYCLE").as_deref() == Ok("failed") {
+        app_lifecycle_case::failed(d, page, shared, t, old);
+        return;
+    }
     let held = Arc::new(Mutex::new(None));
     let queue = held.clone();
     page.host().handle("pawko.split.update", move |call| {
@@ -393,6 +399,16 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     let retired = page.host().clone();
     assert_ne!(call.data(), &changed);
     assert_eq!(page.host().calls_in_flight(), 1);
+    #[cfg(feature = "app-lifecycle")]
+    if let Ok(mode) = std::env::var("PAWKO_APP_REMOVAL") {
+        app_uninstall_case::remove(&mode, d, page, shared, call, t, old);
+        return;
+    }
+    #[cfg(feature = "app-lifecycle")]
+    if let Ok(mode) = std::env::var("PAWKO_APP_LIFECYCLE") {
+        app_lifecycle_case::disable(&mode, d, page, shared, call, t, old);
+        return;
+    }
     {
         let mut state = shared.lock().unwrap();
         for action in [
@@ -487,7 +503,7 @@ pub(crate) fn deny(d: &Path, mut h: ExclusiveHost, packages: &[Vec<u8>], t: &Tru
     );
 }
 
-pub(crate) fn reopen(d: &Path) {
+pub(crate) fn reopen(d: &Path, check_only: bool) {
     println!("REOPEN_PID {}", std::process::id());
     let public = root(d);
     let approved = caps();
@@ -503,29 +519,39 @@ pub(crate) fn reopen(d: &Path) {
     let prior =
         Connection::open_with_flags(d.join("state.sqlite"), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
             .unwrap();
-    assert_eq!(
-        prior
-            .query_row("SELECT count(*) FROM authority_grants", [], |r| r
-                .get::<_, i64>(0))
-            .unwrap(),
-        0
-    );
+    let grants_before: i64 = prior
+        .query_row("SELECT count(*) FROM authority_grants", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(grants_before == 0, !check_only);
     h.recover().unwrap();
-    audit(d, &old, 1);
+    let writes_before = if check_only { 2 } else { 1 };
+    audit(d, &old, writes_before);
     inspector(&mut h, &trust, &old);
     let r = issue(&mut h, CHECK, "draft.read");
     let (title, source, raw) = h.execute(|s| s.open_draft(&r, APP)).unwrap().unwrap();
     assert_eq!(title, TITLE);
     assert_eq!(source, "approved test");
     let saved: Value = serde_json::from_str(&raw).unwrap();
-    assert_eq!(saved, jsonfile(&d.join("expected.json")));
+    let snapshot = if check_only { "after-edit.json" } else { "expected.json" };
+    assert_eq!(saved, jsonfile(&d.join(snapshot)));
     assert_ne!(saved, input(d));
     assert_eq!(inspect(&mut h, &trust, &old), Some(false));
     notice(&mut h, &trust, &old, "已重开，编辑需重新授权");
-    let (mut page, shared) = open_page(d, h, (1, &old), &trust, "reopen", &saved);
+    let attempt = if check_only { "reopen-check" } else { "reopen" };
+    let (mut page, shared) = open_page(d, h, (1, &old), &trust, attempt, &saved);
     notice(&mut shared.lock().unwrap().h, &trust, &old, ACTIVE);
-    let result = exercise(&mut page, &shared, -30.);
+    audit(d, &old, writes_before);
+    if check_only {
+        page.wait(std::time::Duration::from_millis(250)).unwrap();
+        assert_eq!(shared.lock().unwrap().calls.len(), 1);
+        cycles::stop(page);
+        audit(d, &old, writes_before);
+        println!("REOPEN_CHECK retained_inputs=true old_build=1 open=1 update=0 writes_delta=0");
+        return;
+    }
+    let result = exercise(&mut page, &shared, 30.);
     assert_ne!(result, saved);
+    fs::write(d.join("after-edit.json"), serde_json::to_vec(&result).unwrap()).unwrap();
     cycles::stop(page);
     audit(d, &old, 2);
     println!(

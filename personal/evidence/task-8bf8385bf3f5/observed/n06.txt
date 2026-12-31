@@ -1,0 +1,158 @@
+Extracted from offline run stdout and stderr. Building and testing commands are in RESULTS.md.
+temporary=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final personal=6df8af326e0f343ea853633b423aa01dd259cde6
+2026-12-30T23:51:08Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+cb61a5ac8bf849d823ba3ba84577e31c92b93f760284988401630d93d42775f9  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-bbb561dcd411/run.sh
+563835713057a9bfd5b73c1492fcfcd024d90326eed89a29992bd3eec18edf8b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-bbb561dcd411/hot.rs
+321cbeca4145d46c57c8cc0898fc729e29be8b6d18ba268125f56a0560e5ca4b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-bbb561dcd411/wire.py
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/personal/evidence/task-d4c94dd59161/native/Cargo.lock
+b6ec65c0c8ca94c5394d8e12ce87e5d7a1e04883ca47eaed2da7924c4c451719  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/personal/shared/src/app_lifecycle.rs
+fcc06c07fa9906533b7bca02f51ec649d691763467ad5a67a4c07de1c9eba69f  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/personal/shared/src/exclusive.rs
+0b02ea512b9d29d89916e6d65a1e34d8150a03ae86ea8ff2e6a383ced7376b26  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/personal/shared/src/lib.rs
+32c3c5c7134839d6b0200e322e40c68097fb83f928c3f81e58a1e9773650f5a3  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/personal/shared/src/page.rs
+d91c582ee56532f1ca010ede5ee7b7a524044dad741e3ca274b2e3ce9402798b  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/personal/shared/src/recovery.rs
+a503fdca20ac827129f911aa98f82496beb1e315408aba527c5ed9b560561105  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/nsh_split_fixture/view_revocation.rs
+N06 case=hot-candidate phase=review pid=80361 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-candidate
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-candidate build=1 package=a0b5ad20b82f8c17a9d7ad382285f1f14c11a8b90adf1c113bc4d483cbb4d7d8 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=16a166304785359e not_after=1798678376
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-candidate build=2 package=2cf83697eb6ad077cd624555ad10fd5d7ecc6b7d2cba7f44c379fca094ef60df source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=16a166304785359e not_after=1798678376
+HOT_PENDING case=hot-candidate wall_ns=1798674779650680000 callbacks=5 writes=4 in_flight=1 payload={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+HOT_APPLIED case=hot-candidate submit_ns=1798674779653184000 accepted_ns=1798674779670350000 complete_ns=1798674779670351000 seq=2 stop_count=0 callbacks=5 writes=4 old=Ok(1) candidate=Err(Revoked("package f6acf8b272deb505e9d15b774d42bd3687c5b0aeb696aa46c05184a79455c28b")) screen=["旅行分账", "Ready", "Total 320.00", "成人A 101.05", "成人B 101.05", "儿童 117.90"]
+HOT_CONTINUED case=hot-candidate pending_writes=1 new_drag_writes=1 total_writes=6 draft={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,8]}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.63s
+N06 case=hot-candidate phase=reopen pid=80783 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-candidate
+HOT_REOPEN case=hot-candidate new_starts=1 callbacks=1 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+N06 case=hot-current phase=review pid=80822 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-current
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-current build=1 package=1afd3c5461ebde74fe75fc25b6079ac51f6ebfd9075a3ae2c3d333f1cdadadb8 source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=0b1c81332ac40dc6 not_after=1798678380
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=hot-current build=2 package=a06a7325e08d7a4e1bf41baf1275a8c2945dae5f2ce4516a5edc99fec28e4a1f source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=0b1c81332ac40dc6 not_after=1798678380
+HOT_PENDING case=hot-current wall_ns=1798674783505820000 callbacks=5 writes=4 in_flight=1 payload={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,5,7]}
+HOT_FENCED case=hot-current wall_ns=1798674783524415000 before_teardown=true replay_rejected=1 writes_delta=0
+NOTICE 分账页已停用 | 当前包已吊销，原草稿已保留
+HOT_APPLIED case=hot-current submit_ns=1798674783508482000 accepted_ns=1798674783524301000 complete_ns=1798674783529306000 seq=2 stop_count=1 callbacks=5 writes=4 old=Err(Revoked("package b55cbf295451904ae324f469e11d2098045327fcb64da4fc7d09f2ce3907dd4f")) candidate=Ok(2) screen=["分账页已停用", "当前包已吊销，原草稿已保留"]
+HOT_STOPPED case=hot-current wall_ns=1798674783531766000 pending_rejected=1 new_drag_blocked=1 replay_rejected=1 writes_delta=0 total_writes=4 draft={"total":32000,"ids":["adult1","adult2","child"],"weights":[6,6,7]}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.93s
+N06 case=hot-current phase=reopen pid=80997 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-current
+NOTICE 旧版已吊销，本机分账页保持停用 | 原草稿和本地标题已保留
+HOT_REOPEN case=hot-current error="revoked: package b55cbf295451904ae324f469e11d2098045327fcb64da4fc7d09f2ce3907dd4f" new_starts=0 callbacks=0 writes_delta=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+N06 case=content phase=review pid=81015 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/content
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=content build=1 package=ebca2f995af587753f4089516a318437bb0aa0f21c5952946c188fcb1102008c source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=45e08a893a6bf708 not_after=1798678383
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=content build=2 package=b6bb0ff05397688421a2925cdaab8923f75009fb64bbc2ecc1b045e12da0becc source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=45e08a893a6bf708 not_after=1798678383
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选内容与构建记录不符，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
+N06 case=content phase=reopen pid=81045 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/content
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s
+N06 case=revoked-next phase=review pid=81079 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-next
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=revoked-next build=1 package=393aa384733d24aa7a7675c367820a9e57006abcf9a168b2b4c00f9097d8c13f source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=10a25600fa415b88 not_after=1798678385
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=revoked-next build=2 package=c79c1134d2da2d58253acc79f8f2c4180c381ab2fee41f56a913156539c66f5b source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=10a25600fa415b88 not_after=1798678385
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选已吊销，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.51s
+N06 case=revoked-next phase=reopen pid=81121 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-next
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.45s
+N06 case=version phase=review pid=81164 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/version
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.0") target_profile=0.11.0 verifier_runtime=0.11.1
+SIGNED case=version build=1 package=8171206985911d6512d706f70530b96cde569c8f699d263049adbf34efd9ebdd source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=ec33e10d61a45530 not_after=1798678386
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.0 verifier_runtime=0.11.1
+SIGNED case=version build=2 package=2c0a44d0bbd1c0b6845b52e557fd4984063ca3ba41b5b128940825d9a04c703b source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=ec33e10d61a45530 not_after=1798678386
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选需要 NSH 0.11.1，目标宿主配置为 0.11.0，更新已拒绝 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.49s
+N06 case=version phase=reopen pid=81205 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/version
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s
+N06 case=expanded phase=review pid=81252 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/expanded
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=expanded build=1 package=1e3f57850ca07c3317ded3f7607e503bd96add7787780772b72679e3de1ba54d source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=c2adb1c6cbab50b5 not_after=1798678387
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=expanded build=2 package=6ce1ea9c292b76dcd51a53b69b97f1fabd857f35d9baea6665509fc555a8b523 source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=c2adb1c6cbab50b5 not_after=1798678387
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 候选新增联网权限未经批准，宿主策略拒绝更新 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.49s
+N06 case=expanded phase=reopen pid=81281 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/expanded
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版通过复验，本机分账页已重新打开 | 原草稿和本地标题已保留
+AUDIT old_build=1 old_healthy_starts=2 old_activations=1 old_title="N06 合成自定义标题" draft_writes=2 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+REOPEN old_trusted=true new_old_starts=1 restored_grants=0 fresh_simulated_grants=true open_callbacks=1 reopen_writes=0 explicit_drag_callbacks=1 explicit_drag_writes=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.43s
+N06 case=revoked-both phase=review pid=81316 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-both
+PACKAGE_REQUIREMENT build=1 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=revoked-both build=1 package=aa733ac05d72fa12d5c6cc8a31577e1494a8605bd1486587bc5b567e389021dd source=6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9 root=721fae3565eebc09 not_after=1798678388
+PACKAGE_REQUIREMENT build=2 min_runtime=Some("0.11.1") target_profile=0.11.1 verifier_runtime=0.11.1
+SIGNED case=revoked-both build=2 package=48b396239968b1ab09adea9f0e9ffb39bfdb2bb28a6bbc63716b98e4011ef62e source=4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc root=721fae3565eebc09 not_after=1798678388
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 安装版本已吊销，停止加载，更新未启用 | 候选未启动或启用，原草稿和本地标题已保留
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.52s
+N06 case=revoked-both phase=reopen pid=81355 install=/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-both
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+AUDIT old_build=1 old_healthy_starts=1 old_activations=1 old_title="N06 合成自定义标题" draft_writes=1 next_candidate=0 next_intent=0 next_activation=0 next_start=0 request=pending
+NOTICE 旧版已吊销，本机分账页保持停用 | 原草稿和本地标题已保留
+REOPEN old_trusted=false reason="revoked: package 7babf1feb3622c3d7683a970a6c9bb51a20685eb6915976d8fdc40f7d9ab4a10" new_old_starts=0 page_callbacks=0 reopen_writes=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+/private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/target/debug/deps/offline_model-17f7a0c7c73a1eec: Mach-O 64-bit executable arm64
+11299880a313d6fe9190b25ee9cc7af580788a8a37f99a9a45fd20912f5b08ec  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/target/debug/deps/offline_model-17f7a0c7c73a1eec
+ebca2f995af587753f4089516a318437bb0aa0f21c5952946c188fcb1102008c  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/content/v1.nshpkg
+b6bb0ff05397688421a2925cdaab8923f75009fb64bbc2ecc1b045e12da0becc  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/content/v2.nshpkg
+1e3f57850ca07c3317ded3f7607e503bd96add7787780772b72679e3de1ba54d  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/expanded/v1.nshpkg
+6ce1ea9c292b76dcd51a53b69b97f1fabd857f35d9baea6665509fc555a8b523  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/expanded/v2.nshpkg
+a0b5ad20b82f8c17a9d7ad382285f1f14c11a8b90adf1c113bc4d483cbb4d7d8  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-candidate/v1.nshpkg
+2cf83697eb6ad077cd624555ad10fd5d7ecc6b7d2cba7f44c379fca094ef60df  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-candidate/v2.nshpkg
+1afd3c5461ebde74fe75fc25b6079ac51f6ebfd9075a3ae2c3d333f1cdadadb8  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-current/v1.nshpkg
+a06a7325e08d7a4e1bf41baf1275a8c2945dae5f2ce4516a5edc99fec28e4a1f  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/hot-current/v2.nshpkg
+aa733ac05d72fa12d5c6cc8a31577e1494a8605bd1486587bc5b567e389021dd  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-both/v1.nshpkg
+48b396239968b1ab09adea9f0e9ffb39bfdb2bb28a6bbc63716b98e4011ef62e  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-both/v2.nshpkg
+393aa384733d24aa7a7675c367820a9e57006abcf9a168b2b4c00f9097d8c13f  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-next/v1.nshpkg
+c79c1134d2da2d58253acc79f8f2c4180c381ab2fee41f56a913156539c66f5b  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/revoked-next/v2.nshpkg
+8171206985911d6512d706f70530b96cde569c8f699d263049adbf34efd9ebdd  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/version/v1.nshpkg
+2c0a44d0bbd1c0b6845b52e557fd4984063ca3ba41b5b128940825d9a04c703b  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/version/v2.nshpkg
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN tree rows=    1768 java_runtime_hits=0
+SCAN linked rows=       9 java_runtime_hits=0
+SCAN images rows=    9897 java_runtime_hits=0
+SCAN symbols rows=  501474 java_runtime_hits=0
+SCAN strings rows=   72556 java_runtime_hits=0
+build PID 68451 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 68881 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 73320 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 80268 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+45645a91925ebb639f2285b5bb616fa4b45e289fe22cd198662d29b7abfef82a  /private/tmp/pawko-8bf8385-reg.uUyE0Tw7/n06-final/images
+N06_OFFLINE_NO_JAVA_OK

@@ -1,0 +1,55 @@
+temporary=/private/tmp/pawko-n04.XwQrHuRc personal=6a87eae56ce4996c3bf22d82186f81567d4ade77
+2026-12-30T19:52:57Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+sha256:bbf0c3acf77c22871590aa7e904b993b20c780696ecf5aa7c04ca1fc0ed1496d arm64
+/private/tmp/pawko-n04.XwQrHuRc/personal/evidence/task-9db13283055d/observed/verified/model-create.json: OK
+62d7ebe4dadfbcf1c207e5dec46b8cb89de2f76da91cfcc627e93df9206cafee  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-18b884dd1b33/run.sh
+cde8325b06a5faf1cc7459e32611c219c6126b0aa9d21a9bed9bba20e5d0009b  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-18b884dd1b33/n04.rs
+61d5ee7bc2dd98eba45c48ef898b1a19c75359c1ca46ede28a2c03230fa33922  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-18b884dd1b33/wire.py
+c414b0d4756563b3a8fa567b45b27c3b6c5b0e2086af0674afdb2dcefb36ed68  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-18b884dd1b33/ManualBoundaryProbe.tsx
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-n04.XwQrHuRc/personal/evidence/task-d4c94dd59161/native/Cargo.lock
+nsh 0.11.1 (9b9260c)
+	linux-vdso.so.1 (0x0000ffff963d7000)
+	libgcc_s.so.1 => /usr/lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000ffff90e80000)
+	libm.so.6 => /usr/lib/aarch64-linux-gnu/libm.so.6 (0x0000ffff90db0000)
+	libc.so.6 => /usr/lib/aarch64-linux-gnu/libc.so.6 (0x0000ffff90be0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ffff96390000)
+NSH_PROCESS stage=check pid=11
+✓ No type errors in tmp/app
+NSH_PROCESS stage=build pid=19
+✓ Built tmp/app/App.tsx into output/build (8.8 KB js, 22.2 KB bytecode, 6ms)
+48605e4f4c72a96fc64b8d2534c2285f7401d481d06082956c1a274782ff239b  /private/tmp/pawko-n04.XwQrHuRc/source/App.tsx
+840b4943a7705599f389cf309d798e4ccd60e78400571a8688bb2ad6c33d6124  /private/tmp/pawko-n04.XwQrHuRc/built/build/bundle.js
+03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc  /private/tmp/pawko-n04.XwQrHuRc/built/build/capabilities.json
+/private/tmp/pawko-n04.XwQrHuRc/install/capabilities.json: OK
+(deny network*)
+RUN phase=setup
+
+running 1 test
+SIGN pid=21216 build=1 package=721ee69e29345cd0f13d867f6398da1074d090fac16b189617cf63182e68b526 source=840b4943a7705599f389cf309d798e4ccd60e78400571a8688bb2ad6c33d6124 declared={"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}
+SIGN pid=21216 build=2 package=fbe7a719f4690e32eed7280c07844f3e1f2b85fef1e46188ff6390c7dc83db0e source=840b4943a7705599f389cf309d798e4ccd60e78400571a8688bb2ad6c33d6124 declared={"network":{"hosts":["example.invalid"],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":["/synthetic/ledger"],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}
+INSTALL draft_rows=0 manual_activation=1 expanded_activation=0
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
+
+RUN phase=manual
+
+running 1 test
+CALL method=pawko.split.open callbacks=1 receipt={"inputs":{"total":30000,"fixed":0,"ids":["adult1","adult2","child"],"weights":[10,10,10]},"amounts":[10000,10000,10000]}
+
+thread 'signed_pages_without_model' (59102769) panicked at tests/offline_model/n04.rs:309:27:
+called `Result::unwrap()` on an `Err` value: "`N04 event=1 network=TypeError file=ERR_ACCESS_DENIED host=ERR_ACCESS_DENIED` showing never happened in 5000 ms; on screen: [\"旅行分账\", \"Ready\", \"车费 0.00\", \"Total 300.00\", \"成人A 100.00\", \"成人B 100.00\", \"儿童 100.00\", \"N04 event=1 network=ERR_ACCESS_DENIED file=ERR_ACCESS_DENIED host=ERR_ACCESS_DENIED\"]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.09s
+
+CLEAN temporary=/private/tmp/pawko-n04.XwQrHuRc

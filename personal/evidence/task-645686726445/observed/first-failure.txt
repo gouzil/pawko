@@ -1,0 +1,20 @@
+error[E0599]: no method named `query_row` found for struct `std::path::PathBuf` in the current scope
+   --> tests/install.rs:176:35
+    |
+176 |     let draft_before: String = db.query_row("SELECT inputs FROM drafts", [], |row| row.get(0)).unwrap();
+    |                                   ^^^^^^^^^ method not found in `std::path::PathBuf`
+
+error[E0599]: no method named `query_row` found for struct `std::path::PathBuf` in the current scope
+   --> tests/install.rs:186:28
+    |
+186 |     let after: String = db.query_row("SELECT inputs FROM drafts", [], |row| row.get(0)).unwrap();
+    |                            ^^^^^^^^^ method not found in `std::path::PathBuf`
+
+error[E0599]: no method named `query_row` found for struct `std::path::PathBuf` in the current scope
+   --> tests/install.rs:215:40
+    |
+215 |     let installed: (i64, Vec<u8>) = db.query_row("SELECT build, package FROM current_versions", [], |row| Ok((row.get(0)?, row.get(...
+    |                                        ^^^^^^^^^ method not found in `std::path::PathBuf`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `nsh-personal-offline-model` (test "activation_transaction") due to 3 previous errors

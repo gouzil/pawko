@@ -1,0 +1,5 @@
+case budget_ms js_us worker_us pulses steps capture playback stored stop_acks blocked bad_writes good_writes
+success 800 800010 559684 1980 4 6 6 8 4 0 0 1
+failure 800 799780 646830 1978 3 5 5 6 4 4 0 0
+success1600 1600 1600136 630656 3912 4 6 6 8 4 0 0 1
+failure1600 1600 1600054 576209 3850 3 5 5 6 4 4 0 0

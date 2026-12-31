@@ -1,0 +1,154 @@
+Extract from offline run; omitted repetitive dependency names and routine trace setup.
+e169f488589c74c85ff9afe0dbbdf4bab75e68d61de22b733b8565d87abdceeb  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-59c092f58d04/run.sh
+e8191c25b8f1243a299f0704fbc5ee7c32eeceff36e43f27a87355c48b85f6aa  /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-59c092f58d04/wire.py
+6155c8236c9df5b421dc93d12f5c7c582a93ccc59f9d544509e898827831e2da  /private/tmp/pawko-n05-receipt-wiring.geJ3z46B/copy_receipt.rs
+cc9a0bdb0628992ce79eb21b5fc525f9f98840b6cea06120648b3b688f580820  /private/tmp/pawko-n05-receipt-wiring.geJ3z46B/durable_probe.rs
+temporary=/private/tmp/pawko-n05-album.zZgCt4OZ personal=49feeca439d62ebf9b9496e7383b17dffdc63f21 album=34b46f63441823e82b70566f5fb4018c965b3af1
+2026-12-31T00:32:55Z
+Darwin arm64
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+NSH source=9b9260cd8ce04e797729e424c6188f79715bce85
+personal_rust_host=e82064bf816b68233b83b04ae8e65411a98e292a
+21a8571539fa6506b2d1b546ddabb94f614eef6eeafc7c462e2c770bd31798c0  /private/tmp/pawko-n05-receipt-wiring.geJ3z46B/run.sh
+98570337dfdfbdf76eced35a558cfb0343adec02e404dec50c343476aeab8f80  /private/tmp/pawko-n05-receipt-wiring.geJ3z46B/n05.rs
+c783730575f0292629539b97c79fb0d390a308064abf6668de74500d7fbba24b  /private/tmp/pawko-n05-receipt-wiring.geJ3z46B/album.js
+N05 case=revoked phase=initial pid=93787 install=/private/tmp/pawko-n05-album.zZgCt4OZ/revoked
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+EVENT archive_outcome=Written archive_writes=1
+EVENT verified_copy_gate=written gate_pid=93820
+EVENT destination_verified=true copy_writes=1
+CONTROL selected_distinct_restricted_directory=true
+CONTROL destination_revoked=true existing_page_retained=true
+EVENT destination_permission=Revoked copy_writes=1
+FILES destination_new_after_denial=0 destination_modified_after_denial=0 checked_fields=length,digest,inode,mtime prior_files=["sentinel.txt"]
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=1 copy_writes=1 readbacks=0 receipt_confirmed=true callbacks=["status", "preview", "archive", "destination", "copy", "destination", "copy"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+N05 case=revoked phase=reopen pid=93832 install=/private/tmp/pawko-n05-album.zZgCt4OZ/revoked
+EVENT destination_permission=NotAuthorized copy_writes=0
+FILES destination_new_after_denial=0 destination_modified_after_denial=0 checked_fields=length,digest,inode,mtime prior_files=["sentinel.txt"]
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=0 copy_writes=0 readbacks=0 receipt_confirmed=true callbacks=["status", "copy"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+N05 case=issued phase=initial pid=93845 install=/private/tmp/pawko-n05-album.zZgCt4OZ/issued
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+EVENT backend_synced=true completion_delivered=false archive_writes=1
+EVENT archive_outcome=Unknown archive_writes=1
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=1 copy_writes=0 readbacks=0 receipt_confirmed=false callbacks=["status", "preview", "archive"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+N05 case=issued phase=reopen pid=93851 install=/private/tmp/pawko-n05-album.zZgCt4OZ/issued
+EVENT original_result_available=false archive_reads=0
+EVENT reconcile_outcome=Unknown archive_writes=0 reconcile_calls=1 reconcile_reads=0
+CONTROL original_readback_released=true
+EVENT original_result_available=true archive_reads=1
+EVENT reconcile_outcome=Written archive_writes=0 reconcile_calls=2 reconcile_reads=1
+EVENT reconcile_outcome=Denied archive_writes=0 reconcile_calls=2 reconcile_reads=1
+RESULT archive_sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 archive_writes=0 copy_writes=0 readbacks=1 receipt_confirmed=true callbacks=["status", "reconcile", "reconcile", "reconcile"]
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+N05 case=durable-normal phase=initial pid=93857 install=/private/tmp/pawko-n05-album.zZgCt4OZ/durable-normal
+FIXTURE current_directory_permission=true read_from_copy_receipt=false
+PAGE_REPLY action=status result={"notice":"合成相册待预览"}
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+PAGE_REPLY action=preview result={"notice":"合成相册预览，2 张，第 2 张封面","photos":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"]}
+EVENT archive_outcome=Written archive_writes=1
+PAGE_REPLY action=archive result={"notice":"本机相册已生成并回读"}
+PAGE_REPLY action=destination result={"notice":"目标目录预览，已选 2 张"}
+ALBUM_COPY_ADAPTER request=1 pid=93860 confirmed_readback=true
+PAGE_REPLY action=copy result={"notice":"已核实当次另存结果，未重新复制","receipt":{"request":1,"resource":"dir-QfBw9o9n-FmpZ-DPZSd5ptopqpgjLNgpUlIn_Yd3Dfo","name":"Pawko-00000000-0000-4000-8000-000000000005.html","digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+PAGE_REPLY action=destination result={"notice":"目标目录预览，已选 2 张"}
+PAGE_REPLY action=copy result={"notice":"已有另存请求，本次未重发"}
+PAGE_REPLY action=copy-status result={"notice":"已核实当次另存结果，未重新复制","receipt":{"request":1,"resource":"dir-QfBw9o9n-FmpZ-DPZSd5ptopqpgjLNgpUlIn_Yd3Dfo","name":"Pawko-00000000-0000-4000-8000-000000000005.html","digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+DURABLE_COPY case=durable-normal phase=initial sqlite_inode=350675442 request=1 journal_rows=1 confirmed=true page_answers=8 target_lookup=0 name=Pawko-00000000-0000-4000-8000-000000000005.html digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+DISK_OBSERVER case=durable-normal phase=initial copies=1 sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d changed_after_initial=0
+N05 case=durable-restart phase=initial pid=93865 install=/private/tmp/pawko-n05-album.zZgCt4OZ/durable-restart
+FIXTURE current_directory_permission=true read_from_copy_receipt=false
+PAGE_REPLY action=status result={"notice":"合成相册待预览"}
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+PAGE_REPLY action=preview result={"notice":"合成相册预览，2 张，第 2 张封面","photos":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"]}
+EVENT archive_outcome=Written archive_writes=1
+PAGE_REPLY action=archive result={"notice":"本机相册已生成并回读"}
+PAGE_REPLY action=destination result={"notice":"目标目录预览，已选 2 张"}
+ALBUM_COPY_ADAPTER request=1 pid=93868 confirmed_readback=true
+HOST_COMMITTED request=1 successful_page_reply_delivered=false
+PAGE_REPLY action=copy-progress result={"notice":"另存结果待核实，暂未重发"}
+PAGE_CLOSED request=1 success_delivered=false answered=5
+DURABLE_COPY case=durable-restart phase=initial sqlite_inode=350675463 request=1 journal_rows=1 confirmed=true page_answers=5 target_lookup=0 name=Pawko-00000000-0000-4000-8000-000000000005.html digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+DISK_OBSERVER case=durable-restart phase=initial copies=1 sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d changed_after_initial=0
+N05 case=durable-restart phase=reopen pid=93937 install=/private/tmp/pawko-n05-album.zZgCt4OZ/durable-restart
+FIXTURE current_directory_permission=true read_from_copy_receipt=false
+PAGE_REPLY action=status result={"notice":"已核实当次另存结果，未重新复制","receipt":{"request":1,"resource":"dir-EzCqhoFjdpH9eRKzsNpmB96MJT05OqBT2qcOaootGHU","name":"Pawko-00000000-0000-4000-8000-000000000005.html","digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+PAGE_REPLY action=copy result={"notice":"已有另存请求，本次未重发"}
+PAGE_REPLY action=copy-status result={"notice":"已核实当次另存结果，未重新复制","receipt":{"request":1,"resource":"dir-EzCqhoFjdpH9eRKzsNpmB96MJT05OqBT2qcOaootGHU","name":"Pawko-00000000-0000-4000-8000-000000000005.html","digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+PAGE_REPLY action=copy-status result={"notice":"已核实当次另存结果，未重新复制","receipt":{"request":1,"resource":"dir-EzCqhoFjdpH9eRKzsNpmB96MJT05OqBT2qcOaootGHU","name":"Pawko-00000000-0000-4000-8000-000000000005.html","digest":"9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20"}}
+MISMATCH_PROBE altered_receipt_digest rejected=true transaction_rolled_back=true
+DURABLE_COPY case=durable-restart phase=reopen sqlite_inode=350675463 request=1 journal_rows=1 confirmed=true page_answers=4 target_lookup=0 name=Pawko-00000000-0000-4000-8000-000000000005.html digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+DISK_OBSERVER case=durable-restart phase=reopen copies=1 sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d changed_after_initial=0
+CASE_SANDBOX revoked-reopen denies target directory file reads and writes
+N05 case=durable-restart phase=revoked-reopen pid=93945 install=/private/tmp/pawko-n05-album.zZgCt4OZ/durable-restart
+FIXTURE current_directory_permission=false read_from_copy_receipt=false
+PAGE_REPLY action=status result={"notice":"另存结果待核实，当前没有目标目录许可"}
+PAGE_REPLY action=copy result={"notice":"已有另存请求，本次未重发"}
+PAGE_REPLY action=copy-status result={"notice":"另存结果待核实，当前没有目标目录许可"}
+PAGE_REPLY action=copy-status result={"notice":"另存结果待核实，当前没有目标目录许可"}
+DURABLE_COPY case=durable-restart phase=revoked-reopen sqlite_inode=350675463 request=1 journal_rows=1 confirmed=true page_answers=4 target_lookup=0 name=Pawko-00000000-0000-4000-8000-000000000005.html digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+DISK_OBSERVER case=durable-restart phase=revoked-reopen copies=1 sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d changed_after_initial=0
+N05 case=durable-unknown phase=initial pid=93952 install=/private/tmp/pawko-n05-album.zZgCt4OZ/durable-unknown
+FIXTURE current_directory_permission=true read_from_copy_receipt=false
+PAGE_REPLY action=status result={"notice":"合成相册待预览"}
+EVENT preview_count=2 cover=2 archive_writes=0 sha256_base64url=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+PAGE_REPLY action=preview result={"notice":"合成相册预览，2 张，第 2 张封面","photos":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"]}
+EVENT archive_outcome=Written archive_writes=1
+PAGE_REPLY action=archive result={"notice":"本机相册已生成并回读"}
+PAGE_REPLY action=destination result={"notice":"目标目录预览，已选 2 张"}
+ALBUM_COPY_ADAPTER request=1 pid=93955 confirmed_readback=true
+PAGE_REPLY action=copy result={"notice":"另存结果待核实，暂未重发"}
+PAGE_REPLY action=copy-status result={"notice":"另存结果待核实，暂未重发"}
+DURABLE_COPY case=durable-unknown phase=initial sqlite_inode=350675506 request=1 journal_rows=1 confirmed=false page_answers=6 target_lookup=0 name=Pawko-00000000-0000-4000-8000-000000000005.html digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+DISK_OBSERVER case=durable-unknown phase=initial copies=1 sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d changed_after_initial=0
+N05 case=durable-unknown phase=reopen pid=93961 install=/private/tmp/pawko-n05-album.zZgCt4OZ/durable-unknown
+FIXTURE current_directory_permission=true read_from_copy_receipt=false
+PAGE_REPLY action=status result={"notice":"另存结果待核实，暂未重发"}
+PAGE_REPLY action=copy result={"notice":"已有另存请求，本次未重发"}
+PAGE_REPLY action=copy-status result={"notice":"另存结果待核实，暂未重发"}
+PAGE_REPLY action=copy-status result={"notice":"另存结果待核实，暂未重发"}
+DURABLE_COPY case=durable-unknown phase=reopen sqlite_inode=350675506 request=1 journal_rows=1 confirmed=false page_answers=4 target_lookup=0 name=Pawko-00000000-0000-4000-8000-000000000005.html digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+DISK_OBSERVER case=durable-unknown phase=reopen copies=1 sha256=f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d changed_after_initial=0
+/private/tmp/pawko-n05-album.zZgCt4OZ/target/debug/deps/n05-7a35d89bb0cb1a77: Mach-O 64-bit executable arm64
+/private/tmp/pawko-n05-album.zZgCt4OZ/target/debug/pawko-album-gate:          Mach-O 64-bit executable arm64
+148ba19f417abfc77ca5a5bd7f2f12709f4feb61e97f94d1f9bb96fa8a56abf1  /private/tmp/pawko-n05-album.zZgCt4OZ/target/debug/deps/n05-7a35d89bb0cb1a77
+800641dab8f63f9f0fd821557fb32bc16d4fc4118f3bc5c9a9a30bd816be312c  /private/tmp/pawko-n05-album.zZgCt4OZ/target/debug/pawko-album-gate
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.zZgCt4OZ/durable-normal/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.zZgCt4OZ/durable-restart/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.zZgCt4OZ/durable-unknown/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.zZgCt4OZ/issued/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.zZgCt4OZ/revoked/private-album.html
+f65de8901d04bb5f603f672d688966edd30204e207dc1f1bbc68e87e23672f6d  /private/tmp/pawko-n05-album.zZgCt4OZ/revoked/positive/Pawko-00000000-0000-4000-8000-000000000005.html
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+SCAN tree rows=    1777 java_runtime_hits=0
+SCAN linked rows=      12 java_runtime_hits=0
+SCAN images rows=    9688 java_runtime_hits=0
+SCAN symbols rows=  277695 java_runtime_hits=0
+SCAN strings rows=   42285 java_runtime_hits=0
+build PID 84187 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+build PID 84260 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc
+build PID 86759 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
+build PID 93707 TEXT /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld
+gate-build PID 93737 TEXT /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
+90d3e48a0ee2f6691f64ddf9ef54e3ad67b37338443ea75d83aa9eac2da67ea0  /private/tmp/pawko-n05-album.zZgCt4OZ/images
+N05_DURABLE_COPY_OFFLINE_NO_JAVA_OK
+CLEAN temporary=/private/tmp/pawko-n05-album.zZgCt4OZ
+CLEAN test_wiring=/private/tmp/pawko-n05-receipt-wiring.geJ3z46B

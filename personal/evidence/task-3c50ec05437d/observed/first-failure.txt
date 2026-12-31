@@ -1,0 +1,28 @@
+error[E0603]: function `enable` is private
+   --> tests/offline_model.rs:756:46
+    |
+756 |         view::retention::app_lifecycle_case::enable(&d);
+    |                                              ^^^^^^ private function
+    |
+note: the function `enable` is defined here
+   --> tests/offline_model/app_lifecycle_case.rs:139:1
+    |
+139 | pub(super) fn enable(d: &Path) {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0603`.
+error: could not compile `nsh-personal-offline-model` (test "offline_model") due to 1 previous error
+
+First runtime probe, after successful durable disable:
+MANAGEMENT_VISIBLE 打开应用须按现有规则授权 · 保留已安装版本 1 · 草稿和本地标题已保留
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留 · 在途结果待核对
+MANAGEMENT_VISIBLE 应用已停用 · 保留已安装版本 1 · 草稿和本地标题已保留
+
+thread 'signed_pages_without_model' (61245789) panicked at tests/offline_model/retention.rs:136:5:
+assertion `left == right` failed
+  left: 3
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:

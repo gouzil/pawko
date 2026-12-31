@@ -1,0 +1,22 @@
+Wed Dec 30 14:37:37 UTC 2026
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin 27.3.0 arm64
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/target/debug/deps/offline_model-ad3de13a3fea48a9: Mach-O 64-bit executable arm64
+200847cc2a302c55dfe4f3889511cdc9a90e326faaa2a033d2a118948b699828  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/target/debug/deps/offline_model-ad3de13a3fea48a9
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/source/bundle-1.js
+4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/source/bundle-2.js
+3a8e5da742eeb6e8e9b9c2cb06d435b77f05f1f25a968ecf8eca5f93a5ed3bc8  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/install/v1.nshpkg
+89873524633c4ecd8cd6baab86e89dd6fae3882ba5e59a25e8d167c280fbdc6c  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/install/v2.nshpkg
+b294276f1802d29d13b09c9e37bd0ae2d4dd337b84874e8edbf2da97d933edf5  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/install/v3.nshpkg
+310dd1204df89742d5cdf571d57b3915523ab6bbc3f5a58dd75889de4726e53b  /private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/install/v4.nshpkg
+/private/tmp/pawko-914e5052f3d6.vq3BtZaF/host/target/debug/deps/offline_model-ad3de13a3fea48a9:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

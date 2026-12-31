@@ -1,0 +1,147 @@
+--- overlap.rs
++++ overlap.rs
+@@ -49,6 +49,7 @@
+     ticket: Ticket,
+     list: Checklist,
+     pending: Option<(CaptureTicket, PlaybackTicket)>,
++    previous: Option<(StopTicket, ResumeTicket)>,
+     inputs: Vec<String>,
+     outputs: Vec<String>,
+ }
+@@ -104,6 +105,7 @@
+                 ticket,
+                 list: list.unwrap(),
+                 pending: None,
++                previous: None,
+                 inputs: vec![],
+                 outputs: vec![],
+             };
+@@ -235,6 +237,7 @@
+             let current = v.resume(p, &resume).unwrap();
+             assert_eq!(v.resume(p, &resume), Err(Error::Stale));
+             assert!(current.generation() > t.generation());
++            self.previous = Some((stop, resume));
+             self.ticket = current;
+         } else {
+             assert!(!mute);
+@@ -299,6 +302,11 @@
+             .h
+             .execute(|_| {
+                 self.step(3);
++                if std::env::var("PAWKO_REVOKE_CASE").unwrap() == "failure" {
++                    self.voice.listen(&self.policy, &self.ticket, "draft").unwrap();
++                    println!("PENDING t_us={} across=both after_engine_return=true", us());
++                    return Ok(());
++                }
+                 let (c, b) = self.pending.take().unwrap();
+                 self.finish("across", c, b);
+                 println!("VOICE t_us={} pre_exit=confirmed after_engine_return=true", us());
+@@ -329,6 +337,7 @@
+                 println!("BLOCK t_us={} command={action} entered=0", us());
+             }
+             assert_eq!(self.list.progress(), 3);
++            self.blocked_stop(&mut g);
+         } else {
+             assert_eq!(self.list.state(), State::Done);
+             assert_eq!(self.list.step(), None);
+@@ -361,9 +370,9 @@
+         assert_eq!(played, ids.iter().map(|i| format!("speaker-{i}")).collect::<Vec<_>>());
+         assert_eq!(received, self.inputs);
+         assert_eq!(played, self.outputs);
+-        let mut results = vec!["c-before", "p-before", "c-inside", "p-inside", "c-across", "p-across"];
++        let mut results = vec!["c-before", "p-before", "c-inside", "p-inside"];
+         if !failed {
+-            results.extend(["c-after", "p-after"]);
++            results.extend(["c-across", "p-across", "c-after", "p-after"]);
+         }
+         assert_eq!(receipts, results);
+         assert_eq!(result_count(&self.room.0), receipts.len());
+@@ -373,7 +382,11 @@
+             assert_eq!(opened[2 * i + 1].0, format!("p-{id}"));
+         }
+         assert_eq!(opened.len(), ids.len() * 2);
+-        assert_eq!(stops, [(opened[2].1, opened[3].1), (opened[6].1, opened[7].1)]);
++        let mut expected = vec![(opened[2].1, opened[3].1), (opened[6].1, opened[7].1)];
++        if failed {
++            expected.push((opened[8].1, opened[9].1));
++        }
++        assert_eq!(stops, expected);
+         println!(
+             "JOURNAL t_us={} entered={entered} host_error={:?} steps={} capture={received:?} playback={played:?} results={receipts:?} stopped={stops:?} replay=0 omissions=0",
+             us(),
+@@ -413,3 +426,5 @@
+         ALIVE.load(Ordering::SeqCst)
+     );
+ }
++
++include!("emergency.rs");
+--- run.sh
++++ run.sh
+@@ -12,7 +12,7 @@
+ trap 'exit 1' INT TERM HUP
+ export CARGO_TARGET_DIR="$job/target" TMPDIR="$job"
+ core=$(git rev-parse 34b46f6^{commit})
+-base=$(git rev-parse 44e3a64^{commit})
++base=$(git rev-parse f9017ae^{commit})
+ native=personal/evidence/task-d4c94dd59161/native
+ src=${PAWKO_REPLAY_SOURCE:-"$PWD/build/task-d4c94dd59161-live3"}
+ echo "personal=$base voice=$core"
+@@ -37,5 +37,5 @@
+ syntax=$(find "$CARGO_HOME/registry/src" -name syntaxes-fancy-newlines.bin -path '*/two-face-0.4.5/generated/*' -print -quit)
+ test -f "$syntax"
+ cd "$job/$native"
+-cp "$here/overlap.rs" tests/
++cp "$here/overlap.rs" "$here/emergency.rs" tests/
+ cat >> Cargo.toml <<'TOML'
+@@ -103,7 +103,7 @@
+ strings "$exe" > "$job/strings"
+ otool -L "$exe" > "$job/linked"
+ nm -C "$exe" > "$job/demangled"
+-for needle in VoiceRuntime::acknowledge_stop VoiceRuntime::play_segment Checklist::step ExclusiveHost::execute; do
++for needle in VoiceRuntime::emergency_stop VoiceRuntime::acknowledge_stop VoiceRuntime::play_segment Checklist::step ExclusiveHost::execute; do
+     grep -E "${needle%%::*}>?::${needle##*::}" "$job/demangled" | sed -n 1p | cut -c1-240
+     echo "FOUND $needle"
+ done
+@@ -147,4 +147,9 @@
+     grep -q '^WRITES affected=0' "$log"
+     grep -q '^JOURNAL ' "$log"
+ done
++for log in "$job"/failure*restart_owner*.log; do
++    for stage in PENDING BASELINE EMERGENCY PARTIAL SETTLED; do
++        test "$(grep -c "^$stage " "$log")" = 1
++    done
++done
+ echo N07_OFFLINE_OK
+--- connect.py
++++ connect.py
+@@ -72,7 +72,29 @@
+             }
+             println!("FENCE request={} denied=true host_blocked={failed}", if request == call.data() {"actual"} else {"queued"});
+ ''')
+-inject('    drop(healthy);\n    let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();','''    probe.after(&state, failed);
++inject('    assert!(sender.lock().unwrap().as_ref().unwrap().is_closed());\n    let call = held.lock().unwrap().pop().unwrap();', """    assert!(sender.lock().unwrap().as_ref().unwrap().is_closed());
++    if failed {
++        probe.after(&state, true);
++        let mut g = state.lock().unwrap();
++        let Shared { h, good, .. } = &mut *g;
++        let denied = "host recovery required";
++        assert_eq!(h.execute(|s| s.open_draft(&good.read, GOOD)).unwrap_err(), denied);
++        assert_eq!(conversation::open(h, &first_task.read, TASK_APP, "checklist-first").unwrap_err(), denied);
++        let mut entered = 0;
++        let blocked = h.execute(|s| {
++            entered += 1;
++            let mut scope = scope(TASK_APP, "task-list", "version.start");
++            scope.task = "checklist-first".into();
++            let start = s.authorize(scope)?;
++            let hash = digest(&fs::read(job.join("activation.nshpkg")).unwrap());
++            s.begin_start(&start, &first_task.version, TASK_APP, &hash, "after-stop", trust).map(|_| ())
++        });
++        assert_eq!(blocked.unwrap_err(), denied);
++        assert_eq!(entered, 0);
++        println!("AFTER_STOP page_read=denied checklist=denied start_gate=closed");
++    }
++    let call = held.lock().unwrap().pop().unwrap();""")
++inject('    drop(healthy);\n    let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();','''    if !failed { probe.after(&state, false); }
+     drop(healthy);
+     let db = rusqlite::Connection::open(install.join("state.sqlite")).unwrap();''')
+ inject('assert!(g.h.execute(|_| Ok(())).is_err());\n        } else {\n            let Shared { h, good, .. }', """assert!(g.h.execute(|_| Ok(())).is_err());
