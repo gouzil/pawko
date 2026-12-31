@@ -6,6 +6,7 @@ const action = signal("");
 const notice = signal("对话首发 · 测试安装");
 const confirming = signal(false);
 const protectedMode = "__RETAINED_MODE__" === "protected";
+const stopPreview = "__STOP_PREVIEW_MODE__" !== "off";
 const detail = "卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。";
 const button = (label: string, value: string) => (
   <View style={{ flex: 1, height: 28, justifyContent: "center", alignItems: "center" }}
@@ -34,7 +35,10 @@ mount(() => (
     <View style={{ flexDirection: "row" }}>
       {button("模拟批准原包重装", "ret-approve")}{button("模拟授权并打开分账页", "ret-authorize")}
     </View>
-    {!protectedMode && <View style={{ flexDirection: "row" }}>
+    {stopPreview && <View style={{ flexDirection: "row" }}>
+      {button("预览联网候选", "expanded")}{button("停用分账应用", "ret-disable")}
+    </View>}
+    {!protectedMode && !stopPreview && <View style={{ flexDirection: "row" }}>
       {button("提交不同签名包", "ret-wrong")}
     </View>}
     {() => confirming() ? <Text>{detail}</Text> : null}

@@ -220,6 +220,7 @@ fn management(
         "ret-preview" => "pawko.app.uninstall.preview",
         "ret-cancel" => "pawko.app.uninstall.cancel",
         "ret-remove" => "pawko.app.uninstall",
+        "ret-disable" => "pawko.app.disable",
         "ret-reinstall" | "ret-wrong" => "pawko.app.reinstall",
         "ret-status" => "pawko.app.status",
         _ => return,
@@ -227,6 +228,8 @@ fn management(
     grant(host, scope_for("app.status"));
     if action == "ret-preview" {
         grant(host, scope_for("app.uninstall"));
+    } else if action == "ret-disable" {
+        grant(host, scope_for("app.disable"));
     }
     let root = PublicKey::from_base64(ROOT.trim()).unwrap();
     let head = {
@@ -258,6 +261,15 @@ fn management(
         }),
         split_views: channel.map(|host| (APP.into(), host)).into_iter().collect(),
     };
+    #[cfg(feature = "retained-preview")]
+    if action == "ret-preview" {
+        let pending: usize = selection
+            .split_views
+            .iter()
+            .map(|(_, host)| host.calls_in_flight())
+            .sum();
+        log::warn!("P09_STOP_PREVIEW_CHANNEL pending={pending} run={RUN_ID}");
+    }
     let result = perform(host, &selection, method, &ctl.preview);
     let caption = match result {
         Ok(receipt) => {
@@ -270,6 +282,7 @@ fn management(
                 "ret-cancel" => "已取消卸载",
                 "ret-reinstall" => "已重新安装，打开须重新授权",
                 _ if receipt["installed"] == false => "应用已卸载",
+                _ if receipt["disabled"] == true => "应用已停用",
                 _ => "应用已安装",
             };
             let registration = if receipt["installed"] == false {
@@ -280,10 +293,19 @@ fn management(
             } else {
                 format!("保留已安装版本 {BUILD}")
             };
-            let pending = if receipt["in_flight"].as_u64().unwrap() > 0 {
-                " · 在途结果待核对"
+            let count = receipt["in_flight"].as_u64().unwrap();
+            let pending = if action == "ret-preview"
+                && option_env!("NSH_P09_STOP_PREVIEW") == Some("fixed")
+            {
+                if count > 0 {
+                    format!(" · 受影响的在途分账操作 {count} 项，结果待核对")
+                } else {
+                    " · 当前没有待核对的在途分账操作".into()
+                }
+            } else if count > 0 {
+                " · 在途结果待核对".into()
             } else {
-                ""
+                String::new()
             };
             log::warn!("P09_RETAINED_RECEIPT action={action} receipt={receipt} run={RUN_ID}");
             format!("{title} · {registration} · 草稿和本地标题已保留{pending}")
@@ -414,7 +436,7 @@ pub(super) fn control(page: &mut MiniApp, action: &str) -> bool {
                 state.outer.emit("caption", json!("等待在途更新"));
             }
             "ret-deliver" => deliver(&mut state, &base),
-            "ret-remove" => {
+            "ret-remove" | "ret-disable" => {
                 let was_active = state.active;
                 let host = page.app.host();
                 management(
@@ -424,7 +446,18 @@ pub(super) fn control(page: &mut MiniApp, action: &str) -> bool {
                     action,
                     Some(host.clone()),
                 );
-                if snapshot(&base)["registration"].is_null() {
+                let disabled = action == "ret-disable";
+                if disabled {
+                    let stopped: bool = database(&base)
+                        .query_row(
+                            "SELECT disabled FROM app_lifecycle WHERE user=?1 AND app=?2",
+                            [USER, APP],
+                            |r| r.get(0),
+                        )
+                        .unwrap();
+                    assert!(stopped && !snapshot(&base)["registration"].is_null());
+                }
+                if disabled || snapshot(&base)["registration"].is_null() {
                     assert!(format!("{host:?}").contains("handlers: []"));
                     state.active = false;
                     drop(state);
@@ -437,6 +470,13 @@ pub(super) fn control(page: &mut MiniApp, action: &str) -> bool {
                     }
                 }
             }
+            "ret-preview" => management(
+                &page.retained,
+                &mut state.h,
+                &base,
+                action,
+                Some(page.app.host()),
+            ),
             _ => management(&page.retained, &mut state.h, &base, action, None),
         }
     } else if has_receipt(&base) {

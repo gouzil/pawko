@@ -8,6 +8,7 @@ first=${NSH_N01_FIRST:-0}
 first_recovery=${NSH_N01_RECOVERY:-off}
 management=${NSH_P09_MANAGEMENT:-0}
 retained=${NSH_P09_RETAINED:-off}
+stop_preview=${NSH_P09_STOP_PREVIEW:-off}
 peer=
 case "$first" in
   0) ;;
@@ -29,6 +30,11 @@ case "$retained" in
   ordinary|protected)
     [ "${NSH_CROSS_TEST:-off}:$real:$management:$first_recovery:$n03:$n04:${NSH_N06_PROBE:-0}:${NSH_N06_HOT:-off}" = travel::0:off:0:0:0:off ] || exit 1
     case "$retained:$first" in ordinary:0|protected:1) ;; *) exit 1 ;; esac ;;
+  *) exit 1 ;;
+esac
+case "$stop_preview" in
+  off) ;;
+  baseline|fixed) [ "$retained" = ordinary ] || exit 1 ;;
   *) exit 1 ;;
 esac
 case "$n03" in
@@ -305,8 +311,18 @@ elif [ "$cross" != off ]; then
 fi
 if [ "$retained" != off ]; then
   cp androidTest/nsh-rust-appview/retained.rs "$out/src/"
-  sed "s/__RETAINED_MODE__/$retained/" androidTest/nsh-rust-appview/outer/Retained.tsx > "$out/outer/App.tsx"
+  sed -e "s/__RETAINED_MODE__/$retained/" -e "s/__STOP_PREVIEW_MODE__/$stop_preview/" \
+    androidTest/nsh-rust-appview/outer/Retained.tsx > "$out/outer/App.tsx"
+  if [ "$stop_preview" != off ]; then
+    cp androidTest/nsh-rust-appview/n06.rs "$out/src/"
+  fi
+  retained_adapter=299549fa326c05e486f74fe01ab9c7a25e488a1c
   git show "$shared:personal/nsh_split_fixture/app_management.rs" > "$out/app_retained.rs"
+  if [ "$stop_preview" = fixed ]; then
+    git diff "$retained_adapter^" "$retained_adapter" -- personal/nsh_split_fixture/app_management.rs > "$out/preview.patch"
+    patch -s -t -F 0 "$out/app_retained.rs" "$out/preview.patch"
+    echo "P09_STOP_PREVIEW_FIX pin=$retained_adapter"
+  fi
   echo "P09_RETAINED_OWNER mode=$retained pin=$shared adapter_sha256=$(hash "$out/app_retained.rs")"
   python3 -B androidTest/nsh-rust-appview/prepare_retained.py "$out"
 fi
@@ -334,6 +350,7 @@ protected-hot = ["protected-first", "n06-hot-fixed"]
 protected-management = ["protected-hot"]
 retained-app = ["travel", "pawko-personal-shared/experimental-build-activation"]
 retained-protected = ["retained-app", "protected-first"]
+retained-preview = ["retained-app", "n06"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -355,7 +372,7 @@ export RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_INCREMENTAL=0
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/bin/aarch64-linux-android30-clang" CC_aarch64_linux_android="$ndk/bin/aarch64-linux-android30-clang" AR_aarch64_linux_android="$ndk/bin/llvm-ar"
 export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--target=aarch64-linux-android30 --sysroot=$ndk/sysroot"
 sandbox='(version 1)(allow default)(deny network*)'
-if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ]; then
+if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ] || [ "$stop_preview" != off ]; then
   signer=personal/evidence/task-e5a64a8617dd/android_signer
   git archive "$shared" "$signer/Cargo.toml" "$signer/Cargo.lock" | tar -xf - -C "$out"
   mkdir "$out/$signer/src"
@@ -382,6 +399,7 @@ if [ "$cross" = travel ]; then
     ordinary) features=retained-app ;;
     protected) features=retained-protected ;;
   esac
+  [ "$stop_preview" = off ] || features=retained-preview
   if [ "$n06_live" = 1 ]; then
     case "$n06_hot" in before-*) features=n06-hot ;; after-*) features=n06-hot-fixed ;; esac
   fi
@@ -408,6 +426,7 @@ if [ "$cross" = offline ] || [ "$cross" = equal-fresh ] || [ "$fresh_u" = 1 ]; t
   echo "FRESH_SIGNED_ROUND root=$PAWKO_FIXTURE_ROOT package1=$PAWKO_FIXTURE_PACKAGE package2=$PAWKO_N08_V2"
 elif [ "$cross" = equal ]; then features=equal
 elif [ "$cross" != off ] && [ "$cross" != travel ]; then features=cross; fi
+export NSH_P09_STOP_PREVIEW="$stop_preview"
 /usr/bin/sandbox-exec -p "$sandbox" "$rust/cargo" build --offline --locked --features "$features" --target aarch64-linux-android --manifest-path "$out/Cargo.toml"
 "$ndk/bin/llvm-strip" --strip-debug -o "$out/runtime/android/release/lib/arm64-v8a/libnsh.so" "$CARGO_TARGET_DIR/aarch64-linux-android/debug/libpawko_official_appview_probe.so"
 . tools/nsh-test-apk.inc.sh
@@ -450,7 +469,7 @@ PYAUDIT
     ''|*[!0-9]*) echo 'invalid device time' >&2; exit 1 ;;
   esac
   set -- "$out/v1.nshpkg" "$out/v2.nshpkg"
-  if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ]; then set -- "$@" "$out/expanded.nshpkg"; fi
+  if [ "$n06" = 1 ] || [ "$upgrade_hot" = 1 ] || [ "$management" = 1 ] || [ "$stop_preview" != off ]; then set -- "$@" "$out/expanded.nshpkg"; fi
   python3 -B - "$phone_now" "$@" <<'PYCERT'
 import base64, json, struct, sys, time
 phone_now = int(sys.argv[1])

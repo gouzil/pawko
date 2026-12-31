@@ -6,6 +6,8 @@
 
 [普通版实窗](ANDROID_P09_RETAINED_ORDINARY.md) · [普通版轨迹](ANDROID_P09_RETAINED_ORDINARY.trace.txt) · [受保护第二版实窗](ANDROID_P09_RETAINED_PROTECTED.md) · [受保护轨迹](ANDROID_P09_RETAINED_PROTECTED.trace.txt)。两组分别在同一隔离 APK 和宿主安装中完成一次注册注销、原回执核对和一次原包恢复。未批准时注册为零，独立授权前零启动。普通组另拒绝另一份有效签名包。受保护组核对原 Head、下限与原两次启用保持。两组重新授权后各拖动一写，冷开只回读。
 
+[普通首版停用后预览实窗及首败](ANDROID_P09_STOP_PREVIEW.md) · [脱敏轨迹](ANDROID_P09_STOP_PREVIEW.trace.txt)。宿主在用户选择前拦截联网候选。原版主动停用后，卸载预览从漏报修复为显示 1 条待核对调整，处理旧回调后显示 0 条，保留说明持续可见。取消无改动，确认只注销一次，换 PID 核对同一回执，原包独立批准后恢复一次。另行授权后一手势一写，冷开零补写。
+
 ## P09 受保护应用停用与再启用
 
 [Android 实窗、首败与复跑](ANDROID_P09_APP_MANAGEMENT.md) · [脱敏轨迹](ANDROID_P09_APP_MANAGEMENT.trace.txt)。同一隔离安装的受保护 v2 经实际点击停用、重复停用、在途及迟到回调拒绝和换 PID 零启动。显式再启用时仍零业务授权。另行模拟授权、开页后拖动一次一写，再重开只回读。当前包吊销后再启用被拒，安装记录和草稿保留。正式入口、系统许可、卸载及真机未验。

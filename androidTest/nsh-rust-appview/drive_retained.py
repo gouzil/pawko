@@ -1,6 +1,7 @@
 """Retained-data uninstall and exact reinstall within one isolated Android APK."""
 
 import json
+import os
 import re
 import time
 
@@ -15,6 +16,11 @@ REINSTALL = "重装分账应用"
 COLD_STATUS = "已移除当前安装 · 卸载回执 1"
 ERROR = "操作结果未确认，请核对应用状态"
 AUTH = "模拟授权并打开分账页"
+
+
+def removed_notice(snapshot):
+    (receipt,) = snapshot["receipts"]
+    return f"已移除当前安装 · 卸载回执 {receipt['id']}"
 
 
 def events(*markers):
@@ -84,11 +90,12 @@ def no_page(notice=None, *, cold=False):
 def cold_removed(before):
     old = travel.restart()
     no_page(cold=True)
-    state = act("查看应用状态", "ret-status", COLD_STATUS)
+    notice = removed_notice(before)
+    state = act("查看应用状态", "ret-status", notice)
     unchanged(before, state, "reinstall_grants")
     assert state["business_grants"] == state["reinstall_grants"] == 0
     assert observe("cold") == state
-    no_page(COLD_STATUS, cold=True)
+    no_page(notice, cold=True)
     print(
         f"P09_RETAINED_COLD_REMOVED pid={old}->{d.pid} registrations=0 receipts=1 starts=0 writes=0 same_apk=1",
         flush=True,
@@ -113,7 +120,7 @@ def exact_open(expected, row):
     return root
 
 
-def run(row, mode):
+def remove(row, mode):
     build = 2 if mode == "protected" else 1
     assert row[0] == build and row[3]["inputs"]["weights"] != [10, 10, 10]
     travel.same_install()
@@ -173,7 +180,19 @@ def run(row, mode):
         "P09_RETAINED_INFLIGHT",
         "P09_RETAINED_LATE",
     )
+    return row, before, removed
 
+
+def run(row, mode):
+    chain = os.environ.get("NSH_P09_STOP_PREVIEW", "off") != "off"
+    build = row[0]
+    if chain:
+        from drive_stop_preview import stop_preview
+
+        row, before, removed = stop_preview(row)
+    else:
+        row, before, removed = remove(row, mode)
+    (receipt,) = removed["receipts"]
     removed = cold_removed(removed)
     assert act(REINSTALL, "ret-reinstall", ERROR) == removed
     events("P09_RETAINED_DENIED")
@@ -182,7 +201,7 @@ def run(row, mode):
     approved = act("模拟批准原包重装", "ret-approve", "本机已模拟批准原包重装")
     unchanged(removed, approved, "reinstall_grants")
     assert approved["reinstall_grants"] == 1
-    if mode == "ordinary":
+    if mode == "ordinary" and not chain:
         assert act("提交不同签名包", "ret-wrong", ERROR) == approved
         events("P09_RETAINED_DENIED")
         assert any(

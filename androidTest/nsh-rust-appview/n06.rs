@@ -311,5 +311,7 @@ pub fn blocked_reopen(context: &ComponentContext, base: PathBuf) -> MiniApp {
         #[cfg(feature = "protected-first")]
         first_context: None,
         blocked_context: Some(context.clone()),
+        #[cfg(feature = "retained-app")]
+        retained: retained::Controller::new(context),
     }
 }
