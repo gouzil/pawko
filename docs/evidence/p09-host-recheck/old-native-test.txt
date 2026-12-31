@@ -1,0 +1,159 @@
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="<home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc" CARGO_TARGET_DIR="<private>/old/target" "<home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo" test --offline --locked --manifest-path shared/album/Cargo.toml
+   Compiling pawko-album v0.3.0 (<private>/old/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.03s
+     Running unittests src/lib.rs (target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 79 tests
+test interaction::tests::journal_child_race ... ok
+test interaction::tests::journal_child_process ... ok
+test interaction::tests::stop_tickets_do_not_repeat_when_generation_is_exhausted ... ok
+test interaction::tests::external_revocation_and_regrant_cannot_resurrect_pending_switch ... ok
+test interaction::tests::immediate_switch_validates_version_and_stop_cancels_pending ... ok
+test handoff::tests::switching_rejects_old_writer_and_unknown_survives_restart ... ok
+
+running 1 test
+
+running 1 test
+test interaction::tests::switch_waits_for_both_stops_fences_old_and_never_replays ... ok
+test interaction::tests::revoke_and_stop_cancel_pending_without_authority ... ok
+test discovery::tests::local_and_remote_observations_never_start_or_relocate_services ... ok
+test lifecycle::tests::dependency_recovery_registers_once_and_stop_revokes_execution ... ok
+
+running 1 test
+test interaction::tests::unavailable_journal_and_old_stop_ticket_are_rejected ... ok
+test lifecycle::tests::remote_wait_and_cycle_do_not_block_independent_builtin ... ok
+test memory::tests::failed_migration_keeps_preferences_and_rollback_never_revives_deleted_records ... ok
+test memory::tests::unknown_migration_outcome_blocks_retries_and_reads ... ok
+
+running 1 test
+test policy::tests::revoked_scope_does_not_invalidate_unrelated_permit_or_cross_policy ... ok
+test policy::tests::scope_and_revocation_are_checked_on_every_use ... ok
+test render::tests::renders_both_bound_layouts_and_rejects_invalid_input ... ok
+test services::tests::dependency_recovery_is_idempotent_and_cycle_is_local ... ok
+test services::tests::explicit_binding_missing_cycle_and_removal ... ok
+test interaction::tests::atomic_claim_allows_one_of_two_processes ... ok
+test interaction::tests::journal_child_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 78 filtered outtest services::tests::guarded_provider_and_listener_cannot_survive_disable_or_restart ... ; finished in 0.04s
+
+ok
+test services::tests::injected_repeated_initialization_failure_isolates_one_builtin ... ok
+
+running 1 test
+
+running 1 test
+test services::tests::inventory_does_not_treat_choice_or_remote_as_running ... ok
+
+running 1 test
+test services::tests::real_album_implementations_require_the_supported_interface ... ok
+test services::tests::restart_does_not_redispatch_unknown_or_change_saved_choice ... ok
+test session::tests::rejects_revocation_expiry_and_old_checkpoint ...
+running 1 test
+ok
+running 1 test
+
+running 1 test
+
+
+running 1 test
+
+running 1 test
+test interaction::tests::uncertain_commit_blocks_further_work_but_stop_remains_available ... ok
+test supervisor::tests::child_process_fixture ... ok
+test interview::tests::unknown_commit_blocks_until_reopen_and_reconcile ... ok
+test supervisor::tests::disabling_live_child_fences_before_returning_its_handle ... ok
+test interaction::tests::durable_claims_survive_restart_and_another_process ... ok
+test supervisor::tests::uncertain_restart_blocks_fallback ... ok
+test supervisor::tests::polling_a_live_child_does_not_block_or_restart_it ... ok
+test task::tests::agent_handoff_retains_review_and_rejects_old_token ... ok
+test task::tests::cover_checkpoint_failure_blocks_and_disabled_runtime_rejects ... ok
+test supervisor::tests::failed_final_checkpoint_keeps_spawned_child_owned_and_blocks_reopen ... ok
+test supervisor::tests::failed_or_ambiguous_persistence_never_starts_fallback ... ok
+test task::tests::failed_handoff_blocks_the_live_instance ... ok
+test task::tests::recovery_never_delivers_receipt_after_revocation ... ok
+test task::tests::recovery_uses_current_result_grant_without_reissuing_write ... ok
+test task::tests::restored_view_requires_current_identity_and_fresh_checkpoint ... ok
+test task::tests::scheduler_switch_fences_inflight_operation_and_keeps_other_task ... ok
+test task_view::tests::empty_unavailable_denied_and_locked_are_distinct ... ok
+test task_view::tests::lock_identity_and_revocation_reject_old_view_before_and_after_read ... ok
+test task_view::tests::three_views_share_only_authorized_summary ... ok
+test tests::external_copy_requires_a_completed_verified_result_and_current_grant ... ok
+test tests::rejects_old_view_term_and_version_overflow ... ok
+test tests::fenced_write_checkpoints_once_and_rejects_old_writers ... ok
+test tests::repeated_confirmation_never_fabricates_a_receipt ... ok
+test tests::uncertain_checkpoint_reloads_submitted_instead_of_issuing_again ... ok
+test tests::validates_user_revision_and_revocation ... ok
+test tests::wire_format_is_strict_and_round_trips ... ok
+test tests::write_is_rechecked_after_revocation_or_state_change ... ok
+test vault::p08::tests::mac_receiver ... ok
+test tests::synchronous_host_writes_real_file_once_and_reads_it_back ... ok
+test legacy_contract_tests::saved_but_failed_checkpoint_and_write_without_receipt_do_not_redispatch ... ok
+test legacy_contract_tests::actual_album_output_is_unique_for_both_layouts ... ok
+test vault::p08::tests::pairing_online_and_partial_or_revoked_grants_move_nothing ... ok
+test vault::task_index::tests::task_resource_and_independent_identity_must_match ... ok
+test vault::task_index::tests::three_entries_share_only_metadata_across_reopen_and_update ... ok
+test supervisor::tests::crash_then_failed_initialization_quarantines_and_falls_back ... ok
+
+running 1 test
+test vault::tests::disabled_runtime_rejects_old_business_confirmation ... ok
+test vault::task_index::tests::stale_missing_tampered_and_interrupted_indices_never_prove_absence ... ok
+test vault::p08::tests::missing_output_stays_unknown_without_retransmission ... ok
+test vault::p08::tests::approved_handoff_reopens_and_reconciles_one_encrypted_second_cover ... ok
+test vault::tests::dialogue_agents_handoff_while_interview_text_continues ... ok
+test vault::tests::mock_auth_and_directory_regrant_do_not_replay_restricted_write ... ok
+test vault::tests::cover_selection_is_checkpointed_and_survives_handoffs ... ok
+test vault::tests::encrypted_checkpoint_reported_error_requires_recovery ... ok
+test vault::tests::encrypted_output_is_reconciled_after_lost_write_result ... ok
+test vault::tests::encrypted_native_album_persists_reads_back_and_rejects_tampering ... ok
+test vault::tests::built_in_agents_preserve_reviewed_photo_plan_through_encrypted_export ... ok
+test memory::durable::tests::process_exit_after_ambiguous_commit_recovers_without_resubmission ... ok
+test vault::tests::synthetic_authority_gates_encrypted_write_and_recovery ... ok
+test vault::tests::verified_delivery_rechecks_session_and_reopens_without_writing ... ok
+test vault::tests::native_process_exit_after_album_write ... ok
+test interview::tests::concurrent_streams_are_ordered_deduplicated_and_reopen ... ok
+test vault::tests::built_in_schedulers_select_real_encrypted_album_writes ... ok
+test memory::durable::tests::atomic_migration_reopens_unknown_and_rejects_rollback ... ok
+
+test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+     Running unittests src/bin/pawko-album-gate.rs (target/debug/deps/pawko_album_gate-41ca4d7561507263)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gate_binding.rs (target/debug/deps/gate_binding-f27efc133f0fb142)
+
+running 1 test
+test binding_must_match_trusted_declaration ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/native_album_flow.rs (target/debug/deps/native_album_flow-561c52fa00c6f40d)
+
+running 6 tests
+test revoked_permission_rejects_task_execution_without_a_write ... ok
+test reviewed_task_handoff_and_album_file_share_one_durable_state ... ok
+test distinct_agents_plan_real_album_and_handoff_preserves_existing_plan ... ok
+test task_reconciles_uncertain_file_after_scheduler_change_without_new_write ... ok
+test recovery_rejects_missing_mismatched_or_revoked_output ... ok
+test two_schedulers_dispatch_actual_album_tasks_in_different_orders ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/native_fd.rs (target/debug/deps/native_fd-b9be2dbde5d27653)
+
+running 1 test
+test default_descriptor_import_denies_without_reading ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pawko_album
+
+running 4 tests
+test src/lib.rs - WriteOutcome (line 152) - compile fail ... ok
+test src/lib.rs - WritePermit (line 127) - compile fail ... ok
+test src/task_view.rs - task_view::ReadPermit (line 15) - compile fail ... ok
+test src/task.rs - task::ReadPermit (line 25) - compile fail ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s

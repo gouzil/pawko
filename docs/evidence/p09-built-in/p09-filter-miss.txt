@@ -1,0 +1,7 @@
+   Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.35s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 0.00s

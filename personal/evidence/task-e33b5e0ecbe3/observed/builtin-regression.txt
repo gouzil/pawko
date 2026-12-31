@@ -1,0 +1,10 @@
+CROSS_PHASE failed pid=92025 candidate failed and revoked, old queued/direct denied, real pending open rejected; other page continued
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.57s
+CROSS_PHASE recover pid=92088
+CROSS_TAKEOVER phase=recover floor=2 status=startup_failed other_grants_before=8 after_recover=0
+CROSS_RECOVER build3 approved once, valid certificate, same capabilities, one real update; other reauthorized
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.59s
+CROSS_PHASE reopen pid=92095
+CROSS_TAKEOVER phase=reopen floor=3 status=enabled other_grants_before=5 after_recover=0
+CROSS_REOPEN actual page opened once; no replay; floor=3; old grants denied; title/input retained
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.44s

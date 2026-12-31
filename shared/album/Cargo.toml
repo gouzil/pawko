@@ -4,9 +4,31 @@ version = "0.3.0"
 edition = "2021"
 publish = false
 
+[lib]
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[features]
+experimental-native-vault = ["dep:aes-gcm", "dep:getrandom", "dep:zeroize"]
+experimental-native-import = []
+experimental-memory = []
+experimental-p08-fixture = ["experimental-native-vault"]
+
+[[example]]
+name = "p08-isolated"
+path = "examples/p08_isolated.rs"
+required-features = ["experimental-p08-fixture"]
+
 [dependencies]
+aes-gcm = { version = "=0.11.1", features = ["zeroize"], optional = true }
+getrandom = { version = "=0.4.4", optional = true }
+zeroize = { version = "=1.9.2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
 libc = "0.2"
 sha2 = "0.10"
+
+[dev-dependencies]
+aes-gcm = { version = "=0.11.1", features = ["zeroize"] }
+getrandom = "=0.4.4"
+zeroize = "=1.9.2"

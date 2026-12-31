@@ -1,0 +1,28 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 1 test
+test supervisor::tests::business::upgrade::p09_same_album_upgrade_and_explicit_recovery ... P10 pid=79676 package=画册 rendered=figure bytes=696
+P10 pid=79675 built_in=画册 task=01234567-89ab-cdef-0123-456789abcdef review=1 cover=2 progress=2 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 confirmed=false
+P09 preview=画册@1.0.0 per_source_digests=0 cover=2 bytes=947 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20
+P09 denied running=1.0.0 candidate=1.1.0 starts=0 old_events=1 write_calls=0
+P09 grant=task_bound live=stop_required
+P10 reaped=79676 status=0
+P09 expired_consent=blocked unrelated_grant=denied grant_recheck=required
+P09 preview=画册@1.1.0 per_source_digests=2 cover=2 bytes=1095 digest=_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s
+P09 preview=画册@1.1.0 per_source_digests=2 cover=2 bytes=1095 digest=_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s
+P09 candidate_starts=2 successful_callbacks=2 stale_write=denied writes=1 receipt=unknown
+P10 pid=79776 package=画册 rendered=figure bytes=696
+P10 reaped=79776 status=0
+P08 mac_pid=79777 operation=p08-synthetic-second-cover reconcile_reads=1 delivery_reads=1 write_calls=0 cover=2 html_bytes=1095
+P08 verified=_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s
+P10 pid=79777 explicit_verification=Some("_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s")
+P10 reaped=79777 exit=0
+P08 mac_pid=79778 operation=p08-synthetic-second-cover reconcile_reads=0 delivery_reads=1 write_calls=0 cover=2 html_bytes=1095
+P08 verified=_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s
+P10 pid=79778 explicit_verification=Some("_uBBMwhDjSIiMv7bfw1Jb3h-YwFElKqZK134qjeGR-s")
+P10 reaped=79778 exit=0
+P09 callbacks=3 task_preserved=1 network_grants_after_rollback=0 init_failed=1 fallback_version=1.0.0 explicit_starts=1 pending_retry_writes=0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.38s

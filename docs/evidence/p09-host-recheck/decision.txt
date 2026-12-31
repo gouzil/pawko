@@ -1,0 +1,2 @@
+old revision 2 reject {'status': 'denied', 'write_calls': 0} query {'status': 'unknown', 'write_calls': 0} initiator pending exports 0 replay=0
+new revision 2 reject {'status': 'denied', 'write_calls': 0} query {'status': 'unknown', 'write_calls': 0} initiator pending exports 0 replay=0

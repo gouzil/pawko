@@ -1,0 +1,5 @@
+libpawko_album.a preview_marker=0 export_marker=0 test_name=0
+libpawko_album.dylib preview_marker=0 export_marker=0 test_name=0
+libpawko_album.rlib preview_marker=0 export_marker=0 test_name=0
+pawko_album-ade3846a245ae20d preview_marker=1 export_marker=2 test_name=151
+pawko_album-d59afd234d41769f preview_marker=1 export_marker=2 test_name=151

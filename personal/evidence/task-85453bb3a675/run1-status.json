@@ -1,0 +1,10 @@
+{
+  "create_status": "chat_claimed",
+  "request_count": 1,
+  "candidate_tables": 1,
+  "create_callback_count": 1,
+  "revision_callback_file_exists": false,
+  "trust_primary_and_backup": true,
+  "candidate_rows": 0,
+  "activation_rows": 0
+}

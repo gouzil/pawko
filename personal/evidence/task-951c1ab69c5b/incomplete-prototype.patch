@@ -1,0 +1,907 @@
+diff --git a/personal/shared/Cargo.toml b/personal/shared/Cargo.toml
+index 9bf610c..665ae50 100644
+--- a/personal/shared/Cargo.toml
++++ b/personal/shared/Cargo.toml
+@@ -13,6 +13,7 @@ nsh-package = "=0.11.1"
+ pawko-personal-trust = { path = "../trust" }
+ 
+ [features]
++experimental-build-activation = []
+ json-preserve-order-test = ["serde_json/preserve_order"]
+ recovery-test-hooks = []
+ offline-model-test = []
+diff --git a/personal/shared/src/conversation.rs b/personal/shared/src/conversation.rs
+index a201fd9..c1d8394 100644
+--- a/personal/shared/src/conversation.rs
++++ b/personal/shared/src/conversation.rs
+@@ -84,7 +84,7 @@ fn encode(r: &Request) -> Result<String, String> {
+     Ok(encodings(r)?.0)
+ }
+ 
+-fn decode(source: &str) -> Result<Request, String> {
++pub(crate) fn decode(source: &str) -> Result<Request, String> {
+     let v: Value = serde_json::from_str(source).map_err(|_| "invalid queued request")?;
+     let o = v.as_object().ok_or("invalid queued request")?;
+     if o.len() != 3 || o.get("kind").and_then(Value::as_str) != Some("personal.conversation.v1") {
+diff --git a/personal/shared/src/experimental_activation.rs b/personal/shared/src/experimental_activation.rs
+new file mode 100644
+index 0000000..7595891
+--- /dev/null
++++ b/personal/shared/src/experimental_activation.rs
+@@ -0,0 +1,233 @@
++//! Experimental only. The host supplies a protected independent Head adapter;
++//! all calls must hold the same authenticated installation lock.
++use crate::{Ticket, recovery::TrustInput};
++use nsh_package::{HostProfile, VerifiedPackage};
++use rusqlite::{Connection, OptionalExtension, params};
++use serde_json::Value;
++use sha2::{Digest, Sha256};
++
++/// A platform-trusted record reader/CAS, never a page or builder capability.
++/// `publish` must stage immutable bytes first, CAS the exact prior Head, and
++/// return an error on conflict, unavailable, or unknown outcome. Errors do not
++/// imply no write; callers must freeze and explicitly reconcile.
++pub trait ActivationHead {
++    fn read(
++        &self,
++        user: &str,
++        device: &str,
++        installation: &str,
++    ) -> Result<(u64, [u8; 32], Vec<u8>), String>;
++    fn publish(
++        &self,
++        user: &str,
++        device: &str,
++        installation: &str,
++        expected: (u64, [u8; 32]),
++        record: &[u8],
++    ) -> Result<(), String>;
++}
++pub(crate) fn hash(data: &[u8]) -> String {
++    format!("{:x}", Sha256::digest(data))
++}
++fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str, String> {
++    v.get(k)
++        .and_then(Value::as_str)
++        .ok_or_else(|| "protected record invalid".into())
++}
++pub(crate) fn installation(db: &Connection, t: &TrustInput<'_>) -> Result<String, String> {
++    let path: String = db
++        .query_row("PRAGMA database_list", [], |r| r.get(2))
++        .map_err(|_| "installation unavailable")?;
++    let parent = std::path::Path::new(&path)
++        .parent()
++        .ok_or("installation unavailable")?
++        .canonicalize()
++        .map_err(|_| "installation unavailable")?;
++    Ok(hash(
++        format!("{}\0{}", parent.display(), t.root.to_base64()).as_bytes(),
++    ))
++}
++/// Fully verifies one immutable record against the request, current version,
++/// candidate, capabilities and trust while the caller holds the SQL transaction.
++pub(crate) fn verify(
++    db: &Connection,
++    ticket: &Ticket,
++    app: &str,
++    request: &str,
++    package: &[u8],
++    v: &VerifiedPackage,
++    t: &TrustInput<'_>,
++    head: &dyn ActivationHead,
++    phase: &str,
++) -> Result<(u64, [u8; 32], Vec<u8>), String> {
++    if ticket.scope.task != request {
++        return Err("protected request scope mismatch".into());
++    }
++    let install = installation(db, t)?;
++    let (version, digest, raw) = head.read(&ticket.scope.user, &ticket.scope.device, &install)?;
++    if version == 0 || <[u8; 32]>::from(Sha256::digest(&raw)) != digest {
++        return Err("protected head mismatch".into());
++    }
++    let record: Value = serde_json::from_slice(&raw).map_err(|_| "protected record invalid")?;
++    if record.as_object().is_none_or(|o| o.len() != 18)
++        || record["version"].as_u64() != Some(version)
++        || text(&record, "domain")? != "personal-build.v1"
++        || text(&record, "installation")? != install
++        || text(&record, "user")? != ticket.scope.user
++        || text(&record, "device")? != ticket.scope.device
++        || text(&record, "authorization_page")? != ticket.scope.page
++        || text(&record, "app")? != app
++        || text(&record, "request")? != request
++        || text(&record, "phase")? != phase
++    {
++        return Err("protected record scope mismatch".into());
++    }
++    let operation = hash(
++        format!(
++            "personal-activation.v1\0{}\0{}\0{}\0{}\0{}\0{}",
++            install,
++            ticket.scope.user,
++            app,
++            request,
++            text(&record, "request_digest")?,
++            text(&record, "package_digest")?
++        )
++        .as_bytes(),
++    );
++    if text(&record, "operation")? != operation {
++        return Err("protected operation mismatch".into());
++    }
++    let pending_digest = record
++        .get("pending_digest")
++        .ok_or("protected record invalid")?;
++    if phase == "confirmed" {
++        if pending_digest.as_str().is_none_or(|s| {
++            s.len() != 64
++                || !s
++                    .bytes()
++                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
++        }) {
++            return Err("protected record invalid".into());
++        }
++    } else if !pending_digest.is_null() {
++        return Err("protected record invalid".into());
++    }
++    let (source, stored, status): (String, String, String) = db
++        .query_row(
++            "SELECT source,digest,status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
++            params![ticket.scope.user, app, request],
++            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
++        )
++        .map_err(|_| "request missing")?;
++    if hash(source.as_bytes()) != stored
++        || text(&record, "request_digest")? != stored
++        || !matches!(status.as_str(), "chat_claimed" | "enabled")
++    {
++        return Err("protected request mismatch".into());
++    }
++    let req = crate::conversation::decode(&source)?;
++    let base = record["base_build"]
++        .as_u64()
++        .ok_or("protected record invalid")?;
++    let target = record["target_build"]
++        .as_u64()
++        .ok_or("protected record invalid")?;
++    let base_i = i64::try_from(base).map_err(|_| "protected record invalid")?;
++    let target_i = i64::try_from(target).map_err(|_| "protected record invalid")?;
++    if req.base.as_ref().is_none_or(|b| {
++        b.build != base || b.package_sha256 != text(&record, "base_digest").unwrap_or("")
++    }) || target <= base
++        || v.app.build != target
++        || text(&record, "package_digest")? != hash(package)
++        || text(&record, "output_digest")? != hash(v.source.as_bytes())
++        || text(&record, "capabilities_digest")?
++            != hash(
++                v.capabilities
++                    .as_ref()
++                    .ok_or("capabilities missing")?
++                    .to_string()
++                    .as_bytes(),
++            )
++    {
++        return Err("protected candidate mismatch".into());
++    }
++    let other:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM requests WHERE user=?1 AND app=?2 AND request<>?3 AND status IN ('chat_pending','chat_claimed'))",params![ticket.scope.user,app,request],|r|r.get(0)).map_err(|e|e.to_string())?;
++    if other {
++        return Err("other build unresolved".into());
++    }
++    let (current, build): (Vec<u8>, i64) = db
++        .query_row(
++            "SELECT package,build FROM current_versions WHERE user=?1 AND app=?2",
++            params![ticket.scope.user, app],
++            |r| Ok((r.get(0)?, r.get(1)?)),
++        )
++        .map_err(|_| "base unavailable")?;
++    let mut trust =
++        pawko_personal_trust::open_store(t.directory, pawko_personal_trust::StoreAccess::Existing)?;
++    trust.add_root(t.root.clone());
++    if build == base_i {
++        if hash(&current) != text(&record, "base_digest")?
++            || trust.accepted_build(app) != Some(base)
++        {
++            return Err("protected base mismatch".into());
++        }
++        pawko_personal_trust::verify(
++            &trust,
++            &current,
++            "",
++            app,
++            &HostProfile::new(t.runtime),
++            t.approved,
++        )?;
++    } else {
++        let activation: Option<i64> = db
++            .query_row(
++                "SELECT build FROM activations WHERE user=?1 AND app=?2 AND request=?3",
++                params![ticket.scope.user, app, request],
++                |r| r.get(0),
++            )
++            .optional()
++            .map_err(|e| e.to_string())?;
++        if status != "enabled"
++            || build != target_i
++            || current != package
++            || activation != Some(build)
++            || trust.accepted_build(app) != Some(target)
++        {
++            return Err("protected activation mismatch".into());
++        }
++    }
++    if head.read(&ticket.scope.user, &ticket.scope.device, &install)?
++        != (version, digest, raw.clone())
++    {
++        return Err("protected head changed".into());
++    }
++    Ok((version, digest, raw))
++}
++pub(crate) fn next(raw: &[u8], phase: &str) -> Result<Vec<u8>, String> {
++    let mut value: Value = serde_json::from_slice(raw).map_err(|_| "protected record invalid")?;
++    let version = value["version"]
++        .as_u64()
++        .and_then(|n| n.checked_add(1))
++        .ok_or("protected version invalid")?;
++    value["version"] = Value::from(version);
++    value["phase"] = Value::from(phase);
++    serde_json::to_vec(&value).map_err(|_| "protected record invalid".into())
++}
++
++pub(crate) fn record_field(raw: &[u8], field: &str) -> Result<String, String> {
++    let v: Value = serde_json::from_slice(raw).map_err(|_| "protected record invalid")?;
++    Ok(text(&v, field)?.to_owned())
++}
++pub(crate) fn confirmed(raw: &[u8]) -> Result<Vec<u8>, String> {
++    let pending_hash = hash(raw);
++    let mut v: Value = serde_json::from_slice(raw).map_err(|_| "protected record invalid")?;
++    let n = v["version"]
++        .as_u64()
++        .and_then(|n| n.checked_add(1))
++        .ok_or("protected version invalid")?;
++    v["version"] = Value::from(n);
++    v["phase"] = Value::from("confirmed");
++    v["pending_digest"] = Value::from(pending_hash);
++    serde_json::to_vec(&v).map_err(|_| "protected record invalid".into())
++}
+diff --git a/personal/shared/src/lib.rs b/personal/shared/src/lib.rs
+index 765782c..6d764d1 100644
+--- a/personal/shared/src/lib.rs
++++ b/personal/shared/src/lib.rs
+@@ -11,6 +11,8 @@ pub mod page;
+ #[path = "../../policy.rs"]
+ pub mod policy;
+ pub mod recovery;
++#[cfg(feature = "experimental-build-activation")]
++pub mod experimental_activation;
+ #[path = "../../split.rs"]
+ mod split;
+ use policy::{Permit, Policy, Scope};
+diff --git a/personal/shared/src/recovery.rs b/personal/shared/src/recovery.rs
+index 69e144a..8f89a4f 100644
+--- a/personal/shared/src/recovery.rs
++++ b/personal/shared/src/recovery.rs
+@@ -91,6 +91,55 @@ fn require_nonconversation_request(
+     }
+     Ok(())
+ }
++#[cfg(feature = "experimental-build-activation")]
++type ExperimentalHead<'a> = Option<&'a dyn crate::experimental_activation::ActivationHead>;
++#[cfg(not(feature = "experimental-build-activation"))]
++type ExperimentalHead<'a> = Option<&'a ()>;
++fn default_guard(
++    db: &rusqlite::Connection,
++    user: &str,
++    app: &str,
++    request: &str,
++    head: ExperimentalHead<'_>,
++) -> Result<(), String> {
++    if head.is_none() {
++        require_nonconversation_request(db, user, app, request)?;
++    }
++    Ok(())
++}
++#[cfg(feature = "experimental-build-activation")]
++fn experimental_guard(
++    db: &rusqlite::Connection,
++    ticket: &Ticket,
++    app: &str,
++    request: &str,
++    package: &[u8],
++    verified: &nsh_package::VerifiedPackage,
++    t: &TrustInput<'_>,
++    head: ExperimentalHead<'_>,
++    phase: &str,
++) -> Result<(), String> {
++    if let Some(h) = head {
++        crate::experimental_activation::verify(
++            db, ticket, app, request, package, verified, t, h, phase,
++        )?;
++    }
++    Ok(())
++}
++#[cfg(not(feature = "experimental-build-activation"))]
++fn experimental_guard(
++    _: &rusqlite::Connection,
++    _: &Ticket,
++    _: &str,
++    _: &str,
++    _: &[u8],
++    _: &nsh_package::VerifiedPackage,
++    _: &TrustInput<'_>,
++    _: ExperimentalHead<'_>,
++    _: &str,
++) -> Result<(), String> {
++    Ok(())
++}
+ type Current = Option<(String, i64)>;
+ fn current(db: &rusqlite::Connection, user: &str, app: &str) -> Result<Current, String> {
+     db.query_row(
+@@ -112,6 +161,39 @@ impl Service {
+         package: &[u8],
+         attested_sha256: &str,
+         t: &TrustInput<'_>,
++    ) -> Result<(), String> {
++        self.preview_inner(ticket, app, request, package, attested_sha256, t, None)
++    }
++    #[cfg(feature = "experimental-build-activation")]
++    pub fn preview_experimental(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        package: &[u8],
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++    ) -> Result<(), String> {
++        self.preview_inner(
++            ticket,
++            app,
++            request,
++            package,
++            attested_sha256,
++            t,
++            Some(head),
++        )
++    }
++    fn preview_inner(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        package: &[u8],
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: ExperimentalHead<'_>,
+     ) -> Result<(), String> {
+         self.check(ticket, "version.preview", app)?;
+         if hash(package) != attested_sha256 {
+@@ -123,7 +205,7 @@ impl Service {
+             .map_err(|e| e.to_string())?;
+         check_authority(&tx, ticket)?;
+         schema(&tx)?;
+-        require_nonconversation_request(&tx, &self.user, app, request)?;
++        default_guard(&tx, &self.user, app, request, head)?;
+         let trust = trust(t)?;
+         let v = verify(
+             &trust,
+@@ -133,6 +215,7 @@ impl Service {
+             &HostProfile::new(t.runtime),
+             t.approved,
+         )?;
++        experimental_guard(&tx, ticket, app, request, package, &v, t, head, "signed")?;
+         let build = i64::try_from(v.app.build).map_err(|_| "build overflow")?;
+         let prior:Option<(String,i64,Vec<u8>)>=tx.query_row("SELECT identity,build,package FROM candidates WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(|e|e.to_string())?;
+         if prior
+@@ -156,6 +239,29 @@ impl Service {
+         request: &str,
+         attested_sha256: &str,
+         t: &TrustInput<'_>,
++    ) -> Result<(), String> {
++        self.prepare_inner(ticket, app, request, attested_sha256, t, None)
++    }
++    #[cfg(feature = "experimental-build-activation")]
++    pub fn prepare_experimental(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++    ) -> Result<(), String> {
++        self.prepare_inner(ticket, app, request, attested_sha256, t, Some(head))
++    }
++    fn prepare_inner(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: ExperimentalHead<'_>,
+     ) -> Result<(), String> {
+         self.check(ticket, "version.enable", app)?;
+         let tx = self
+@@ -164,7 +270,7 @@ impl Service {
+             .map_err(|e| e.to_string())?;
+         check_authority(&tx, ticket)?;
+         schema(&tx)?;
+-        require_nonconversation_request(&tx, &self.user, app, request)?;
++        default_guard(&tx, &self.user, app, request, head)?;
+         let (bytes,id,build):(Vec<u8>,String,i64)=tx.query_row("SELECT package,identity,build FROM candidates WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"candidate missing")?;
+         if hash(&bytes) != attested_sha256 {
+             return Err("candidate attestation mismatch".into());
+@@ -181,6 +287,7 @@ impl Service {
+         if v.sha256 != id || i64::try_from(v.app.build).ok() != Some(build) {
+             return Err("candidate mismatch".into());
+         }
++        experimental_guard(&tx, ticket, app, request, &bytes, &v, t, head, "approved")?;
+         let prev = current(&tx, &self.user, app)?;
+         let done: Option<(String, i64)> = tx
+             .query_row(
+@@ -251,6 +358,27 @@ impl Service {
+         app: &str,
+         attested_sha256: &str,
+         t: &TrustInput<'_>,
++    ) -> Result<Option<Vec<u8>>, String> {
++        self.reopen_inner(ticket, app, attested_sha256, t, None)
++    }
++    #[cfg(feature = "experimental-build-activation")]
++    pub fn reopen_experimental(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++    ) -> Result<Option<Vec<u8>>, String> {
++        self.reopen_inner(ticket, app, attested_sha256, t, Some(head))
++    }
++    fn reopen_inner(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: ExperimentalHead<'_>,
+     ) -> Result<Option<Vec<u8>>, String> {
+         self.check(ticket, "version.open", app)?;
+         let tx = self
+@@ -273,6 +401,27 @@ impl Service {
+             // retried while its receipt is missing or its failure is recorded.
+             let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,id,build],|r|r.get(0)).map_err(|e|e.to_string())?;
+             if tracked {
++                let (source, source_digest): (String, String) = tx
++                    .query_row(
++                        "SELECT source,digest FROM requests WHERE user=?1 AND app=?2 AND request=?3",
++                        params![self.user, app, request],
++                        |r| Ok((r.get(0)?, r.get(1)?)),
++                    )
++                    .map_err(|_| "version request unavailable")?;
++                if hash(source.as_bytes()) != source_digest {
++                    return Err("version request corrupt".into());
++                }
++                let is_conversation = serde_json::from_str::<Value>(&source)
++                    .ok()
++                    .and_then(|v| v.get("kind").and_then(Value::as_str).map(str::to_owned))
++                    .as_deref()
++                    == Some("personal.conversation.v1");
++                if is_conversation && head.is_none() {
++                    return Err("protected reopen required".into());
++                }
++                if head.is_some() && !is_conversation {
++                    return Err("protected request required".into());
++                }
+                 let status: Option<String> = tx
+                     .query_row(
+                         "SELECT status FROM requests WHERE user=?1 AND app=?2 AND request=?3",
+@@ -305,6 +454,32 @@ impl Service {
+             {
+                 return Err("current trust mismatch".into());
+             }
++            #[cfg(feature = "experimental-build-activation")]
++            if let Some(head) = head {
++                let (_, _, raw) = crate::experimental_activation::verify(
++                    &tx,
++                    ticket,
++                    app,
++                    &request,
++                    &bytes,
++                    &v,
++                    t,
++                    head,
++                    "confirmed",
++                )?;
++                let marker: Option<(String,String,String,String,i64)> = tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3", params![self.user,app,request], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_| "activation evidence unavailable")?;
++                if marker
++                    != Some((
++                        crate::experimental_activation::record_field(&raw, "operation")?,
++                        crate::experimental_activation::record_field(&raw, "pending_digest")?,
++                        attested_sha256.into(),
++                        id,
++                        build,
++                    ))
++                {
++                    return Err("activation evidence unavailable".into());
++                }
++            }
+             Some(bytes)
+         } else {
+             None
+@@ -323,6 +498,31 @@ impl Service {
+         digest: &str,
+         attempt: &str,
+         t: &TrustInput<'_>,
++    ) -> Result<PreparedStart, String> {
++        self.begin_start_inner(start, open, app, digest, attempt, t, None)
++    }
++    #[cfg(feature = "experimental-build-activation")]
++    pub fn begin_start_experimental(
++        &mut self,
++        start: &Ticket,
++        open: &Ticket,
++        app: &str,
++        digest: &str,
++        attempt: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++    ) -> Result<PreparedStart, String> {
++        self.begin_start_inner(start, open, app, digest, attempt, t, Some(head))
++    }
++    fn begin_start_inner(
++        &mut self,
++        start: &Ticket,
++        open: &Ticket,
++        app: &str,
++        digest: &str,
++        attempt: &str,
++        t: &TrustInput<'_>,
++        head: ExperimentalHead<'_>,
+     ) -> Result<PreparedStart, String> {
+         self.check(start, "version.start", app)?;
+         self.check(open, "version.open", app)?;
+@@ -338,7 +538,7 @@ impl Service {
+             return Err("invalid start attempt".into());
+         }
+         let package = self
+-            .reopen_version(open, app, digest, t)?
++            .reopen_inner(open, app, digest, t, head)?
+             .ok_or("no current version")?;
+         let tx = self
+             .db
+@@ -351,6 +551,41 @@ impl Service {
+         if stored != package || hash(&stored) != digest {
+             return Err("current version changed".into());
+         }
++        #[cfg(feature = "experimental-build-activation")]
++        if let Some(head) = head {
++            let tr = trust(t)?;
++            let v = verify(
++                &tr,
++                &stored,
++                "",
++                app,
++                &HostProfile::new(t.runtime),
++                t.approved,
++            )?;
++            let (_, _, raw) = crate::experimental_activation::verify(
++                &tx,
++                open,
++                app,
++                &request,
++                &stored,
++                &v,
++                t,
++                head,
++                "confirmed",
++            )?;
++            let marker: Option<(String,String,String,String,i64)> = tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3", params![self.user,app,request], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_| "activation evidence unavailable")?;
++            if marker
++                != Some((
++                    crate::experimental_activation::record_field(&raw, "operation")?,
++                    crate::experimental_activation::record_field(&raw, "pending_digest")?,
++                    digest.into(),
++                    identity.clone(),
++                    build,
++                ))
++            {
++                return Err("activation evidence unavailable".into());
++            }
++        }
+         let tracked:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM activations WHERE user=?1 AND app=?2 AND request=?3 AND identity=?4 AND build=?5)",params![self.user,app,request,identity,build],|r|r.get(0)).map_err(|e|e.to_string())?;
+         if !tracked {
+             return Err("version requires explicit migration".into());
+@@ -495,7 +730,201 @@ impl Service {
+         attested_sha256: &str,
+         t: &TrustInput<'_>,
+     ) -> Result<bool, String> {
+-        self.resume_inner(ticket, app, request, attested_sha256, t, || {})
++        self.resume_inner(ticket, app, request, attested_sha256, t, None, || {})
++    }
++    /// Explicit experimental activation; any uncertain Head or SQL outcome remains pending.
++    #[cfg(feature = "experimental-build-activation")]
++    pub fn resume_experimental(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++    ) -> Result<bool, String> {
++        self.resume_experimental_inner(ticket, app, request, attested_sha256, t, head, || {}, || {})
++    }
++    #[cfg(all(
++        feature = "experimental-build-activation",
++        feature = "recovery-test-hooks"
++    ))]
++    pub fn resume_experimental_hook(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++        before: impl FnOnce(),
++        after: impl FnOnce(),
++    ) -> Result<bool, String> {
++        self.resume_experimental_inner(
++            ticket,
++            app,
++            request,
++            attested_sha256,
++            t,
++            head,
++            before,
++            after,
++        )
++    }
++    #[cfg(feature = "experimental-build-activation")]
++    fn resume_experimental_inner(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++        before: impl FnOnce(),
++        after: impl FnOnce(),
++    ) -> Result<bool, String> {
++        self.check(ticket, "version.enable", app)?;
++        let tx = self
++            .db
++            .transaction_with_behavior(TransactionBehavior::Immediate)
++            .map_err(|e| e.to_string())?;
++        check_authority(&tx, ticket)?;
++        schema(&tx)?;
++        let (bytes,id,build):(Vec<u8>,String,i64)=tx.query_row("SELECT package,identity,build FROM candidates WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"candidate missing")?;
++        if hash(&bytes) != attested_sha256 {
++            return Err("candidate attestation mismatch".into());
++        }
++        let tr = trust(t)?;
++        let v = verify(
++            &tr,
++            &bytes,
++            "",
++            app,
++            &HostProfile::new(t.runtime),
++            t.approved,
++        )?;
++        if v.sha256 != id || i64::try_from(v.app.build).ok() != Some(build) {
++            return Err("candidate mismatch".into());
++        }
++        let (version, digest, raw) = crate::experimental_activation::verify(
++            &tx, ticket, app, request, &bytes, &v, t, head, "approved",
++        )?;
++        let prior = current(&tx, &self.user, app)?;
++        let intent:Option<(String,String,i64,String,Option<String>,Option<i64>)>=tx.query_row("SELECT request,identity,build,digest,previous_identity,previous_build FROM recovery_intents WHERE user=?1 AND app=?2",params![self.user,app],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(|e|e.to_string())?;
++        if intent
++            != Some((
++                request.into(),
++                id,
++                build,
++                attested_sha256.into(),
++                prior.as_ref().map(|p| p.0.clone()),
++                prior.as_ref().map(|p| p.1),
++            ))
++        {
++            return Err("intent mismatch".into());
++        }
++        let install = crate::experimental_activation::installation(&tx, t)?;
++        tx.commit().map_err(|e| e.to_string())?;
++        let pending = crate::experimental_activation::next(&raw, "activation_pending")?;
++        head.publish(
++            &self.user,
++            &self.device,
++            &install,
++            (version, digest),
++            &pending,
++        )?;
++        let observed = head.read(&self.user, &self.device, &install)?;
++        if observed
++            != (
++                version.checked_add(1).ok_or("head version overflow")?,
++                <[u8; 32]>::from(Sha256::digest(&pending)),
++                pending,
++            )
++        {
++            return Err("pending head uncertain".into());
++        }
++        before();
++        let changed =
++            self.resume_inner(ticket, app, request, attested_sha256, t, Some(head), || {})?;
++        after();
++        self.reconcile_experimental(ticket, app, request, attested_sha256, t, head)?;
++        Ok(changed)
++    }
++    /// Explicitly reconcile only a provably committed matching operation; never retry it.
++    #[cfg(feature = "experimental-build-activation")]
++    pub fn reconcile_experimental(
++        &mut self,
++        ticket: &Ticket,
++        app: &str,
++        request: &str,
++        attested_sha256: &str,
++        t: &TrustInput<'_>,
++        head: &dyn crate::experimental_activation::ActivationHead,
++    ) -> Result<bool, String> {
++        self.check(ticket, "version.enable", app)?;
++        let tx = self
++            .db
++            .transaction_with_behavior(TransactionBehavior::Immediate)
++            .map_err(|e| e.to_string())?;
++        check_authority(&tx, ticket)?;
++        schema(&tx)?;
++        let install = crate::experimental_activation::installation(&tx, t)?;
++        let (version, digest, raw) = head.read(&self.user, &self.device, &install)?;
++        let phase = crate::experimental_activation::record_field(&raw, "phase")?;
++        if phase != "activation_pending" && phase != "confirmed" {
++            return Err("activation outcome unconfirmed".into());
++        }
++        let (bytes,id,build):(Vec<u8>,String,i64)=tx.query_row("SELECT package,identity,build FROM candidates WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"candidate missing")?;
++        if hash(&bytes) != attested_sha256 {
++            return Err("candidate attestation mismatch".into());
++        }
++        let tr = trust(t)?;
++        let v = verify(
++            &tr,
++            &bytes,
++            "",
++            app,
++            &HostProfile::new(t.runtime),
++            t.approved,
++        )?;
++        if v.sha256 != id || i64::try_from(v.app.build).ok() != Some(build) {
++            return Err("candidate mismatch".into());
++        }
++        crate::experimental_activation::verify(
++            &tx, ticket, app, request, &bytes, &v, t, head, &phase,
++        )?;
++        let op = crate::experimental_activation::record_field(&raw, "operation")?;
++        let marker:Option<(String,String,String,String,i64)>=tx.query_row("SELECT operation,pending_digest,package_digest,identity,build FROM experimental_activations WHERE user=?1 AND app=?2 AND request=?3",params![self.user,app,request],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).optional().map_err(|_|"activation evidence unavailable")?;
++        let expected_pending = if phase == "activation_pending" {
++            hash(&raw)
++        } else {
++            crate::experimental_activation::record_field(&raw, "pending_digest")?
++        };
++        if marker != Some((op, expected_pending, attested_sha256.into(), id, build)) {
++            return Err("activation evidence unavailable".into());
++        }
++        tx.commit().map_err(|e| e.to_string())?;
++        if phase == "confirmed" {
++            return Ok(false);
++        }
++        let confirmed = crate::experimental_activation::confirmed(&raw)?;
++        head.publish(
++            &self.user,
++            &self.device,
++            &install,
++            (version, digest),
++            &confirmed,
++        )?;
++        if head.read(&self.user, &self.device, &install)?
++            != (
++                version.checked_add(1).ok_or("head version overflow")?,
++                <[u8; 32]>::from(Sha256::digest(&confirmed)),
++                confirmed,
++            )
++        {
++            return Err("confirmation uncertain".into());
++        }
++        Ok(true)
+     }
+     #[cfg(feature = "recovery-test-hooks")]
+     pub fn resume_test_hook(
+@@ -507,7 +936,7 @@ impl Service {
+         t: &TrustInput<'_>,
+         hook: impl FnOnce(),
+     ) -> Result<bool, String> {
+-        self.resume_inner(ticket, app, request, attested_sha256, t, hook)
++        self.resume_inner(ticket, app, request, attested_sha256, t, None, hook)
+     }
+     fn resume_inner(
+         &mut self,
+@@ -516,6 +945,7 @@ impl Service {
+         request: &str,
+         attested_sha256: &str,
+         t: &TrustInput<'_>,
++        head: ExperimentalHead<'_>,
+         hook: impl FnOnce(),
+     ) -> Result<bool, String> {
+         self.check(ticket, "version.enable", app)?;
+@@ -527,7 +957,7 @@ impl Service {
+             .map_err(|e| e.to_string())?;
+         check_authority(&tx, ticket)?;
+         schema(&tx)?;
+-        require_nonconversation_request(&tx, &self.user, app, request)?;
++        default_guard(&tx, &self.user, app, request, head)?;
+         let prior: Option<(String, i64)> = tx
+             .query_row(
+                 "SELECT identity,build FROM activations WHERE user=?1 AND app=?2 AND request=?3",
+@@ -546,6 +976,17 @@ impl Service {
+         if v.sha256 != id || i64::try_from(v.app.build).ok() != Some(build) {
+             return Err("candidate mismatch".into());
+         }
++        experimental_guard(
++            &tx,
++            ticket,
++            app,
++            request,
++            &bytes,
++            &v,
++            t,
++            head,
++            "activation_pending",
++        )?;
+         let cur = current(&tx, &self.user, app)?;
+         if let Some(old) = prior {
+             if old != (id.clone(), build)
+@@ -582,6 +1023,37 @@ impl Service {
+         let changed = cur
+             .as_ref()
+             .is_none_or(|(old, b)| old != &id || *b != build);
++        #[cfg(feature = "experimental-build-activation")]
++        if let Some(head) = head {
++            let (_, _, raw) = crate::experimental_activation::verify(
++                &tx,
++                ticket,
++                app,
++                request,
++                &bytes,
++                &v,
++                t,
++                head,
++                "activation_pending",
++            )?;
++            let operation = crate::experimental_activation::record_field(&raw, "operation")?;
++            let marker = hash(&raw);
++            tx.execute_batch("CREATE TABLE IF NOT EXISTS experimental_activations (user TEXT NOT NULL, app TEXT NOT NULL, request TEXT NOT NULL, operation TEXT NOT NULL, pending_digest TEXT NOT NULL, package_digest TEXT NOT NULL, identity TEXT NOT NULL, build INTEGER NOT NULL, PRIMARY KEY(user,app,request), UNIQUE(user,app,operation))").map_err(|e|e.to_string())?;
++            tx.execute(
++                "INSERT INTO experimental_activations VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
++                params![
++                    self.user,
++                    app,
++                    request,
++                    operation,
++                    marker,
++                    attested_sha256,
++                    id,
++                    build
++                ],
++            )
++            .map_err(|e| e.to_string())?;
++        }
+         accept(&mut tr, &bytes, "", app, &profile, t.approved)?;
+         hook();
+         tx.execute(
+@@ -681,7 +1153,7 @@ mod tests {
+                 runtime: "0.11.1",
+             };
+             let crash = env::var("PAWKO_RECOVERY_CRASH").is_ok();
+-            let result = s.resume_inner(&enable, APP, "upgrade", &hash(&two), &ti, || {
++            let result = s.resume_inner(&enable, APP, "upgrade", &hash(&two), &ti, None, || {
+                 if crash {
+                     std::process::exit(72)
+                 }

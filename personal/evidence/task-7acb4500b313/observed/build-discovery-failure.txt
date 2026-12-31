@@ -1,0 +1,6 @@
+   Compiling nsh-testing v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing)
+   Compiling nsh-personal-offline-model v0.1.0 (/private/tmp/pawko-task-4fa6a0097dd9/personal/evidence/task-d4c94dd59161/native)
+    Finished `test` profile [unoptimized] target(s) in 1m 59s
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+StopIteration

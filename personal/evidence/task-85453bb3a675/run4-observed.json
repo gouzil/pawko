@@ -1,0 +1,88 @@
+{
+  "build1_sha256": "d321a908a2c1b82fbfba92c24a5a6470ef84e3d35542cf2ed857d3052571f8e6",
+  "build2_sha256": "b6a31771b0a1a2b2fd9c861e3b760025701d3ec6b18fd612739695917054e53a",
+  "create_activations": 1,
+  "create_candidates": 1,
+  "create_claims": 1,
+  "create_model_calls": 2,
+  "revision_activations": 1,
+  "revision_candidates": 1,
+  "revision_claims": 1,
+  "revision_input": {
+    "ids": [
+      "adult1",
+      "adult2",
+      "child"
+    ],
+    "total": 30001,
+    "weights": [
+      5,
+      6,
+      7
+    ]
+  },
+  "revision_model_calls": 1,
+  "revoked_calls": 0,
+  "root_sha256": "d87bc06adae3b2e874b17891ae037e94901631bbdca004d6aa46081e655ceb7d",
+  "unknown_retry_calls": 0,
+  "requests": [
+    [
+      "create",
+      "enabled"
+    ],
+    [
+      "revision",
+      "enabled"
+    ],
+    [
+      "uncertain",
+      "chat_claimed"
+    ]
+  ],
+  "candidate_builds": [
+    [
+      "create",
+      1
+    ],
+    [
+      "revision",
+      2
+    ]
+  ],
+  "activation_builds": [
+    [
+      "create",
+      1
+    ],
+    [
+      "revision",
+      2
+    ]
+  ],
+  "current": [
+    [
+      "com.example.chat-split",
+      2
+    ]
+  ],
+  "saved_inputs_readback": {
+    "ids": [
+      "adult1",
+      "adult2",
+      "child"
+    ],
+    "total": 30001,
+    "weights": [
+      5,
+      6,
+      7
+    ]
+  },
+  "trust_builds": {
+    "com.example.chat-split": 2,
+    "com.example.other": 1
+  },
+  "trust_copies_match": true,
+  "create_corrections": 1,
+  "revision_corrections": 0
+}

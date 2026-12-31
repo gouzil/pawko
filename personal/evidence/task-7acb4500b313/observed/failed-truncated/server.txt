@@ -1,0 +1,44 @@
+0.00.026.320 I srv  llama_server: initializing ...
+0.00.028.216 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.030.589 I srv    load_model: loading model '/private/tmp/pawko-minicpmo45.ozo6uq8m/weights/MiniCPM-o-4_5-Q4_0.gguf'
+0.00.085.330 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.03.086.135 I cmn          init: llama threadpool init, n_threads = 2
+0.03.492.006 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.03.501.145 I srv  server_run_i: model loaded
+0.03.501.593 I srv  server_on_li: listening on http://127.0.0.1:58517
+0.04.006.250 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.04.006.731 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.20.043.060 I slot print_timing: id  0 | task 0 | n_gen =    100, tg =  14.23 t/s, tg_3s =  14.37 t/s
+0.23.070.917 I slot print_timing: id  0 | task 0 | n_gen =    145, tg =  14.42 t/s, tg_3s =  14.86 t/s
+0.26.097.885 I slot print_timing: id  0 | task 0 | n_gen =    187, tg =  14.29 t/s, tg_3s =  13.88 t/s
+0.29.165.380 I slot print_timing: id  0 | task 0 | n_gen =    230, tg =  14.24 t/s, tg_3s =  14.02 t/s
+0.32.181.164 I slot print_timing: id  0 | task 0 | n_gen =    272, tg =  14.19 t/s, tg_3s =  13.93 t/s
+0.35.206.045 I slot print_timing: id  0 | task 0 | n_gen =    315, tg =  14.19 t/s, tg_3s =  14.22 t/s
+0.38.262.000 I slot print_timing: id  0 | task 0 | n_gen =    358, tg =  14.18 t/s, tg_3s =  14.07 t/s
+0.41.280.372 I slot print_timing: id  0 | task 0 | n_gen =    401, tg =  14.19 t/s, tg_3s =  14.25 t/s
+0.44.322.641 I slot print_timing: id  0 | task 0 | n_gen =    442, tg =  14.12 t/s, tg_3s =  13.48 t/s
+0.47.355.582 I slot print_timing: id  0 | task 0 | n_gen =    483, tg =  14.06 t/s, tg_3s =  13.52 t/s
+0.50.386.523 I slot print_timing: id  0 | task 0 | n_gen =    523, tg =  13.99 t/s, tg_3s =  13.20 t/s
+0.53.417.883 I slot print_timing: id  0 | task 0 | n_gen =    564, tg =  13.96 t/s, tg_3s =  13.53 t/s
+0.56.454.351 I slot print_timing: id  0 | task 0 | n_gen =    605, tg =  13.93 t/s, tg_3s =  13.50 t/s
+0.59.500.934 I slot print_timing: id  0 | task 0 | n_gen =    645, tg =  13.87 t/s, tg_3s =  13.13 t/s
+1.02.524.366 I slot print_timing: id  0 | task 0 | n_gen =    683, tg =  13.79 t/s, tg_3s =  12.57 t/s
+1.03.957.471 I slot print_timing: id  0 | task 0 | prompt eval time =    9077.79 ms /   370 tokens (   24.53 ms per token,    40.76 tokens per second)
+1.03.957.473 I slot print_timing: id  0 | task 0 |        eval time =   50872.82 ms /   700 tokens (   72.78 ms per token,    13.74 tokens per second)
+1.03.957.473 I slot print_timing: id  0 | task 0 |       total time =   59950.61 ms /  1070 tokens
+1.03.957.474 I slot print_timing: id  0 | task 0 |    graphs reused =        696
+1.03.957.474 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.03.957.500 I slot      release: id  0 | task 0 | stop processing: n_tokens = 1069, truncated = 0
+1.03.961.138 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.332 (> 0.100 thold), f_keep = 0.342
+1.03.972.528 I slot launch_slot_: id  0 | task 701 | processing task, is_child = 0
+1.39.417.192 I slot print_timing: id  0 | task 701 | n_gen =    100, tg =  12.70 t/s, tg_3s =  12.83 t/s
+1.42.421.264 I slot print_timing: id  0 | task 701 | n_gen =    137, tg =  12.60 t/s, tg_3s =  12.32 t/s
+1.45.431.910 I slot print_timing: id  0 | task 701 | n_gen =    175, tg =  12.60 t/s, tg_3s =  12.62 t/s
+1.48.441.650 I slot print_timing: id  0 | task 701 | n_gen =    211, tg =  12.49 t/s, tg_3s =  11.96 t/s
+1.51.515.967 I slot print_timing: id  0 | task 701 | n_gen =    248, tg =  12.42 t/s, tg_3s =  12.04 t/s
+1.54.517.224 I slot print_timing: id  0 | task 701 | n_gen =    284, tg =  12.36 t/s, tg_3s =  11.99 t/s
+1.57.529.921 I slot print_timing: id  0 | task 701 | n_gen =    320, tg =  12.31 t/s, tg_3s =  11.95 t/s
+2.00.578.180 I slot print_timing: id  0 | task 701 | n_gen =    356, tg =  12.26 t/s, tg_3s =  11.81 t/s
+2.03.620.215 I slot print_timing: id  0 | task 701 | n_gen =    392, tg =  12.22 t/s, tg_3s =  11.83 t/s
+2.05.962.026 W srv          stop: cancel task, id_task = 701
+Received second interrupt, terminating immediately.

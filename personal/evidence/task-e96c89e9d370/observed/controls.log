@@ -1,0 +1,31 @@
+[baseline]
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+ACT_RETEST_OK
+[try2]
+
+thread 'activation_transaction' (52157659) panicked at tests/upgrade/mod.rs:126:17:
+assertion failed: inspect_readonly(&sc.install.join("state.sqlite"), USER, DEVICE, PAGE, APP,
+        REQ, &t, &head).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+[try5]
+
+thread 'activation_transaction' (52186793) panicked at tests/../../../task-e96c89e9d370/upgrade.rs:238:5:
+assertion `left == right` failed
+  left: 7
+ right: 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+[try6]
+
+thread 'activation_transaction' (52190809) panicked at tests/../../../task-e96c89e9d370/upgrade.rs:271:5:
+assertion `left == right` failed
+  left: 6
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s

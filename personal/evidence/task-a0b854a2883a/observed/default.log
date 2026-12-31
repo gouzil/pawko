@@ -1,0 +1,61 @@
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling ring v0.17.14
+   Compiling quickjs-jit-sys v0.15.3
+   Compiling onig_sys v69.9.3
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[48841]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/pawko-act-wrapper-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `nsh-macros` (lib) generated 1 warning
+   Compiling rustls v0.23.46
+   Compiling onig v6.5.3
+   Compiling syntect v5.3.0
+   Compiling zstd-safe v8.2.0
+   Compiling rustls-webpki v0.103.17
+   Compiling quickjs-jit-core v0.15.3
+   Compiling two-face v0.4.5
+   Compiling zstd v0.14.3
+   Compiling nsh-package v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-package)
+   Compiling nsh-package v0.11.1
+   Compiling quickjs-jit-macro v0.15.3
+   Compiling pawko-personal-trust v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/trust)
+   Compiling nsh-updater v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-updater)
+   Compiling pawko-personal-shared v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/shared)
+   Compiling tokio-rustls v0.26.6
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling tungstenite v0.28.0
+   Compiling ureq v3.5.2
+   Compiling quickjs-jit v0.15.3
+   Compiling tokio-tungstenite v0.28.0
+   Compiling nsh-core v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-core)
+   Compiling quickjs-jit-stdlib v0.15.3
+   Compiling nsh-js v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-js)
+   Compiling nsh-base v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-base)
+   Compiling nsh-engine v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-engine)
+   Compiling nsh-bundler v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-bundler)
+   Compiling nsh-testing v0.11.1 (/tmp/pawko-nsh-v08-100/nsh-source/crates/nsh-testing)
+   Compiling nsh-personal-offline-model v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-a0b854a2883a/native)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[60038]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/pawko-act-wrapper-target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `nsh-personal-offline-model` (test "activation_transaction") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 45.47s
+     Running tests/activation_transaction.rs (/private/tmp/pawko-act-wrapper-target/debug/deps/activation_transaction-e5b4459725398aca)
+
+running 1 test
+BUILDER_OK pid=60041 signed=false signer_only_denied=true
+SIGNER_OK pid=60042 packages_signed=3 keys_persisted=false v1=64d374d0c8e126347247beddf05bf493a8b7cf88e8570516cb5e02ba4766a858 v2=ff35f85bea772d0d53e943d2bcb1a64ac6549fefc24644132d5b5d0d87267761
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=60042 builder_pid=60041 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+DEFAULT_CONTROLS conversation_preview_prepare_resume=denied marker_reopen_start=denied ordinary_change=denied
+DEFAULT_BUILD_COMPLETE
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

@@ -1,0 +1,71 @@
+Compiling typenum v1.20.1
+   Compiling libc v0.2.192
+   Compiling getrandom v0.4.4
+   Compiling cfg-if v1.0.5
+   Compiling rand_core v0.10.1
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling cpufeatures v0.3.2
+   Compiling cmov v0.5.4
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling zeroize v1.9.2
+   Compiling cpubits v0.1.1
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.4
+   Compiling ctutils v0.4.9
+   Compiling itoa v1.0.19
+   Compiling base64 v0.22.1
+   Compiling generic-array v0.14.7
+   Compiling hybrid-array v0.4.16
+   Compiling inout v0.2.6
+   Compiling block-buffer v0.12.3
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling syn v3.0.10
+   Compiling cpufeatures v0.2.17
+   Compiling digest v0.10.7
+   Compiling crypto-common v0.2.2
+   Compiling sha2 v0.10.9
+   Compiling universal-hash v0.6.1
+   Compiling cipher v0.5.2
+   Compiling aead v0.6.1
+   Compiling polyval v0.7.3
+   Compiling ctr v0.10.1
+   Compiling aes v0.9.4
+   Compiling ghash v0.6.0
+   Compiling aes-gcm v0.11.1
+   Compiling serde_derive v1.0.230
+   Compiling pawko-album v0.3.0 (<repo>/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.04s
+     Running unittests src/lib.rs (<scratch>/target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 7 tests
+test supervisor::tests::child_process_fixture ... ok
+test supervisor::tests::crash_then_failed_initialization_quarantines_and_falls_back ...
+running 1 test
+ok
+test supervisor::tests::disabling_live_child_fences_before_returning_its_handle ...
+running 1 test
+ok
+test supervisor::tests::failed_final_checkpoint_keeps_spawned_child_owned_and_blocks_reopen ...
+running 1 test
+
+running 1 test
+ok
+test supervisor::tests::failed_or_ambiguous_persistence_never_starts_fallback ...
+running 1 test
+
+running 1 test
+ok
+test supervisor::tests::polling_a_live_child_does_not_block_or_restart_it ...
+running 1 test
+ok
+test supervisor::tests::uncertain_restart_blocks_fallback ...
+running 1 test
+ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.10s

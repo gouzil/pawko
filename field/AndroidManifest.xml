@@ -1,7 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.pawko.field">
-    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
-    <application android:label="Pawko 现场夹具" android:testOnly="true" android:allowBackup="false">
-        <activity android:name="verify.Cover" android:exported="true" android:excludeFromRecents="true"/>
-    </application>
-    <instrumentation android:name="verify.FieldTest" android:targetPackage="local.pawko.travel"/>
-</manifest>

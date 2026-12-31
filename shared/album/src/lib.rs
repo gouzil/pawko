@@ -1,5 +1,39 @@
 //! Album state and authorization boundary shared by native hosts.
 //! The host owns storage, serialization and the actual export operation.
+#[cfg(test)]
+extern crate self as pawko_album;
+#[cfg(test)]
+mod legacy_contract_tests;
+#[cfg(test)]
+mod d_scenarios;
+pub mod services;
+pub mod discovery;
+pub mod lifecycle;
+pub mod interaction;
+pub mod model_service;
+pub mod voice_service;
+pub mod tool_service;
+pub mod checklist;
+pub mod commands;
+pub mod interview;
+#[cfg(any(test, feature = "experimental-memory"))]
+pub mod memory;
+pub mod supervisor;
+pub mod handoff;
+pub mod render;
+#[cfg(any(test, feature = "experimental-native-import"))]
+pub mod import;
+pub mod ffi;
+pub mod task;
+pub mod task_view;
+pub mod session;
+pub mod scheduler;
+pub mod agent;
+#[cfg(any(test, all(debug_assertions, feature = "experimental-p08-fixture")))]
+#[cfg_attr(not(test), allow(dead_code))]
+mod mock_auth;
+#[cfg(any(test, feature = "experimental-native-vault"))]
+pub mod vault;
 use serde::{Deserialize, Serialize};
 #[path = "../vendor/policy.rs"]
 pub mod policy;
@@ -41,7 +75,7 @@ pub enum Intent {
 pub enum HostAction { SelectCover { task_id: String, cover: u32 }, ConfirmExport { task_id: String } }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Error { InvalidSnapshot, ScopeMismatch, NotAuthorized, Stale, NotReviewing, InvalidCover, Revoked }
+pub enum Error { InvalidSnapshot, ScopeMismatch, NotAuthorized, Stale, NotReviewing, InvalidCover, Revoked, AlreadySubmitted, CheckpointFailed }
 
 pub enum Decision { Apply(Authorized), AlreadyAccepted, AlreadyComplete(Receipt) }
 
@@ -69,6 +103,81 @@ impl WriteAuthorized {
         if !write_state(&self.scope.action,current) { return Err(Error::NotReviewing); }
         Ok(())
     }
+}
+/// One in-memory write permit; the host holds its task lock through checkpoint and dispatch.
+pub(crate) struct FencedWrite { write: WriteAuthorized, token: handoff::Token, task: String, operation: String }
+impl FencedWrite {
+    /// Consumes the permit even on failure; an uncertain operation must be reconciled.
+    pub fn recheck(self, policy: &Policy, current: &Snapshot, lease: &handoff::Lease) -> Result<(), Error> {
+        if lease.task() != self.task { return Err(Error::ScopeMismatch); }
+        lease.check_dispatch(&self.token, &self.operation).map_err(|_| Error::Stale)?;
+        self.write.recheck(policy, current)
+    }
+}
+/// Checkpoint the submission before issuing its only in-memory write permit.
+/// A checkpoint failure requires the host to stop the task and reload trusted storage.
+pub(crate) fn authorize_fenced_write<F>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, checkpoint: F) -> Result<FencedWrite, Error>
+where F: FnOnce(&handoff::Lease) -> Result<(), ()> {
+    if lease.task() != state.task_id || scope.action != "export.write" { return Err(Error::ScopeMismatch); }
+    let write = authorize_write(policy, scope, state)?;
+    let mut next=lease.clone();
+    next.submit(token, operation.into(), digest.into()).map_err(|e| match e {
+        handoff::Error::Pending | handoff::Error::Complete => Error::AlreadySubmitted,
+        _ => Error::Stale,
+    })?;
+    if checkpoint(&next).is_err() { lease.block(); return Err(Error::CheckpointFailed); }
+    *lease=next;
+    Ok(FencedWrite { write, token: token.clone(), task: state.task_id.clone(), operation: operation.into() })
+}
+/// A single-use write capability created only after the core has checkpointed and rechecked.
+/// It cannot be retained beyond the synchronous host callback in safe Rust.
+/// ```compile_fail
+/// use pawko_album::{AlbumWriteHost, WritePermit};
+/// use pawko_album::handoff::Lease;
+/// struct BadHost { saved: Option<WritePermit<'static>> }
+/// impl AlbumWriteHost for BadHost {
+///     fn checkpoint(&mut self, _: &Lease) -> Result<(), ()> { Ok(()) }
+///     fn recheck(&mut self) -> bool { true }
+///     fn write_and_readback(&mut self, _: &str, permit: WritePermit<'_>) -> Result<String, ()> {
+///         self.saved = Some(permit);
+///         Ok(String::new())
+///     }
+/// }
+/// ```
+pub struct WritePermit<'a> { task:String, operation:String, digest:String, _call:std::marker::PhantomData<&'a mut ()> }
+impl<'a> WritePermit<'a> {
+    fn issue(_call:&'a mut (),task:&str,operation:&str,digest:&str)->Self {Self{task:task.into(),operation:operation.into(),digest:digest.into(),_call:std::marker::PhantomData}}
+    pub fn matches(&self,task:&str,operation:&str,digest:&str)->bool {self.task==task && self.operation==operation && self.digest==digest}
+}
+/// Trusted, synchronous host callbacks. The host owns the task lock and the bound file.
+pub trait AlbumWriteHost {
+    fn checkpoint(&mut self, lease: &handoff::Lease) -> Result<(), ()>;
+    fn recheck(&mut self) -> bool;
+    fn write_and_readback(&mut self, operation: &str, permit:WritePermit<'_>) -> Result<String, ()>;
+}
+/// Direct low-level submission is not a public entry point.
+/// ```compile_fail
+/// use pawko_album::{execute_fenced_write, authorize_fenced_write};
+/// ```
+#[derive(Debug, PartialEq, Eq)]
+pub enum WriteOutcome { Written, Denied, Unknown }
+/// The host must bind the operation, task and digest to its own immutable pending write.
+pub(crate) fn execute_fenced_write<H: AlbumWriteHost>(policy: &Policy, scope: &Scope, state: &Snapshot, lease: &mut handoff::Lease, token: &handoff::Token, operation: &str, digest: &str, host: &mut H) -> WriteOutcome {
+    if digest.is_empty() || operation.is_empty() { return WriteOutcome::Denied; }
+    let permit=match authorize_fenced_write(policy,scope,state,lease,token,operation,digest,|next|host.checkpoint(next)) {
+        Ok(permit)=>permit,
+        Err(Error::AlreadySubmitted | Error::CheckpointFailed)=>return WriteOutcome::Unknown,
+        Err(_)=>return WriteOutcome::Denied,
+    };
+    if !host.recheck() || permit.recheck(policy,state,lease).is_err() { lease.block(); return WriteOutcome::Unknown; }
+    let mut call=();
+    let actual=match host.write_and_readback(operation,WritePermit::issue(&mut call,&state.task_id,operation,digest)) { Ok(actual)=>actual, Err(())=>{ lease.block(); return WriteOutcome::Unknown; } };
+    if actual!=digest { lease.block(); return WriteOutcome::Unknown; }
+    let mut next=lease.clone();
+    if next.verified(token,operation,actual).is_err() || host.checkpoint(&next).is_err() { lease.block(); return WriteOutcome::Unknown; }
+    if !host.recheck() { lease.block(); return WriteOutcome::Unknown; }
+    *lease=next;
+    WriteOutcome::Written
 }
 fn write_state(action: &str,state: &Snapshot) -> bool {
     match action {
@@ -195,6 +304,84 @@ mod tests {
         assert_eq!(permit.recheck(&policy,&changed),Err(Error::Stale));
         policy.revoke(&s);
         assert_eq!(permit.recheck(&policy,&state),Err(Error::Revoked));
+    }
+    #[test]
+    fn fenced_write_checkpoints_once_and_rejects_old_writers() {
+        let mut policy=Policy::default(); let mut scope=scope("export.write"); scope.resource="private-album".into(); policy.grant(scope.clone());
+        let mut state=snapshot(); state.status=Status::Running; state.confirmed=true;
+        let mut lease=handoff::Lease::new("task".into(),"agent-a".into(),"scheduler-a".into()).unwrap();
+        let token=lease.token();
+        let clean=serde_json::to_string(&lease).unwrap();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|_|Err(())),Err(Error::CheckpointFailed)));
+        assert_eq!(lease.write(),&handoff::Write::Ready);
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|_|Ok(())),Err(Error::Stale)));
+        assert_eq!(lease.switch_scheduler("new".into()),Err(handoff::Error::Blocked));
+        let mut lease:handoff::Lease=serde_json::from_str(&clean).unwrap();
+        let token=lease.token();
+        let mut saved=String::new();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|next|{saved=serde_json::to_string(next).unwrap();Ok(())}).unwrap();
+        let mut restored:handoff::Lease=serde_json::from_str(&saved).unwrap();
+        let current=restored.token();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut restored,&current,"op",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
+        lease.switch_scheduler("scheduler-b".into()).unwrap();
+        assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Stale));
+        let current=lease.token();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
+        let current=lease.token();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",&"a".repeat(43),|_|Ok(())).unwrap();
+        assert_eq!(permit.recheck(&policy,&state,&lease),Ok(()));
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"ok",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
+        let current=lease.token();
+        let permit=authorize_fenced_write(&policy,&scope,&state,&mut lease,&current,"op2",&"a".repeat(43),|_|Ok(())).unwrap();
+        policy.revoke(&scope);
+        assert_eq!(permit.recheck(&policy,&state,&lease),Err(Error::Revoked));
+    }
+    #[test]
+    fn synchronous_host_writes_real_file_once_and_reads_it_back() {
+        use std::io::Write;
+        use sha2::{Digest,Sha256};
+        use base64::{Engine as _,engine::general_purpose::URL_SAFE_NO_PAD};
+        struct Host { path: std::path::PathBuf, saved: String, writes: usize }
+        impl AlbumWriteHost for Host {
+            fn checkpoint(&mut self, lease:&handoff::Lease)->Result<(),()> { self.saved=serde_json::to_string(lease).map_err(|_|())?; Ok(()) }
+            fn recheck(&mut self)->bool { true }
+            fn write_and_readback(&mut self, operation:&str, _permit:WritePermit<'_>)->Result<String,()> {
+                if operation!="op" {return Err(());}
+                let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&self.path).map_err(|_|())?;
+                file.write_all(b"synthetic album").map_err(|_|())?; file.sync_all().map_err(|_|())?;
+                self.writes+=1;
+                let bytes=std::fs::read(&self.path).map_err(|_|())?;
+                Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(bytes)))
+            }
+        }
+        let path=std::env::temp_dir().join(format!("pawko-fenced-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let digest=URL_SAFE_NO_PAD.encode(Sha256::digest(b"synthetic album"));
+        let mut host=Host {path:path.clone(),saved:String::new(),writes:0};
+        let mut policy=Policy::default();let mut scope=scope("export.write");scope.resource="private-album".into();policy.grant(scope.clone());
+        let mut state=snapshot();state.status=Status::Running;state.confirmed=true;
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();let token=lease.token();
+        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&digest,&mut host),WriteOutcome::Written);
+        assert_eq!(host.writes,1);assert_eq!(std::fs::read(&path).unwrap(),b"synthetic album");
+        let mut reopened:handoff::Lease=serde_json::from_str(&host.saved).unwrap();let current=reopened.token();
+        assert_eq!(execute_fenced_write(&policy,&scope,&state,&mut reopened,&current,"op",&digest,&mut host),WriteOutcome::Unknown);
+        assert_eq!(host.writes,1);std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn uncertain_checkpoint_reloads_submitted_instead_of_issuing_again() {
+        let mut policy=Policy::default(); let mut scope=scope("export.write"); scope.resource="private-album".into(); policy.grant(scope.clone());
+        let mut state=snapshot(); state.status=Status::Running; state.confirmed=true;
+        let mut lease=handoff::Lease::new("task".into(),"agent".into(),"scheduler".into()).unwrap();
+        let token=lease.token(); let mut durable=String::new();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut lease,&token,"op",&"a".repeat(43),|next| {
+            durable=serde_json::to_string(next).unwrap(); Err(())
+        }),Err(Error::CheckpointFailed)));
+        assert_eq!(lease.check(&token),Err(handoff::Error::Blocked));
+        let mut recovered:handoff::Lease=serde_json::from_str(&durable).unwrap();
+        let token=recovered.token();
+        assert!(matches!(authorize_fenced_write(&policy,&scope,&state,&mut recovered,&token,"op",&"a".repeat(43),|_|Ok(())),Err(Error::AlreadySubmitted)));
+        assert!(matches!(recovered.write(),handoff::Write::Submitted { operation,.. } if operation=="op"));
     }
     #[test]
     fn external_copy_requires_a_completed_verified_result_and_current_grant() {

@@ -1,0 +1,16 @@
+RUNNER pid=99466 parent=73670
+/private/tmp/pawko-n07-limits.8azj5ilp/target/debug/deps/resource_limit-79cab795ea3ff476: Mach-O 64-bit executable arm64
+add855b64efb21ac01d195ee59bd6f2cc799f4064953a9eb51f0241e32d00fc8  /private/tmp/pawko-n07-limits.8azj5ilp/target/debug/deps/resource_limit-79cab795ea3ff476
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  /private/tmp/pawko-task-4fa6a0097dd9/personal/evidence/task-d4c94dd59161/native/Cargo.lock
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+EXIT_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+TRUSTED_EXIT fenced before dropping view
+LIMITED_SENDER captured and closed
+TRUSTED_EXIT actual held and synthetic queued calls denied, writes=0
+TRUSTED_EXIT reopened page, old request denied, no replay
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.96s
+LIMITED_SENDER captured and closed
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.49s

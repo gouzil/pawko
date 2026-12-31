@@ -1,0 +1,8 @@
+   Compiling pawko-album v0.3.0 (<private>/old/shared/album)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.04s
+     Running unittests src/lib.rs (target/debug/deps/pawko_album-d59afd234d41769f)
+
+running 1 test
+test vault::tests::synthetic_authority_gates_encrypted_write_and_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 78 filtered out; finished in 0.07s

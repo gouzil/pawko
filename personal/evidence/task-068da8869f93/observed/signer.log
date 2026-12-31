@@ -1,0 +1,47 @@
+   Compiling libc v0.2.192
+   Compiling proc-macro2 v1.0.113
+   Compiling shlex v2.0.1
+   Compiling typenum v1.20.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pkg-config v0.3.34
+   Compiling semver v1.0.28
+   Compiling serde_core v1.0.230
+   Compiling cpufeatures v0.3.2
+   Compiling cfg-if v1.0.5
+   Compiling const-oid v0.10.3
+   Compiling zstd-safe v8.5.0
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling getrandom v0.3.4
+   Compiling signature v3.0.0
+   Compiling rustc_version v0.4.1
+   Compiling zeroize v1.9.2
+   Compiling subtle v2.6.1
+   Compiling thiserror v2.0.26
+   Compiling serde_json v1.0.157
+   Compiling ed25519 v3.0.0
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling curve25519-dalek v5.1.1
+   Compiling base64 v0.22.1
+   Compiling hybrid-array v0.4.16
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.3
+   Compiling digest v0.11.3
+   Compiling syn v3.0.12
+   Compiling sha2 v0.11.3
+   Compiling ed25519-dalek v3.0.0
+   Compiling jobserver v0.1.36
+   Compiling cc v1.16.0
+   Compiling thiserror-impl v2.0.26
+   Compiling serde_derive v1.0.230
+   Compiling zstd-sys v2.2.1+zstd.1.6.0
+   Compiling zstd v0.14.6
+   Compiling nsh-package v0.11.1
+   Compiling pawko-plan-test-signer v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/plan_signer)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.88s
+     Running `/private/tmp/lib5-068d-run2/target/debug/pawko-plan-test-signer /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-e51875c811f2-output1 /Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-e51875c811f2-output2 /private/tmp/lib5-068d-run2/signed`
+build 1 verified package identity=e8a866032ff54e590e6cf174520701f896485a6b5fc1b9deaa5d168771565d73
+build 2 verified package identity=10d84ae4d8204636daea9579819558f05caad4fea54a537f3aaf898caaf38395

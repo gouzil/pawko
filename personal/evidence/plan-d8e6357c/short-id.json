@@ -1,0 +1,80 @@
+[
+  {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Design an interactive personal application as JSON. Members have unique stable ASCII letter/digit ids, display names and integer weights 1..10. The ordered layout has one total node and one member node for each member. Each member node ref must equal that member's id, not a number; total node ref is the empty string. Set bar true for visual amount graphs; the total node bar is false. The host implements the named controls, computed amounts and per-user persistence. All data are synthetic."
+      },
+      {
+        "role": "user",
+        "content": "Plan a bill for four people: Ada, Bo, Cy and Dee. Total 240.00 currency units; all pay equal shares. Show a graph for each person and make every share adjustable."
+      }
+    ],
+    "payload_sha256": "ebf2e6eec4cedd877a712ca8fa5abc5d2c4b7266eceedf599937501fc352041a",
+    "seconds": 21.05,
+    "usage": {
+      "completion_tokens": 266,
+      "prompt_tokens": 161,
+      "total_tokens": 427,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish_reason": "stop",
+    "raw": "{\n  \"title\": \"Bill for Ada, Bo, Cy and Dee\",\n  \"total_cents\": 24000,\n  \"members\": [\n    {\n      \"id\": \"Ada\",\n      \"name\": \"Ada\",\n      \"weight\": 8\n    },\n    {\n      \"id\": \"Bo\",\n      \"name\": \"Bo\",\n      \"weight\": 7\n    },\n    {\n      \"id\": \"Cy\",\n      \"name\": \"Cy\",\n      \"weight\": 9\n    },\n    {\n      \"id\": \"Dee\",\n      \"name\": \"Dee\",\n      \"weight\": 6\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Ada\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Bo\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Cy\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"Dee\",\n      \"bar\": true\n    }\n  ]\n}",
+    "plan": {
+      "title": "Bill for Ada, Bo, Cy and Dee",
+      "total_cents": 24000,
+      "members": [
+        {
+          "id": "Ada",
+          "name": "Ada",
+          "weight": 8
+        },
+        {
+          "id": "Bo",
+          "name": "Bo",
+          "weight": 7
+        },
+        {
+          "id": "Cy",
+          "name": "Cy",
+          "weight": 9
+        },
+        {
+          "id": "Dee",
+          "name": "Dee",
+          "weight": 6
+        }
+      ],
+      "layout": [
+        {
+          "kind": "total",
+          "index": 0,
+          "bar": false
+        },
+        {
+          "kind": "member",
+          "index": 0,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 1,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 2,
+          "bar": true
+        },
+        {
+          "kind": "member",
+          "index": 3,
+          "bar": true
+        }
+      ]
+    },
+    "error": null
+  }
+]

@@ -1,0 +1,285 @@
+{
+  "draft": {
+    "title": "旅行分账（离线草稿）",
+    "source_sha256": "171eceb8243e1a9b49cd877627c9aa1b748ab5468b51350406e7d71f2af8b4f1",
+    "inputs": {
+      "total": 30000,
+      "ids": [
+        "adult1",
+        "adult2",
+        "child"
+      ],
+      "weights": [
+        4,
+        7,
+        7
+      ]
+    },
+    "equals_build1_source": false,
+    "equals_build2_source": true
+  },
+  "source_sha256": {
+    "build1_tsx": "8044e10c6042ff6b210c247d58eb3705450cb67f43a815b7905e4ee60d349120",
+    "build2_tsx": "171eceb8243e1a9b49cd877627c9aa1b748ab5468b51350406e7d71f2af8b4f1",
+    "build3_tsx": "171eceb8243e1a9b49cd877627c9aa1b748ab5468b51350406e7d71f2af8b4f1"
+  },
+  "requests": [
+    {
+      "request": "create",
+      "digest": "8044e10c6042ff6b210c247d58eb3705450cb67f43a815b7905e4ee60d349120",
+      "status": "enabled",
+      "source_sha256": "8044e10c6042ff6b210c247d58eb3705450cb67f43a815b7905e4ee60d349120",
+      "kind": "plain-source"
+    },
+    {
+      "request": "legacy-network-preview",
+      "digest": "71700c5f4fa1ba2b5bf69a2f9333a4185e1c50c7a68a0a0e8c59a241163ab33f",
+      "status": "pending",
+      "source_sha256": "71700c5f4fa1ba2b5bf69a2f9333a4185e1c50c7a68a0a0e8c59a241163ab33f",
+      "kind": "plain-source"
+    },
+    {
+      "request": "legacy-preview-withdrawn",
+      "digest": "2bad945052a17c9f21c10997ec37fac108eaffff02c557770fc3d4b076321767",
+      "status": "pending",
+      "source_sha256": "2bad945052a17c9f21c10997ec37fac108eaffff02c557770fc3d4b076321767",
+      "kind": "plain-source"
+    },
+    {
+      "request": "revision",
+      "digest": "cface7ae65a9b19c3c6120c2afac790100eb8a9ae07c9f5def834accdeb43749",
+      "status": "enabled",
+      "source_sha256": "cface7ae65a9b19c3c6120c2afac790100eb8a9ae07c9f5def834accdeb43749",
+      "kind": "personal.conversation.v1"
+    },
+    {
+      "request": "revision-three",
+      "digest": "dbe0c6150c64e5ea23a4e5f800b13f25891f752e2de5c370f429e2d890d0891e",
+      "status": "chat_claimed",
+      "source_sha256": "dbe0c6150c64e5ea23a4e5f800b13f25891f752e2de5c370f429e2d890d0891e",
+      "kind": "personal.conversation.v1"
+    }
+  ],
+  "candidates": [
+    {
+      "request": "create",
+      "identity": "3c9ae85a25273e1bfba8b720bb7c3ec43e3964de41784ae1968565ffaec096b4",
+      "build": 1,
+      "package_bytes": 2836
+    },
+    {
+      "request": "revision",
+      "identity": "76d179e2a2bb851b2c7ba26b5dd04418a32f9fdf5b926f4a3d872dc4b21a6d5f",
+      "build": 2,
+      "package_bytes": 2849
+    },
+    {
+      "request": "revision-three",
+      "identity": "43ec2f3a284c2729cf2a8cc678339eec6f14ff3c4dfd21b87b3c0140120080d3",
+      "build": 3,
+      "package_bytes": 2849
+    }
+  ],
+  "activations": [
+    {
+      "request": "create",
+      "identity": "3c9ae85a25273e1bfba8b720bb7c3ec43e3964de41784ae1968565ffaec096b4",
+      "build": 1
+    },
+    {
+      "request": "revision",
+      "identity": "76d179e2a2bb851b2c7ba26b5dd04418a32f9fdf5b926f4a3d872dc4b21a6d5f",
+      "build": 2
+    }
+  ],
+  "current_versions": [
+    {
+      "request": "revision",
+      "identity": "76d179e2a2bb851b2c7ba26b5dd04418a32f9fdf5b926f4a3d872dc4b21a6d5f",
+      "build": 2,
+      "package_bytes": 2849
+    }
+  ],
+  "startup_attempts": [
+    {
+      "attempt": "create-1",
+      "request": "create",
+      "build": 1,
+      "outcome": "healthy"
+    },
+    {
+      "attempt": "offline-1",
+      "request": "create",
+      "build": 1,
+      "outcome": "healthy"
+    },
+    {
+      "attempt": "revision-2",
+      "request": "revision",
+      "build": 2,
+      "outcome": "healthy"
+    },
+    {
+      "attempt": "reopen-2",
+      "request": "revision",
+      "build": 2,
+      "outcome": "healthy"
+    },
+    {
+      "attempt": "after-failure-2",
+      "request": "revision",
+      "build": 2,
+      "outcome": "healthy"
+    }
+  ],
+  "experimental_attempts": [
+    {
+      "request": "revision",
+      "operation": "3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da",
+      "state": "confirmed"
+    }
+  ],
+  "experimental_activations": [
+    {
+      "request": "revision",
+      "operation": "3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da",
+      "pending_digest": "edad1301b88529c269f9fb304054498f5339f4881e05fd12dc69f5ed93e48b27",
+      "package_digest": "6d2ac3a91830770dc97d1cd1f0da13fe676ae5361a0dd591af3844baf62b7ee0",
+      "identity": "76d179e2a2bb851b2c7ba26b5dd04418a32f9fdf5b926f4a3d872dc4b21a6d5f",
+      "build": 2
+    }
+  ],
+  "experimental_handoffs": [
+    {
+      "request": "revision-three",
+      "acknowledged": 1,
+      "prior_digest": "3E5E84864ED23B3E1D51187B32E8BE31DAABF2073087623C878EF35A59B994E6",
+      "approved_bytes": 834
+    }
+  ],
+  "recovery_intents": [
+    {
+      "user": "alice",
+      "app": "com.example.chat-split",
+      "request": "revision-three",
+      "identity": "43ec2f3a284c2729cf2a8cc678339eec6f14ff3c4dfd21b87b3c0140120080d3",
+      "build": 3,
+      "digest": "93c3ee2e5037cdb4fd75588e58a0427564879127b768ab0427a8a678402aa997",
+      "previous_identity": "76d179e2a2bb851b2c7ba26b5dd04418a32f9fdf5b926f4a3d872dc4b21a6d5f",
+      "previous_build": 2
+    }
+  ],
+  "authority_grants": [],
+  "authority_gate": [
+    {
+      "blocked": 0
+    }
+  ],
+  "head_pointer": {
+    "version": 4,
+    "digest": [
+      39,
+      107,
+      207,
+      243,
+      222,
+      37,
+      66,
+      71,
+      31,
+      87,
+      180,
+      149,
+      249,
+      47,
+      191,
+      225,
+      207,
+      141,
+      19,
+      232,
+      109,
+      116,
+      93,
+      152,
+      42,
+      108,
+      206,
+      223,
+      166,
+      157,
+      91,
+      193
+    ]
+  },
+  "head_publishes": [
+    {
+      "pid": 55268,
+      "phase": "approved",
+      "kind": "approved",
+      "next_version": 1,
+      "written_digest": "de3e7cfded581bc7382575292d42613872ab0f7380e1ab160abdc7145b8b194f",
+      "outcome": "provision",
+      "fault": null
+    },
+    {
+      "pid": 51671,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 1,
+      "expected_digest": "de3e7cfded581bc7382575292d42613872ab0f7380e1ab160abdc7145b8b194f",
+      "next_version": 2,
+      "written_digest": "edad1301b88529c269f9fb304054498f5339f4881e05fd12dc69f5ed93e48b27",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 51671,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 2,
+      "expected_digest": "edad1301b88529c269f9fb304054498f5339f4881e05fd12dc69f5ed93e48b27",
+      "next_version": 3,
+      "written_digest": "3e5e84864ed23b3e1d51187b32e8be31daabf2073087623c878ef35a59b994e6",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 51671,
+      "phase": "approved",
+      "kind": "other",
+      "expected_version": 3,
+      "expected_digest": "3e5e84864ed23b3e1d51187b32e8be31daabf2073087623c878ef35a59b994e6",
+      "next_version": 4,
+      "written_digest": "276bcff3de2542471f57b495f92fbfe1cf8d13e86d745d982a6ccedfa69d5bc1",
+      "outcome": "ok",
+      "fault": null
+    }
+  ],
+  "accepted_log": [
+    {
+      "version": 1,
+      "digest": "de3e7cfded581bc7382575292d42613872ab0f7380e1ab160abdc7145b8b194f",
+      "phase": "approved",
+      "operation": "3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da"
+    },
+    {
+      "version": 2,
+      "digest": "edad1301b88529c269f9fb304054498f5339f4881e05fd12dc69f5ed93e48b27",
+      "phase": "activation_pending",
+      "operation": "3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da"
+    },
+    {
+      "version": 3,
+      "digest": "3e5e84864ed23b3e1d51187b32e8be31daabf2073087623c878ef35a59b994e6",
+      "phase": "confirmed",
+      "operation": "3261dfb70157b72a390dbf0af3c6976ca90ae3d9619d044717cf743ae69c86da"
+    },
+    {
+      "version": 4,
+      "digest": "276bcff3de2542471f57b495f92fbfe1cf8d13e86d745d982a6ccedfa69d5bc1",
+      "phase": "approved",
+      "operation": "1eecd214e9ed40e675ac48f63e55f6499636d639d77ad4495d43a1804dc79b76"
+    }
+  ]
+}

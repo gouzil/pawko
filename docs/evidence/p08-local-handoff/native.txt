@@ -1,0 +1,3 @@
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER CARGO_INCREMENTAL=0 RUSTC="<USER>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc" CARGO_TARGET_DIR="<WORKTREE>/<ISOLATED>/target" "<USER>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo" build --offline --locked --manifest-path shared/album/Cargo.toml --lib
+   Compiling pawko-album v0.3.0 (<WORKTREE>/shared/album)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.79s

@@ -1,0 +1,44 @@
+import { Slider, Box, Text, useMountEffect } from "nsh/base";
+export function MemberRow({
+  label,
+  weight,
+  amountCents,
+  totalCents,
+  onWeight,
+}: {
+  label: string;
+  weight: number;
+  amountCents: number;
+  totalCents: number;
+  onWeight: (value: number) => void;
+}) {
+  useMountEffect(() => {
+    // Optional: auto-adjust weight if total changes (not required per spec)
+  });
+
+  return (
+    <Box>
+      <Text>{label}</Text>
+      <Box>
+        <Slider
+          value={weight}
+          min={1}
+          max={10}
+          step={1}
+          onChange={(event) => {
+            const value = event.value;
+            onWeight(value);
+          }}
+          accessibilityLabel="Split weight"
+          trackStyle={{ height: 8, borderRadius: 4 }}
+          thumbStyle={{ width: 20, height: 20, backgroundColor: "#333" }}
+          trackClass="bg-gray-200 rounded"
+          thumbClass="bg-primary"
+        />
+      </Box>
+      <Text>
+        {amountCents.toLocaleString()}/{totalCents.toLocaleString()} cents
+      </Text>
+    </Box>
+  );
+}

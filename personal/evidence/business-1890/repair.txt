@@ -1,0 +1,100 @@
+```tsx
+import { signal, mount, View, Text, Storage, Slider } from 'nsh/base';
+import split from './split';
+
+const STORAGE_KEY = 'travelBill';
+
+const useTotal = signal<number>(300);
+
+const useWeights = signal<number[]>([100, 100, 50]);
+
+function BillPage() {
+  const total = useTotal();
+  const weights = useWeights();
+
+  const [shares, setShares] = signal<number[]>([]);
+
+  mount(() => {
+    const calc = split(total, weights);
+    setShares(calc);
+  }, [total, weights]);
+
+  mount(() => {
+    Storage.setItem(STORAGE_KEY, JSON.stringify({ total, weights }));
+  }, [total, weights]);
+
+  mount(async () => {
+    const data = await Storage.getItem(STORAGE_KEY);
+    if (data) {
+      const { total, weights } = JSON.parse(data);
+      useTotal.set(total);
+      useWeights.set(weights);
+    } else {
+      useTotal.set(300);
+      useWeights.set([100, 100, 50]);
+    }
+  }, []);
+
+  return (
+    <View>
+      <Text>Total: ${total.toFixed(2)}</Text>
+      <View>
+        <Slider
+          value={weights[0]}
+          min={1}
+          max={total}
+          step={1}
+          accessibilityLabel="Adult 1 weight"
+          onChange={({ value }) => {
+            const newWeights = [...weights];
+            newWeights[0] = value;
+            useWeights.set(newWeights);
+          }}
+        />
+        <Slider
+          value={weights[1]}
+          min={1}
+          max={total}
+          step={1}
+          accessibilityLabel="Adult 2 weight"
+          onChange={({ value }) => {
+            const newWeights = [...weights];
+            newWeights[1] = value;
+            useWeights.set(newWeights);
+          }}
+        />
+        <Slider
+          value={weights[2]}
+          min={1}
+          max={total}
+          step={1}
+          accessibilityLabel="Child weight"
+          onChange={({ value }) => {
+            const newWeights = [...weights];
+            newWeights[2] = value;
+            useWeights.set(newWeights);
+          }}
+        />
+      </View>
+      <View>
+        {shares.map((cents, i) => (
+          <View key={i}>
+            <Text>{i === 0 ? 'Adult 1' : i === 1 ? 'Adult 2' : 'Child'}: ${cents / 100}</Text>
+            <View style={{ height: 20, backgroundColor: 'lightgray' }}>
+              <View
+                style={{
+                  flex: weights[i] / total,
+                  backgroundColor: 'blue',
+                  height: 16,
+                }}
+              />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export default BillPage;
+```
