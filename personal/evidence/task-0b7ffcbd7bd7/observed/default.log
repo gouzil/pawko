@@ -1,0 +1,29 @@
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[10807]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/reopen-0b7.lzAx6c9j/target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-macros` (lib) generated 1 warning
+   Compiling nsh-personal-offline-model v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-a0b854a2883a/native)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[50699]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <D6B3C499-A2AF-3E42-8F77-C42BD658AAB5> /Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/gouzi/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/private/tmp/reopen-0b7.lzAx6c9j/target/debug/deps/libLLVM.dylib' (no such file), '/Users/gouzi/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+
+
+warning: `nsh-personal-offline-model` (test "activation_transaction") generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 2.56s
+     Running tests/activation_transaction.rs (/private/tmp/reopen-0b7.lzAx6c9j/target/debug/deps/activation_transaction-e5b4459725398aca)
+
+running 1 test
+BUILDER_OK pid=50711 signed=false signer_only_denied=true
+SIGNER_OK pid=50712 packages_signed=3 keys_persisted=false v1=2298b36c9bed69831893412b5203e7fe95c7e7d8b5cd17760266d411202b68e9 v2=79f328b72a13dbab17e81b293527dcb54499cf56e58a7449c65da0d90887de42
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=50712 builder_pid=50711 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+DEFAULT_CONTROLS conversation_preview_prepare_resume=denied marker_reopen_start=denied ordinary_change=denied
+DEFAULT_BUILD_COMPLETE
+test activation_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s

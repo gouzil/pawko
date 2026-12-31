@@ -1,0 +1,24 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are writing a Native Shell 0.11.1 TSX module, not React or HTML. Return JSON with one key source whose value is the entire TSX module. Do not use markdown, React, external packages, network, host calls, or secrets. You may choose any NSH component and layout. A helper ./split exports named split(totalCents:number,weights:number[]):number[]; it supports exactly three integer weights 1..10 and preserves integer cents. From official NSH declarations: signal<T>(value:T): Signal<T>, a signal is read as x() and updated as x.set(value); mount<P extends object>(app:Component<P>,props?:P):()=>void; Storage.getItem(key:string):Promise<string|null>, setItem(key:string,value:string):Promise<void>, all from nsh. Slider from nsh/base has numeric or [number,number] value, min/max/step, onChange(event:{value:number|[number,number]}), accessibilityLabel, trackClass, indicatorClass and thumbStyle; size the track and thumb. Do not fabricate APIs."
+    },
+    {
+      "role": "user",
+      "content": "Create an original travel split page for two adults and one child. A user can change the total and each of three independent weights, and see three calculated currency amounts and proportional graphical bars update. Start at 300.00 and equal weights. Reuse split and save/restore inputs using app Storage; make data changes only after restore completes. All calculation results must follow inputs, never hardcode them."
+    }
+  ],
+  "payload_sha256": "283469dfc6b1dc1ce58fa1f1069c20cbf8dabaa69eae132f23c3b2d1e4ab341f",
+  "seconds": 100.78,
+  "usage": {
+    "completion_tokens": 1200,
+    "prompt_tokens": 322,
+    "total_tokens": 1522,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "finish_reason": "length",
+  "parse_error": "Unterminated string starting at: line 2 column 13 (char 14)"
+}

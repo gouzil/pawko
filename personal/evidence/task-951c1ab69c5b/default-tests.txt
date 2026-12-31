@@ -1,0 +1,50 @@
+   Compiling cpufeatures v0.3.2
+   Compiling zstd-sys v2.2.1+zstd.1.6.0
+   Compiling sha2 v0.11.3
+   Compiling ed25519-dalek v3.0.0
+   Compiling zstd-safe v8.5.0
+   Compiling zstd v0.14.6
+   Compiling nsh-package v0.11.1
+   Compiling pawko-personal-trust v0.1.0 (/private/tmp/pawko-task-4fa6a0097dd9/personal/trust)
+   Compiling pawko-personal-shared v0.1.0 (/private/tmp/pawko-task-4fa6a0097dd9/personal/shared)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.17s
+     Running unittests src/lib.rs (/tmp/pawko-951-target/debug/deps/pawko_personal_shared-809b8492cd60fe74)
+
+running 22 tests
+test exclusive::tests::failed_marker_owner_crash_and_takeover ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::host_dispatch_saved_revision_and_denial ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::selected_inputs_between_independent_installations ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test handoff::tests::target_version_and_local_rule_without_input_transfer ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test recovery::tests::host_plan_restart_and_concurrent_recovery ... ignored, requires signed local PAWKO_HOST_PLAN fixture
+test delivery::tests::scope_revocation_identity_and_selection_fail_closed ... ok
+test split::tests::half_child_and_drag_preserve_cents ... ok
+test policy::tests::scope_and_revocation_are_checked_on_every_use ... ok
+test conversation::tests::canonical_request_accepts_only_two_exact_legacy_encodings ... ok
+test exclusive::migration_tests::replaced_lock_is_refused_before_next_request ... ok
+test cross_process::tests::unpersisted_gate_requires_external_stop ... ok
+test exclusive::migration_tests::explicit_exclusive_legacy_migration_preserves_input ... ok
+test page::tests::host_adapter_persists_inputs_and_rejects_revoked_writes ... ok
+test cross_process::tests::failed_authority_transactions_block_local_effects_until_explicit_recovery ... ok
+test cross_process::tests::failed_revoke_blocks_other_process_after_exit ... ok
+test cross_process::tests::armed_process_exit_and_explicit_legacy_migration ... ok
+test cross_process::tests::exit_after_authority_mutation_keeps_barrier ... ok
+test delivery::tests::paired_without_explicit_selection_sends_zero_and_writes_zero ... ok
+test delivery::tests::separate_installation_processes_reject_without_a_real_link ... ok
+test tests::guarded_split_draft_and_queue_survive_reopen ... ok
+test cross_process::tests::revoked_and_switched_requests_never_commit ... ok
+
+running 1 test
+test conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+
+
+running 1 test
+test conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+
+test conversation::tests::conversation_queue_recovers_without_duplicate_or_cross_identity ... ok
+
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.28s
+

@@ -1,0 +1,5 @@
+/private/tmp/lib5-068d-run2/target/debug/pawko-plan-test-signer: Mach-O 64-bit executable arm64
+c4a687e49f0f0533322de828466df464f51716928c35725750117f77f8d31608  /private/tmp/lib5-068d-run2/target/debug/pawko-plan-test-signer
+/private/tmp/lib5-068d-run2/target/debug/pawko-plan-test-signer:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)

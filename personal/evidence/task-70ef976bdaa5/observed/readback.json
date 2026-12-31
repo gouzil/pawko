@@ -1,0 +1,204 @@
+{
+  "install": {
+    "requests": [
+      [
+        "replay-1",
+        "enabled"
+      ],
+      [
+        "network-preview",
+        "pending"
+      ],
+      [
+        "preview-withdrawn",
+        "pending"
+      ],
+      [
+        "separate-revision",
+        "enabled"
+      ]
+    ],
+    "candidates": [
+      [
+        "replay-1",
+        1
+      ],
+      [
+        "preview-withdrawn",
+        3
+      ],
+      [
+        "separate-revision",
+        4
+      ]
+    ],
+    "recovery_intents": [],
+    "activations": [
+      [
+        "replay-1",
+        1
+      ],
+      [
+        "separate-revision",
+        4
+      ]
+    ],
+    "startup_attempts": [
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ],
+      [
+        4,
+        "healthy"
+      ],
+      [
+        4,
+        "healthy"
+      ],
+      [
+        4,
+        "healthy"
+      ]
+    ],
+    "current_versions": [
+      [
+        "separate-revision",
+        4
+      ]
+    ],
+    "draft_writes": 2
+  },
+  "chat": {
+    "requests": [
+      [
+        "replay-1",
+        "enabled"
+      ],
+      [
+        "network-preview",
+        "pending"
+      ],
+      [
+        "preview-withdrawn",
+        "pending"
+      ],
+      [
+        "separate-revision",
+        "chat_claimed"
+      ]
+    ],
+    "candidates": [
+      [
+        "replay-1",
+        1
+      ],
+      [
+        "preview-withdrawn",
+        3
+      ]
+    ],
+    "recovery_intents": [],
+    "activations": [
+      [
+        "replay-1",
+        1
+      ]
+    ],
+    "startup_attempts": [
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ]
+    ],
+    "current_versions": [
+      [
+        "replay-1",
+        1
+      ]
+    ],
+    "draft_writes": 2
+  },
+  "boundary": {
+    "requests": [
+      [
+        "replay-1",
+        "enabled"
+      ],
+      [
+        "network-preview",
+        "pending"
+      ],
+      [
+        "preview-withdrawn",
+        "pending"
+      ],
+      [
+        "separate-revision",
+        "pending"
+      ]
+    ],
+    "candidates": [
+      [
+        "replay-1",
+        1
+      ],
+      [
+        "preview-withdrawn",
+        3
+      ],
+      [
+        "network-preview",
+        4
+      ]
+    ],
+    "recovery_intents": [],
+    "activations": [
+      [
+        "replay-1",
+        1
+      ]
+    ],
+    "startup_attempts": [
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ],
+      [
+        1,
+        "healthy"
+      ]
+    ],
+    "current_versions": [
+      [
+        "replay-1",
+        1
+      ]
+    ],
+    "draft_writes": 2
+  }
+}

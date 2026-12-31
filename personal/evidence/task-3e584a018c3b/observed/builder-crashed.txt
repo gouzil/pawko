@@ -1,0 +1,6 @@
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-gIGX65lx' (errno=Operation not permitted)
+BUILDER_READY pid=75773
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-6iaJbQsG' (errno=Operation not permitted)
+✓ No type errors in tmp/app
+✓ Built tmp/app/App.tsx into output/build (7.4 KB js, 18.6 KB bytecode, 6ms)
+BUILDER_EXIT_BEFORE_RECEIPT pid=75773 count=1

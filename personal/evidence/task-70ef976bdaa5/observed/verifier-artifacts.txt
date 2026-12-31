@@ -1,0 +1,7 @@
+502f350f7711cac4d9a7fbc8972fec1863100e159d5d4f7d364b0f03995196ff  /private/tmp/n08-p09-local.QSjvbUSF/verified/target/debug/verify
+5abacc247ac6805f642ba7387f1e77afa07bb7f1a8a5b5e0f66a14bcc381ed73  personal/trust/Cargo.lock
+c22ace0d0ad5a9b8e074d2d331dd10bc5398ea49d8d3fcc38768fa36ee47b0c9  /private/tmp/n08-p09-local.QSjvbUSF/verified/install/v3.nshpkg
+a184d97107f886d61bbe4b46c129d4d3359137bd94ae669cd50e8c8e0db4c639  /private/tmp/n08-p09-local.QSjvbUSF/verified/install/v4.nshpkg
+/private/tmp/n08-p09-local.QSjvbUSF/verified/target/debug/verify:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)

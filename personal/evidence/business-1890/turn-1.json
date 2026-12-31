@@ -1,0 +1,25 @@
+{
+  "payload_sha256": "ef146001c3e9b2d7eb31a1f53335b9f34cba07bd91eb665d805492174085b187",
+  "prompt_messages": [
+    {
+      "role": "system",
+      "content": "You create original Native Shell 0.11.1 TSX. The only inputs in this experiment are synthetic. Use any compatible NSH components and layout; do not use React, DOM, external services or secrets. An existing local module ./split exports split(totalCents: number, weights: number[]): number[]; it validates three integer weights, returns three integer-cent shares and preserves their sum. NSH exports signal, mount, View, Text and Storage from nsh. A signal is a function x() updated with x.set(value). Storage.getItem(key) and Storage.setItem(key, value) return promises. nsh/base has Slider with value, min, max, step, accessibilityLabel and onChange receiving {value}; Slider needs visible track and thumb styles. Return a complete TSX source file only, no markdown."
+    },
+    {
+      "role": "user",
+      "content": "Create a travel bill page for two adults and one child using three independent draggable weights, editable total and three live monetary amounts and proportional visual bars. Start total 300.00 and equal weights, store and restore total and weights under a stable per-app key. Use ./split for calculation; do not hardcode result values. Ensure each drag changes only its weight and all amounts sum to the current total."
+    }
+  ],
+  "seconds": 59.76,
+  "finish_reason": "stop",
+  "usage": {
+    "completion_tokens": 581,
+    "prompt_tokens": 268,
+    "total_tokens": 849,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "classification": "manual_semantic_and_isolation_checks_required",
+  "postcheck_classification": "invalid_signal_api"
+}

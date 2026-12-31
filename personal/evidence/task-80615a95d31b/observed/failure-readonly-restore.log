@@ -1,0 +1,97 @@
+   Compiling nsh-personal-offline-model v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/personal/evidence/task-80615a95d31b/native)
+warning: field `caps` is never read
+   --> tests/activation_transaction.rs:301:5
+    |
+299 | struct Artifacts {
+    |        --------- field in this struct
+300 |     root: PublicKey,
+301 |     caps: Value,
+    |     ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `operation` is never read
+   --> tests/activation_transaction.rs:511:5
+    |
+506 | struct HeadSnapshot {
+    |        ------------ field in this struct
+...
+511 |     operation: String,
+    |     ^^^^^^^^^
+    |
+    = note: `HeadSnapshot` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: function `child_exit` is never used
+   --> tests/activation_transaction.rs:629:4
+    |
+629 | fn child_exit(mode: &str, envs: &[(String, String)], code: i32) -> String {
+    |    ^^^^^^^^^^
+
+warning: field `slot` is never read
+   --> tests/activation_transaction.rs:641:5
+    |
+638 | struct Scenario {
+    |        -------- field in this struct
+...
+641 |     slot: String,
+    |     ^^^^
+    |
+    = note: `Scenario` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `default_controls` is never used
+    --> tests/activation_transaction.rs:1518:4
+     |
+1518 | fn default_controls(job: &Path, arts: &Artifacts) {
+     |    ^^^^^^^^^^^^^^^^
+
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `nsh-personal-offline-model` (test "activation_transaction") generated 6 warnings
+    Finished `test` profile [unoptimized] target(s) in 3.95s
+     Running tests/activation_transaction.rs (/private/tmp/pawko-act-target/debug/deps/activation_transaction-0d7bb9015541d338)
+
+running 1 test
+BUILDER_OK pid=30088 signed=false signer_only_denied=true
+SIGNER_OK pid=30089 packages_signed=3 keys_persisted=false v1=c60c56aba3da25d13fd983ef749bf72e15b8373f46110b9c8bf3dd2542b83276 v2=4bbaf553069402c59af8f5ca2d6ca8135064cf73b3781e9ca9fc23ff48dd7803
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=30089 builder_pid=30088 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+APPROVED pid=30090 version=1 digest=f0c14701711e56ed18630ff41ae70869836c049cb05aa58a8f0b1ca512ce3b5e operation=3fd1d0b5b6e3fd8633c16ebf7df7b372f32db18e02a30652e225e3fbebee0a99
+ACTIVATED changed=true
+HAPPY confirmed version=3 pending_publish=1 confirm_publish=1 activation_rows=1 floor=2
+
+thread 'activation_transaction' (48881427) panicked at tests/activation_transaction.rs:625:5:
+child activate failed: 
+running 1 test
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+thread 'activation_transaction' (48881485) panicked at tests/activation_transaction.rs:371:63:
+called `Result::unwrap()` on an `Err` value: "Permission denied (os error 13)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test activation_transaction ... FAILED
+
+failures:
+
+failures:
+    activation_transaction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+error: test failed, to rerun pass `--test activation_transaction`
+mbx[cache]: 0 hits, 1 misses, 1 incremental; 0 B downloaded, 0 B uploaded, 0 B stored locally
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:55 UTC): 14.8 GiB free on the disk holding /Users/gouzi/Library/Caches/mbx, under the 50.0 GiB minimum; collecting private state and managed targets past their budgets, then shared cache objects if the cache disk is short
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:55 UTC): evicted 0 objects and 0 action results (482.3 KiB logical); 1.4 GiB logical remain
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:55 UTC): removed 0 learned incremental units and 0 checkout directories (0 B logical); 1 units (125.8 MiB logical) remain
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:55 UTC): kept 1 learned incremental units used by active builds (1 active checkouts)
+mbx[gc]: an earlier background collection (finished 2026-12-29 17:55 UTC): evicted 1141 shared cache objects and 164 action results below gc.max_size because the disk was under gc.min_free_size (1.4 GiB logical freed)
+mbx[savings]: 162.2 GiB logical of target/ had outlived its checkouts. it has been dealt with.

@@ -1,0 +1,22 @@
+Wed Dec 30 10:14:04 UTC 2026
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+Darwin 27.3.0 arm64
+/private/tmp/p09-169c.RbvCW6um/final/target/debug/deps/offline_model-ad3de13a3fea48a9: Mach-O 64-bit executable arm64
+b12bd7c4e95b1c08522ba370c1555161253c20e2e1610bd80e6dc2526c634688  /private/tmp/p09-169c.RbvCW6um/final/target/debug/deps/offline_model-ad3de13a3fea48a9
+e20e82de6940ff11194e7ae706bec980325fb9232edfe0060953aa12bc095657  personal/evidence/task-d4c94dd59161/native/Cargo.lock
+6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9  /private/tmp/p09-169c.RbvCW6um/final/source/bundle-1.js
+4fa876df03de1dbad9339d0b8d89a4af953c54099270b6fecdb3f1f0c187c8cc  /private/tmp/p09-169c.RbvCW6um/final/source/bundle-2.js
+60562434ba3cd4d90deb282de74dac0cd1d276751ca426b5f15a06d0b47754bc  /private/tmp/p09-169c.RbvCW6um/final/install/phase-com.example.chat-split-3.nshpkg
+b85e9791190e82ace54030f8dac8bb23f35a9247d983a1608246f49dbb3b3104  /private/tmp/p09-169c.RbvCW6um/final/install/phase-com.example.other-page-1.nshpkg
+84d9af0ea7ec44220cbb22f3aa614ac0ab4077bff5e432650895fa4874d19b05  /private/tmp/p09-169c.RbvCW6um/final/install/v1.nshpkg
+038f082a0867aec46e4c33a1c0f1a95553508f36cabf41ac9b130b20fff145eb  /private/tmp/p09-169c.RbvCW6um/final/install/v2.nshpkg
+/private/tmp/p09-169c.RbvCW6um/final/target/debug/deps/offline_model-ad3de13a3fea48a9:
+	/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.2.9)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.2.9)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 62460.61.3)
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

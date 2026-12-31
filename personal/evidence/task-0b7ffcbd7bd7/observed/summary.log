@@ -1,0 +1,103 @@
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.89s
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=50712 builder_pid=50711 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+DEFAULT_CONTROLS conversation_preview_prepare_resume=denied marker_reopen_start=denied ordinary_change=denied
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+SIGNER_ISOLATION packages_signed=3 keys_persisted=false signer_pid=50858 builder_pid=50857 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+SIGNER_REPORT_UNCHANGED packages_signed=3 no_resign=true public_artifacts_same=true
+EXPERIMENTAL_MATRIX_COMPLETE
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.08s
+SIGNER_ISOLATION packages_signed=4 keys_persisted=false signer_pid=51672 builder_pid=51671 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg,v3.nshpkg
+UPGRADE_PROCESS pid=51572 loaded_text=2 jvm_images=0
+UPGRADE_DENIED offline reason=upgrade not approved old=2 draft=preserved
+UPGRADE_OK reconnect build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_DENIED decline reason=upgrade not approved old=2 draft=preserved
+UPGRADE_DENIED wrong_base reason=protected base mismatch old=2 draft=preserved
+UPGRADE_DENIED capabilities reason=protected candidate mismatch old=2 draft=preserved
+UPGRADE_DENIED corrupt reason=the signature does not verify old=2 draft=preserved
+UPGRADE_DENIED replay reason=upgrade approval version mismatch old=2 draft=preserved
+UPGRADE_DENIED revoked reason=stale or denied old=2 draft=preserved
+UPGRADE_DENIED pending reason=activation outcome unconfirmed old=2 draft=preserved
+UPGRADE_DENIED started reason=activation attempt mismatch old=2 draft=preserved
+UPGRADE_DENIED marker reason=activation evidence unavailable old=2 draft=preserved
+UPGRADE_DENIED floor reason=current trust mismatch old=2 draft=preserved
+UPGRADE_DENIED lost_approval reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_DENIED interrupted reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_REVOKED_AFTER_PREPARE blocked=true old=2
+UPGRADE_OK pending_commit build=3 head=6 attempts=7 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_HISTORY_MISSING_BLOCKED old=2
+UPGRADE_PENDING_LOST blocked=true old=2 no_retry=true
+UPGRADE_OK lost_confirmation build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_LATE_CALLBACK_DENIED stale_start=true
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+SIGNER_REPORT_UNCHANGED packages_signed=4 no_resign=true public_artifacts_same=true
+EXPERIMENTAL_MATRIX_COMPLETE
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.76s
+SIGNER_ISOLATION packages_signed=4 keys_persisted=false signer_pid=52409 builder_pid=52408 public_files=bootstrap.nshpkg,bundle-1.js,bundle-2.js,capabilities.json,root.pub,signer-report.json,v1.nshpkg,v2.nshpkg,v3.nshpkg
+UPGRADE_PROCESS pid=52315 loaded_text=2 jvm_images=0
+RECEIPT_OK accepted approved=48904219dfa68eed63d079e11a3fb197db91f9fbd25aaf7da7382b5441bfe9c1 confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK absent readonly=NotAccepted blocked=accepted upgrade receipt required old=2 draft=preserved
+RECEIPT_BLOCK unsettled readonly=unknown(receipt material missing) blocked=receipt material missing old=2 draft=preserved
+RECEIPT_BLOCK missing readonly=unknown(missing history) blocked=missing history old=2 draft=preserved
+RECEIPT_BLOCK conflict readonly=unknown(history discontinuity) blocked=history discontinuity old=2 draft=preserved
+RECEIPT_BLOCK moved readonly=unknown(history does not settle pointer) blocked=history does not settle pointer old=2 draft=preserved
+RECEIPT_BLOCK bad_package readonly=unknown(invalid staged approval) blocked=invalid staged approval old=2 draft=preserved
+RECEIPT_BLOCK wrong_scope readonly=unknown(protected record scope mismatch) blocked=view scope mismatch old=2 draft=preserved
+RECEIPT_BLOCK tampered readonly=unknown(handoff predecessor or receipt mismatch) blocked=handoff predecessor or receipt mismatch old=2 draft=preserved
+RECEIPT_BLOCK expired readonly=Accepted blocked=upgrade approval expired old=2 draft=preserved
+RECEIPT_BLOCK denied readonly=Accepted blocked=upgrade grant denied old=2 draft=preserved
+RECEIPT_BLOCK missing_grant readonly=Accepted blocked=receipt material missing old=2 draft=preserved
+RECEIPT_BLOCK revoked readonly=Accepted blocked=stale or denied old=2 draft=preserved
+RECEIPT_BLOCK wrong_action readonly=Accepted blocked=stale or denied old=2 draft=preserved
+RECEIPT_BLOCK stale_review readonly=Accepted blocked=accepted upgrade receipt required old=2 draft=preserved
+RECEIPT_BLOCK wrong_page readonly=Accepted blocked=view scope mismatch old=2 draft=preserved
+RECEIPT_BLOCK wrong_task readonly=Accepted blocked=request scope mismatch old=2 draft=preserved
+RECEIPT_LATE_DENIED after_activation=true
+RECEIPT_OK late approved=cdc05ca1563c7ca51b6bc89d61a1888bc7d2f5a3f77c0f0b126ae798e729f98a confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK rollback readonly=Accepted blocked=interrupted receipt old=2 draft=preserved
+RECEIPT_CHILD interrupted_after_commit=true code=86
+RECEIPT_OK crash approved=9ea2a457a288aa7f4e62ed1c709421d3da03916ce02c2e39a356556be0b31ee5 confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK candidate readonly=unknown(not a valid nsh package: bad magic) blocked=not a valid nsh package: bad magic old=2 draft=preserved
+RECEIPT_BLOCK other_operation readonly=unknown(protected operation mismatch) blocked=protected operation mismatch old=2 draft=preserved
+RECEIPT_BLOCK legacy readonly=unknown(activation evidence unavailable) blocked=activation evidence unavailable old=2 draft=preserved
+RECEIPT_BLOCK deadline_missing readonly=Accepted blocked=upgrade approval expired old=2 draft=preserved
+RECEIPT_CHILD interrupted_after_approval=true code=85
+RECEIPT_OK publish_exit approved=f66647924d740eac4730af9baa0ab99a9a82e9aa3f31cca8fd379e867ad8ab3e confirmation=1 activations=1 no_republish=true old_write=denied draft=preserved
+RECEIPT_BLOCK mid_revoke readonly=Accepted blocked=grant withdrawn before commit old=2 draft=preserved
+RECEIPT_BLOCK old_token readonly=Accepted blocked=upgrade grant denied old=2 draft=preserved
+RECEIPT_BLOCK corrupt_status readonly=unknown(protected request mismatch) blocked=protected request mismatch old=2 draft=preserved
+UPGRADE_DENIED offline reason=upgrade not approved old=2 draft=preserved
+UPGRADE_OK reconnect build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_DENIED decline reason=upgrade not approved old=2 draft=preserved
+UPGRADE_DENIED wrong_base reason=protected base mismatch old=2 draft=preserved
+UPGRADE_DENIED capabilities reason=protected candidate mismatch old=2 draft=preserved
+UPGRADE_DENIED corrupt reason=the signature does not verify old=2 draft=preserved
+UPGRADE_DENIED replay reason=upgrade approval version mismatch old=2 draft=preserved
+UPGRADE_DENIED revoked reason=stale or denied old=2 draft=preserved
+UPGRADE_DENIED pending reason=activation outcome unconfirmed old=2 draft=preserved
+UPGRADE_DENIED started reason=activation attempt mismatch old=2 draft=preserved
+UPGRADE_DENIED marker reason=activation evidence unavailable old=2 draft=preserved
+UPGRADE_DENIED floor reason=current trust mismatch old=2 draft=preserved
+UPGRADE_DENIED lost_approval reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_DENIED interrupted reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_REVOKED_AFTER_PREPARE blocked=true old=2
+UPGRADE_OK pending_commit build=3 head=6 attempts=7 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_HISTORY_MISSING_BLOCKED old=2
+UPGRADE_PENDING_LOST blocked=true old=2 no_retry=true
+UPGRADE_OK lost_confirmation build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+UPGRADE_LATE_CALLBACK_DENIED stale_start=true
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+CONFIRMED_ORDINARY_UPGRADE_STILL_BLOCKED reason=no_independent_head_on_default_path
+UNCONFIRMED_ORDINARY_UPGRADE_BLOCKED reason=activation_not_confirmed
+SIGNER_REPORT_UNCHANGED packages_signed=4 no_resign=true public_artifacts_same=true
+EXPERIMENTAL_MATRIX_COMPLETE
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.89s
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+RECEIPT_CROSSCHECK_OK approved_attempts_per_scenario=1 ledger_sequences=9
+ACT_RETEST_OK

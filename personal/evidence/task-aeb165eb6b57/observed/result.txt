@@ -1,0 +1,19 @@
+TEST_CERT now=1798522164 not_before=1798522104 not_after=1798525764
+UPGRADE_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+UPGRADE_SENDER closed=true
+START_FAILURE real_node_limit=the app threw: the app created more than 1 nodes and was stopped held=1
+OTHER_PAGE actual drag succeeded in same installation after candidate failure and revocation, before host-wide recovery
+CROSS_PHASE failed pid=60260 candidate failed and revoked, old queued/direct denied, real pending open rejected; other page continued
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.62s
+CROSS_PHASE recover pid=60463
+CROSS_TAKEOVER phase=recover floor=2 status=startup_failed other_grants_before=8 after_recover=0
+OTHER_REAUTHORIZE phase=recover explicit simulated approval of other app scopes
+OTHER_PAGE phase=recover reauthorized, real page accepted new drag
+CROSS_RECOVER build3 approved once, valid certificate, same capabilities, one real update; other reauthorized
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.64s
+CROSS_PHASE reopen pid=60466
+CROSS_TAKEOVER phase=reopen floor=3 status=enabled other_grants_before=5 after_recover=0
+OTHER_REAUTHORIZE phase=reopen explicit simulated approval of other app scopes
+OTHER_PAGE phase=reopen reauthorized, real page accepted new drag
+CROSS_REOPEN actual page opened once; no replay; floor=3; old grants denied; title/input retained
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.46s

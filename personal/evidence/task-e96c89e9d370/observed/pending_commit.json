@@ -1,0 +1,156 @@
+{
+  "publishes.log": [
+    {
+      "pid": 85772,
+      "phase": "approved",
+      "kind": "approved",
+      "next_version": 1,
+      "written_digest": "51fbbd1445bf87efc83d369ae878fece5ec851abd0ee301109ff005c666bba5c",
+      "outcome": "provision",
+      "fault": null
+    },
+    {
+      "pid": 85773,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 1,
+      "expected_digest": "51fbbd1445bf87efc83d369ae878fece5ec851abd0ee301109ff005c666bba5c",
+      "next_version": 2,
+      "written_digest": "87330f4805c9d71e9cfcd713ee466dca7e6e4aca9a9dfbe427fe55717598c3da",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85773,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 2,
+      "expected_digest": "87330f4805c9d71e9cfcd713ee466dca7e6e4aca9a9dfbe427fe55717598c3da",
+      "next_version": 3,
+      "written_digest": "ef393f14598fd665b3235a35321522ac97554847fd9d182052082f61c1cf3913",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "approved",
+      "kind": "other",
+      "expected_version": 3,
+      "expected_digest": "ef393f14598fd665b3235a35321522ac97554847fd9d182052082f61c1cf3913",
+      "next_version": 4,
+      "written_digest": "4f30edfa5f7961aef85f345d4d04b4c54d3f983b8397bfdb84a93ddb9af6b8ec",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "activation_pending",
+      "kind": "pending",
+      "expected_version": 4,
+      "expected_digest": "4f30edfa5f7961aef85f345d4d04b4c54d3f983b8397bfdb84a93ddb9af6b8ec",
+      "next_version": 5,
+      "written_digest": "3ab619f93bd3b3fde86faab41bb0b666fa55bddbb0a300ebc284597c8680f312",
+      "outcome": "ok",
+      "fault": null
+    },
+    {
+      "pid": 85629,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 5,
+      "expected_digest": "3ab619f93bd3b3fde86faab41bb0b666fa55bddbb0a300ebc284597c8680f312",
+      "next_version": 6,
+      "written_digest": null,
+      "outcome": "unknown",
+      "fault": "unknown-nowrite"
+    },
+    {
+      "pid": 85629,
+      "phase": "confirmed",
+      "kind": "confirm",
+      "expected_version": 5,
+      "expected_digest": "3ab619f93bd3b3fde86faab41bb0b666fa55bddbb0a300ebc284597c8680f312",
+      "next_version": 6,
+      "written_digest": "c580dc4e0730ed225e3101a6c73ed5129ada69e54eb370636814a99127ee35fd",
+      "outcome": "ok",
+      "fault": null
+    }
+  ],
+  "accepted.log": [
+    {
+      "version": 1,
+      "digest": "51fbbd1445bf87efc83d369ae878fece5ec851abd0ee301109ff005c666bba5c",
+      "phase": "approved",
+      "operation": "c89a3c837c4c5572bcca58ff84d810a8f7a8ab5f1466a63cc18ce19fe73bb1a2"
+    },
+    {
+      "version": 2,
+      "digest": "87330f4805c9d71e9cfcd713ee466dca7e6e4aca9a9dfbe427fe55717598c3da",
+      "phase": "activation_pending",
+      "operation": "c89a3c837c4c5572bcca58ff84d810a8f7a8ab5f1466a63cc18ce19fe73bb1a2"
+    },
+    {
+      "version": 3,
+      "digest": "ef393f14598fd665b3235a35321522ac97554847fd9d182052082f61c1cf3913",
+      "phase": "confirmed",
+      "operation": "c89a3c837c4c5572bcca58ff84d810a8f7a8ab5f1466a63cc18ce19fe73bb1a2"
+    },
+    {
+      "version": 4,
+      "digest": "4f30edfa5f7961aef85f345d4d04b4c54d3f983b8397bfdb84a93ddb9af6b8ec",
+      "phase": "approved",
+      "operation": "6589078ae1e26a20f420b9178061944cc7de1d786b83e09de288c0b95bcc49c8"
+    },
+    {
+      "version": 5,
+      "digest": "3ab619f93bd3b3fde86faab41bb0b666fa55bddbb0a300ebc284597c8680f312",
+      "phase": "activation_pending",
+      "operation": "6589078ae1e26a20f420b9178061944cc7de1d786b83e09de288c0b95bcc49c8"
+    },
+    {
+      "version": 6,
+      "digest": "c580dc4e0730ed225e3101a6c73ed5129ada69e54eb370636814a99127ee35fd",
+      "phase": "confirmed",
+      "operation": "6589078ae1e26a20f420b9178061944cc7de1d786b83e09de288c0b95bcc49c8"
+    }
+  ],
+  "head.json": [
+    {
+      "version": 6,
+      "digest": [
+        197,
+        128,
+        220,
+        78,
+        7,
+        48,
+        237,
+        34,
+        94,
+        49,
+        1,
+        166,
+        199,
+        62,
+        213,
+        18,
+        154,
+        218,
+        105,
+        229,
+        78,
+        179,
+        112,
+        99,
+        104,
+        20,
+        169,
+        145,
+        39,
+        238,
+        53,
+        253
+      ]
+    }
+  ]
+}

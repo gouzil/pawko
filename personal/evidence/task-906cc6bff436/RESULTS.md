@@ -1,0 +1,22 @@
+# P09: real Headless call-handler teardown and its boundary
+
+Base `ea4fc86`. On the isolated synthetic personal host, NSH 0.11.1 Headless ran the existing signed split pages and shared Rust with simulated grants. These are test-host lifecycle actions, not production integration. The two `pawko.split.open` and `pawko.split.update` entries are **host.call handlers**, not event listeners or subscriptions.
+
+- In the existing trusted exit after a real 50 ms interruption, the test host revoked the write scope, inspected SDK `HostChannel` debug output with both registered handlers, explicitly removed both, and observed `handlers: []` while still attached. It then dropped the view: the captured sender was closed, real held and synthetic queued callbacks were rejected with zero audited writes, the other real Headless page and synthetic task continued, and reopen did not replay the old request. The separate forged-error comparison also passed. [Observed output](observed/exit.txt); context and distinctions: [existing exit evidence](../task-efd3bc11475c/RESULTS.md).
+- In the existing version-commit interleaving, with and without synthetic revocation, the host observed one real in-flight HostCall and two handlers, explicitly removed both and observed an empty handler map before answering the retained call. The old request was denied and caused zero audited writes; the buffered second edit did not produce another call in the observed wait; after dropping the old view the captured sender was closed, while a newly started build 2 performed one open and one update and one write. [Upgrade](observed/upgrade.txt), [upgrade plus revocation](observed/upgrade-revoke.txt), and [full prior cross-upgrade evidence](../task-ba4045bb649e/RESULTS.md). The new view uses newly issued synthetic authorization; this is not proof that a revoked permission revives safely on product re-enable.
+- Failure rollback is only covered by [the existing synthetic startup failure and recovery evidence](../task-baf4e3c74ea9/RESULTS.md): its failed launcher is simulated and it does not exercise a real NSH view's handler removal. No new failed-page teardown or event-delivery claim is made.
+
+The signed page inspected has no `host.on` registration and the personal shared Rust host has no production HostChannel subscriber lifecycle. SDK `HostChannel` exposes handler names and call counters, not the page's internal JS listener registry; `HostSender` closing is not proof of unsubscription. In particular, `HostChannel::send` can buffer events for a later attached view. Consequently actual event delivery to old views, unsubscription after failure, duplicate event listeners across re-enable, and isolation of pending events across sessions remain unverified. Platform integration needs per-view subscription ownership and explicit unsubscribe, a revocation/version fence before teardown, a way to discard or scope pending events to the old session, and an observable delivery or subscription interface; no invented listener or counter was used here.
+
+## Reproduce
+
+Requires the prior local NSH source, cached locked Rust dependencies and the fixed public synthetic bundle inputs; the scripts create isolated temporary test state. Use fresh output directories and the canonical `/private/tmp` path on macOS:
+
+```sh
+export PAWKO_CARGO_HOME=/Users/gouzi/orca/workspaces/pawko/pawko-personal-nsh-v08/build/task-f77315418bd4-cargo
+PAWKO_REPLAY_TARGET=/private/tmp/pawko-906-target PAWKO_CROSS_MODE=upgrade personal/evidence/task-4fa6a0097dd9/run.sh /private/tmp/pawko-906-upgrade
+PAWKO_REPLAY_TARGET=/private/tmp/pawko-906-target PAWKO_CROSS_MODE=upgrade-revoke personal/evidence/task-4fa6a0097dd9/run.sh /private/tmp/pawko-906-upgrade-revoke
+personal/evidence/task-efd3bc11475c/run.sh
+```
+
+Both scripts compile with `cargo test --offline --locked`, block IP networking and Java tools; the actual test executable runs under an additional sandbox denying other process execution. The exit script records Mach-O and direct library dependencies; the tests are not a full production dependency audit. Upgrade tests generate a fresh isolated root and sign their fixtures in each run, without touching shared handoff keys. First attempt used `/tmp` as target and was rejected by sandbox path matching before test execution; rerunning with canonical `/private/tmp` succeeded. No production load, personal cross-device data, live device or recording was used. Formal dynamic loading and personal input cross-device transfer remain disabled.

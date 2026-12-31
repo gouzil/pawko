@@ -1,0 +1,9 @@
+TEST_CERT now=1798521787 not_before=1798521727 not_after=1798525387
+UPGRADE_HANDLERS before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } after=HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+UPGRADE_SENDER closed=true
+START_FAILURE real_node_limit=the app threw: the app created more than 1 nodes and was stopped held=1
+OTHER_PAGE actual drag succeeded in same installation after candidate failure and revocation, before host-wide recovery
+HOST_RECOVERY all grants cleared; other page needs renewed authorization
+START_FAILURE handlers=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 } -> HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }; sender closed; old build denied; floor=2; input retained; writes=0
+HIGHER_RECOVERY independent verification, approval, build=3, old denied, title/input retained, one write, reopened without replay
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 6.46s

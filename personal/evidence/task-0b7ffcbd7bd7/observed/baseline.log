@@ -1,0 +1,23 @@
+[baseline a81ae55]
+UPGRADE_DENIED lost_approval reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_DENIED interrupted reason=activation head outcome unknown old=2 draft=preserved
+ACT_RETEST_OK
+lost_approval archived_head=4 initial_rerun_head=4 accepted=4
+interrupted archived_head=3 initial_rerun_head=3 accepted=3
+[baseline six groups]
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.30s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.69s
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 17 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+[unchanged upgrade controls on final Rust host]
+UPGRADE_DENIED lost_approval reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_DENIED interrupted reason=activation head outcome unknown old=2 draft=preserved
+UPGRADE_OK happy build=3 head=6 attempts=6 accepted=6 activations=2 replay=false draft=preserved
+[fixture corrections: missing trait import, then invalid test supplied the correct confirmation digest after inspecting a deliberately wrong digest]
+error[E0599]: no method named `read_record` found for reference `&HeadFiles` in the current scope
+thread 'activation_transaction' (52489365) panicked at tests/../../../task-e96c89e9d370/../task-0b7ffcbd7bd7/receipt.rs:172:27:
+called `Result::unwrap_err()` on an `Ok` value: ()

@@ -1,0 +1,21 @@
+import { expect, open, test } from "nsh/test";
+type Input={total:number,ids:string[],weights:number[]};
+const plan1=__PLAN1__,plan2=__PLAN2__;
+function receipt(v:Input){const sum=v.weights.reduce((a,b)=>a+b,0),r=v.weights.map(w=>v.total*w/sum),a=r.map(Math.floor),n=v.total-a.reduce((x,y)=>x+y,0),order=r.map((x,i)=>({i,f:x-Math.floor(x)})).sort((x,y)=>y.f-x.f||x.i-y.i);for(let i=0;i<n;i++)a[order[i].i]++;return {inputs:JSON.parse(JSON.stringify(v)),amounts:a};}
+test("live model plans: fresh defaults, synthetic drag and revision",async()=>{
+  let saved:Input|null=null,updates=0,denied=false;
+  const handlers={"pawko.split.open":(v:Input)=>receipt(saved||v),"pawko.split.update":(v:Input)=>{if(denied)throw new Error("synthetic revoke");saved=JSON.parse(JSON.stringify(v));updates++;return receipt(v);}};
+  const first=await open("./verified-1.js",{width:400,height:700,host:{handlers}});await first.waitFor("Ready");
+  for(const member of plan1.members) expect(first.texts()).toContain(`${member.name} 100.00`);
+  const name=plan1.members[0].name, old=first.layout(`label:${name} graph`)!.width;
+  await first.drag(`label:${name} weight`,{x:-150,y:0});
+  await first.waitUntil(()=>saved!==null && saved.weights[0]!==plan1.members[0].weight && first.layout(`label:${name} graph`)!.width!==old);
+  const changed=JSON.stringify(saved),before=updates;
+  const revised=await open("./verified-2.js",{width:400,height:700,host:{handlers}});await revised.waitFor("Ready");
+  expect(JSON.stringify(saved)).toBe(changed);
+  for(const m of plan1.members){const prefix=m.name+" ";expect(revised.texts().filter(t=>t.startsWith(prefix))).toEqual(first.texts().filter(t=>t.startsWith(prefix)));}
+  const fresh=await open("./verified-2.js",{width:400,height:700,host:{handlers:{"pawko.split.open":(v:Input)=>receipt(v),"pawko.split.update":(v:Input)=>receipt(v)}}});await fresh.waitFor("Ready");
+  for(const m of plan2.members){const child=(m.id+" "+m.name).toLowerCase().includes("child");expect(fresh.texts()).toContain(`${m.name} ${child?"60.00":"120.00"}`);}
+  denied=true;await revised.drag(`label:${name} weight`,{x:90,y:0});await revised.waitFor("Update denied");expect(updates).toBe(before);expect(JSON.stringify(saved)).toBe(changed);
+  console.log("LIVE_UI_FAKE",changed,"REVOCATION_WRITES",updates-before,"FRESH",JSON.stringify(fresh.texts()));
+});

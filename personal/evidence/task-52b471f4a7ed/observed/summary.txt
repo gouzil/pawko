@@ -1,0 +1,2 @@
+P09_OK phases=2 build1_starts=3 build2_starts=0 writes=2
+QUEUE_OK processes=8 network_starts=0 withdrawn_starts=0 new_activations=1 new_healthy_starts=2

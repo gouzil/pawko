@@ -1,0 +1,56 @@
+{
+  "create_model_invocation_marker": 1,
+  "create_model_calls": 2,
+  "create_corrections": 1,
+  "create_builds": 1,
+  "create_candidates": 1,
+  "create_activations": 1,
+  "revision_model_callbacks": 1,
+  "revision_model_calls": 1,
+  "revision_corrections": 0,
+  "revision_builds": 1,
+  "revision_candidates": 1,
+  "revision_activations": 1,
+  "revision_three_builds": 1,
+  "revision_three_candidates": 1,
+  "revision_three_activations": 0,
+  "failed_real_builds": 1,
+  "successful_nsh_builds": 3,
+  "approval_records": 2,
+  "head_publishes_provision": 1,
+  "head_publishes_pending": 1,
+  "head_publishes_confirmed": 1,
+  "head_pointer_version": 4,
+  "trust_floor": 2,
+  "current_build": 2,
+  "legacy_pending_retained": 1,
+  "legacy_pending_second_retained": 1,
+  "revision_three_status": "chat_claimed",
+  "title": "旅行分账（离线草稿）",
+  "final_inputs": {
+    "total": 30000,
+    "ids": [
+      "adult1",
+      "adult2",
+      "child"
+    ],
+    "weights": [
+      4,
+      7,
+      7
+    ]
+  },
+  "build1_sha256": "bc626f385a649b3fbd0c3615b4e4cb249e54a6dbfb11de605db4c714cc47e4d1",
+  "build2_sha256": "6d2ac3a91830770dc97d1cd1f0da13fe676ae5361a0dd591af3844baf62b7ee0",
+  "build3_sha256": "93c3ee2e5037cdb4fd75588e58a0427564879127b768ab0427a8a678402aa997",
+  "root_sha256": "c1587237707a6da541d77487bc8fc1879de5d5abcc4965d21d43bf5083e2123c",
+  "first_create_gap": {
+    "conversation_request": "gap-create",
+    "conversation_status": "chat_claimed",
+    "conversation_claim_callbacks": 1,
+    "ordinary_preview_error": "conversation build authority unavailable",
+    "ordinary_prepare_error": "conversation build authority unavailable",
+    "protected_preview_error": "protected head unavailable",
+    "trust_floor": null
+  }
+}

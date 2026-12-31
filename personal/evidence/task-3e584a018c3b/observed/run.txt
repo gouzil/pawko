@@ -1,0 +1,97 @@
+running 1 test
+N08 seed verified and approved build 1; model_mode=true
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.08s
+
+
+running 1 test
+N08 offline local title persisted through real page callback; cached package unchanged
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.19s
+
+
+running 1 test
+N08 offline cached page reopened and revision pending, no build or claim
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-ZweICufW' (errno=Operation not permitted)
+BUILDER_REACHABLE
+
+running 1 test
+MODEL_REVISION claimed once pid=75777 after builder recovery
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-NHyYnw1l' (errno=Operation not permitted)
+BUILDER_RESPONSE_UNKNOWN no success receipt
+BUILDER_CRASHED pid=75773 exit=73 before receipt
+
+running 1 test
+UNKNOWN_INSPECT pid=75785 old page title/input valid; retry not delivered; claim=1 approval=0 activation=0
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-qcwiQIdQ' (errno=Operation not permitted)
+BUILDER_REACHABLE
+BUILDER_RESTARTED pid=75793 no request redelivered
+
+running 1 test
+UNKNOWN_INSPECT pid=75797 old page title/input valid; retry not delivered; claim=1 approval=0 activation=0
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+PREAPPROVAL_BLOCKED unknown result not signed
+
+running 1 test
+UNKNOWN_INSPECT pid=75799 old page title/input valid; retry not delivered; claim=1 approval=0 activation=0
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-66NHE3Tf' (errno=Operation not permitted)
+RECONCILED candidate matches request, base, model and known bundle; no approval
+TEST_APPROVAL pid=71173 count=1 after reconciliation
+
+running 1 test
+MODEL_REVISION signed and independently verified generated candidate sha256=1512fb1379947877bcaa134521e106fae2add3a23d86225df9b6ea893d9dbbee
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+
+running 1 test
+N08 pid=75803 verified candidate enabled once after separate test approval
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
+
+
+running 1 test
+N08 final cached old package unchanged, title/input preserved, added interaction works, activation once
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.16s
+
+
+running 1 test
+LATE_RESULT pid=75806 duplicate candidate accepted idempotently; build=1 claim=1 approval=1 enable=1
+test offline_n08::n08_offline_phase ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-Mx5bCfZN' (errno=Operation not permitted)
+AUDIT {"build": {"count": 1, "pid": 75773}, "claim": {"count": 1, "pid": 75777}, "enable": {"count": 1, "pid": 75803}, "simulated_approval": {"count": 1, "pid": 71173}}
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-gIGX65lx' (errno=Operation not permitted)
+BUILDER_READY pid=75773
+python3: error: couldn't create cache file '/var/folders/n0/bhbd38jx06x1sq_jnx64nbzc0000gn/T/xcrun_db-6iaJbQsG' (errno=Operation not permitted)
+✓ No type errors in tmp/app
+✓ Built tmp/app/App.tsx into output/build (7.4 KB js, 18.6 KB bytecode, 6ms)
+BUILDER_EXIT_BEFORE_RECEIPT pid=75773 count=1
+N08 interrupted build result reconciled and enabled once

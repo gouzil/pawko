@@ -1,0 +1,11 @@
+running 1 test
+QUEUE phase=check pid=57214
+PENDING ids=["network-preview", "preview-withdrawn"]
+START phase=check build=4 verified=true ready=true stored_input=true
+BOUND before=HostChannel { params: {}, handlers: ["pawko.split.open", "pawko.split.update"], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=1 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+REMOVE pass=2 in_flight=0 HostChannel { params: {}, handlers: [], configured: true, url_handler: false, attached: true, pending: 0 }
+RESULT enabled4=1 started2=0 started3=0 draft_writes_delta=0 title_preserved=true old_pending=2
+test signed_pages_without_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s

@@ -1,0 +1,33 @@
+{
+  "payload_sha256": "9a8eedfb121d5eefc0436280f390f2c1310ff8488f0fb8ba39ac22f9873aec51",
+  "prompt_messages": [
+    {
+      "role": "system",
+      "content": "Generate an original Native Shell 0.11.1 TSX UI component, not React or web HTML. All data are synthetic. Use any compatible NSH components; do not call network, filesystem, storage, or host APIs. The trusted host owns all calculation and persisted user data. NSH exports View and Text from nsh, and Slider from nsh/base; Slider value is numeric, onChange receives {value}, and it needs visible track and thumb styles. Return a complete TSX module with a default exported component only, no markdown."
+    },
+    {
+      "role": "user",
+      "content": "Create the full UI of a travel expense split page as default function BillPage(p). Its typed props are total: number, weights: number[], amounts: number[], setWeight: (index: number, value: number) => void, setTotal: (value: number) => void. Show total, each of two adults and one child with separate draggable weight control, payable amount in cents divided by 100 and a proportional colored bar. Each drag calls setWeight with the right index. Offer an editable total. The amounts are supplied by the existing host and must not be hardcoded. Use visible accessible labels."
+    },
+    {
+      "role": "assistant",
+      "content": "```tsx\nimport { View, Text, Slider, TextInput, StyleSheet, TouchableOpacity, Alert } from 'nsh';\nimport { SliderProps } from 'nsh/base';\n\ninterface BillPageProps {\n  total: number;\n  weights: number[];\n  amounts: number[];\n  setWeight: (index: number, value: number) => void;\n  setTotal: (value: number) => void;\n}\n\nexport default function BillPage(p: BillPageProps) {\n  const { total, weights, amounts, setWeight, setTotal } = p;\n\n  const handleWeightChange = (index: number) => (value: number) => {\n    setWeight(index, value);\n  };\n\n  const handleTotalChange = (event: React.ChangeEvent<HTMLInputElement>) => {\n    const v = parseFloat(event.target.value);\n    if (!isNaN(v)) {\n      setTotal(v);\n    }\n  };\n\n  return (\n    <View style={styles.container}>\n      <View style={styles.header}>\n        <Text style={styles.headerText}>Travel Expense Split</Text>\n        <TextInput\n          style={styles.totalInput}\n          placeholder=\"Total (cents)\"\n          value={total.toFixed(0)}\n          onChangeText={handleTotalChange}\n          keyboardType=\"numeric\"\n        />\n      </View>\n\n      <View style={styles.splitContainer}>\n        {amounts.map((amt, i) => (\n          <View key={i} style={styles.splitItem}>\n            <Text style={styles.splitLabel}>\n              Adult {i + 1}: {amt.toFixed(2)}¢ ({weights[i].toFixed(2)}%)\n            </Text>\n            <Slider\n              style={styles.slider}\n              min={0}\n              max={100}\n              value={weights[i]}\n              step={0.01}\n              onValueChange={handleWeightChange(i)}\n              thumbLabel={true}\n              thumbStyle={styles.sliderThumb}\n              trackStyle={styles.sliderTrack}\n            />\n          </View>\n        ))}\n        <View style={styles.splitItem}>\n          <Text style={styles.splitLabel}>\n            Child: {amounts[amounts.length - 1].toFixed(2)}¢ ({weights[weights.length - 1].toFixed(2)}%)\n          </Text>\n          <Slider\n            style={styles.slider}\n            min={0}\n            max={100}\n            value={weights[weights.length - 1]}\n            step={0.01}\n            onValueChange={handleWeightChange(weights.length - 1)}\n            thumbLabel={true}\n            thumbStyle={styles.sliderThumb}\n            trackStyle={styles.sliderTrack}\n          />\n        </View>\n      </View>\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    padding: 16,\n    backgroundColor: '#f5f5f5',\n  },\n  header: {\n    flexDirection: 'row',\n    justifyContent: 'space-between',\n    alignItems: 'center',\n    marginBottom: 16,\n  },\n  headerText: {\n    fontSize: 20,\n    fontWeight: 'bold',\n  },\n  totalInput: {\n    borderWidth: 1,\n    borderColor: '#bbb',\n    borderRadius: 4,\n    padding: 8,\n    width: 150,\n  },\n  splitContainer: {\n    marginBottom: 16,\n  },\n  splitItem: {\n    marginBottom: 8,\n  },\n  splitLabel: {\n    fontSize: 14,\n    marginBottom: 4,\n  },\n  slider: {\n    width: '100%',\n  },\n  sliderThumb: {\n    backgroundColor: '#007aff',\n  },\n  sliderTrack: {\n    height: 4,\n  },\n});\n```"
+    },
+    {
+      "role": "user",
+      "content": "Revise your previous complete component for a child-half rule. All props and their stored values must remain unchanged on mount or revision. Add a clearly labeled interactive control that calls a new prop setChildHalf: () => void only when the user activates it. The trusted host changes and stores the weights and recalculates amounts. Keep all three drags, amounts, bars and editable total. Return the entire revised module only."
+    }
+  ],
+  "seconds": 128.08,
+  "finish_reason": "stop",
+  "usage": {
+    "completion_tokens": 955,
+    "prompt_tokens": 1119,
+    "total_tokens": 2074,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "classification": "not_tsx",
+  "postcheck_classification": "incompatible_nsh_api"
+}

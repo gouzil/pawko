@@ -1,0 +1,14 @@
+MODE default
+/private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-b38448150b2c6837: Mach-O 64-bit executable arm64
+782fc95386b65737400765085f02afb25ee5940c7fc1f1f514828c5456b5ca16  /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-b38448150b2c6837
+/private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-b38448150b2c6837:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
+MODE experimental
+/private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42: Mach-O 64-bit executable arm64
+ca034aa5bc0165642b41f8e86b73aae1cc4b0406139d1ff9bde7ea17071dd6f3  /private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42
+/private/tmp/lib5-068d-run2/target/debug/deps/pawko_personal_shared-1d5f9ed60c7d9b42:
+	/usr/lib/libsqlite3.dylib (compatibility version 9.0.0, current version 408.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)

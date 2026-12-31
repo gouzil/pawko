@@ -1,0 +1,3 @@
+<View role="button" accessibilityLabel="Reset half shares" onPress={resetHalf}>
+  <Text>Reset half shares</Text>
+</View>

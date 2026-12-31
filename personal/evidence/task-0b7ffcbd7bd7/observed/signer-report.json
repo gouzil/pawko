@@ -1,0 +1,16 @@
+{
+  "pid": 52409,
+  "packages_signed": 4,
+  "keys_persisted": false,
+  "cert_not_before": 1798618593,
+  "cert_not_after": 1798622253,
+  "root_sha256": "1592ffc169a01b97e0be9faef653310e28281f288a9b63b4f59b107174e65b6c",
+  "v1_sha256": "1f2596c7c76d61dd39b31132dfaed72bb48484b2a5459675bccc734f7d284552",
+  "v2_sha256": "2a494a6e49d4825afbb0cd6062f0db84bd94097edf64bb975db748af86363ff8",
+  "bootstrap_sha256": "af546964da330d2a5c3a801fe5d5936f1ac8cf3361cd613cc0e8d14a3d64f99f",
+  "source1_sha256": "6e3143939d36bc4db6e895b3a6a092f035374989e04b049b98326f2d165c60a9",
+  "source2_sha256": "f09fdc26a6e41733080bf7f767354f0e7ecfb4a7f92ae54aefed7d46a81100f5",
+  "capabilities_sha256": "03b87662d9027ef59d25f6d8929e94f6b8d36d84989231b8e066d142553642cc",
+  "builder_pid": 52408,
+  "v3_sha256": "f3b8d7bf29bfb079ce7b3d68f6d65f8e65b4ee64c9d4e0f62203c67e677f9f6b"
+}

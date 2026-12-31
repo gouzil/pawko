@@ -1,0 +1,20 @@
+running 1 test
+QUEUE phase=list_mix pid=97569
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+ORDINARY id=network-preview claim=invalid queued request callback=0
+ORDINARY id=preview-withdrawn claim=invalid queued request callback=0
+ORDINARY id=separate-revision claim=invalid queued request callback=0
+DRAFT visible=["network-preview", "preview-withdrawn", "separate-revision"]
+MIX new_task=separate-revision old_id=network-preview preview=Ok(()) activations=0
+
+thread 'signed_pages_without_model' (54129486) panicked at tests/offline_model/offline_list.rs:93:13:
+unexpected cross-task preview
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.11s

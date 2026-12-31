@@ -1,0 +1,6 @@
+SIGNED_UTC=2026-12-30T09:01:31Z
+09e5c42fbc97eb333a6bd9f5b7e40a81b1f280a8f0c5a391c6e1be1119712200  /private/tmp/lib5-068d-run2/signed/plan-1.nshpkg
+3a54b40ae2a1e59bf3845facf60b2eb1714219084431075145d39a66b854af16  /private/tmp/lib5-068d-run2/signed/plan-2.nshpkg
+83906125232a787d9f3215cb755078a58f4437e93e47eb861a79a526e7408a98  /private/tmp/lib5-068d-run2/signed/root.pub
+7104e15a0e863756a264044b9a2ecea097b9620c6c28176788df488af69781c7  /private/tmp/lib5-068d-run2/signed/verified-1.js
+4be55dbea8784a01ea560a10306eb9e150b8c3c5c3bd606b85a3218c54a3cff4  /private/tmp/lib5-068d-run2/signed/verified-2.js

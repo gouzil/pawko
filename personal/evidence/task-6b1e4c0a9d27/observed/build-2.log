@@ -1,0 +1,7 @@
+status=Some(0)
+stdout:
+
+stderr:
+✓ No type errors in tmp/app
+✓ Built tmp/app/App.tsx into output/build (6.8 KB js, 16.6 KB bytecode, 23ms)
+

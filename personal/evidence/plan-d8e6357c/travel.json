@@ -1,0 +1,28 @@
+[
+  {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Design an interactive personal application as JSON. Members have unique stable ASCII letter/digit ids, display names and integer weights 1..10. The ordered layout has one total node and one member node for each member. Each member node ref must equal that member's id, not a number; total node ref is the empty string. Set bar true for visual amount graphs; the total node bar is false. The host implements the named controls, computed amounts and per-user persistence. All data are synthetic."
+      },
+      {
+        "role": "user",
+        "content": "Create a travel split page for two adults and one child, total 300.00 currency units. All start with equal weights; show each person's adjustable share and a visual graph."
+      }
+    ],
+    "payload_sha256": "5f0d20c13f9f7534117defbc7c56ce86e2b130756b816684a02e23480217f2c5",
+    "seconds": 17.54,
+    "usage": {
+      "completion_tokens": 212,
+      "prompt_tokens": 158,
+      "total_tokens": 370,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish_reason": "stop",
+    "raw": "{\n  \"title\": \"Travel Split\",\n  \"total_cents\": 30000,\n  \"members\": [\n    {\n      \"id\": \"alice\",\n      \"name\": \"Alice\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"bob\",\n      \"name\": \"Bob\",\n      \"weight\": 10\n    },\n    {\n      \"id\": \"charlie\",\n      \"name\": \"Charlie\",\n      \"weight\": 10\n    }\n  ],\n  \"layout\": [\n    {\n      \"kind\": \"total\",\n      \"ref\": \"\",\n      \"bar\": false\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"alice\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"bob\",\n      \"bar\": true\n    },\n    {\n      \"kind\": \"member\",\n      \"ref\": \"charlie\",\n      \"bar\": true\n    }\n  ]\n}",
+    "plan": null,
+    "error": "cannot identify the requested child"
+  }
+]

@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+(deny network* (remote ip))
+(deny process-exec (require-not (literal "/private/tmp/n08-p09-local.QSjvbUSF/verified/target/debug/deps/offline_model-ad3de13a3fea48a9")))
+(deny file-read* (require-all (subpath "/Users/gouzi") (require-not (subpath "/private/tmp/n08-p09-local.QSjvbUSF/verified/install")) (require-not (subpath "/private/tmp/n08-p09-local.QSjvbUSF/verified/target"))))
+(deny file-write* (require-not (subpath "/private/tmp/n08-p09-local.QSjvbUSF/verified/install")))
