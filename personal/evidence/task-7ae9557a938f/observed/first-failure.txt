@@ -1,0 +1,21 @@
+UNINSTALL_CANCELED pid=1344 removal_receipts=0 install_present=1 writes=1
+MANAGEMENT_VISIBLE 卸载会移除分账应用的当前安装和运行权限，停止新调用。保留本机草稿、标题、信任下限和回执。重装须另行批准和授权。
+
+thread 'signed_pages_without_model' (61894086) panicked at tests/offline_model/../../../../../nsh_split_fixture/delivery_gate.rs:67:5:
+assertion `left == right` failed
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_pages_without_model ... FAILED
+
+failures:
+
+failures:
+    signed_pages_without_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 4.75s
+
+SELECT resource,action FROM authority_grants ORDER BY resource,action -> [('com.example.chat-split', 'app.status'), ('com.example.chat-split', 'app.uninstall'), ('com.example.other-page', 'draft.write')]
+SELECT count(*) FROM current_versions -> [(0,)]
+SELECT generation,build,restored FROM app_removals -> [(1, 1, 0)]
+SELECT action FROM registration_audit -> [('delete',)]
