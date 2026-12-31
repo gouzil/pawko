@@ -70,8 +70,6 @@ Rust tests: use the native rustup Cargo and rustc absolute paths in `SERVICES.md
 
 Task/execution handle creation, invalidation and release are **not exposed yet**. There is no production-ready native session storage, approved source import, private output store, write operation, recovery query or C ABI for `Written`/`Denied`/`Unknown`. The Rust-only synchronous trait above is not a stable C ABI or proof of a production host. No caller should treat a rendered buffer as permission to write or as a completed export. P03 and P04 remain open.
 
-The standalone default `tools/model.py` path does not invoke the Java toolchain and is preserved; its old test modes fail before startup. It was not run during this task, including on port 42616.
-
 `tests/native_album_flow.rs` now joins the Rust renderer and fenced-write contract in a synthetic-only host: two generated PNGs are rendered as an actual HTML album with the second cover, written to an isolated temporary file, read back and hashed. Both layouts were checked. Fault injection separately covers failure before saving Submitted, saving Submitted then reporting failure, and writing the file then losing the callback result; the last case checks the actual file digest before saving Verified. Duplicate dispatch stays blocked. The test host stores an unencrypted test journal and uses a test-only authorization callback; it is not a production native store, an authenticated recovery service, a device test, or a P03/P04 pass.
 
 ## Native task state under test
