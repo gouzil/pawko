@@ -426,7 +426,8 @@ def evidence(state):
 
 def launch():
     global labels, pid
-    point(drawer())
+    bounds, _ = drawer()
+    point(bounds)
     pid = shell("pidof", app)
     assert pid.isdecimal() and app + "/" + ACTIVITY in front()
     labels = tree(app)

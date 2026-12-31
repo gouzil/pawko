@@ -10,7 +10,7 @@ n07_build=0
 n05=${NSH_N05_PROBE:-0}
 case "$n05" in
     0) ;;
-    1|album-regression) [ "$4" = window-voice ] && [ -z "$real" ] && [ "$n07" = 0 ] || exit 1 ;;
+    1|durable|album-regression) [ "$4" = window-voice ] && [ -z "$real" ] && [ "$n07" = 0 ] || exit 1 ;;
     *) exit 1 ;;
 esac
 case "$n07" in
@@ -77,10 +77,11 @@ if [ "$4" = window-map ]; then
 elif [ "$4" = window-voice ]; then
     cp androidTest/p06/entry.rs androidTest/p06/album.rs androidTest/p06/session.rs "$out/src/"
     cp androidTest/p06/voice.rs "$out/src/lib.rs"
-    if [ "$n05" = 1 ]; then
+    if [ "$n05" = 1 ] || [ "$n05" = durable ]; then
         cp androidTest/p06/n05.rs "$out/src/"
-        cp androidTest/p06/N05.tsx "$out/outer/App.tsx"
-        python3 -B androidTest/p06/n05_gate.py "$out"
+        sed "s/__N05_MODE__/$n05/" androidTest/p06/N05.tsx > "$out/outer/App.tsx"
+        python3 -B androidTest/p06/n05_gate.py "$out" "$n05"
+        if [ "$n05" = durable ]; then cp androidTest/p06/n05_durable.rs "$out/src/"; fi
     elif [ "$n07_build" = 1 ]; then
         cp androidTest/p06/n07.rs "$out/src/"
         cp androidTest/p06/N07.tsx "$out/outer/App.tsx"
@@ -96,6 +97,8 @@ else
 fi
 printf '{"name":"Pawko Album Test","id":"%s"}\n' "$app" > "$out/outer/nsh.json"
 cp build/nsh-mac-source/Cargo.lock "$out/Cargo.lock"
+durable_feature='n05-durable = ["n05"]'
+if [ "$n05" = durable ]; then durable_feature='n05-durable = ["n05", "dep:rusqlite"]'; fi
 cat > "$out/Cargo.toml" <<MANIFEST
 [package]
 name = "pawko-p08-window"
@@ -105,6 +108,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 [features]
 n05 = ["dep:libc", "dep:serde"]
+$durable_feature
 n07 = []
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
@@ -113,6 +117,9 @@ serde_json = "1"
 libc = { version = "0.2", optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
 MANIFEST
+if [ "$n05" = durable ]; then
+    echo 'rusqlite = { version = "=0.32.1", features = ["bundled"], optional = true }' >> "$out/Cargo.toml"
+fi
 if [ "$4" = window-catalog ] || [ "$4" = window-voice ]; then
     echo "pawko-album = { path = \"$out/source/shared/album\" }" >> "$out/Cargo.toml"
 fi
@@ -150,6 +157,9 @@ if [ "$n07_build" = 1 ]; then
 elif [ "$n05" = 1 ]; then
     cargo tree --locked --target aarch64-linux-android --features n05 --invert libc --depth 1
     cargo build --locked --target aarch64-linux-android --features n05
+elif [ "$n05" = durable ]; then
+    cargo tree --locked --target aarch64-linux-android --features n05-durable --invert libsqlite3-sys
+    cargo build --locked --target aarch64-linux-android --features n05-durable
 else
     cargo build --locked --target aarch64-linux-android
 fi
@@ -227,6 +237,8 @@ cleanup() {
 }
 trap cleanup EXIT
 case "$4" in
+    window-voice)
+        if [ "$n05" = durable ]; then set -- n05-positive n05-lost n05-late; else set -- "$4"; fi ;;
     window-pair) set -- window-reject window-pair ;;
     window-interrupt) set -- window-interrupt ;;
     window-writer) set -- window-writer ;;
@@ -235,6 +247,9 @@ case "$4" in
     *) set -- "$4" ;;
 esac
 for scenario in "$@"; do
+    case "$scenario" in
+        n05-*) export NSH_N05_CASE="${scenario#n05-}"; scenario=window-voice ;;
+    esac
     package_absent || { echo 'test package query failed or appeared before install' >&2; exit 1; }
     if [ -n "$real" ]; then
         if ! keyguard_clear; then echo 'P08_WINDOW_FLOW skipped keyguard_showing_before_start'; exit 70; fi
@@ -250,7 +265,7 @@ for scenario in "$@"; do
         python3 -B androidTest/m05/relay.py "$NSH_SERIAL" "$app" "$remote"
     elif [ "$scenario" = window-voice ]; then
         echo "P06 APK permissions=0 API=35 arm64=1"
-        if [ "$n05" = 1 ]; then
+        if [ "$n05" = 1 ] || [ "$n05" = durable ]; then
             python3 -B androidTest/p06/n05_window.py "$NSH_SERIAL" "$app" "$remote"
         elif [ "$n07" = 1 ]; then
             python3 -B androidTest/p06/n07_window.py "$NSH_SERIAL" "$app" "$remote"

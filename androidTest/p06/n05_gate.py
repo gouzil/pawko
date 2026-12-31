@@ -1,6 +1,7 @@
 """Compile the fixed directory adapter in the Android test host without stdio."""
 
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,3 +19,27 @@ inline = helpers.replace("self, BufRead, ", "")
     "match Some(line)" + request + "\n}\n"
 )
 print(f"N05_FIXED_ADAPTER blob={blob} request_validation_and_copy_body_preserved=1")
+
+if sys.argv[2] == "durable":
+    pin = "209238179a81606ef90e1358a18dc00376cf4c4e"
+    fixed = subprocess.check_output(
+        ["git", "show", f"{pin}:personal/nsh_album_fixture/copy_receipt.rs"]
+    )
+    receipt, transport = fixed.decode().split("\nfn copy_with_gate(")
+    assert 'output.stdout == b"written\\n"' in transport
+    for old, new in (
+        ("    io::Write as _,\n", ""),
+        ("    process::{Command, Stdio},\n", ""),
+        (
+            "adapter: &Path,",
+            "adapter: &mut impl FnMut(&serde_json::Value, i64) -> bool,",
+        ),
+        ("!copy_with_gate(adapter, &payload, request)", "!adapter(&payload, request)"),
+        ("path::{Path, PathBuf},", "path::PathBuf,"),
+    ):
+        assert receipt.count(old) == 1, old
+        receipt = receipt.replace(old, new)
+    (out / "src/n05_receipt.rs").write_text(receipt)
+    print(
+        f"N05_RECEIPT_INPUT pin={pin} source_sha256={hashlib.sha256(fixed).hexdigest()} transport=in_process"
+    )

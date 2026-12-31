@@ -2,6 +2,8 @@
 
 Android 基线 `7ff442fe1b30`。PRD v0.9 第 21 章 N05 要求预览后撤销目标目录许可，旧页再次提交零新写入，重开后仍受限。已经发出的操作须单独核对，未确认时显示待核实。
 
+原基线之后的 Android 隔离宿主历史回执补验见[跨进程只读核对](ANDROID_N05_COPY_HISTORY.md)。
+
 ## 现有路径
 
 - [P06 相册](ANDROID_P06_ALBUM.md)和[已确认任务重开](ANDROID_P06_CONFIRMED_RESTART.md)验证 `AlbumTask` 的私有预览、确认、执行和已完成产物的只读回读。历史 [Rust 恢复授权](ANDROID_OFFLINE_ENGINE_0DC.md)与 [P08 文件范围](ANDROID_P08_SCOPE.md)分别覆盖私有结果核对及发送前模拟撤权。

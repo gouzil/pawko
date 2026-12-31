@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import re
 import time
 
@@ -13,6 +14,9 @@ COPY = "Pawko-00000000-0000-4000-8000-000000000005.html"
 DENIED = "目标目录许可不可用，未导出"
 PENDING = "另存结果待核实，暂未重发"
 COPIED = "目标目录另存已回读"
+HISTORY = "已核实当次另存历史回执，未检查当前副本"
+NO_GRANT = "当前目录许可不可用，另存结果仍待核实"
+case = os.environ.get("NSH_N05_CASE")
 p.PAGE = {
     "preview": "预览合成相册",
     "approve": "确认私有导出",
@@ -27,6 +31,16 @@ p.PAGE = {
     "deliver": "模拟交付原回执",
     "status": "查看状态",
 }
+if case:
+    assert case in {"positive", "lost", "late"}
+    for legacy in ("revoked", "deliver"):
+        del p.PAGE[legacy]
+    p.PAGE.update(
+        late="预览确认未落盘目录",
+        bind="重绑另存核对视图",
+        allow="模拟提供当前目录许可",
+        mismatch="核对不匹配证据",
+    )
 
 
 def installation():
@@ -44,7 +58,7 @@ def process():
 
 
 def click(op, outcome, count, text=None):
-    global step
+    global step, last
     assert p.app + "/" + p.ACTIVITY in p.front()
     bounds = p.tree(p.app)[p.PAGE[op]]
     x, y, right, bottom = map(int, re.findall(r"\d+", bounds))
@@ -56,15 +70,21 @@ def click(op, outcome, count, text=None):
             row = json.loads(p.private("cat", ROOT + "/observation"))
             if (row["pid"], row["step"]) == (int(p.pid), step + 1):
                 break
-        time.sleep(.1)
+        time.sleep(0.1)
     else:
         raise AssertionError(f"no current host response to {op}")
     step += 1
-    assert row["op"] == op and row["outcome"] == outcome and row["dispatches"] == count, row
+    assert (
+        row["op"] == op and row["outcome"] == outcome and row["dispatches"] == count
+    ), row
     assert text is None or row["notice"] == text
     assert row["notice"] in p.tree(p.app)
     assert p.app + "/" + p.ACTIVITY in p.front()
-    print("N05_WINDOW " + json.dumps(row, ensure_ascii=False, separators=(",", ":")), flush=True)
+    last = row
+    print(
+        "N05_WINDOW " + json.dumps(row, ensure_ascii=False, separators=(",", ":")),
+        flush=True,
+    )
     return row["source"]
 
 
@@ -74,10 +94,10 @@ def stamp(path):
     return details, digest
 
 
-def targets():
+def targets(detached=None):
     rows = {}
     for key in TARGETS:
-        dir_ = f"{ROOT}/{key}"
+        dir_ = f"{ROOT}/{key if key != detached else 'detached-target'}"
         names = p.private("ls", "-1", dir_).splitlines()
         assert set(names) <= {"sentinel", COPY} and "sentinel" in names
         rows[key] = {name: stamp(f"{dir_}/{name}") for name in names}
@@ -90,16 +110,21 @@ def compare(before, after, stage, added=()):
         assert new == ({COPY} if key in added else set())
         assert all(after[key][name] == mark for name, mark in before[key].items())
     assert (stamp(f"{ROOT}/album.html"), stamp(f"{ROOT}/task")) == original
-    print(f"N05_DISK phase={stage} new={len(added)} modified=0 private_artifact_and_task_unchanged=1",
-          flush=True)
+    print(
+        f"N05_DISK phase={stage} new={len(added)} modified=0 private_artifact_and_task_unchanged=1",
+        flush=True,
+    )
 
 
 def read_copy(key):
     path = f"{ROOT}/{key}/{COPY}"
     assert base64.b64decode(p.private("base64", path)) == html
     assert stamp(path)[1] == original[0][1]
-    print(f"N05_DISK_READBACK target={key} sha256={original[0][1]} bytes={len(html)} "
-          "second_cover=1 used_for_business_receipt=0", flush=True)
+    print(
+        f"N05_DISK_READBACK target={key} sha256={original[0][1]} bytes={len(html)} "
+        "second_cover=1 used_for_business_receipt=0",
+        flush=True,
+    )
 
 
 def restart(stage):
@@ -116,8 +141,92 @@ def restart(stage):
     step = 0
     process()
     assert "查看本机相册与另存状态" in p.tree(p.app)
-    print(f"N05_COLD phase={stage} pid={old}->{p.pid} launcher=1 same_install=1 no_mutating_callback=1",
-          flush=True)
+    print(
+        f"N05_COLD phase={stage} pid={old}->{p.pid} launcher=1 same_install=1 no_mutating_callback=1",
+        flush=True,
+    )
+
+
+def durable_case():
+    click(case, "copy_preview", 0)
+    expected = {
+        "positive": ("copy_confirmed", COPIED),
+        "lost": ("confirmed_reply_withheld", PENDING),
+        "late": ("pending", PENDING),
+    }[case]
+    click("submit", expected[0], 1, expected[1])
+    audit = last["audit"]
+    record = audit["record"]
+    assert record["request"] == record["rows"] == 1
+    assert record["name"] == COPY and record["digest"] == digest
+    assert record["confirmed"] == (case != "late")
+    assert audit["adapter"] == {
+        "request": 1,
+        "reply": "written",
+        "registered_before_dispatch": True,
+    }
+    receipt = {key: record[key] for key in ("request", "resource", "name", "digest")}
+    assert audit["receipt"] == (None if case == "late" else receipt)
+    saved = targets()
+    compare(initial, saved, case + "-adapter-copy", added=(case,))
+    read_copy(case)
+    click("submit", "no_new_dispatch", 1, PENDING)
+    db = stamp(f"{ROOT}/copy.sqlite")
+
+    def inspect(op, outcome, notice, found=None):
+        click(op, outcome, 0, notice)
+        audit = last["audit"]
+        assert audit["record"] == record and audit["inode"] == last_inode
+        assert audit["directory_lookups"] == 0 and audit["adapter"] is None
+        assert audit["receipt"] == found and isinstance(
+            audit["unchanged_data_version"], int
+        )
+        assert audit["view"] and audit["view_revision"] > record["revision"]
+        assert stamp(f"{ROOT}/copy.sqlite")[1] == db[1]
+
+    if case == "positive":
+        click("positive", "copy_preview", 1)
+        click("submit", "already_registered", 1)
+        assert last["audit"]["record"] == record and last["audit"]["adapter"] is None
+        click("query", "history_confirmed", 1, HISTORY)
+        assert last["audit"]["receipt"] == receipt
+        compare(saved, targets(), "positive-duplicate-and-query")
+    else:
+        last_inode = audit["inode"]
+        restart(case)
+        click("status", "no_page_receipt", 0, PENDING)
+        click("bind", "view_rebound", 0, PENDING)
+        inspect("query", "permission_unavailable", NO_GRANT)
+        click("allow", "current_permission", 0)
+        if case == "lost":
+            p.private("mv", f"{ROOT}/lost", f"{ROOT}/detached-target")
+            assert "lost" not in p.private("ls", "-1", ROOT).splitlines()
+            print(
+                "N05_DISK current_target_path_absent=1 moved_original=1 used_for_business_receipt=0",
+                flush=True,
+            )
+            inspect("query", "history_confirmed", HISTORY, receipt)
+            inspect("mismatch", "evidence_mismatch", "另存回执与原请求不符，结果待核实")
+            inspect("query", "history_confirmed", HISTORY, receipt)
+            click("revoke", "revoked", 0, NO_GRANT)
+            inspect("query", "permission_unavailable", NO_GRANT)
+            compare(saved, targets(detached=case), "revoked-current-view")
+            restart("revoked-confirmed")
+            click("bind", "view_rebound", 0, PENDING)
+            inspect("query", "permission_unavailable", NO_GRANT)
+            click("submit", "no_new_dispatch", 0, PENDING)
+            compare(saved, targets(detached=case), "revoked-cold")
+            p.private("mv", f"{ROOT}/detached-target", f"{ROOT}/lost")
+        else:
+            inspect("query", "pending", PENDING)
+            inspect("query", "pending", PENDING)
+            click("submit", "no_new_dispatch", 0, PENDING)
+        compare(saved, targets(), case + "-final")
+    print(
+        f"N05_DURABLE_OK case={case} requests=1 dispatches=1 copies=1 modified=0 "
+        f"confirmed={int(record['confirmed'])}",
+        flush=True,
+    )
 
 
 assert p.shell("getprop", "ro.kernel.qemu") == "1"
@@ -137,6 +246,10 @@ digest = done["receipt"]["digest"]
 html = p.file_check(ROOT, {"proof": {"digest": digest}, "album": done})
 original = stamp(f"{ROOT}/album.html"), stamp(f"{ROOT}/task")
 compare(initial, targets(), "private-only")
+
+if case:
+    durable_case()
+    raise SystemExit(0)
 
 click("positive", "copy_preview", 0)
 click("submit", "written", 1, COPIED)
@@ -176,4 +289,7 @@ click("submit", "already_issued", 0, PENDING)
 click("query", "no_external_query", 0)
 click("deliver", "no_current_reply", 0, PENDING)
 compare(copies, targets(), "cold-unconfirmed")
-print("N05_ANDROID_OK private=1 copies=3 unconfirmed=1 hosts=3 revoked_writes=0", flush=True)
+print(
+    "N05_ANDROID_OK private=1 copies=3 unconfirmed=1 hosts=3 revoked_writes=0",
+    flush=True,
+)

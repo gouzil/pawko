@@ -133,6 +133,11 @@ pub fn matches_disk(task: &AlbumTask, root: &std::path::Path, proof: &serde_json
 }
 
 impl Album {
+    #[cfg(feature = "n05-durable")]
+    pub(super) fn task(&self) -> &AlbumTask {
+        &self.task
+    }
+
     fn activate(p: &mut Policy) -> (AlbumRuntime, AlbumTicket) {
         for action in [
             "album.read",

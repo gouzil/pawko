@@ -18,6 +18,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[cfg(feature = "n05-durable")]
+#[path = "n05_durable.rs"]
+mod durable;
 #[path = "n05_gate.rs"]
 mod gate;
 
@@ -30,6 +33,8 @@ const TARGETS: [&str; 4] = ["positive", "revoked", "late", "lost"];
 pub(super) struct Fixture {
     album: Option<Album>,
     policy: Policy,
+    #[cfg(feature = "n05-durable")]
+    journal: durable::Journal,
     preview: Option<(Scope, WriteAuthorized)>,
     held: Option<(Scope, WriteAuthorized, &'static str)>,
     calls: u32,
@@ -167,6 +172,7 @@ impl Fixture {
                     ("私有相册已写入并回读", "private_written")
                 }
             }
+            #[cfg(not(feature = "n05-durable"))]
             key if TARGETS.contains(&key) => {
                 assert!(self.held.is_none());
                 let source = snapshot(&root);
@@ -178,6 +184,14 @@ impl Fixture {
                 fs::write(root.join("target"), key).unwrap();
                 ("已预览目标目录 · 封面二", "copy_preview")
             }
+            #[cfg(feature = "n05-durable")]
+            op => self.journal.command(
+                &root,
+                &mut self.policy,
+                self.album.as_ref().map(Album::task),
+                op,
+            ),
+            #[cfg(not(feature = "n05-durable"))]
             op => {
                 let target = Target::open(&root, fs::read_to_string(root.join("target")).unwrap());
                 let source = snapshot(&root);
@@ -221,8 +235,14 @@ impl Fixture {
         self.step += 1;
         let source = snapshot(&root);
         let target = fs::read_to_string(root.join("target")).ok();
-        let event = json!({"op":action,"notice":notice,"outcome":outcome,"pid":std::process::id(),
+        #[allow(unused_mut)]
+        let mut event = json!({"op":action,"notice":notice,"outcome":outcome,"pid":std::process::id(),
             "step":self.step,"dispatches":self.calls,"target":target,"source":source});
+        #[cfg(feature = "n05-durable")]
+        {
+            event["dispatches"] = json!(self.journal.calls);
+            event["audit"] = self.journal.audit(&root);
+        }
         fs::write(root.join("next-observation"), event.to_string()).unwrap();
         fs::rename(root.join("next-observation"), root.join("observation")).unwrap();
         notice
