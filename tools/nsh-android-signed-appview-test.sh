@@ -7,6 +7,7 @@ n04=${NSH_N04_PROBE:-0}
 first=${NSH_N01_FIRST:-0}
 first_recovery=${NSH_N01_RECOVERY:-off}
 management=${NSH_P09_MANAGEMENT:-0}
+retained=${NSH_P09_RETAINED:-off}
 peer=
 case "$first" in
   0) ;;
@@ -21,6 +22,13 @@ esac
 case "$management" in
   0) ;;
   1) [ "$first:$first_recovery:${NSH_N06_HOT:-off}" = 1:off:off ] || exit 1 ;;
+  *) exit 1 ;;
+esac
+case "$retained" in
+  off) ;;
+  ordinary|protected)
+    [ "${NSH_CROSS_TEST:-off}:$real:$management:$first_recovery:$n03:$n04:${NSH_N06_PROBE:-0}:${NSH_N06_HOT:-off}" = travel::0:off:0:0:0:off ] || exit 1
+    case "$retained:$first" in ordinary:0|protected:1) ;; *) exit 1 ;; esac ;;
   *) exit 1 ;;
 esac
 case "$n03" in
@@ -208,6 +216,10 @@ shared=2cc404c27de77d43d5e37f5f142570b38fe910d0
 if [ "$cross" = travel ]; then shared=6a87eae56ce4996c3bf22d82186f81567d4ade77; fi
 if [ "$first" = 1 ]; then shared=ca6ab0fa5c629dfb0adc177b17061932a2bb2070; fi
 if [ "$management" = 1 ]; then shared=15eca78825c745b0ae390bc9236a227ca64041f9; fi
+case "$retained" in
+  ordinary) shared=cf56c9adb10e36307484cfbd1f02e6d6186beaf5 ;;
+  protected) shared=86aaa5aad03254c174354520322292efaaf796cd ;;
+esac
 if [ "$cross" = offline ]; then shared=6c9e73ce710decaf9355f5781c3033a01e7c0af2; fi
 if [ "$cross" = equal ] || [ "$cross" = equal-fresh ]; then shared=8fbe619d3108151d3fc119102bb8379cc75bfb9c; fi
 git archive "$shared" personal/shared personal/trust personal/policy.rs personal/split.rs | tar -x -C "$out"
@@ -291,6 +303,13 @@ elif [ "$cross" != off ]; then
   cp androidTest/nsh-rust-appview/cross.rs "$out/src/"
   cp androidTest/nsh-rust-appview/outer/Cross.tsx "$out/outer/App.tsx"
 fi
+if [ "$retained" != off ]; then
+  cp androidTest/nsh-rust-appview/retained.rs "$out/src/"
+  sed "s/__RETAINED_MODE__/$retained/" androidTest/nsh-rust-appview/outer/Retained.tsx > "$out/outer/App.tsx"
+  git show "$shared:personal/nsh_split_fixture/app_management.rs" > "$out/app_retained.rs"
+  echo "P09_RETAINED_OWNER mode=$retained pin=$shared adapter_sha256=$(hash "$out/app_retained.rs")"
+  python3 -B androidTest/nsh-rust-appview/prepare_retained.py "$out"
+fi
 cp build/nsh-mac-source/Cargo.lock "$out/Cargo.lock"
 cat > "$out/Cargo.toml" <<MANIFEST
 [package]
@@ -313,6 +332,8 @@ n06-hot = ["n06"]
 n06-hot-fixed = ["n06-hot"]
 protected-hot = ["protected-first", "n06-hot-fixed"]
 protected-management = ["protected-hot"]
+retained-app = ["travel", "pawko-personal-shared/experimental-build-activation"]
+retained-protected = ["retained-app", "protected-first"]
 [dependencies]
 nsh = { package = "nsh-platform-android", path = "$PWD/build/nsh-mac-source/crates/nsh-platform-android", default-features = false, features = ["js"] }
 nsh-core = { path = "$PWD/build/nsh-mac-source/crates/nsh-core" }
@@ -357,6 +378,10 @@ if [ "$cross" = travel ]; then
   [ "$n06" = 0 ] || features=n06
   [ "$upgrade_hot" = 0 ] || features=protected-hot
   [ "$management" = 0 ] || features=protected-management
+  case "$retained" in
+    ordinary) features=retained-app ;;
+    protected) features=retained-protected ;;
+  esac
   if [ "$n06_live" = 1 ]; then
     case "$n06_hot" in before-*) features=n06-hot ;; after-*) features=n06-hot-fixed ;; esac
   fi
@@ -474,10 +499,12 @@ fi
 if [ "$first" = 1 ]; then
   export NSH_N01_FIRST=1 NSH_N01_RECOVERY="$first_recovery" NSH_N06_HOT="$n06_hot" PAWKO_TRAVEL_APK_SHA="$(hash "$out/test.apk")"
   export NSH_P09_MANAGEMENT="$management"
+  export NSH_P09_RETAINED="$retained"
   pid=$(adb -s "$NSH_SERIAL" shell pidof "$app" | tr -d '\r')
   python3 -B androidTest/nsh-rust-appview/drive_first.py "$NSH_SERIAL" "$app" "$remote" "$pid" "$PAWKO_RUN_ID" "$cross"
   exit 0
 fi
+export NSH_P09_RETAINED="$retained"
 i=0
 while :; do
   i=$((i+1)); [ "$i" -le 15 ] || { echo 'PAGE_TIMEOUT'; exit 1; }

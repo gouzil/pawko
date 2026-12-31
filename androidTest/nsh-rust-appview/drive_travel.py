@@ -139,6 +139,15 @@ if __name__ == "__main__":
         system_text(row, label, digits)
         row, _, _ = updates(f"type-{label}-{digits}", row, total=total, fixed=fixed, weights=[10, 10, 10])
 
+    if os.environ.get("NSH_P09_RETAINED") == "ordinary":
+        from drive_retained import run
+
+        x, y = d.region(view(row), "成人A weight")
+        d.device("shell", "input", "swipe", str(x), str(y), str(x - 62), str(y), "320")
+        row, _, _ = updates("retained-base-drag", row, total=30000, fixed=0)
+        run(row, "ordinary")
+        raise SystemExit(0)
+
     if os.environ.get("NSH_N06_PROBE") == "1":
         def n06_events(*markers):
             for event in d.events():

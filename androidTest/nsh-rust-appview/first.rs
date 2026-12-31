@@ -18,9 +18,9 @@ mod recovery_probe;
 
 const USER: &str = "synthetic";
 const DEVICE: &str = "device";
-const PAGE: &str = "main-conversation";
+pub(super) const PAGE: &str = "main-conversation";
 const BASE_REQ: &str = "base";
-const REQ: &str = "offline-revision";
+pub(super) const REQ: &str = "offline-revision";
 
 include!("first_adapter.rs");
 mod receipt {
@@ -171,26 +171,10 @@ pub(super) fn open(context: &ComponentContext, base: PathBuf) -> MiniApp {
         let (bundle, state) = prepare_open(context, &base, build, reopen_host(&base));
         return MiniApp::mount(context, bundle, state);
     }
-    let app = context
-        .with_env(|env| {
-            AppView::new(
-                env,
-                context.android_context().as_obj(),
-                SurfaceOptions::default(),
-            )
-        })
-        .unwrap();
-    MiniApp {
-        app,
-        state: None,
-        _health: None,
-        first_context: Some(context.clone()),
-        #[cfg(feature = "n06")]
-        blocked_context: None,
-    }
+    MiniApp::blank(context)
 }
 
-fn prepare_open(
+pub(super) fn prepare_open(
     context: &ComponentContext,
     base: &Path,
     build: u64,
@@ -236,6 +220,24 @@ fn prepare_open(
         "N01_PROTECTED_OPEN build={build} package={sha} activations={activated} starts_before={started} writes={writes} run={RUN_ID}"
     );
     offline::prepare_mount(context, h, start, prepared, trust_dir, build, "protected")
+}
+
+#[cfg(feature = "retained-protected")]
+pub(super) fn retained_head(
+    base: &Path,
+    root: &PublicKey,
+) -> Arc<dyn pawko_personal_shared::experimental_activation::ActivationHead + Send + Sync> {
+    Arc::new(head(base, root))
+}
+
+#[cfg(feature = "retained-protected")]
+pub(super) fn retained_anchor(base: &Path, root: &PublicKey) -> Value {
+    let head = head(base, root);
+    json!({
+        "version": head.pointer().unwrap().0,
+        "publishes": publishes(&head.dir).len(),
+        "tree_sha256": hash(&serde_json::to_vec(&tree_hashes(&head.dir)).unwrap()),
+    })
 }
 
 pub(super) fn control_uninstalled(context: &ComponentContext, action: &str) {

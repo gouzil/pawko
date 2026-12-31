@@ -2,6 +2,10 @@
 
 基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机单列见 [Redmi K30 5G 真机隔离验收](ANDROID_REAL_DEVICE.md)；该轮不改写本页原有模拟器/主机各行的范围。正式包、受保护身份和真实录放尚无证据。
 
+## P09 普通与受保护应用保留数据卸载和原包重装
+
+[普通版实窗](ANDROID_P09_RETAINED_ORDINARY.md) · [普通版轨迹](ANDROID_P09_RETAINED_ORDINARY.trace.txt) · [受保护第二版实窗](ANDROID_P09_RETAINED_PROTECTED.md) · [受保护轨迹](ANDROID_P09_RETAINED_PROTECTED.trace.txt)。两组分别在同一隔离 APK 和宿主安装中完成一次注册注销、原回执核对和一次原包恢复。未批准时注册为零，独立授权前零启动。普通组另拒绝另一份有效签名包。受保护组核对原 Head、下限与原两次启用保持。两组重新授权后各拖动一写，冷开只回读。
+
 ## P09 受保护应用停用与再启用
 
 [Android 实窗、首败与复跑](ANDROID_P09_APP_MANAGEMENT.md) · [脱敏轨迹](ANDROID_P09_APP_MANAGEMENT.trace.txt)。同一隔离安装的受保护 v2 经实际点击停用、重复停用、在途及迟到回调拒绝和换 PID 零启动。显式再启用时仍零业务授权。另行模拟授权、开页后拖动一次一写，再重开只回读。当前包吊销后再启用被拒，安装记录和草稿保留。正式入口、系统许可、卸载及真机未验。

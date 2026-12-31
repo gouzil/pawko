@@ -16,6 +16,8 @@ mod n06_hot;
 mod view_revocation;
 #[cfg(feature="cross")]
 mod cross;
+#[cfg(feature="retained-app")]
+mod retained;
 use std::{rc::Rc, path::PathBuf, sync::{Arc,Mutex}, time::{SystemTime,UNIX_EPOCH}};
 use nsh::{AppView,Bundle,ComponentContext,Components,NativeComponent,SurfaceOptions,jni::{JNIEnv,objects::{GlobalRef,JString}}};
 use nsh_core::JsonValue;
@@ -43,10 +45,12 @@ struct State { h:ExclusiveHost, read:Ticket, write:Ticket, calc:Ticket, start:Ti
     #[cfg(feature="offline")] outer:ComponentContext,
     #[cfg(feature="cross")] barrier:cross::Barrier,
     #[cfg(feature="n06-hot")] hot:n06_hot::Probe,
+    #[cfg(feature="retained-app")] removal:retained::Pending,
 }
 struct MiniApp {app:AppView, state:Option<Arc<Mutex<State>>>, _health:Option<health::HealthMonitor>,
     #[cfg(feature="protected-first")] first_context: Option<ComponentContext>,
     #[cfg(feature="n06")] blocked_context: Option<ComponentContext>,
+    #[cfg(feature="retained-app")] retained:retained::Controller,
 }
 fn approved()->Option<Value> {Some(json!({"network":{"hosts":[],"http":[]},"process":{"execute":[],"exit":false,"env":[]},"fs":{"read":[],"write":[]},"statusBar":false,"clipboard":false,"picker":false,"host":["pawko.split.open","pawko.split.update"],"openUrl":false}))}
 fn storage_dir(context:&ComponentContext)->PathBuf {
@@ -137,6 +141,7 @@ fn setup(context:&ComponentContext)->(Bundle,Arc<Mutex<State>>) {
         #[cfg(feature="offline")] outer:context.clone(),
         #[cfg(feature="cross")] barrier:cross::Barrier::new(),
         #[cfg(feature="n06-hot")] hot:n06_hot::Probe::default(),
+        #[cfg(feature="retained-app")] removal:retained::Pending::default(),
     })))
 }
 impl MiniApp {
@@ -146,6 +151,8 @@ impl MiniApp {
         log::error!("N01_PANIC {} run={RUN_ID}", info.to_string().replace('\n', " "));
     }));
     let base=storage_dir(context);
+    #[cfg(feature="retained-app")]
+    if retained::has_receipt(&base) {return Self::blank(context);}
     #[cfg(feature="protected-first")]
     return first::open(context,base);
     #[cfg(not(feature="protected-first"))]
@@ -172,10 +179,20 @@ impl MiniApp {
         let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),SurfaceOptions::default())).unwrap();
         return Self{app,state:None,_health:None,
             #[cfg(feature="n06")] blocked_context:None,
+            #[cfg(feature="retained-app")] retained:retained::Controller::new(context),
         };
     }
     let (bundle,state)=setup(context);
     Self::mount(context,bundle,state)
+    }
+ }
+ #[cfg(any(feature="protected-first",feature="retained-app"))]
+ fn blank(context:&ComponentContext)->Self {
+    let app=context.with_env(|env|AppView::new(env,context.android_context().as_obj(),SurfaceOptions::default())).unwrap();
+    Self{app,state:None,_health:None,
+        #[cfg(feature="protected-first")] first_context:Some(context.clone()),
+        #[cfg(feature="n06")] blocked_context:None,
+        #[cfg(feature="retained-app")] retained:retained::Controller::new(context),
     }
  }
  fn bind_split(host:&nsh_engine::HostChannel,state:&Arc<Mutex<State>>) {
@@ -194,6 +211,11 @@ impl MiniApp {
             call.reject("unconfirmed");return;
         }
         let update=call.name()=="pawko.split.update";
+        #[cfg(feature="retained-app")]
+        let call=if update && s.removal.armed {
+            retained::hold(&mut s, call);
+            return;
+        } else {call};
         #[cfg(feature="n06-hot")]
         let call=if update && s.hot.armed {
             n06_hot::hold_update(&mut s, call);
@@ -276,6 +298,7 @@ impl MiniApp {
     Self{app,state:Some(state),_health:monitor,
         #[cfg(feature="protected-first")] first_context:None,
         #[cfg(feature="n06")] blocked_context:None,
+        #[cfg(feature="retained-app")] retained:retained::Controller::new(context),
     }
  }
 }
@@ -285,6 +308,10 @@ impl NativeComponent for MiniApp {
  fn set_prop(&mut self,_:&mut JNIEnv<'_>,_name:&str,_value:Option<&JsonValue>){
     #[cfg(feature="offline")]
     if _name=="action" {
+        #[cfg(feature="retained-app")]
+        if let Some(action)=_value.and_then(JsonValue::as_str) {
+            if retained::control(self, action) {return;}
+        }
         #[cfg(feature="protected-management")]
         if let (Some(state),Some(action))=(&self.state,_value.and_then(JsonValue::as_str)) {
             if first::management::live_control(&self.app, state, action) { return; }

@@ -308,6 +308,8 @@ pub(super) fn prepare_mount(
         outer: context.clone(),
         #[cfg(feature = "n06-hot")]
         hot: n06_hot::Probe::default(),
+        #[cfg(feature = "retained-app")]
+        removal: retained::Pending::default(),
     };
     (bundle, Arc::new(Mutex::new(state)))
 }
