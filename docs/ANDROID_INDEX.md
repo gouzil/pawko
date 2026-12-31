@@ -11,8 +11,11 @@
 | `NSH_SERIAL=emulator-5598 sh tools/nsh-native-p08-dual.sh native-index` | 专属只读 Android 15 arm64 AVD 上 13 项相册、2 项信任及 2 项个人共享测试通过。原生测试 ELF 依赖树无 JNI。 |
 | `NSH_SERIAL=emulator-5598 NSH_N05_PROBE=durable sh tools/nsh-native-p08-dual.sh window-voice` | [N05 历史回执](ANDROID_N05_COPY_HISTORY.md)三案通过，各复制一次，确认 2 条、待核实 1 条。丢回执后 PID `4931 → 5548 → 6343`，确认未落盘案 `6826 → 7452`。APK 摘要 `ca0d91f9c475dd5d5da0c07930c947b8e7c1766d82c4a6679dc8bcb58dbafb69`。 |
 | [离线现签及 travel 入口](ANDROID_N01_N02_SIGNED.md#离线复跑) | 同一 APK 的两版分账实窗通过。300 元、零车费，升级后显式应用 120／120／60 元。PID `9112 → 9366` 重开保持 12 写。APK 摘要 `dd3e2855227a04b6e996440edd582defa6841b8ac35677c293831551dde2b7e0`。 |
+| `NSH_SERIAL=emulator-5598 sh tools/nsh-native-p08-dual.sh window-voice` | 在整合提交 `052dd0de1c5a74c109cbf9ea69cb33ad1ecc8ff0` 上复跑完整 P06 实窗，退出 0，无首败。14 案 100 次状态快照、8 案重开、6 案冷开通过；相册语音回归导出一次，2 张封面、947 字节。耗时 22 分 37 秒（含离线构建）。APK 摘要 `f3c99f645c7d9466bca1b53b0c21e6b329806120e680b60f6b32d31076fb6386`。 |
 
 两份测试 APK 均通过 v2／v3 验签、零申请权限及官方 DEX 和 Rust 原生库比对。使用固定输入及官方 NSH Android SDK 0.11.1。宿主 `rust-objcopy` 缺少 `libLLVM.dylib` 的剥离告警仍在，NDK 剥离和实窗运行通过。测试包、临时目录和本轮专属实例已回收。历史真机记录单列，本轮未运行真机、正式应用、模型或 Mac 窗口。
+
+上述完整实窗复跑在 2026-12-31 的 Android 15/API 35 arm64 专属只读 AVD 上完成，核心 `023bf6d5f7fb21a6cf46738145be2a1f23364a6a`、NSH `9b9260cd8ce04e797729e424c6188f79715bce85`。本轮未验项：真机、正式包、真实模型和 Mac 实窗未运行；测试包、临时目录与本轮只读实例已清理。
 
 基线为本分支 `59894b7`。本次在 Android 15/API 35 arm64 专属 AVD 补跑了 [16 项原生测试、APK 与进程检查](ANDROID_INDEX.trace.txt)。其余按历史实测轮标识，后文的版本是各自固定输入。没有把多轮通过拼成某一版产品整体验收。平台为模拟器，配对、授权、身份、音频事件与数据均用实验夹具。真实手机单列见 [Redmi K30 5G 真机隔离验收](ANDROID_REAL_DEVICE.md)；该轮不改写本页原有模拟器/主机各行的范围。正式包、受保护身份和真实录放尚无证据。
 
