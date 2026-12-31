@@ -4,12 +4,12 @@ Pawko 在本地处理旅行相册和清单。Rust 实现业务和权限边界，
 
 ## 离线构建与测试
 
-安装 Rust stable、make 和 C 编译器。Cargo 需要预先缓存锁定依赖。
+安装 Rust stable、just 和 C 编译器。Cargo 需要预先缓存锁定依赖。
 
 ```sh
-make native
-make native-test
-make native-example
+just native
+just native-test
+just native-example
 cargo test --offline --locked --manifest-path personal/shared/Cargo.toml
 cargo test --offline --locked --manifest-path personal/shared/Cargo.toml --features experimental-build-activation
 ```

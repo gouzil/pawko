@@ -2,11 +2,11 @@
 
 ## Android 分支整合 `09849b5`
 
-2026-12-31 在 `a849cfd` 上整合 `09849b529d8a2838f6d2212f77a3c701c244fc55`。沿用其原生 Makefile 和模型启动器，移除旧 Java 宿主、JNI 桥及对应专用测试。以下历史证据保留原轮次和入口名。当前 Android 测试使用 `tools/nsh-native-p08-dual.sh` 和 `tools/nsh-android-signed-appview-test.sh`。原独立策略探针的撤权用例已移入 `native-index`，仍使用相同的策略源码。
+2026-12-31 在 `a849cfd` 上整合 `09849b529d8a2838f6d2212f77a3c701c244fc55`。沿用其原生 justfile 和模型启动器，移除旧 Java 宿主、JNI 桥及对应专用测试。以下历史证据保留原轮次和入口名。当前 Android 测试使用 `tools/nsh-native-p08-dual.sh` 和 `tools/nsh-android-signed-appview-test.sh`。原独立策略探针的撤权用例已移入 `native-index`，仍使用相同的策略源码。
 
 | 入口 | 本轮结果 |
 | --- | --- |
-| `make native native-test` | 合入后的相册库离线构建成功，178 个库测试、7 个集成测试和 4 个文档测试通过。 |
+| `make native native-test`（迁移前入口；当前为 `just native native-test`） | 合入后的相册库离线构建成功，178 个库测试、7 个集成测试和 4 个文档测试通过。 |
 | `cargo test --offline --locked --manifest-path personal/shared/Cargo.toml`，另加 `--features experimental-build-activation` 复跑 | 默认和实验配置各通过 23 项，6 项按原设置忽略。首轮全禁网络的沙盒阻止两个跨进程测试绑定 Unix 套接字，退出 101。保留 IP 拒绝并允许本机 Unix 套接字后通过。 |
 | `NSH_SERIAL=emulator-5598 sh tools/nsh-native-p08-dual.sh native-index` | 专属只读 Android 15 arm64 AVD 上 13 项相册、2 项信任及 2 项个人共享测试通过。原生测试 ELF 依赖树无 JNI。 |
 | `NSH_SERIAL=emulator-5598 NSH_N05_PROBE=durable sh tools/nsh-native-p08-dual.sh window-voice` | [N05 历史回执](ANDROID_N05_COPY_HISTORY.md)三案通过，各复制一次，确认 2 条、待核实 1 条。丢回执后 PID `4931 → 5548 → 6343`，确认未落盘案 `6826 → 7452`。APK 摘要 `ca0d91f9c475dd5d5da0c07930c947b8e7c1766d82c4a6679dc8bcb58dbafb69`。 |
