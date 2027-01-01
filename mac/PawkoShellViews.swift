@@ -356,7 +356,7 @@ final class PawkoNavView: NSView {
         profileRow.spacing = 8
         profileRow.edgeInsets = NSEdgeInsets(top: 9, left: 5, bottom: 0, right: 0)
         profileRow.translatesAutoresizingMaskIntoConstraints = false
-        let avatar = PawkoCatAvatarView(size: 26)
+        let avatar = PawkoUserAvatarView(size: 26)
         let name = pawkoLabel("我的", font: .systemFont(ofSize: 13, weight: .semibold), color: PawkoTheme.ink)
         let gear = PawkoIconView(symbol: "gearshape", size: 15, tint: PawkoTheme.sub)
         profileRow.addArrangedSubview(avatar)

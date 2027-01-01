@@ -24,6 +24,7 @@ enum PawkoTheme {
     static let hover = NSColor(pawkoHex: 0xffffff, alpha: 0x12 / 255)
     static let hot = NSColor(pawkoHex: 0xffae72)
     static let accent = NSColor(pawkoHex: 0xff9b55)
+    static let brand = NSColor(pawkoHex: 0xef6e2d)
     static let key = NSColor(pawkoHex: 0x2b180b)
     static let green = NSColor(pawkoHex: 0x60d5a0)
     static let danger = NSColor(pawkoHex: 0xff837e)
@@ -90,6 +91,157 @@ final class PawkoIconView: NSView {
     required init?(coder: NSCoder) { nil }
 }
 
+private struct PawkoSVGPathParser {
+    private let chars: [Character]
+    private var index = 0
+    private var current = CGPoint.zero
+    private var subpathStart = CGPoint.zero
+    private var lastControl: CGPoint?
+    private var lastCommand: Character?
+
+    init(_ d: String) {
+        chars = Array(d)
+    }
+
+    mutating func path() -> NSBezierPath {
+        let path = NSBezierPath()
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        var command: Character?
+        while true {
+            skipSeparators()
+            guard index < chars.count else { break }
+            if chars[index].isLetter {
+                command = chars[index]
+                index += 1
+            }
+            guard let cmd = command else { break }
+            switch cmd {
+            case "M", "m":
+                guard let x = readNumber(), let y = readNumber() else { return path }
+                let point = makePoint(x, y, relative: cmd == "m")
+                path.move(to: point)
+                current = point
+                subpathStart = point
+                lastControl = nil
+                lastCommand = cmd
+                command = cmd == "m" ? "l" : "L"
+            case "L", "l":
+                guard let x = readNumber(), let y = readNumber() else { return path }
+                let point = makePoint(x, y, relative: cmd == "l")
+                path.line(to: point)
+                current = point
+                lastControl = nil
+                lastCommand = cmd
+            case "C", "c":
+                guard let x1 = readNumber(), let y1 = readNumber(),
+                      let x2 = readNumber(), let y2 = readNumber(),
+                      let x = readNumber(), let y = readNumber() else { return path }
+                let first = makePoint(x1, y1, relative: cmd == "c")
+                let second = makePoint(x2, y2, relative: cmd == "c")
+                let point = makePoint(x, y, relative: cmd == "c")
+                path.curve(to: point, controlPoint1: first, controlPoint2: second)
+                current = point
+                lastControl = second
+                lastCommand = cmd
+            case "Q", "q":
+                guard let cx = readNumber(), let cy = readNumber(),
+                      let x = readNumber(), let y = readNumber() else { return path }
+                let control = makePoint(cx, cy, relative: cmd == "q")
+                let point = makePoint(x, y, relative: cmd == "q")
+                addQuadratic(to: point, control: control, in: path)
+                lastControl = control
+                lastCommand = cmd
+            case "T", "t":
+                guard let x = readNumber(), let y = readNumber() else { return path }
+                let control: CGPoint
+                if let last = lastControl, let previous = lastCommand, "QqTt".contains(previous) {
+                    control = CGPoint(x: 2 * current.x - last.x, y: 2 * current.y - last.y)
+                } else {
+                    control = current
+                }
+                let point = makePoint(x, y, relative: cmd == "t")
+                addQuadratic(to: point, control: control, in: path)
+                lastControl = control
+                lastCommand = cmd
+            case "Z", "z":
+                path.close()
+                current = subpathStart
+                lastControl = nil
+                lastCommand = cmd
+                command = nil
+            default:
+                return path
+            }
+        }
+        return path
+    }
+
+    private mutating func skipSeparators() {
+        while index < chars.count, chars[index] == " " || chars[index] == "," || chars[index] == "\n" || chars[index] == "\t" || chars[index] == "\r" {
+            index += 1
+        }
+    }
+
+    private mutating func readNumber() -> CGFloat? {
+        skipSeparators()
+        guard index < chars.count else { return nil }
+        let start = index
+        if chars[index] == "+" || chars[index] == "-" {
+            index += 1
+        }
+        var sawDigit = false
+        while index < chars.count, chars[index].isNumber {
+            sawDigit = true
+            index += 1
+        }
+        if index < chars.count, chars[index] == "." {
+            index += 1
+            while index < chars.count, chars[index].isNumber {
+                sawDigit = true
+                index += 1
+            }
+        }
+        guard sawDigit else { return nil }
+        return CGFloat(Double(String(chars[start..<index])) ?? 0)
+    }
+
+    private func makePoint(_ x: CGFloat, _ y: CGFloat, relative: Bool) -> CGPoint {
+        relative ? CGPoint(x: current.x + x, y: current.y + y) : CGPoint(x: x, y: y)
+    }
+
+    private mutating func addQuadratic(to point: CGPoint, control: CGPoint, in path: NSBezierPath) {
+        let first = CGPoint(x: current.x + 2 * (control.x - current.x) / 3,
+                            y: current.y + 2 * (control.y - current.y) / 3)
+        let second = CGPoint(x: point.x + 2 * (control.x - point.x) / 3,
+                             y: point.y + 2 * (control.y - point.y) / 3)
+        path.curve(to: point, controlPoint1: first, controlPoint2: second)
+        current = point
+    }
+}
+
+private enum PawkoCatArt {
+    static let tail = "M262 305C308 288 268 232 314 215c22-8 29 18 12 26-14 7 6 50-28 74"
+    static let tailMarks = "m294 255 23 3m-23 12 21 5"
+    static let body = "M131 346C126 299 147 241 205 241 265 243 297 279 287 348"
+    static let belly = "M165 343q4-68 44-64t49 64"
+    static let scarfLeft = "M162 269q-36 5-58 25l14-1-3 14q38-13 53-31"
+    static let scarf = "M142 245q55 28 126-4l-4 23q-39 30-113 4Z"
+    static let scarfStitch = "m172 265 6 5m55-2 6-6"
+    static let head = "M129 205c1-15-1-48 9-55 8-6 30 11 43 23q23-6 49 0c17-19 35-31 43-27 9 5 11 40 10 59 20 44-18 63-74 64-66 2-99-20-80-64Z"
+    static let innerEars = "m140 187 1-22q2-5 21 13m86 0q17-20 20-18l4 25"
+    static let forehead = "M190 174q7 17 13 0m6 0q8 21 16 1"
+    static let innerWhiskers = "M124 221l16 7m-13 5 14 4m146-17-15 7m12 6-13 3"
+    static let muzzle = "M142 248c8-18 34-10 48-22q17-12 30 0c18 14 36 0 50 21-19 26-100 28-128 1"
+    static let nose = "M200 221q6-5 12 0l-6 6Z"
+    static let mouth = "M205 226q-7 12-14 3m14-3q9 12 15 2"
+    static let outerWhiskers = "m135 228-22-6m21 14-24 4m170-13 21-8m-21 16 23 4"
+    static let arm = "M153 286q-5 21-23 8c-13-6-30-26-33-43-4-24 30-24 33-3l3 11"
+    static let pawPad = "M98 256c-6-22 9-23 16-23 10-1 16 7 16 17-1 14-29 14-32 6"
+    static let pawOutline = "M98 254c-4-22 11-22 16-22 10 0 16 8 16 17"
+    static let bodyLine = "M243 289q-3 18 22 19"
+}
+
 final class PawkoCatAvatarView: NSView {
     init(size: CGFloat = 30) {
         super.init(frame: .zero)
@@ -102,111 +254,111 @@ final class PawkoCatAvatarView: NSView {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        let rect = bounds.insetBy(dx: 0.5, dy: 0.5)
-        let background = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.28, yRadius: rect.width * 0.28)
-        NSGraphicsContext.saveGraphicsState()
+        guard let context = NSGraphicsContext.current else { return }
+        let cg = context.cgContext
+        let outline = NSColor(pawkoHex: 0x452a1e)
+        let ink = NSColor(pawkoHex: 0x3b291e)
+        cg.saveGState()
+        cg.translateBy(x: 0, y: bounds.height)
+        cg.scaleBy(x: bounds.width / 35, y: -bounds.height / 35)
+
+        let background = NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: 35, height: 35), xRadius: 13, yRadius: 13)
+        NSColor(pawkoHex: 0xffdda5).setFill()
+        background.fill()
         background.addClip()
-        if let gradient = NSGradient(starting: PawkoTheme.hot, ending: PawkoTheme.accent) {
-            gradient.draw(in: background, angle: -55)
-        } else {
-            PawkoTheme.hot.setFill()
-            background.fill()
+
+        let scale: CGFloat = 35 / 206
+        cg.translateBy(x: 0, y: (35 - 165 * scale) / 2)
+        cg.scaleBy(x: scale, y: scale)
+        cg.translateBy(x: -112, y: -151)
+        cg.translateBy(x: 13, y: 20)
+
+        func makePath(_ d: String) -> NSBezierPath {
+            var parser = PawkoSVGPathParser(d)
+            return parser.path()
+        }
+        func fill(_ d: String, _ color: NSColor) {
+            color.setFill()
+            makePath(d).fill()
+        }
+        func stroke(_ d: String, _ color: NSColor, _ width: CGFloat) {
+            let path = makePath(d)
+            path.lineWidth = width
+            color.setStroke()
+            path.stroke()
+        }
+        func paint(_ d: String, _ color: NSColor, _ width: CGFloat = 3.4) {
+            let path = makePath(d)
+            path.lineWidth = width
+            color.setFill()
+            path.fill()
+            outline.setStroke()
+            path.stroke()
         }
 
-        let earLeft = NSBezierPath()
-        earLeft.move(to: NSPoint(x: rect.minX + rect.width * 0.18, y: rect.maxY - rect.height * 0.30))
-        earLeft.line(to: NSPoint(x: rect.minX + rect.width * 0.28, y: rect.maxY - rect.height * 0.04))
-        earLeft.line(to: NSPoint(x: rect.minX + rect.width * 0.43, y: rect.maxY - rect.height * 0.25))
-        earLeft.close()
-        let earRight = NSBezierPath()
-        earRight.move(to: NSPoint(x: rect.maxX - rect.width * 0.18, y: rect.maxY - rect.height * 0.30))
-        earRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.28, y: rect.maxY - rect.height * 0.04))
-        earRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.43, y: rect.maxY - rect.height * 0.25))
-        earRight.close()
-        PawkoTheme.accent.setFill()
-        earLeft.fill()
-        earRight.fill()
+        paint(PawkoCatArt.tail, NSColor(pawkoHex: 0xf38a37))
+        stroke(PawkoCatArt.tailMarks, NSColor(pawkoHex: 0xb34c23), 6)
+        paint(PawkoCatArt.body, NSColor(pawkoHex: 0xf99238))
+        fill(PawkoCatArt.belly, NSColor(pawkoHex: 0xffeccc))
+        paint(PawkoCatArt.scarfLeft, NSColor(pawkoHex: 0x5a8bb9))
+        paint(PawkoCatArt.scarf, NSColor(pawkoHex: 0x538ac0))
+        stroke(PawkoCatArt.scarfStitch, NSColor(pawkoHex: 0xf6e8c9), 4)
 
-        let innerEarLeft = NSBezierPath()
-        innerEarLeft.move(to: NSPoint(x: rect.minX + rect.width * 0.24, y: rect.maxY - rect.height * 0.24))
-        innerEarLeft.line(to: NSPoint(x: rect.minX + rect.width * 0.28, y: rect.maxY - rect.height * 0.11))
-        innerEarLeft.line(to: NSPoint(x: rect.minX + rect.width * 0.36, y: rect.maxY - rect.height * 0.23))
-        innerEarLeft.close()
-        let innerEarRight = NSBezierPath()
-        innerEarRight.move(to: NSPoint(x: rect.maxX - rect.width * 0.24, y: rect.maxY - rect.height * 0.24))
-        innerEarRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.28, y: rect.maxY - rect.height * 0.11))
-        innerEarRight.line(to: NSPoint(x: rect.maxX - rect.width * 0.36, y: rect.maxY - rect.height * 0.23))
-        innerEarRight.close()
-        let innerEarColor = PawkoTheme.ink.blended(withFraction: 0.55, of: PawkoTheme.hot) ?? PawkoTheme.hot
-        innerEarColor.setFill()
-        innerEarLeft.fill()
-        innerEarRight.fill()
+        cg.saveGState()
+        cg.translateBy(x: 206, y: 217)
+        cg.rotate(by: -6 * CGFloat.pi / 180)
+        cg.translateBy(x: -206, y: -217)
+        paint(PawkoCatArt.head, NSColor(pawkoHex: 0xff9a41))
+        paint(PawkoCatArt.innerEars, NSColor(pawkoHex: 0xffba88), 2.3)
+        fill(PawkoCatArt.forehead, NSColor(pawkoHex: 0xcb5e2c))
+        stroke(PawkoCatArt.innerWhiskers, NSColor(pawkoHex: 0xb85625), 4.5)
+        fill(PawkoCatArt.muzzle, NSColor(pawkoHex: 0xfff1cd))
+        ink.setFill()
+        NSBezierPath(ovalIn: NSRect(x: 168 - 5.2, y: 216 - 7.8, width: 10.4, height: 15.6)).fill()
+        NSBezierPath(ovalIn: NSRect(x: 243 - 5.2, y: 216 - 7.8, width: 10.4, height: 15.6)).fill()
+        fill(PawkoCatArt.nose, ink)
+        stroke(PawkoCatArt.mouth, outline, 2.5)
+        PawkoTheme.brand.setFill()
+        NSBezierPath(ovalIn: NSRect(x: 158 - 10.5, y: 231 - 5.5, width: 21, height: 11)).fill()
+        NSBezierPath(ovalIn: NSRect(x: 251 - 10.5, y: 231 - 5.5, width: 21, height: 11)).fill()
+        stroke(PawkoCatArt.outerWhiskers, outline, 2.3)
+        cg.restoreGState()
 
-        let faceRect = NSRect(x: rect.minX + rect.width * 0.19, y: rect.minY + rect.height * 0.14,
-                              width: rect.width * 0.62, height: rect.height * 0.58)
-        let face = NSBezierPath(ovalIn: faceRect)
-        let faceColor = PawkoTheme.ink.blended(withFraction: 0.14, of: PawkoTheme.hot) ?? PawkoTheme.ink
-        faceColor.setFill()
-        face.fill()
-
-        let eyeColor = PawkoTheme.key
-        eyeColor.setFill()
-        let eyeLeft = NSRect(x: faceRect.minX + faceRect.width * 0.23, y: faceRect.midY + faceRect.height * 0.04,
-                             width: max(2, rect.width * 0.075), height: max(2.5, rect.height * 0.11))
-        let eyeRight = NSRect(x: faceRect.maxX - faceRect.width * 0.30, y: faceRect.midY + faceRect.height * 0.04,
-                              width: max(2, rect.width * 0.075), height: max(2.5, rect.height * 0.11))
-        NSBezierPath(ovalIn: eyeLeft).fill()
-        NSBezierPath(ovalIn: eyeRight).fill()
-        NSColor.white.withAlphaComponent(0.85).setFill()
-        NSBezierPath(ovalIn: NSRect(x: eyeLeft.minX + eyeLeft.width * 0.25, y: eyeLeft.minY + eyeLeft.height * 0.58,
-                                    width: max(0.7, eyeLeft.width * 0.28), height: max(0.7, eyeLeft.height * 0.28))).fill()
-        NSBezierPath(ovalIn: NSRect(x: eyeRight.minX + eyeRight.width * 0.25, y: eyeRight.minY + eyeRight.height * 0.58,
-                                    width: max(0.7, eyeRight.width * 0.28), height: max(0.7, eyeRight.height * 0.28))).fill()
-
-        let nose = NSBezierPath()
-        nose.move(to: NSPoint(x: rect.midX - rect.width * 0.055, y: faceRect.midY - faceRect.height * 0.02))
-        nose.line(to: NSPoint(x: rect.midX + rect.width * 0.055, y: faceRect.midY - faceRect.height * 0.02))
-        nose.line(to: NSPoint(x: rect.midX, y: faceRect.midY - faceRect.height * 0.12))
-        nose.close()
-        PawkoTheme.danger.setFill()
-        nose.fill()
-
-        let whiskerColor = PawkoTheme.key.withAlphaComponent(0.72)
-        let whisker = NSBezierPath()
-        let leftBase = faceRect.minX + faceRect.width * 0.04
-        let rightBase = faceRect.maxX - faceRect.width * 0.04
-        let whiskerY = faceRect.midY - faceRect.height * 0.02
-        for (index, offset) in [CGFloat(0.11), 0.02, -0.07].enumerated() {
-            let outerY = whiskerY + offset
-            let innerY = outerY + (index == 1 ? 0 : (index == 0 ? 0.05 : -0.04)) * faceRect.height
-            whisker.move(to: NSPoint(x: leftBase, y: innerY))
-            whisker.line(to: NSPoint(x: rect.minX + rect.width * 0.055, y: outerY))
-            whisker.move(to: NSPoint(x: rightBase, y: innerY))
-            whisker.line(to: NSPoint(x: rect.maxX - rect.width * 0.055, y: outerY))
-        }
-        whisker.lineWidth = max(0.8, rect.width * 0.025)
-        whisker.lineCapStyle = .round
-        whiskerColor.setStroke()
-        whisker.stroke()
-
-        let mouth = NSBezierPath()
-        let mouthCenter = NSPoint(x: faceRect.midX, y: faceRect.midY - faceRect.height * 0.12)
-        let leftCorner = NSPoint(x: faceRect.midX - faceRect.width * 0.16, y: faceRect.midY - faceRect.height * 0.05)
-        let rightCorner = NSPoint(x: faceRect.midX + faceRect.width * 0.16, y: faceRect.midY - faceRect.height * 0.05)
-        mouth.move(to: mouthCenter)
-        mouth.curve(to: leftCorner,
-                    controlPoint1: NSPoint(x: mouthCenter.x - faceRect.width * 0.04, y: mouthCenter.y - faceRect.height * 0.07),
-                    controlPoint2: NSPoint(x: leftCorner.x + faceRect.width * 0.04, y: leftCorner.y - faceRect.height * 0.06))
-        mouth.move(to: mouthCenter)
-        mouth.curve(to: rightCorner,
-                    controlPoint1: NSPoint(x: mouthCenter.x + faceRect.width * 0.04, y: mouthCenter.y - faceRect.height * 0.07),
-                    controlPoint2: NSPoint(x: rightCorner.x - faceRect.width * 0.04, y: rightCorner.y - faceRect.height * 0.06))
-        mouth.lineWidth = max(1.0, rect.width * 0.045)
-        mouth.lineCapStyle = .round
-        eyeColor.setStroke()
-        mouth.stroke()
-        NSGraphicsContext.restoreGraphicsState()
+        paint(PawkoCatArt.arm, NSColor(pawkoHex: 0xff9942))
+        fill(PawkoCatArt.pawPad, NSColor(pawkoHex: 0xffe9c2))
+        stroke(PawkoCatArt.pawOutline, outline, 3.4)
+        NSColor(pawkoHex: 0xe77d54).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 107 - 2.5, y: 244 - 2.5, width: 5, height: 5)).fill()
+        NSBezierPath(ovalIn: NSRect(x: 114 - 2.7, y: 241 - 2.7, width: 5.4, height: 5.4)).fill()
+        NSBezierPath(ovalIn: NSRect(x: 121 - 2.5, y: 244 - 2.5, width: 5, height: 5)).fill()
+        NSBezierPath(ovalIn: NSRect(x: 115 - 6, y: 251 - 5, width: 12, height: 10)).fill()
+        stroke(PawkoCatArt.bodyLine, outline, 3.4)
+        cg.restoreGState()
     }
+}
+
+final class PawkoUserAvatarView: NSView {
+    init(size: CGFloat = 26) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.backgroundColor = PawkoTheme.hover.cgColor
+        layer?.borderWidth = 1
+        layer?.borderColor = PawkoTheme.line.cgColor
+        layer?.cornerRadius = size / 2
+        layer?.masksToBounds = true
+        let icon = PawkoIconView(symbol: "person.fill", size: size * 0.52, tint: PawkoTheme.sub)
+        addSubview(icon)
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: size),
+            heightAnchor.constraint(equalToConstant: size),
+            icon.centerXAnchor.constraint(equalTo: centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: centerYAnchor)
+        ])
+        setAccessibilityLabel("用户头像占位")
+    }
+
+    required init?(coder: NSCoder) { nil }
 }
 
 final class PawkoWaveformView: NSView {

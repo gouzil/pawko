@@ -83,3 +83,7 @@ build-pawko-companion: build-libdesktop-state build-libpawko-nsh-macos-host
 mac-shell-test: build-pawko-main-test build-pawko-companion-test
     python3 tools/test-mac-shell.py build/PawkoMainTest
     python3 tools/test-mac-shell.py build/PawkoCompanionTest --companion
+    test -n "$NSH_BIN" || { echo 'NSH_BIN is required for shared page tests'; exit 2; }
+    "$NSH_BIN" test --offline shared/album-ui
+    "$NSH_BIN" test --offline shared/task-ui
+    "$NSH_BIN" test --offline shared/conversation-ui

@@ -829,24 +829,51 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         case "test-show-c": showCompanion()
         case "test-hide-c": hideCompanion()
         case "test-voice-state": emit("test-report", "\(voice.mode.rawValue)|\(voice.elapsed)|\(waitingCount)|\(cards.count)|\(generation)")
+        #if PAWKO_NSH
+        case "test-nsh-pages":
+            var tasks = 0, detail = 0, chat = 0, album = 0
+            #if PAWKO_NSH_TASKS
+            if tasksId != 0, tasksSeen(tasksId), tasksContainer?.window != nil { tasks = 1 }
+            if detailTasksId != 0, tasksSeen(detailTasksId), detailTasksContainer?.window != nil { detail = 1 }
+            #endif
+            #if PAWKO_NSH_CHAT
+            if chatId != 0, chatSeen(chatId), chatContainer?.window != nil { chat = 1 }
+            #endif
+            if nshId != 0, nshSeen(nshId), nshContainer?.window != nil { album = 1 }
+            emit("test-report", "tasks:\(tasks)|detail:\(detail)|chat:\(chat)|album:\(album)|fallback:\(forceShellFallback ? 1 : 0)")
+        #endif
         case "test-avatar-state":
-            func scan(_ view: NSView) -> (Int, Int) {
+            func scan(_ view: NSView) -> (Int, Int, Int) {
                 var cats = view is PawkoCatAvatarView ? 1 : 0
+                var users = view is PawkoUserAvatarView ? 1 : 0
                 var placeholders = (view as? NSTextField)?.stringValue == "我" ? 1 : 0
                 for child in view.subviews {
                     let result = scan(child)
                     cats += result.0
-                    placeholders += result.1
+                    users += result.1
+                    placeholders += result.2
                 }
-                return (cats, placeholders)
+                return (cats, users, placeholders)
             }
-            var cats = 0, placeholders = 0
+            func profileState(_ view: NSView) -> Bool? {
+                if let button = view as? PawkoButton, button.accessibilityLabel() == "我的" {
+                    let result = scan(button)
+                    return result.0 == 0 && result.1 == 1
+                }
+                for child in view.subviews {
+                    if let found = profileState(child) { return found }
+                }
+                return nil
+            }
+            var cats = 0, users = 0, placeholders = 0
             for root in [window.contentView, menuPanel.contentView, companionPanel.contentView].compactMap({ $0 }) {
                 let result = scan(root)
                 cats += result.0
-                placeholders += result.1
+                users += result.1
+                placeholders += result.2
             }
-            emit("test-report", "\(cats)|\(placeholders)")
+            let profileOK = window.contentView.flatMap(profileState) == true
+            emit("test-report", "\(cats)|\(users)|\(placeholders)|\(profileOK ? 1 : 0)")
         case "test-bordered-buttons":
             func borderedCount(_ view: NSView) -> Int {
                 if view.isHidden { return 0 }

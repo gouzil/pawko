@@ -14,7 +14,7 @@ just window-test
 just native-test
 ```
 
-`just mac-shell-test` 使用合成任务、合成渐变封面、合成 `fixture-device` 和本地窗口，不调用模型、麦克风、网络或真实账号；`--shots` 只在显式传入时调用系统窗口截图。`window-test` 使用受控窗口检查系统取窗授权与单次使用边界。`native-test` 跑共享相册 Rust 库测试。
+`just mac-shell-test` 使用合成任务、合成渐变封面、合成 `fixture-device` 和本地窗口，不调用模型、麦克风、网络或真实账号；它还会运行 `shared/album-ui`、`shared/task-ui`、`shared/conversation-ui` 的 NSH 页面测试。`--shots` 只在显式传入时调用系统窗口截图。`window-test` 使用受控窗口检查系统取窗授权与单次使用边界。`native-test` 跑共享相册 Rust 库测试。
 
 本轮定向断言覆盖：
 
@@ -22,14 +22,17 @@ just native-test
 - A 菜单选中项使用首页 `page 0`，徽标计数与任务分组都从同一个 `taskGroup` 判定。
 - 发布态默认语音为 `off`、计时为空、设备列表和在线数不显示；测试同时检查产品源码不含 `01:23`、`MacBook Pro`、`Redmi K30`、`Mac mini`、`2 台在线` 等编造值。
 - 壳层回退任务行/详情/封面实际应用 13px 任务字、20px 照片字、53px 行高和 11px 封面圆角。
-- 品牌与个人入口共 4 个 `PawkoCatAvatarView`，个人入口不再出现字面“我”占位；壳层可见视图没有带边框的 `NSButton`。
-- 顶部图标按钮使用 29pt 圆形 `soft` 胶囊，按下切换到 `sel`；语音空闲使用 16px 圆角胶囊；共享相册、任务和会话按钮具备选中/hover/active 样式。
+- A/B/C 共 3 个品牌 `PawkoCatAvatarView`；B 左下个人入口是中性 `PawkoUserAvatarView`（灰色圆底加人形图标），不是品牌猫、不是字面“我”占位；壳层可见视图没有带边框的 `NSButton`。
+- 顶部图标按钮使用 29pt 圆形 `soft` 胶囊，按下切换到 `sel`；语音空闲使用 16px 圆角胶囊；共享相册、任务和会话按钮具备选中/hover/active 样式，NSH 组件测试覆盖选中、hover、禁用与按下意图。
+- 任务页与会话页实拍通过真实 NSH 页面采集，并由 `test-nsh-pages` 断言 `tasksSeen`/`detailTasksSeen`/`chatSeen` 且容器已挂载，回退标记为 0。
 
 ## 主题
 
 共享主题文件 `shared/theme/mac.json` 提供 NSH 的深色令牌：`#202021` 纸面、`#242426` 主区、`#19191bd9` 侧栏、`#ffae72` 高亮、`#ff9b55` 主操作、`#60d5a0` 成功状态。Swift 壳层 `mac/PawkoTheme.swift` 提供品牌 19px、导航与任务标题 13px、照片标题 20px、任务行 53px、封面圆角 11px。
 
-猫头像由 `PawkoCatAvatarView` 用代码绘制：渐变橙色圆角底、双耳与内耳、奶油色脸、眼睛高光、胡须和微笑嘴；B 左栏品牌、A/C 顶部品牌和 B 左下个人入口都使用同一头像。壳层顶部图标按钮使用圆形 `soft` 胶囊和 `hover`/按下 `sel` 状态；语音空闲显示带灰色波形与“语音空闲”的 16px 圆角胶囊，主操作按钮保留橙色 `accent`/`hover`/按下加深。
+猫头像由 `PawkoCatAvatarView` 用代码绘制，几何与配色对齐 Android `shell-art.ts` 的 `drawBrandFace` / `FACE_PATHS`：双耳带粉色内耳、额头纹、深色眼鼻、奶油色口鼻、胡须、腮红、蓝围巾、左爪肉垫、身体与尾巴，背景为 35×35、13px 圆角的 `#ffdda5`。B 左栏品牌、A/C 顶部品牌都使用同一品牌猫；B 左下个人入口改用 `PawkoUserAvatarView`，不暗示已登录真实账户。壳层顶部图标按钮使用圆形 `soft` 胶囊和 `hover`/按下 `sel` 状态；语音空闲显示带灰色波形与“语音空闲”的 16px 圆角胶囊，主操作按钮保留橙色 `accent`/`hover`/按下加深。
+
+Mac 壳只有深色：`mac/Main.swift` 固定 `.darkAqua`，`mac/nsh-host/lib.rs`、`tasks.rs`、`conversation.rs` 的 `AppView` 固定 `Appearance::Dark`。`shared/theme/mac.json` 的 `light` 与 `dark` 是同一套深色令牌的镜像（NSH theme override 需要该结构），共享页颜色按深色壳硬编码，浅色未接线；当前不声明支持浅色主题。
 
 这些字体、行高和圆角继续接入壳层自己渲染的回退元素：任务列表回退按钮、详情标题、封面图。`shared/task-ui`、`shared/album-ui`、`shared/conversation-ui` 的整体排版、行高和内容结构仍由共享页面自身决定，属于第二阶段；本轮只把共享页面的裸控件补成有底色、圆角、选中/hover/active 态的卡片、缩略图块和会话胶囊，不改行为、不加演示数据。共享相册页保留宿主拥有确认动作时的重复按钮抑制。
 
@@ -46,6 +49,6 @@ just native-test
 
 ## 边界
 
-本轮只补正式壳层、壳层必需的共享主题、头像/按钮样式和相册确认去重，没有重做 `shared/task-ui`、`shared/conversation-ui`、`shared/album-ui` 的整体视觉，也没有改个人生成页。设计图中任务卡图标/副标题/单项暂停、消息气泡与消息头像、相册真实照片缩略图/封面叠字/缩略图勾选徽标仍由共享页面后续实现；当前相册缩略图块是带编号的占位块，选中态用橙边和勾表示。
+本轮只补正式壳层、壳层必需的共享主题、头像/按钮样式和相册确认去重，没有重做 `shared/task-ui`、`shared/conversation-ui`、`shared/album-ui` 的整体视觉，也没有改个人生成页。设计图中任务卡图标/副标题/单项暂停、消息气泡与消息头像、相册真实照片缩略图/封面叠字/缩略图勾选徽标仍由共享页面后续实现；当前相册缩略图块是带编号的占位块，选中态用橙边和勾表示。个人入口在接入真实账户前只显示中性占位，不显示真实姓名或首字。
 
 未验证项：真实系统目录授权、正式鉴权、真实照片、真实麦克风与扬声器、真实模型、双端真机、多显示器/全屏、系统菜单栏在真实桌面会话中的交互、共享页面的第二阶段视觉。上述项目不能用合成截图或本地测试代替。

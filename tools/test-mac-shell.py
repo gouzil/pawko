@@ -93,10 +93,16 @@ class Driver:
 
 
 def capture(window_id, path):
-    result = subprocess.run(["/usr/sbin/screencapture", "-x", "-l", str(window_id), str(path)],
-                            capture_output=True, text=True)
-    if result.returncode != 0 or not Path(path).exists():
-        raise AssertionError(f"capture failed for {path}: {result.stderr.strip()}")
+    if window_id <= 0:
+        raise AssertionError(f"capture failed for {path}: window is not visible")
+    last = None
+    for _ in range(5):
+        last = subprocess.run(["/usr/sbin/screencapture", "-x", "-l", str(window_id), str(path)],
+                              capture_output=True, text=True)
+        if last.returncode == 0 and Path(path).exists():
+            return
+        time.sleep(0.4)
+    raise AssertionError(f"capture failed for {path}: {last.stderr.strip()}")
 
 
 def window_ids(driver):
@@ -109,6 +115,19 @@ def window_ids(driver):
     return result
 
 
+def wait_nsh_pages(driver, expected):
+    deadline = time.time() + 20
+    last = ""
+    while time.time() < deadline:
+        driver.send("test-nsh-pages")
+        last = driver.report()
+        fields = dict(field.split(":") for field in last.split("|"))
+        if all(fields.get(name) == str(value) for name, value in expected.items()):
+            return fields
+        time.sleep(0.2)
+    raise AssertionError(f"NSH pages not ready: {last}")
+
+
 def assert_product_source():
     sources = [ROOT / "mac/Main.swift", ROOT / "mac/PawkoShellViews.swift", ROOT / "mac/PawkoTheme.swift"]
     text = "\n".join(path.read_text() for path in sources)
@@ -118,17 +137,35 @@ def assert_product_source():
         assert text.count(token) >= 2, f"theme token is declared but not applied: {token}"
     assert "pawko_nsh_confirm" in (ROOT / "mac/nsh-host/lib.rs").read_text()
     theme_source = (ROOT / "mac/PawkoTheme.swift").read_text()
-    assert "whisker" in theme_source
-    assert "curve(to:" in theme_source
-    avatar_source = theme_source.split("final class PawkoCatAvatarView", 1)[1].split("final class PawkoWaveformView", 1)[0]
-    for token in ("PawkoTheme.hot", "PawkoTheme.accent", "PawkoTheme.key"):
-        assert token in avatar_source, f"avatar is not using theme token: {token}"
+    avatar_source = theme_source.split("private enum PawkoCatArt", 1)[1].split("final class PawkoWaveformView", 1)[0]
+    for path in (
+        "M262 305C308 288 268 232 314 215",
+        "M142 245q55 28 126-4",
+        "M129 205c1-15-1-48 9-55",
+        "M142 248c8-18 34-10 48-22",
+        "M153 286q-5 21-23 8",
+        "M98 256c-6-22 9-23 16-23",
+    ):
+        assert path in avatar_source, f"brand avatar geometry missing: {path}"
+    assert "PawkoTheme.brand" in avatar_source
+    shell_source = (ROOT / "mac/PawkoShellViews.swift").read_text()
+    assert "PawkoUserAvatarView(size: 26)" in shell_source
+    assert "let avatar = PawkoCatAvatarView(size: 26)" not in shell_source
     album = (ROOT / "shared/album-ui/App.tsx").read_text()
     assert "rounded-[11px]" in album and "selected:border-[#ffae72]" in album
+    assert "hover:bg-[#ffffff12]" in album and "active:bg-[#ff99491f]" in album
+    assert "active:bg-[#ff8a42]" in album and "disabled:opacity-50" in album
     task = (ROOT / "shared/task-ui/App.tsx").read_text()
     assert "rounded-lg" in task and "selected:bg-[#ff99491f]" in task
+    assert "hover:bg-[#ffffff12]" in task and "active:bg-[#ff99491f]" in task
     conversation = (ROOT / "shared/conversation-ui/App.tsx").read_text()
     assert "rounded-full" in conversation and "selected:bg-[#ff99491f]" in conversation
+    assert "hover:bg-[#ffffff12]" in conversation and "active:bg-[#ff99491f]" in conversation
+    main_source = (ROOT / "mac/Main.swift").read_text()
+    assert "NSAppearance(named: .darkAqua)" in main_source
+    for host in ("mac/nsh-host/lib.rs", "mac/nsh-host/tasks.rs", "mac/nsh-host/conversation.rs"):
+        assert "Appearance::Dark" in (ROOT / host).read_text(), f"Mac host is not dark-only: {host}"
+    assert "共享页颜色按深色壳硬编码，浅色未接线" in (ROOT / "docs/MACOS_SHELL.md").read_text()
 
 
 def main():
@@ -209,11 +246,12 @@ def main():
         driver.send("test-voice-bars")
         assert driver.report() == "off|;off|;off|"
         driver.send("test-avatar-state")
-        assert driver.report() == "4|0"
+        assert driver.report() == "3|1|0|1"
         driver.send("test-bordered-buttons")
         assert driver.report() == "0"
         driver.send("test-button-style")
         assert driver.report() == "false|29|1|1|1|16|1|1"
+        wait_nsh_pages(driver, {"tasks": 1, "album": 1, "fallback": 0})
         time.sleep(0.5)
         driver.send("test-confirm-entries")
         assert driver.report() == "1"
@@ -242,6 +280,12 @@ def main():
         driver.send("test-nav", "2")
         driver.send("test-select", "1,2")
         time.sleep(0.3)
+        wait_nsh_pages(driver, {"tasks": 1, "detail": 1, "fallback": 0})
+        if shots:
+            driver.send("test-show-b")
+            time.sleep(0.3)
+            ids = window_ids(driver)
+            capture(ids["B"], shots / "B-tasks.png")
         driver.send("test-menu-payload")
         menu = json.loads(driver.report())
         assert menu["selected"] == 0, menu
@@ -277,6 +321,16 @@ def main():
         assert not any(kind == "action" for kind, _ in driver.since(mark)), "album export bypassed Rust album.intent"
         driver.send("nsh-reply", f"{request},1")
 
+        driver.send("test-nav", "1")
+        wait_nsh_pages(driver, {"tasks": 1, "chat": 1, "fallback": 0})
+        if shots:
+            driver.send("test-show-b")
+            time.sleep(0.6)
+            ids = window_ids(driver)
+            assert ids["B"] > 0, ids
+            capture(ids["B"], shots / "B-conversation.png")
+        driver.send("test-nav", "0")
+        wait_nsh_pages(driver, {"tasks": 1, "album": 1, "fallback": 0})
         driver.send("test-select", "1,0")
         time.sleep(0.2)
         driver.send("test-force-fallback")
