@@ -598,7 +598,9 @@ final class PawkoInputBar: PawkoRoundedView {
         field.backgroundColor = .clear
         field.isBordered = false
         field.focusRingType = .none
+        field.setAccessibilityLabel("消息")
         field.translatesAutoresizingMaskIntoConstraints = false
+        sendButton.ignoresAlignmentInsets = true
         sendButton.horizontalPadding = 0
         sendButton.layer?.cornerRadius = 14.5
         sendButton.translatesAutoresizingMaskIntoConstraints = false

@@ -26,6 +26,8 @@
 | C 对话 header“拆分任务” | 图 5：加号 + 文字 | 加号 + 文字，带 hover/pressed | 图标线宽略有差异 | 壳层自有 `PawkoCompanionContentView` |
 | C 搜索图标按钮 | 图 5：放大镜图标 | `magnifyingglass` + 圆形 `soft` 胶囊，带 hover/pressed | 静态设计图更接近裸图标 | 壳层自有 `pawkoIconButton` |
 | C 会话按钮（主对话/旅行相册） | 图 5 无独立会话 chip 行 | 圆角胶囊、底色/描边、选中橙边、hover/active；`B-conversation.png` 已实拍真实 NSH 会话页 | 共享页面仍保留独立会话行；设计图将对话直接铺在消息区 | 共享页面 `shared/conversation-ui` |
-| B 会话页（`B-conversation.png`） | 图 5：标题、消息气泡、消息旁猫头像、引用卡、进度卡 | 真实 NSH 会话页：标题、“语音属于主对话”、会话胶囊和文本历史；底部输入栏为壳层 | 仍无消息气泡、消息猫头像、相册引用卡和进度卡，属于共享页面第二阶段 | 共享页面 `shared/conversation-ui` |
-| C 输入栏发送按钮 | 图 5：橙色圆形按钮 + 深色上箭头 | 29pt 橙色圆形、深色上箭头、hover/pressed | 尺寸与设计图略有差异 | 壳层自有 `PawkoInputBar` |
+| B 会话页（`B-conversation.png`） | 图 5：标题、消息气泡、消息旁猫头像、引用卡、进度卡 | 真实 NSH 会话页：标题、“语音属于主对话”、会话胶囊和文本历史；底部输入栏为壳层 `PawkoInputBar`（本轮已改为同一行、按钮在框内右侧） | 仍无消息气泡、消息猫头像、相册引用卡和进度卡，属于共享页面第二阶段 | 共享页面 `shared/conversation-ui` |
+| B 会话页输入栏（`B-conversation.png`） | 原型 `.inputrow`：同一行、高 45、圆角 14、soft 底、1px line 描边、左右 16 / 底 15；发送按钮 29×29 圆形在框内右侧；占位「发消息给 Pawko」 | 复用 `PawkoInputBar` 固定在面板底部，输入框与 29×29 圆形发送按钮同一行，按钮在框内右侧；`test-chat-input-layout` 断言按钮 maxX/minY 在输入框内、与输入框垂直居中，且占位为「发消息给 Pawko」 | 输入框 `:focus-within` 的橙色描边高亮未实现；真实发送链路未验 | 壳层自有 `PawkoInputBar` |
+| B 会话页中间列（`B-conversation.png`） | 原型主对话页为单列全宽 `.chatpane`，无任务列表中间列；顶栏标题「对话」 | 当前 B 仍显示中间任务列表列（等你确认 / 正在做）和右侧会话页，顶栏标题「主对话」 | 与原型整体骨架不一致；按本轮要求只报告不改 | 壳层自有（`Main.swift` shelf） |
+| C 输入栏发送按钮 | 图 5：橙色圆形按钮 + 深色上箭头 | 29×29 橙色圆形（修正 `NSButton` alignment inset 导致的高度偏差）、深色上箭头、hover/pressed | SF Symbol 箭头线宽与设计略有差异；输入框 `:focus-within` 高亮未实现 | 壳层自有 `PawkoInputBar` |
 | C 消息旁猫头像（设计有、实拍无） | 图 5：消息旁橙色猫头像 | 未渲染，共享对话页仍输出纯文本历史 | 无消息气泡、消息头像、相册引用卡和进度卡，属于第二阶段 | 共享页面 `shared/conversation-ui` |

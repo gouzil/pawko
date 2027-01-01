@@ -396,6 +396,10 @@ enum PawkoButtonStyle {
 }
 
 final class PawkoButton: NSButton {
+    var ignoresAlignmentInsets = false
+    override var alignmentRectInsets: NSEdgeInsets {
+        ignoresAlignmentInsets ? NSEdgeInsets() : super.alignmentRectInsets
+    }
     var style: PawkoButtonStyle {
         didSet { refresh() }
     }

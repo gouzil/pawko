@@ -163,6 +163,10 @@ def assert_product_source():
     assert "hover:bg-[#ffffff12]" in conversation and "active:bg-[#ff99491f]" in conversation
     main_source = (ROOT / "mac/Main.swift").read_text()
     assert "NSAppearance(named: .darkAqua)" in main_source
+    assert "private let chatInput = PawkoInputBar()" in main_source
+    assert "detail.addArrangedSubview(input)" not in main_source
+    assert "detailBottomToChat" in main_source
+    assert 'field.placeholderString = "发消息给 Pawko"' in shell_source
     for host in ("mac/nsh-host/lib.rs", "mac/nsh-host/tasks.rs", "mac/nsh-host/conversation.rs"):
         assert "Appearance::Dark" in (ROOT / host).read_text(), f"Mac host is not dark-only: {host}"
     assert "共享页颜色按深色壳硬编码，浅色未接线" in (ROOT / "docs/MACOS_SHELL.md").read_text()
@@ -323,11 +327,26 @@ def main():
 
         driver.send("test-nav", "1")
         wait_nsh_pages(driver, {"tasks": 1, "chat": 1, "fallback": 0})
+        driver.send("test-show-b")
+        time.sleep(0.5)
+        ids = window_ids(driver)
+        assert ids["A"] == 0 and ids["B"] > 0, ids
+        driver.send("test-chat-input-layout")
+        layout = driver.report()
+        fields = dict(part.split(":", 1) for part in layout.split("|"))
+        assert fields["visible"] == "1" and fields["placeholder"] == "发消息给 Pawko", layout
+        def box(name):
+            x, y, w, h = map(float, fields[name].split(","))
+            return x, y, x + w, y + h
+        row, field, button = box("row"), box("field"), box("button")
+        assert row[0] <= field[0] and field[2] <= button[0], layout
+        assert row[0] <= button[0] and button[2] <= row[2], layout
+        assert row[1] <= button[1] and button[3] <= row[3], layout
+        assert abs((button[1] + button[3]) / 2 - (field[1] + field[3]) / 2) <= 1.5, layout
+        assert abs((button[1] + button[3]) / 2 - (row[1] + row[3]) / 2) <= 1.5, layout
+        assert abs((button[2] - button[0]) - 29) <= 1.5 and abs((button[3] - button[1]) - 29) <= 1.5, layout
+        assert abs((row[3] - row[1]) - 45) <= 1.5, layout
         if shots:
-            driver.send("test-show-b")
-            time.sleep(0.6)
-            ids = window_ids(driver)
-            assert ids["B"] > 0, ids
             capture(ids["B"], shots / "B-conversation.png")
         driver.send("test-nav", "0")
         wait_nsh_pages(driver, {"tasks": 1, "album": 1, "fallback": 0})

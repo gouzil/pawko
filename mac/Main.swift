@@ -185,6 +185,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var bottomBar: PawkoBottomBar!
     private var detailContainer: NSView!
     private var bottomHeight: NSLayoutConstraint!
+    private var detailBottomToBar: NSLayoutConstraint!
+    private var detailBottomToChat: NSLayoutConstraint!
     private var statusItem: NSStatusItem?
     private var menuPanel: PawkoFloatingPanel!
     private var menuContent: PawkoMenuContentView!
@@ -199,8 +201,9 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var showingCompanion = false
     private var compact = false
     private let status = NSTextField(wrappingLabelWithString: "")
-    private let input = NSTextField(string: "")
-    private let send = NSButton(title: "发送", target: nil, action: nil)
+    private let chatInput = PawkoInputBar()
+    private var input: NSTextField { chatInput.field }
+    private var send: NSButton { chatInput.sendButton }
     private var companionInput: NSTextField { companionContent.inputBar.field }
     private var contextId = "", contextLabel = "主对话", history = ""
     private var cards: [Card] = [], pending: [Card] = []
@@ -256,6 +259,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
         let detailScroll = makeScrollView(detail)
         detailContainer.addSubview(detailScroll)
         detailContainer.addSubview(bottomBar)
+        detailContainer.addSubview(chatInput)
+        chatInput.isHidden = true
         bottomHeight = bottomBar.heightAnchor.constraint(equalToConstant: 0)
         bottomHeight.isActive = true
         bottomBar.isHidden = true
@@ -304,42 +309,25 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             detailScroll.leadingAnchor.constraint(equalTo: detailContainer.leadingAnchor),
             detailScroll.trailingAnchor.constraint(equalTo: detailContainer.trailingAnchor),
             detailScroll.topAnchor.constraint(equalTo: detailContainer.topAnchor),
-            detailScroll.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
             bottomBar.leadingAnchor.constraint(equalTo: detailContainer.leadingAnchor),
             bottomBar.trailingAnchor.constraint(equalTo: detailContainer.trailingAnchor),
-            bottomBar.bottomAnchor.constraint(equalTo: detailContainer.bottomAnchor)
+            bottomBar.bottomAnchor.constraint(equalTo: detailContainer.bottomAnchor),
+            chatInput.leadingAnchor.constraint(equalTo: detailContainer.leadingAnchor, constant: 16),
+            chatInput.trailingAnchor.constraint(equalTo: detailContainer.trailingAnchor, constant: -16),
+            chatInput.bottomAnchor.constraint(equalTo: detailContainer.bottomAnchor, constant: -15)
         ])
+        detailBottomToBar = detailScroll.bottomAnchor.constraint(equalTo: bottomBar.topAnchor)
+        detailBottomToChat = detailScroll.bottomAnchor.constraint(equalTo: chatInput.topAnchor, constant: -8)
+        detailBottomToBar.isActive = true
 
         cover.imageScaling = .scaleProportionallyDown
         cover.setAccessibilityLabel("当前任务封面预览")
         cover.wantsLayer = true
         cover.layer?.cornerRadius = PawkoTheme.coverRadius
         cover.layer?.masksToBounds = true
-        input.placeholderString = "主对话"
-        input.delegate = self
-        input.font = PawkoTheme.bodyFont
-        input.textColor = PawkoTheme.ink
-        input.backgroundColor = PawkoTheme.soft
-        input.isBordered = false
-        input.focusRingType = .none
-        input.wantsLayer = true
-        input.layer?.cornerRadius = 10
-        input.translatesAutoresizingMaskIntoConstraints = false
-        input.heightAnchor.constraint(equalToConstant: 36).isActive = true
-        send.target = self; send.action = #selector(sendText)
-        send.isBordered = false
-        send.title = ""
-        send.image = pawkoSymbol("arrow.up", size: 15, weight: .semibold)
-        send.imagePosition = .imageOnly
-        send.imageScaling = .scaleProportionallyDown
-        send.wantsLayer = true
-        send.layer?.backgroundColor = PawkoTheme.accent.cgColor
-        send.layer?.cornerRadius = 18
-        send.contentTintColor = PawkoTheme.key
-        send.translatesAutoresizingMaskIntoConstraints = false
-        send.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        send.heightAnchor.constraint(equalToConstant: 36).isActive = true
-        input.target = self; input.action = #selector(sendText)
+        chatInput.field.delegate = self
+        chatInput.field.target = self; chatInput.field.action = #selector(sendText)
+        chatInput.sendButton.target = self; chatInput.sendButton.action = #selector(sendText)
         setupStatusItem()
         setupCompanionPanel()
         navView.setSelected(0)
@@ -981,7 +969,14 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             }
             emit("test-report", chatContainer.map(contains) == true ? "chat-found" : "chat-not-found")
         #endif
-        case "test-input-visible": emit("test-report", input.superview == nil ? "input-hidden" : "input-visible")
+        case "test-input-visible": emit("test-report", chatInput.isHidden ? "input-hidden" : "input-visible")
+        case "test-chat-input-layout":
+            window.layoutIfNeeded()
+            func rect(_ view: NSView) -> NSRect { view.convert(view.bounds, to: nil) }
+            let row = rect(chatInput), field = rect(input), button = rect(send)
+            let visible = !chatInput.isHidden && chatInput.window != nil
+            let placeholder = input.placeholderString ?? input.placeholderAttributedString?.string ?? ""
+            emit("test-report", "visible:\(visible ? 1 : 0)|placeholder:\(placeholder)|row:\(row.minX),\(row.minY),\(row.width),\(row.height)|field:\(field.minX),\(field.minY),\(field.width),\(field.height)|button:\(button.minX),\(button.minY),\(button.width),\(button.height)")
         case "test-report":
             if !cards.isEmpty {
                 let i = Int(pawkoSelected(UInt(page), UInt(cards.count)))
@@ -1059,6 +1054,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private func render() {
         navView.setSelected(page)
         updateTopBar()
+        let chatPage = page == 1
+        chatInput.isHidden = !chatPage
+        detailBottomToBar.isActive = false
+        detailBottomToChat.isActive = false
+        if chatPage { detailBottomToChat.isActive = true } else { detailBottomToBar.isActive = true }
         #if PAWKO_NSH
         if nshId != 0 { nshDestroy(nshId); nshId = 0 }; nshContainer = nil
         #endif
@@ -1134,13 +1134,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
                     let fallback = NSStackView(); fallback.orientation = .vertical; fallback.alignment = .leading; fallback.spacing = 8
                     detail.addArrangedSubview(fallback); chatFallback = fallback
                 }
-                detail.addArrangedSubview(input); detail.addArrangedSubview(send)
             }
             updateChat(); return
             #else
             detail.addArrangedSubview(NSTextField(labelWithString: contextLabel + " · 语音属于主对话"))
             detail.addArrangedSubview(NSTextField(wrappingLabelWithString: history))
-            detail.addArrangedSubview(input); detail.addArrangedSubview(send)
             #endif
         }
         guard !cards.isEmpty else { detail.addArrangedSubview(NSTextField(wrappingLabelWithString: "暂无内容")); return }
