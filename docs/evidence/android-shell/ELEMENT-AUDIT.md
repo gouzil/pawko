@@ -19,8 +19,8 @@ claimed as asserted.
 
 | Element | Design reference | Difference / resolution and verification | Ownership |
 | --- | --- | --- | --- |
-| Idle voice slot | No active voice in the prototype; product has no microphone or host voice source | Product default is `VoicePhase::Idle`: a static 46px bar with 16px corners, 1px `--line` border, slashed microphone and "语音未连接". Height/radius/border/background/icon width/text color asserted; no wave, fold, mute, end, pill, or floating paw. The idle map has no paw or paw controls; idle actions are rejected by Rust. Formal APK has no `RECORD_AUDIO`. | Shell |
-| Test-only voice entry | None; not part of the product design | `android/AppTestEntry.tsx` + `android/TestControls.tsx` exist only when `android/native/build.rs` emits `pawko_shell_test` from `PAWKO_SHELL_TEST=1`. The test APK can enter listening/answering for tests and AVD captures; formal `App.tsx` never imports it and its APK records `test_entry=absent`. | Test harness |
+| Idle voice slot | No real active voice in the prototype; product has no microphone or host voice source | Product default is `VoicePhase::Idle`: a static 46px bar with 16px corners, 1px `--line` border, slashed microphone and "语音未连接". Height/radius/border/background/icon width/text color asserted; no wave, fold, mute, end, pill, or floating paw. The idle map has no paw or paw controls; idle actions are rejected by Rust. Formal APK has no `RECORD_AUDIO`. The prototype figure shows a simulated active voice state driven by review controls, so the product's default idle state is not a visual difference. | Shell |
+| Test-only voice entry | None; not part of the product design | `tools/android-shell-build.sh` selects the TSX entry `android/AppTestEntry.tsx` (with `android/TestControls.tsx`) for test builds (`ANDROID_SHELL_TEST_BUILD=1`); separately, `PAWKO_SHELL_TEST=1` makes `android/native/build.rs` emit the `pawko_shell_test` cfg that enables the Rust test actions (`test.listen`/`test.answer`/`test.idle`). The test APK can enter listening/answering for tests and AVD captures; formal `App.tsx` never imports it and its APK records `test_entry=absent`. | Test harness |
 | Brand avatar | Fig. 1/2 top-left: 35x35, radius 13, `#ffdda5`; orange cat with ears, inner ears, forehead marks, eyes, nose, cream muzzle, whiskers, blush, blue scarf, left paw, body and tail | `drawBrandFace` in `android/shell-art.ts` reproduces the prototype cat geometry. 35x35, radius 13, `#ffdda5` background, the head/inner-ear/muzzle/mouth path draws, and the fill/stroke palette are asserted via `app.layout`/`app.viewStyle` and a recording Canvas. Blush is the illustration constant `#f0794b` (prototype), not `--brand`; the test asserts `#f0794b` is filled and `#ef6e2d` is not. `--brand` stays in `shared/theme/pawko-shell.json` for future shell reuse with no Android shell consumer; `tools/android-shell-test.sh` allows it as intentionally unused and still asserts its value `#ef6e2d`. Exact cat rendering is visually compared. | Shell |
 | Voice bar fold | Fig. 1 left: 38x39 vertical control, 11px `--text2`, upward chevron + "收起" | Geometry and text asserted: 38x39, 11px, `#796e64`. Chevron glyph is visual only (Canvas strokes are not exposed by the test API). | Shell |
 | Voice bar mute | Fig. 1 right: slashed microphone 15 + "静音", height 40, radius 14, phone min-width 37, padding 7, gap 3, 13px `--ink` | `mic-off` uses the prototype mute path. Asserted: height 40, radius 14, width >= 37, 13px, `#302922`, icon presence. Padding 7 and gap 3 are visual only. | Shell |
@@ -73,7 +73,9 @@ from real audio remains pending a real host voice state/audio source.
   text colors.
 - `layoutTree` assertions: 7 wave bars in the voice bar, folded pill, and
   floating paw, with bar heights 8,15,22,12,18,10,14 (known difference from
-  the prototype heights); automation row container 37x39.
+  the prototype heights).
+- `app.layout("id:automation-icon-box")` / `app.viewStyle("id:automation-icon-box")`
+  assertions: automation row container 37x39, radius 11, `--tint` background.
 - `android/App.test.tsx` calls `drawBrandFace` and `drawPaw` with a recording
   Canvas and a stub `Path2D`, asserting the prototype cat paths/fill/stroke
   colors (including blush `#f0794b`, not `#ef6e2d`), the four paw ellipses,

@@ -85,10 +85,12 @@ absence of idle voice controls, the test-only entry, and forbid the demo
 device rows, map/route copy, timers, and prototype controls. `layoutTree`
 assertions count 7 wave bars in the voice bar, folded pill, and floating paw
 (bar heights 8,15,22,12,18,10,14 vs prototype 6,13,19,10,17,23,13 — a known
-non-blocking height difference) and read the automation row container. Padding,
-gap, margins, Canvas stroke widths/transforms, selected-nav stroke/fill, and
-glyph geometry are checked by source review and screenshots only, not
-asserted. `ELEMENT-AUDIT.md` lists the exact coverage per element.
+non-blocking height difference). The automation row container is read with
+`app.layout("id:automation-icon-box")` / `app.viewStyle("id:automation-icon-box")`
+(37x39, radius 11, `--tint`). Padding, gap, margins, Canvas stroke
+widths/transforms, selected-nav stroke/fill, and glyph geometry are checked by
+source review and screenshots only, not asserted. `ELEMENT-AUDIT.md` lists the
+exact coverage per element.
 
 The test script asserts the exact required token values (`#f9f5ef`, `#fffefa`,
 `#302922`, `#c9521b`, `#ef6e2d`, plus the light/dark rose, red, softgreen, and
