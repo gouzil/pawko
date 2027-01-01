@@ -13,7 +13,7 @@
 - Rust 宿主：`mac/nsh-host/desktop_view.rs`、`desktop_chat.rs`、`upgrade_bridge.rs`、`desktop_fixture.rs`、`desktop_chat_fixture.rs`、`services_fixture.rs`、`interaction_fixture.rs`、`album_control_fixture.rs`、`album_entries_fixture.rs`、`upgrade_fixture.rs`、`shared/services-ui/{App.tsx,nsh.json}`、`test/mac-interaction/{App.tsx,nsh.json}`。
 - 并集文件：`mac/nsh-host/lib.rs`（保留 main 的 theme / `Appearance` / `confirm_message` / `pawko_nsh_confirm` / `shell_confirm`，加入 v07 的 desktop 模块、`private_view_dir`、`album.choose_photos`、`supports_photo_picker`）、`conversation.rs`（加入 `@` 拆出任务选择与 `private_view_dir`）、`tasks.rs`（`private_view_dir`）、`shared/album-ui/App.tsx`+`nsh.json`（保留 main 样式，加入选图能力）、`shared/conversation-ui/App.tsx`（保留 main 样式，加入拆出任务按钮）、`tools/build-nsh-macos.sh`（保留 main 的 theme/nsh-core/trust 构建，加入 desktop/services/interaction 阶段与测试模式）、`mac/nsh-host/Cargo.lock`（离线生成并集锁文件）。
 - 测试与工具：`tools/test-mac-v07-host.sh`、`test/mac-v07-host/{host_test.py,probe.swift}`、`tools/test-mac-native-session.sh`、`test/mac-native-session/{session.rs,fd.rs}`、`test/mac-core-contract/run.sh`；`justfile` 新增 `mac-v07-host-test`、`mac-native-session-test`、`mac-core-contract-test`，未改现有配方名。
-- 现版壳最小改动（`mac/Main.swift`）：新增 `pawko_desktop_task_read` / `pawko_desktop_task_invalidate` / `pawko_desktop_chat` 声明；启动时读取任务快照并发出 `desktop-task`，监听 `NSWorkspace.sessionDidResignActiveNotification` 调用 `desktopTaskInvalidate()` 后重读；`desktop-task`、`desktop-invalidate`、`desktop-chat` 命令；测试构建（`PAWKO_TESTING && PAWKO_DESKTOP_TEST`）下的 `test-desktop-*` 钩子；`present` 状态下的任务卡投影到主窗列表/详情与菜单任务视图，其他状态清空，生产环境始终 `locked`，不影响外部卡片协议。
+- 现版壳最小改动（`mac/Main.swift`）：新增 `pawko_desktop_task_read` / `pawko_desktop_task_invalidate` / `pawko_desktop_chat` 声明；启动时读取任务快照并发出 `desktop-task`，监听 `NSWorkspace.sessionDidResignActiveNotification` 调用 `desktopTaskInvalidate()` 后重读；`desktop-task`、`desktop-invalidate`、`desktop-chat` 命令；测试构建（`PAWKO_TESTING && PAWKO_DESKTOP_TEST`）下的 `test-desktop-*` 钩子；`present` 状态下的任务卡投影到主窗列表/详情与菜单任务视图，其他状态清空，生产环境始终 `locked`，不影响外部卡片协议；相册页 `choose` 回调在壳内以 `nshReply(..., false)` 拒绝，避免未实现系统选图授权时挂起。`shared/conversation-ui/App.tsx` 保持 main 原样未改（`conversation.rs` 保留 `@` 选择并集解析）。
 
 ## 现版壳如何调用“可信解锁会话 / 受保护只读任务快照”
 
@@ -47,7 +47,7 @@
 
 - 首败：分支验证首次 `just native-test` 退出 2，`shared/album/src/memory/durable/tests/control/process.rs:255` 子进程锁 `WouldBlock` 失败（本分支未改 `shared/album`，main 基线同命令通过）；重跑及最终验证均通过。
 - 生产二进制卫生：`build/PawkoMain`、`build/PawkoCompanion` 的 `strings` 无 `^test-` 选择器，无 fixture 令牌，无 JVM/JNI 符号或链接库；生产静态库仅导出 `pawko_desktop_task_read`、`pawko_desktop_task_invalidate`、`pawko_desktop_chat` 三个 desktop 符号，无写入/导出符号；快照 JSON 仅含只读字段。
-- 扫描：改动与新增文档不含 `/Users/`、`/home/` 路径（`justfile` 原有 RUSTUP 路径除外），无凭据、模型权重、构建产物、Java 文件。
+- 扫描：改动与新增文档未发现新增的本机用户目录绝对路径（`justfile` 原有工具链路径除外），无凭据、模型权重、构建产物、Java 文件。
 
 ## 新增测试覆盖路径
 
