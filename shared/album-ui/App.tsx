@@ -73,15 +73,24 @@ function Album() {
           <Text>{`执行设备：${value().snapshot.executing_device} · 状态：${labels[value().snapshot.status]}`}</Text>
           <Text>{`当前封面：第 ${value().snapshot.cover} 张`}</Text>
           <If when={preview(value().preview_data_uri)}>{(src) => (
-            <Image src={src()} accessibilityLabel="当前封面预览" style={{ width: "100%", height: 200 }} />
+            <View class="w-full rounded-[11px] overflow-hidden">
+              <Image src={src()} accessibilityLabel="当前封面预览" style={{ width: "100%", height: 200 }} />
+            </View>
           )}</If>
           <View class="flex-row flex-wrap gap-2">
             <Each of={Array.from({ length: value().snapshot.count }, (_, i) => i + 1)}>{(index) => (
               <Button accessibilityLabel={`选择第 ${index()} 张封面`} selected={value().snapshot.cover === index()}
                 disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
                 onPress={() => submit({ type: "select_cover", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id, cover: index() })}
-                class="rounded-lg border px-3 py-2">
-                <Text>{`第 ${index()} 张`}</Text>
+                class="w-14 h-10 rounded-[11px] border border-border bg-secondary p-0 hover:bg-hover active:bg-sel selected:border-hot selected:bg-sel disabled:opacity-50">
+                <View class="w-full h-full items-center justify-center rounded-[11px]">
+                  <If when={value().snapshot.cover === index()}>
+                    <Text class="text-[13px] font-semibold text-hot">✓</Text>
+                  </If>
+                  <If when={value().snapshot.cover !== index()}>
+                    <Text class="text-[11px] font-semibold text-foreground">{`${index()}`}</Text>
+                  </If>
+                </View>
               </Button>
             )}</Each>
           </View>
@@ -89,7 +98,7 @@ function Album() {
           <If when={!value().shell_confirm}>
             <Button accessibilityLabel="确认导出" disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
               onPress={() => submit({ type: "confirm_export", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id })}
-              class="rounded-lg bg-primary px-4 py-3 disabled:opacity-50">
+              class="rounded-lg bg-primary px-4 py-3 hover:bg-primary-hover active:bg-primary-pressed disabled:opacity-50">
               <Text class="text-primary-foreground">确认导出</Text>
             </Button>
           </If>

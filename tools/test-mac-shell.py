@@ -3,6 +3,7 @@ import base64
 import json
 import os
 import queue
+import re
 import struct
 import subprocess
 import sys
@@ -93,10 +94,16 @@ class Driver:
 
 
 def capture(window_id, path):
-    result = subprocess.run(["/usr/sbin/screencapture", "-x", "-l", str(window_id), str(path)],
-                            capture_output=True, text=True)
-    if result.returncode != 0 or not Path(path).exists():
-        raise AssertionError(f"capture failed for {path}: {result.stderr.strip()}")
+    if window_id <= 0:
+        raise AssertionError(f"capture failed for {path}: window is not visible")
+    last = None
+    for _ in range(5):
+        last = subprocess.run(["/usr/sbin/screencapture", "-x", "-l", str(window_id), str(path)],
+                              capture_output=True, text=True)
+        if last.returncode == 0 and Path(path).exists():
+            return
+        time.sleep(0.4)
+    raise AssertionError(f"capture failed for {path}: {last.stderr.strip()}")
 
 
 def window_ids(driver):
@@ -109,6 +116,19 @@ def window_ids(driver):
     return result
 
 
+def wait_nsh_pages(driver, expected):
+    deadline = time.time() + 20
+    last = ""
+    while time.time() < deadline:
+        driver.send("test-nsh-pages")
+        last = driver.report()
+        fields = dict(field.split(":") for field in last.split("|"))
+        if all(fields.get(name) == str(value) for name, value in expected.items()):
+            return fields
+        time.sleep(0.2)
+    raise AssertionError(f"NSH pages not ready: {last}")
+
+
 def assert_product_source():
     sources = [ROOT / "mac/Main.swift", ROOT / "mac/PawkoShellViews.swift", ROOT / "mac/PawkoTheme.swift"]
     text = "\n".join(path.read_text() for path in sources)
@@ -117,6 +137,69 @@ def assert_product_source():
     for token in ("taskFont", "photoFont", "rowHeight", "coverRadius"):
         assert text.count(token) >= 2, f"theme token is declared but not applied: {token}"
     assert "pawko_nsh_confirm" in (ROOT / "mac/nsh-host/lib.rs").read_text()
+    theme_source = (ROOT / "mac/PawkoTheme.swift").read_text()
+    avatar_source = theme_source.split("private enum PawkoCatArt", 1)[1].split("final class PawkoWaveformView", 1)[0]
+    for path in (
+        "M262 305C308 288 268 232 314 215",
+        "M142 245q55 28 126-4",
+        "M129 205c1-15-1-48 9-55",
+        "M142 248c8-18 34-10 48-22",
+        "M153 286q-5 21-23 8",
+        "M98 256c-6-22 9-23 16-23",
+    ):
+        assert path in avatar_source, f"brand avatar geometry missing: {path}"
+    assert "static let blush = NSColor(pawkoHex: 0xf0794b)" in avatar_source
+    assert "PawkoCatArt.blush.setFill()" in avatar_source
+    assert not re.search(r"PawkoTheme\.brand\b", text), "unused brand token is still referenced"
+    assert "static let primaryHover = NSColor(pawkoHex: 0xffa45a)" in theme_source
+    assert "static let primaryPressed = NSColor(pawkoHex: 0xff8a42)" in theme_source
+    assert "PawkoTheme.primaryHover" in theme_source and "PawkoTheme.primaryPressed" in theme_source
+    shell_source = (ROOT / "mac/PawkoShellViews.swift").read_text()
+    assert "PawkoUserAvatarView(size: 26)" in shell_source
+    assert "let avatar = PawkoCatAvatarView(size: 26)" not in shell_source
+    assert "focused ? PawkoTheme.hot : PawkoTheme.line" in shell_source
+    assert "final class PawkoMainWindow" in shell_source
+    assert "onFirstResponderChange" in shell_source
+    theme = json.loads((ROOT / "shared/theme/mac.json").read_text())["cssVars"]
+    assert theme["light"] == theme["dark"], "Mac light/dark token sets drifted"
+    for name, value in {
+        "hover": "#ffffff12", "primary-hover": "#ffa45a", "primary-pressed": "#ff8a42",
+        "hot": "#ffae72", "sel": "#ff99491f", "soft": "#ffffff0c", "line": "#ffffff14",
+        "accent": "#ff99491f", "accent-foreground": "#ffae72", "primary": "#ff9b55",
+    }.items():
+        for variant in ("light", "dark"):
+            assert theme[variant][name] == value, (variant, name, theme[variant].get(name))
+    for ui in ("album", "task", "conversation"):
+        config = json.loads((ROOT / f"shared/{ui}-ui/nsh.json").read_text())
+        assert config.get("theme") == "../theme/mac.json", (ui, config.get("theme"))
+        app = (ROOT / f"shared/{ui}-ui/App.tsx").read_text()
+        for literal in ("#ffffff12", "#ff99491f", "#ffae72", "#ffad67", "#ff8a42", "#ff9b55"):
+            assert literal not in app, f"shared {ui} page bypasses theme token with {literal}"
+    album = (ROOT / "shared/album-ui/App.tsx").read_text()
+    assert "rounded-[11px]" in album and "selected:border-hot" in album
+    assert "hover:bg-hover" in album and "active:bg-sel" in album and "selected:bg-sel" in album
+    assert "hover:bg-primary-hover" in album and "active:bg-primary-pressed" in album and "disabled:opacity-50" in album
+    assert album.count('accessibilityLabel="确认导出"') == 1
+    assert "<If when={!value().shell_confirm}>" in album
+    task = (ROOT / "shared/task-ui/App.tsx").read_text()
+    assert "rounded-lg" in task and "selected:bg-sel" in task and "group-selected:text-hot" in task
+    assert "hover:bg-hover" in task and "active:bg-sel" in task
+    conversation = (ROOT / "shared/conversation-ui/App.tsx").read_text()
+    assert "rounded-full" in conversation and "selected:bg-sel" in conversation and "group-selected:text-hot" in conversation
+    assert "hover:bg-hover" in conversation and "active:bg-sel" in conversation
+    main_source = (ROOT / "mac/Main.swift").read_text()
+    assert "NSAppearance(named: .darkAqua)" in main_source
+    assert "private let chatInput = PawkoInputBar()" in main_source
+    assert "detail.addArrangedSubview(input)" not in main_source
+    assert "detailBottomToChat" in main_source
+    assert "syncInputFocus" in main_source and "onFirstResponderChange" in main_source
+    assert 'field.placeholderString = "发消息给 Pawko"' in shell_source
+    for host in ("mac/nsh-host/lib.rs", "mac/nsh-host/tasks.rs", "mac/nsh-host/conversation.rs"):
+        assert "Appearance::Dark" in (ROOT / host).read_text(), f"Mac host is not dark-only: {host}"
+    docs = (ROOT / "docs/MACOS_SHELL.md").read_text()
+    assert "共享页颜色按深色壳硬编码" not in docs
+    assert "浅色未接线" in docs and "shared/theme/mac.json" in docs
+    assert "暂无成果与运行日志" in docs and "成果与文件 / 运行日志" in docs
 
 
 def main():
@@ -196,6 +279,13 @@ def main():
         assert driver.report() == "off||2|5|1"
         driver.send("test-voice-bars")
         assert driver.report() == "off|;off|;off|"
+        driver.send("test-avatar-state")
+        assert driver.report() == "3|1|0|1"
+        driver.send("test-bordered-buttons")
+        assert driver.report() == "0"
+        driver.send("test-button-style")
+        assert driver.report() == "false|29|1|1|1|16|1|1"
+        wait_nsh_pages(driver, {"tasks": 1, "album": 1, "fallback": 0})
         time.sleep(0.5)
         driver.send("test-confirm-entries")
         assert driver.report() == "1"
@@ -221,24 +311,50 @@ def main():
         assert panel_x <= status_x <= panel_x + panel_w + 30, (panel, status)
         assert panel_y + panel_h <= status_y + 2, (panel, status)
 
-        driver.send("test-nav", "2")
-        driver.send("test-select", "1,2")
-        time.sleep(0.3)
         driver.send("test-menu-payload")
         menu = json.loads(driver.report())
         assert menu["selected"] == 0, menu
         assert [card["group"] for card in menu["cards"]] == ["等你确认", "", "正在做", "", ""], menu
         driver.send("test-selection")
-        assert driver.report() == "0|2|2"
+        assert driver.report() == "0|0|0"
         driver.send("test-menu-select", "1")
-        assert driver.report() == "menu-selected"
+        click = driver.report()
+        assert click == "click:1|posted:1|selected:1|page:0|menu:0", click
         driver.send("test-selection")
-        assert driver.report() == "1|2|0"
+        assert driver.report() == "1|0|0"
         driver.send("test-menu-payload")
         menu = json.loads(driver.report())
         assert menu["selected"] == 1, menu
+        assert [card["group"] for card in menu["cards"]] == ["等你确认", "", "正在做", "", ""], menu
         driver.send("test-select", "1,0")
         time.sleep(0.2)
+
+        driver.send("test-nav", "2")
+        time.sleep(0.3)
+        driver.send("test-page-layout")
+        layout = driver.report()
+        assert layout == "page:2|shelf:0|full:1|empty:暂无成果与运行日志|list:0|tasks:0|detailTasks:0", layout
+        wait_nsh_pages(driver, {"tasks": 0, "detail": 0, "chat": 0, "album": 0, "fallback": 0})
+        driver.send("test-select", "1,2")
+        time.sleep(0.2)
+        driver.send("test-selection")
+        assert driver.report() == "0|2|2"
+        if shots:
+            driver.send("test-show-b")
+            time.sleep(0.3)
+            ids = window_ids(driver)
+            capture(ids["B"], shots / "B-tasks.png")
+
+        for page, expected in ((4, "暂无设备"), (5, "暂无自动化规则")):
+            driver.send("test-nav", str(page))
+            time.sleep(0.2)
+            driver.send("test-page-layout")
+            layout = driver.report()
+            assert layout == f"page:{page}|shelf:0|full:1|empty:{expected}|list:0|tasks:0|detailTasks:0", layout
+        driver.send("test-nav", "0")
+        wait_nsh_pages(driver, {"tasks": 1, "album": 1, "fallback": 0})
+        driver.send("test-page-layout")
+        assert driver.report() == "page:0|shelf:1|full:0|empty:|list:1|tasks:1|detailTasks:0"
 
         driver.send("test-show-c")
         time.sleep(0.5)
@@ -259,6 +375,41 @@ def main():
         assert not any(kind == "action" for kind, _ in driver.since(mark)), "album export bypassed Rust album.intent"
         driver.send("nsh-reply", f"{request},1")
 
+        driver.send("test-nav", "1")
+        wait_nsh_pages(driver, {"tasks": 0, "chat": 1, "album": 0, "fallback": 0})
+        driver.send("test-show-b")
+        time.sleep(0.5)
+        ids = window_ids(driver)
+        assert ids["A"] == 0 and ids["B"] > 0, ids
+        driver.send("test-page-layout")
+        assert driver.report() == "page:1|shelf:0|full:1|empty:|list:0|tasks:0|detailTasks:0"
+        driver.send("test-chat-input-layout")
+        layout = driver.report()
+        fields = dict(part.split(":", 1) for part in layout.split("|"))
+        assert fields["visible"] == "1" and fields["placeholder"] == "发消息给 Pawko", layout
+        def box(name):
+            x, y, w, h = map(float, fields[name].split(","))
+            return x, y, x + w, y + h
+        row, field, button = box("row"), box("field"), box("button")
+        assert row[0] <= field[0] and field[2] <= button[0], layout
+        assert row[0] <= button[0] and button[2] <= row[2], layout
+        assert row[1] <= button[1] and button[3] <= row[3], layout
+        assert abs((button[1] + button[3]) / 2 - (field[1] + field[3]) / 2) <= 1.5, layout
+        assert abs((button[1] + button[3]) / 2 - (row[1] + row[3]) / 2) <= 1.5, layout
+        assert abs((button[2] - button[0]) - 29) <= 1.5 and abs((button[3] - button[1]) - 29) <= 1.5, layout
+        assert abs((row[3] - row[1]) - 45) <= 1.5, layout
+        if shots:
+            capture(ids["B"], shots / "B-conversation.png")
+        driver.send("test-primary-style")
+        assert driver.report() == "base:1|hover:1|pressed:1"
+        driver.send("test-input-focus")
+        focus = driver.report()
+        assert focus == "main:0:1:1|companion:0:1:1", focus
+        time.sleep(0.2)
+        ids = window_ids(driver)
+        assert ids["A"] == 0 and ids["B"] > 0 and ids["C"] == 0, ids
+        driver.send("test-nav", "0")
+        wait_nsh_pages(driver, {"tasks": 1, "album": 1, "fallback": 0})
         driver.send("test-select", "1,0")
         time.sleep(0.2)
         driver.send("test-force-fallback")
