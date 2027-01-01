@@ -1,22 +1,38 @@
 sh tools/android-shell-test.sh
 ✓ justfile keeps the macOS and Android shell entry points
 ✓ Android shell theme tokens are wired and match the prototype
-✓ Checked pawko-android-native (90ms)
-✓ Built the Rust crate pawko-android-native (136ms)
+✓ Checked pawko-android-native (2.7s)
+✓ Built the Rust crate pawko-android-native (7.6s)
 ✓ No type errors in .
-✓ Built the Rust crate pawko-android-native (129ms)
+✓ Checked pawko-android-native (90ms)
+✓ No type errors in .
+✓ Built the Rust crate pawko-android-native (185ms)
 ✓ Native/src/lib.rs › shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens
-✓ Native/src/lib.rs › shell::tests::default_snapshot_has_no_fabricated_data
-✓ Native/src/lib.rs › shell::tests::folding_voice_exposes_the_collapsed_floating_paw
 ✓ Native/src/lib.rs › shell::tests::map_keeps_the_paw_hidden_until_folded_or_answering
-✓ Native/src/lib.rs › shell::tests::nav_and_appearance_are_rust_state
+✓ Native/src/lib.rs › shell::tests::folding_voice_exposes_the_collapsed_floating_paw
+✓ Native/src/lib.rs › shell::tests::idle_voice_has_no_controls_or_floating_paw
+✓ Native/src/lib.rs › shell::tests::default_snapshot_is_idle_and_has_no_fabricated_data
 ✓ Native/src/lib.rs › shell::tests::paw_hide_keeps_voice_answering_and_can_reopen
 ✓ Native/src/lib.rs › shell::tests::removed_demo_actions_are_rejected
-✓ Native/src/lib.rs › shell::tests::voice_answering_and_paw_controls_share_state
-✓ Built the headless runner of pawko-android-native (230ms, 3 warnings: -v shows them)
-✓ Bundled App.tsx (40721 B in 7.4 ms)
-✓ App.test.tsx › home uses shared tokens, shows honest empty states, and omits demo data (39ms)
-✓ App.test.tsx › tasks opens the empty map and folded voice exposes the paw (43ms)
-✓ App.test.tsx › appearance toggles the shared shell tokens (18ms)
+✓ Native/src/lib.rs › shell::tests::test_entry_controls_voice_and_paw_states
+✓ Native/src/lib.rs › shell::tests::nav_and_appearance_are_rust_state
+✓ Built the headless runner of pawko-android-native (411ms, 3 warnings: -v shows them)
+✓ Bundled App.tsx (41986 B in 6.1 ms)
+✓ App.test.tsx › product entry starts idle, uses shared tokens, and omits demo data (34ms)
+✓ App.test.tsx › idle map has no floating paw or voice controls (15ms)
+✓ Bundled AppTestEntry.tsx (44239 B in 5.9 ms)
+✓ App.test.tsx › test-only entry drives listening, folded, and answering paw states (66ms)
+✓ App.test.tsx › test-only answering state uses shared light and dark tokens (27ms)
 ✓ App.test.tsx › brand avatar and paw draw the prototype geometry (0ms)
-✓ 12 tests: 12 passed, 0 failed (2.3s)
+✓ 14 tests: 14 passed, 0 failed (3.4s)
+running 6 tests
+test shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens ... ok
+test shell::tests::idle_voice_has_no_controls_or_floating_paw ... ok
+test shell::tests::default_snapshot_is_idle_and_has_no_fabricated_data ... ok
+test shell::tests::nav_and_appearance_are_rust_state ... ok
+test shell::tests::removed_demo_actions_are_rejected ... ok
+test shell::tests::test_actions_are_absent_in_product_builds ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+✓ product-mode Rust tests reject the test-only entry

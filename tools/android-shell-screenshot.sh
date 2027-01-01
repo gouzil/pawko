@@ -5,11 +5,14 @@ set -eu
 
 resolve_android_sdk
 
-apk=${ANDROID_SHELL_APK:-$ROOT/build/android-shell/apk/Pawko.apk}
+formal_apk=${ANDROID_SHELL_APK:-$ROOT/build/android-shell/apk/Pawko.apk}
+test_apk=${ANDROID_SHELL_TEST_APK:-$ROOT/build/android-shell-test/apk/Pawko.apk}
 serial=${ANDROID_SERIAL:-${NSH_SERIAL:-}}
 out=${ANDROID_SHELL_SCREENSHOTS:-$ROOT/build/android-shell/screens}
-package=local.pawko.android
-[ -f "$apk" ] || fail "APK not found: $apk"
+formal_package=local.pawko.android
+test_package=local.pawko.android.test
+[ -f "$formal_apk" ] || fail "APK not found: $formal_apk"
+[ -f "$test_apk" ] || fail "Test APK not found: $test_apk (build with ANDROID_SHELL_TEST_BUILD=1 just android-shell-build)"
 [ -n "$serial" ] || fail 'Set ANDROID_SERIAL to the isolated emulator'
 case "$serial" in
   emulator-*) ;;
@@ -19,25 +22,26 @@ esac
 [ "$("$ADB" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || fail 'Target is not an emulator'
 [ "$("$ADB" -s "$serial" emu avd name | tr -d '\r' | head -n1)" = pawko_nsh_test ] || fail 'Target is not the isolated pawko_nsh_test AVD'
 ps -ww -axo args= | grep -F -- "-avd pawko_nsh_test -port ${serial#emulator-}" | grep -F -- '-read-only' >/dev/null || fail 'AVD process is not the expected read-only instance'
-[ -z "$("$ADB" -s "$serial" shell pm list packages -u "$package" | tr -d '\r')" ] || fail 'The Pawko package is already installed; refusing to overwrite it'
+for package in "$formal_package" "$test_package"; do
+  [ -z "$("$ADB" -s "$serial" shell pm list packages -u "$package" | tr -d '\r')" ] || fail "The Pawko package is already installed: $package"
+done
 
 mkdir -p "$out"
-installed=0
+installed_formal=0
+installed_test=0
 cleanup() {
   status=$?
   trap - EXIT HUP INT TERM
-  if [ "$installed" = 1 ]; then
-    "$ADB" -s "$serial" uninstall "$package" >/dev/null 2>&1 || status=1
+  if [ "$installed_formal" = 1 ]; then
+    "$ADB" -s "$serial" uninstall "$formal_package" >/dev/null 2>&1 || status=1
+  fi
+  if [ "$installed_test" = 1 ]; then
+    "$ADB" -s "$serial" uninstall "$test_package" >/dev/null 2>&1 || status=1
   fi
   "$ADB" -s "$serial" shell rm -f /sdcard/pawko-shell.xml >/dev/null 2>&1 || true
   exit "$status"
 }
 trap cleanup EXIT HUP INT TERM
-
-"$ADB" -s "$serial" install "$apk" >/dev/null
-installed=1
-"$ADB" -s "$serial" shell am start -W -n "$package/com.longbridge.nsh.AppActivity" >/dev/null
-sleep 2
 
 ui_dump() {
   "$ADB" -s "$serial" shell uiautomator dump /sdcard/pawko-shell.xml >/dev/null
@@ -70,18 +74,47 @@ shot() {
   "$ADB" -s "$serial" exec-out screencap -p > "$out/$1"
 }
 
-shot home-light.png
+start_app() {
+  package=$1
+  "$ADB" -s "$serial" shell am start -W -n "$package/com.longbridge.nsh.AppActivity" >/dev/null
+  sleep 2
+}
+
+restart_app() {
+  package=$1
+  "$ADB" -s "$serial" shell am force-stop "$package"
+  sleep 1
+  start_app "$package"
+}
+
+prepare_test_voice() {
+  label=$1
+  restart_app "$test_package"
+  tap_node content-desc "$label"
+  tap_node content-desc '关闭测试入口'
+}
+
+"$ADB" -s "$serial" install "$formal_apk" >/dev/null
+installed_formal=1
+start_app "$formal_package"
+
+shot home-idle-light.png
 tap_node content-desc '切换到深色外观'
-shot home-dark.png
+shot home-idle-dark.png
 tap_node content-desc '切换到浅色外观'
 tap_node content-desc '任务'
 shot tasks-empty-light.png
 tap_node content-desc '打开地图'
-shot map-listening-light.png
-"$ADB" -s "$serial" shell input keyevent 4
-sleep 1
-"$ADB" -s "$serial" shell input keyevent 4
-sleep 1
+shot map-idle-light.png
+
+"$ADB" -s "$serial" uninstall "$formal_package" >/dev/null
+installed_formal=0
+
+"$ADB" -s "$serial" install "$test_apk" >/dev/null
+installed_test=1
+
+prepare_test_voice '测试：进入监听'
+shot home-listening-light.png
 tap_node content-desc '收起语音控制'
 shot home-folded-light.png
 tap_node content-desc '任务'
@@ -91,18 +124,23 @@ tap_node content-desc '展开或收起语音控制'
 shot map-paw-expanded-light.png
 tap_node content-desc '静音'
 shot map-muted-light.png
-tap_node content-desc '继续'
-"$ADB" -s "$serial" shell input keyevent 4
-sleep 1
-"$ADB" -s "$serial" shell input keyevent 4
-sleep 1
-tap_node content-desc '切换到深色外观'
-shot home-folded-dark.png
+
+prepare_test_voice '测试：进入监听'
 tap_node content-desc '任务'
 tap_node content-desc '打开地图'
-shot map-folded-listening-dark.png
-tap_node content-desc '展开或收起语音控制'
-shot map-paw-expanded-dark.png
+shot map-listening-light.png
+
+prepare_test_voice '测试：进入回答'
+tap_node content-desc '任务'
+tap_node content-desc '打开地图'
+shot map-answering-light.png
+
+prepare_test_voice '测试：进入回答'
+tap_node content-desc '切换到深色外观'
+shot home-answering-dark.png
+tap_node content-desc '任务'
+tap_node content-desc '打开地图'
+shot map-answering-dark.png
 tap_node content-desc '静音'
 shot map-muted-dark.png
 

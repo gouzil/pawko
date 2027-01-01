@@ -8,7 +8,18 @@ resolve_nsh
 resolve_android_sdk
 prepare_nsh_patches
 
-out=${ANDROID_SHELL_OUT:-$ROOT/build/android-shell}
+test_build=${ANDROID_SHELL_TEST_BUILD:-0}
+if [ "$test_build" = 1 ]; then
+  entry=${ANDROID_SHELL_ENTRY:-$ROOT/android/AppTestEntry.tsx}
+  out=${ANDROID_SHELL_OUT:-$ROOT/build/android-shell-test}
+  app_id=${ANDROID_SHELL_APP_ID:-local.pawko.android.test}
+  test_env=1
+else
+  entry=${ANDROID_SHELL_ENTRY:-$ROOT/android/App.tsx}
+  out=${ANDROID_SHELL_OUT:-$ROOT/build/android-shell}
+  app_id=${ANDROID_SHELL_APP_ID:-local.pawko.android}
+  test_env=0
+fi
 mkdir -p "$out/bundle" "$out/apk" "$out/runtime/android/release"
 
 rust_bin=$(rust_bin_dir)
@@ -28,7 +39,8 @@ fi
     CARGO="$cargo" \
     RUSTC="$rustc" \
     CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}" \
-    "$NSH_BIN" build "$ROOT/android/App.tsx" $offline_flag --out "$out/bundle"
+    PAWKO_SHELL_TEST="$test_env" \
+    "$NSH_BIN" build "$entry" $offline_flag --out "$out/bundle"
 )
 
 if [ -z "${NSH_RUNTIME:-}" ]; then
@@ -64,24 +76,47 @@ fi
     PATH="$jdk/bin:$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
     CARGO="$cargo" \
     RUSTC="$rustc" \
+    PAWKO_SHELL_TEST="$test_env" \
     NSH_RUNTIME="$NSH_RUNTIME" \
     NSH_KEYSTORE_PASSWORD="$password" \
-    "$NSH_BIN" package "$ROOT/android" \
+    "$NSH_BIN" package "$entry" \
       $offline_flag --target android --abi arm64-v8a \
+      --id "$app_id" \
       --keystore "$keystore" --key-alias "$alias" --out "$out/apk"
 )
 
 apk="$out/apk/Pawko.apk"
 [ -f "$apk" ] || fail "Packaged APK missing: $apk"
+display_path() {
+  case "$1" in
+    "$ROOT"/*) printf '%s\n' "${1#"$ROOT"/}" ;;
+    "$HOME"/*) printf '~/%s\n' "${1#"$HOME"/}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+test_entry=absent
+for member in assets/nsh/bundle.nshc lib/arm64-v8a/libnsh.so; do
+  if unzip -p "$apk" "$member" 2>/dev/null |
+    grep -a -E '测试：进入监听|测试：进入回答|测试：回到空闲|test\.listen|test\.answer|test\.idle|AppTestEntry|TestControls' >/dev/null; then
+    test_entry=present
+  fi
+done
+if [ "$test_build" = 0 ] && [ "$test_entry" = present ]; then
+  fail 'formal APK contains the test-only voice entry'
+fi
 log="$out/verification.txt"
 {
   printf 'nsh=%s\n' "$("$NSH_BIN" --version)"
   printf 'rustc=%s\n' "$(rustc --version)"
   printf 'cargo=%s\n' "$(cargo --version)"
-  printf 'android_home=%s\n' "$ANDROID_HOME"
-  printf 'apk=%s\n' "$apk"
+  printf 'android_home=%s\n' "$(display_path "$ANDROID_HOME")"
+  printf 'mode=%s\n' "$([ "$test_build" = 1 ] && printf test || printf product)"
+  printf 'app_id=%s\n' "$app_id"
+  printf 'entry=%s\n' "$(display_path "$entry")"
+  printf 'apk=%s\n' "$(display_path "$apk")"
   printf 'sha256='
   shasum -a 256 "$apk" | cut -d' ' -f1
+  printf 'test_entry=%s\n' "$test_entry"
   printf '\n[badging]\n'
   "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk"
   printf '\n[permissions]\n'
@@ -89,6 +124,6 @@ log="$out/verification.txt"
   printf '\n[signature]\n'
   env JAVA_HOME="$jdk" "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
   printf '\n[contents]\n'
-  unzip -l "$apk"
+  unzip -l "$apk" | sed "s|$ROOT/||g"
 } > "$log"
 printf 'APK=%s\nVERIFY=%s\n' "$apk" "$log"

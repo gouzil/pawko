@@ -49,7 +49,10 @@ for (scheme, name), expected in required.items():
 if theme["theme"].get("mapAction") != "#147a64":
     raise SystemExit("theme.mapAction must be #147a64")
 
-source = (root / "android/App.tsx").read_text()
+source = "\n".join(
+    (root / "android" / name).read_text()
+    for name in ("App.tsx", "Shell.tsx", "TestControls.tsx")
+)
 used = set(re.findall(r'token\("([^"]+)"\)', source))
 declared = set(theme["theme"]) | set(light) | set(dark)
 unused = sorted(declared - used)
@@ -79,6 +82,7 @@ fi
     CARGO="$cargo" \
     RUSTC="$rustc" \
     CARGO_TARGET_DIR="$target" \
+    PAWKO_SHELL_TEST=1 \
     "$NSH_BIN" check "$ROOT/android/App.tsx" $offline_flag
 )
 
@@ -89,5 +93,28 @@ fi
     CARGO="$cargo" \
     RUSTC="$rustc" \
     CARGO_TARGET_DIR="$target" \
+    PAWKO_SHELL_TEST=1 \
+    "$NSH_BIN" check "$ROOT/android/AppTestEntry.tsx" $offline_flag
+)
+
+(
+  cd "$ROOT/android"
+  run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH \
+    PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    CARGO="$cargo" \
+    RUSTC="$rustc" \
+    CARGO_TARGET_DIR="$target" \
+    PAWKO_SHELL_TEST=1 \
     "$NSH_BIN" test "$ROOT/android" $offline_flag
 )
+
+(
+  cd "$ROOT/android/native"
+  run_without_java env -u JAVA_HOME -u JDK_HOME -u CLASSPATH -u PAWKO_SHELL_TEST \
+    PATH="$rust_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    CARGO="$cargo" \
+    RUSTC="$rustc" \
+    CARGO_TARGET_DIR="$target/formal" \
+    "$cargo" test $offline_flag
+)
+printf '✓ product-mode Rust tests reject the test-only entry\n'

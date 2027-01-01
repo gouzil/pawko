@@ -81,7 +81,15 @@ const forbiddenDemoData = [
   "沿大学路",
 ];
 
-test("home uses shared tokens, shows honest empty states, and omits demo data", async () => {
+const forbiddenTestEntry = [
+  "测试入口",
+  "测试：回到空闲",
+  "测试：进入监听",
+  "测试：进入回答",
+  "关闭测试入口",
+];
+
+test("product entry starts idle, uses shared tokens, and omits demo data", async () => {
   const app = await open("./App.tsx", phone);
   await app.waitFor("text:Pawko");
 
@@ -99,8 +107,30 @@ test("home uses shared tokens, shows honest empty states, and omits demo data", 
   for (const label of ["首页", "任务", "对话", "设备", "我的"]) {
     expect(app.shows(`text:${label}`)).toBe(true);
   }
-  for (const forbidden of [...forbiddenPrototypeControls, ...forbiddenDemoData]) {
+  for (const forbidden of [
+    ...forbiddenPrototypeControls,
+    ...forbiddenDemoData,
+    ...forbiddenTestEntry,
+  ]) {
     expect(app.shows(`text:${forbidden}`)).toBe(false);
+  }
+  expect(app.shows("text:语音未连接")).toBe(true);
+  expect(app.shows("text:正在听")).toBe(false);
+  expect(app.shows("text:正在回答")).toBe(false);
+  expect(app.shows("text:静音")).toBe(false);
+  expect(app.shows("text:结束")).toBe(false);
+  expect(app.shows("text:收起")).toBe(false);
+  for (const hidden of [
+    "id:voice-fold",
+    "id:voice-mute",
+    "id:voice-end",
+    "id:voice-pill",
+    "id:floating-paw",
+    "id:test-controls",
+    "id:test-listen",
+    "id:test-answer",
+  ]) {
+    expect(app.shows(hidden)).toBe(false);
   }
 
   expect(app.layout("id:voice-bar")!.height).toBe(46);
@@ -112,29 +142,13 @@ test("home uses shared tokens, shows honest empty states, and omits demo data", 
   expect(app.viewStyle("id:voice-bar")!.backgroundColor).toBe("#fffefaff");
   expect(app.viewStyle("id:pending-card")!.backgroundColor).toBe("#fffefaff");
   expect(app.spanStyle("text:Pawko").color).toBe("#302922ff");
-  expect(app.spanStyle("text:正在听").color).toBe("#c9521bff");
+  expect(app.spanStyle("text:语音未连接").color).toBe("#796e64ff");
+  expect(app.layout("id:voice-idle-icon")!.width).toBe(17);
 
   expect(app.layout("id:brand-face")!.width).toBe(35);
   expect(app.layout("id:brand-face")!.height).toBe(35);
   expect(app.viewStyle("id:brand-face")!.cornerRadii).toEqual([13, 13, 13, 13]);
   expect(app.viewStyle("id:brand-face")!.backgroundColor).toBe("#ffdda5ff");
-
-  expect(app.layout("id:voice-fold")!.width).toBe(38);
-  expect(app.layout("id:voice-fold")!.height).toBe(39);
-  expect(app.spanStyle("text:收起").fontSize).toBe(11);
-  expect(app.spanStyle("text:收起").color).toBe("#796e64ff");
-  expect(app.layout("id:voice-mute")!.height).toBe(40);
-  expect(app.layout("id:voice-mute")!.width).toBeGreaterThanOrEqual(37);
-  expect(app.viewStyle("id:voice-mute")!.cornerRadii).toEqual([14, 14, 14, 14]);
-  expect(app.spanStyle("text:静音").fontSize).toBe(13);
-  expect(app.spanStyle("text:静音").color).toBe("#302922ff");
-  expect(app.shows("id:voice-mute-icon")).toBe(true);
-  expect(app.layout("id:voice-end")!.height).toBe(34);
-  expect(app.viewStyle("id:voice-end")!.cornerRadii).toEqual([12, 12, 12, 12]);
-  expect(app.viewStyle("id:voice-end")!.backgroundColor).toBe("#fce6dfff");
-  expect(app.spanStyle("text:结束").fontSize).toBe(13);
-  expect(app.spanStyle("text:结束").color).toBe("#c14731ff");
-
   expect(app.layout("id:automation-icon")!.width).toBe(21);
   expect(app.shows("id:automation-icon")).toBe(true);
   expect(app.layout("id:nav-home")!.width).toBe(60);
@@ -145,7 +159,7 @@ test("home uses shared tokens, shows honest empty states, and omits demo data", 
   expect(app.spanStyle("text:对话").color).toBe("#796e64ff");
 });
 
-test("tasks opens the empty map and folded voice exposes the paw", async () => {
+test("idle map has no floating paw or voice controls", async () => {
   const app = await open("./App.tsx", phone);
   await app.waitFor("text:Pawko");
   await app.press("id:nav-tasks");
@@ -157,20 +171,48 @@ test("tasks opens the empty map and folded voice exposes the paw", async () => {
   expect(app.shows("text:路线信息尚未同步")).toBe(true);
   expect(app.shows("text:搜索目的地")).toBe(true);
   expect(app.shows("text:开始导航")).toBe(true);
+  expect(app.shows("text:语音未连接")).toBe(false);
+  expect(app.shows("text:正在听")).toBe(false);
+  expect(app.shows("text:静音")).toBe(false);
   expect(app.shows("id:floating-paw")).toBe(false);
+  expect(app.shows("id:paw-toggle")).toBe(false);
+  expect(app.shows("id:paw-mute")).toBe(false);
+  expect(app.shows("id:paw-end")).toBe(false);
+  expect(app.shows("id:paw-hide")).toBe(false);
   for (const forbidden of ["沙坡尾", "厦门大学", "厦门湾", "14 分钟", "960 米", "沿大学路"]) {
     expect(app.shows(`text:${forbidden}`)).toBe(false);
   }
   expect(app.viewStyle("id:route-disabled")!.backgroundColor).toBe("#147a64ff");
   expect(app.viewStyle("id:route-disabled")!.opacity).toBeCloseTo(0.45, 5);
+});
 
-  await app.back();
-  await app.waitFor("text:任务状态尚未同步。");
-  await app.press("id:nav-home");
+test("test-only entry drives listening, folded, and answering paw states", async () => {
+  const app = await open("./AppTestEntry.tsx", phone);
+  await app.waitFor("text:Pawko");
+  expect(app.shows("id:test-controls")).toBe(true);
+  expect(app.shows("text:语音未连接")).toBe(true);
+
+  await app.press("id:test-listen");
   await app.waitFor("text:正在听");
+  expect(app.shows("text:语音未连接")).toBe(false);
+  expect(app.shows("id:voice-fold")).toBe(true);
+  expect(app.shows("id:voice-mute")).toBe(true);
+  expect(app.shows("id:voice-end")).toBe(true);
+  expect(app.shows("id:floating-paw")).toBe(false);
+
+  expect(app.layout("id:voice-mute")!.height).toBe(40);
+  expect(app.viewStyle("id:voice-mute")!.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(app.spanStyle("text:静音").fontSize).toBe(13);
+  expect(app.spanStyle("text:静音").color).toBe("#302922ff");
+  expect(app.shows("id:voice-mute-icon")).toBe(true);
+  expect(app.layout("id:voice-end")!.height).toBe(34);
+  expect(app.viewStyle("id:voice-end")!.cornerRadii).toEqual([12, 12, 12, 12]);
+  expect(app.viewStyle("id:voice-end")!.backgroundColor).toBe("#fce6dfff");
+  expect(app.spanStyle("text:结束").fontSize).toBe(13);
+  expect(app.spanStyle("text:结束").color).toBe("#c14731ff");
+
   await app.press("id:voice-fold");
   await app.waitFor("id:voice-pill");
-
   await app.press("id:nav-tasks");
   await app.waitFor("text:任务状态尚未同步。");
   await app.press("id:open-map");
@@ -193,11 +235,34 @@ test("tasks opens the empty map and folded voice exposes the paw", async () => {
   expect(app.shows("text:继续")).toBe(true);
   await app.press("id:paw-mute");
   await app.waitFor("text:正在听");
+
+  await app.press("id:test-answer");
+  await app.waitFor("text:正在回答");
+  expect(app.shows("id:paw-interrupt")).toBe(true);
+  expect(app.shows("text:打断")).toBe(true);
+  await app.press("id:paw-interrupt");
+  await app.waitFor("text:正在听");
+  expect(app.shows("text:正在回答")).toBe(false);
+
+  await app.press("id:test-idle");
+  expect(app.shows("id:floating-paw")).toBe(false);
+  expect(app.shows("id:voice-fold")).toBe(false);
+  expect(app.shows("id:voice-mute")).toBe(false);
+  expect(app.shows("id:voice-end")).toBe(false);
+  await app.back();
+  await app.back();
+  await app.waitFor("text:语音未连接");
 });
 
-test("appearance toggles the shared shell tokens", async () => {
-  const app = await open("./App.tsx", phone);
+test("test-only answering state uses shared light and dark tokens", async () => {
+  const app = await open("./AppTestEntry.tsx", phone);
   await app.waitFor("text:Pawko");
+  await app.press("id:test-answer");
+  await app.waitFor("text:正在回答");
+  await app.press("id:test-hide");
+  await app.waitFor("text:正在回答");
+  expect(app.shows("id:test-controls")).toBe(false);
+
   await app.press("id:appearance-button");
   await app.waitUntil(
     () => app.viewStyle("id:app-shell")!.backgroundColor === "#111211ff",
@@ -207,12 +272,14 @@ test("appearance toggles the shared shell tokens", async () => {
   expect(app.spanStyle("text:结束").color).toBe("#ff8277ff");
   expect(app.spanStyle("text:静音").color).toBe("#f6f3eeff");
   expect(app.spanStyle("text:首页").color).toBe("#ff9b5fff");
+  expect(app.spanStyle("text:正在回答").color).toBe("#79d6a8ff");
   expect(app.viewStyle("id:brand-face")!.backgroundColor).toBe("#ffdda5ff");
 
   await app.press("id:appearance-button");
   await app.waitUntil(
     () => app.viewStyle("id:app-shell")!.backgroundColor === "#f9f5efff",
   );
+  expect(app.viewStyle("id:voice-end")!.backgroundColor).toBe("#fce6dfff");
 });
 
 test("brand avatar and paw draw the prototype geometry", () => {

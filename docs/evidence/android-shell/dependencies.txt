@@ -2,10 +2,10 @@ nsh=nsh 0.11.1 (9b9260c)
 rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
 cargo=cargo 1.99.1 (5f94df478 2026-08-27)
 manifest=android/native/Cargo.toml
-nsh_source=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-mac-source
+nsh_source=$NSH_SOURCE
 
 [cargo tree]
-pawko-android-native v0.1.0 (/Users/gouzi/orca/workspaces/pawko/pawko-android-shell/android/native)
+pawko-android-native v0.1.0 ($WORKSPACE/android/native)
 └── nsh-core v0.11.1
     ├── cap-std v4.0.3
     │   ├── cap-primitives v4.0.3

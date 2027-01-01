@@ -23,6 +23,7 @@ impl Tab {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicePhase {
+    Idle,
     Listening,
     Answering,
     Muted,
@@ -32,11 +33,16 @@ pub enum VoicePhase {
 impl VoicePhase {
     fn as_str(self) -> &'static str {
         match self {
+            Self::Idle => "idle",
             Self::Listening => "listening",
             Self::Answering => "answering",
             Self::Muted => "muted",
             Self::Ended => "ended",
         }
+    }
+
+    fn is_connected(self) -> bool {
+        !matches!(self, Self::Idle | Self::Ended)
     }
 }
 
@@ -89,7 +95,7 @@ impl Default for ShellState {
             tab: Tab::Home,
             map_open: false,
             appearance: Appearance::Light,
-            voice: VoicePhase::Listening,
+            voice: VoicePhase::Idle,
             voice_folded: false,
             paw_visible: false,
             paw_expanded: false,
@@ -144,59 +150,94 @@ impl ShellState {
             }
             "map.open" => {
                 self.map_open = true;
-                self.paw_visible = self.voice != VoicePhase::Ended
+                self.paw_visible = self.voice.is_connected()
                     && (self.voice_folded || self.voice == VoicePhase::Answering);
                 self.paw_expanded = self.voice == VoicePhase::Answering;
             }
             "map.close" => self.map_open = false,
             "voice.fold" => {
+                if !self.voice.is_connected() {
+                    return Err("voice is not connected".into());
+                }
                 self.voice_folded = true;
-                self.paw_visible = self.voice != VoicePhase::Ended;
+                self.paw_visible = true;
                 self.paw_expanded = false;
             }
-            "voice.unfold" => self.voice_folded = false,
+            "voice.unfold" => {
+                if self.voice == VoicePhase::Idle {
+                    return Err("voice is not connected".into());
+                }
+                self.voice_folded = false;
+            }
             "voice.mute" => {
+                if !self.voice.is_connected() {
+                    return Err("voice is not connected".into());
+                }
                 if matches!(self.voice, VoicePhase::Listening | VoicePhase::Answering) {
                     self.voice = VoicePhase::Muted;
                 }
             }
             "voice.resume" => {
-                if matches!(self.voice, VoicePhase::Muted | VoicePhase::Ended) {
-                    self.voice = VoicePhase::Listening;
-                    if self.map_open {
-                        self.paw_visible = true;
-                        self.paw_expanded = true;
-                    }
+                if self.voice != VoicePhase::Muted {
+                    return Err("voice cannot resume without a host state".into());
+                }
+                self.voice = VoicePhase::Listening;
+                if self.map_open {
+                    self.paw_visible = true;
+                    self.paw_expanded = true;
                 }
             }
             "voice.interrupt" => {
                 if self.voice == VoicePhase::Answering {
                     self.voice = VoicePhase::Listening;
+                } else if self.voice == VoicePhase::Idle {
+                    return Err("voice is not connected".into());
                 }
             }
             "voice.end" => {
+                if !self.voice.is_connected() {
+                    return Err("voice is not connected".into());
+                }
                 self.voice = VoicePhase::Ended;
                 self.paw_visible = false;
                 self.paw_expanded = false;
             }
-            "voice.answer" => {
-                if self.voice == VoicePhase::Listening {
-                    self.voice = VoicePhase::Answering;
-                    if self.map_open {
-                        self.paw_visible = true;
-                        self.paw_expanded = true;
-                    }
-                }
-            }
             "paw.toggle" => {
+                if !self.voice.is_connected() {
+                    return Err("voice is not connected".into());
+                }
                 if self.paw_visible {
                     self.paw_expanded = !self.paw_expanded;
-                } else if self.voice != VoicePhase::Ended {
+                } else {
                     self.paw_visible = true;
                     self.paw_expanded = true;
                 }
             }
             "paw.hide" => {
+                if !self.voice.is_connected() {
+                    return Err("voice is not connected".into());
+                }
+                self.paw_visible = false;
+                self.paw_expanded = false;
+            }
+            #[cfg(pawko_shell_test)]
+            "test.listen" => {
+                self.voice = VoicePhase::Listening;
+                self.voice_folded = false;
+                self.paw_visible = false;
+                self.paw_expanded = false;
+            }
+            #[cfg(pawko_shell_test)]
+            "test.answer" => {
+                self.voice = VoicePhase::Answering;
+                self.voice_folded = false;
+                self.paw_visible = self.map_open;
+                self.paw_expanded = self.map_open;
+            }
+            #[cfg(pawko_shell_test)]
+            "test.idle" => {
+                self.voice = VoicePhase::Idle;
+                self.voice_folded = false;
                 self.paw_visible = false;
                 self.paw_expanded = false;
             }
@@ -211,15 +252,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_snapshot_has_no_fabricated_data() {
+    fn default_snapshot_is_idle_and_has_no_fabricated_data() {
         let snapshot = ShellState::default().snapshot();
         assert_eq!(snapshot.tab, "home");
         assert_eq!(snapshot.appearance, "light");
-        assert_eq!(snapshot.voice_phase, "listening");
+        assert_eq!(snapshot.voice_phase, "idle");
         assert!(!snapshot.map_open);
+        assert!(!snapshot.voice_folded);
         assert!(!snapshot.paw_visible);
+        assert!(!snapshot.paw_expanded);
         let debug = format!("{snapshot:?}");
         for forbidden in [
+            "listening",
+            "answering",
             "MacBook",
             "Redmi",
             "沙坡尾",
@@ -230,7 +275,7 @@ mod tests {
             "pending",
             "active",
         ] {
-            assert!(!debug.contains(forbidden), "unexpected demo data: {forbidden}");
+            assert!(!debug.contains(forbidden), "unexpected demo state: {forbidden}");
         }
     }
 
@@ -242,30 +287,32 @@ mod tests {
             "task.toggle:download-classify",
             "route.start",
             "route.stop",
+            "voice.answer",
         ] {
             assert!(state.apply(action).is_err(), "demo action accepted: {action}");
         }
     }
 
     #[test]
-    fn voice_answering_and_paw_controls_share_state() {
+    fn idle_voice_has_no_controls_or_floating_paw() {
         let mut state = ShellState::default();
-        state.apply("1|map.open").unwrap();
-        state.apply("2|voice.answer").unwrap();
+        for action in [
+            "voice.fold",
+            "voice.unfold",
+            "voice.mute",
+            "voice.resume",
+            "voice.interrupt",
+            "voice.end",
+            "paw.toggle",
+            "paw.hide",
+        ] {
+            assert!(state.apply(action).is_err(), "idle voice accepted: {action}");
+        }
+        state.apply("map.open").unwrap();
         assert!(state.map_open);
-        assert_eq!(state.voice, VoicePhase::Answering);
-        assert!(state.paw_visible);
-        assert!(state.paw_expanded);
-
-        state.apply("3|voice.interrupt").unwrap();
-        assert_eq!(state.voice, VoicePhase::Listening);
-        state.apply("4|voice.mute").unwrap();
-        assert_eq!(state.voice, VoicePhase::Muted);
-        state.apply("5|voice.resume").unwrap();
-        assert_eq!(state.voice, VoicePhase::Listening);
-        state.apply("6|voice.end").unwrap();
-        assert_eq!(state.voice, VoicePhase::Ended);
         assert!(!state.paw_visible);
+        assert!(!state.paw_expanded);
+        assert_eq!(state.snapshot().voice_phase, "idle");
     }
 
     #[test]
@@ -279,52 +326,94 @@ mod tests {
     }
 
     #[test]
-    fn paw_hide_keeps_voice_answering_and_can_reopen() {
-        let mut state = ShellState::default();
-        state.apply("1|map.open").unwrap();
-        state.apply("2|voice.answer").unwrap();
-        state.apply("3|paw.hide").unwrap();
-        assert!(!state.paw_visible);
-        assert_eq!(state.voice, VoicePhase::Answering);
-        state.apply("4|paw.toggle").unwrap();
-        assert!(state.paw_visible);
-        assert!(state.paw_expanded);
-    }
-
-    #[test]
-    fn folding_voice_exposes_the_collapsed_floating_paw() {
-        let mut state = ShellState::default();
-        state.apply("1|voice.fold").unwrap();
-        let snapshot = state.snapshot();
-        assert!(snapshot.voice_folded);
-        assert!(snapshot.paw_visible);
-        assert!(!snapshot.paw_expanded);
-    }
-
-    #[test]
-    fn map_keeps_the_paw_hidden_until_folded_or_answering() {
-        let mut state = ShellState::default();
-        state.apply("1|map.open").unwrap();
-        assert!(state.map_open);
-        assert!(!state.paw_visible);
-        assert!(!state.paw_expanded);
-
-        state.apply("2|voice.fold").unwrap();
-        state.apply("3|map.open").unwrap();
-        assert!(state.paw_visible);
-        assert!(!state.paw_expanded);
-
-        state.apply("4|voice.answer").unwrap();
-        assert!(state.paw_visible);
-        assert!(state.paw_expanded);
-    }
-
-    #[test]
     fn appearance_switches_between_the_shared_light_and_dark_tokens() {
         let mut state = ShellState::default();
         state.apply("1|appearance.toggle").unwrap();
         assert_eq!(state.appearance, Appearance::Dark);
         state.apply("2|appearance.toggle").unwrap();
         assert_eq!(state.appearance, Appearance::Light);
+    }
+
+    #[cfg(pawko_shell_test)]
+    #[test]
+    fn test_entry_controls_voice_and_paw_states() {
+        let mut state = ShellState::default();
+        state.apply("test.listen").unwrap();
+        assert_eq!(state.voice, VoicePhase::Listening);
+        state.apply("map.open").unwrap();
+        assert!(!state.paw_visible);
+        state.apply("test.answer").unwrap();
+        assert_eq!(state.voice, VoicePhase::Answering);
+        assert!(state.paw_visible);
+        assert!(state.paw_expanded);
+        state.apply("voice.interrupt").unwrap();
+        assert_eq!(state.voice, VoicePhase::Listening);
+        state.apply("voice.mute").unwrap();
+        assert_eq!(state.voice, VoicePhase::Muted);
+        state.apply("voice.resume").unwrap();
+        assert_eq!(state.voice, VoicePhase::Listening);
+        state.apply("voice.end").unwrap();
+        assert_eq!(state.voice, VoicePhase::Ended);
+        assert!(!state.paw_visible);
+        assert!(state.apply("voice.resume").is_err());
+        state.apply("test.idle").unwrap();
+        assert_eq!(state.voice, VoicePhase::Idle);
+    }
+
+    #[cfg(pawko_shell_test)]
+    #[test]
+    fn folding_voice_exposes_the_collapsed_floating_paw() {
+        let mut state = ShellState::default();
+        state.apply("test.listen").unwrap();
+        state.apply("voice.fold").unwrap();
+        let snapshot = state.snapshot();
+        assert!(snapshot.voice_folded);
+        assert!(snapshot.paw_visible);
+        assert!(!snapshot.paw_expanded);
+    }
+
+    #[cfg(pawko_shell_test)]
+    #[test]
+    fn paw_hide_keeps_voice_answering_and_can_reopen() {
+        let mut state = ShellState::default();
+        state.apply("test.listen").unwrap();
+        state.apply("map.open").unwrap();
+        state.apply("test.answer").unwrap();
+        state.apply("paw.hide").unwrap();
+        assert!(!state.paw_visible);
+        assert_eq!(state.voice, VoicePhase::Answering);
+        state.apply("paw.toggle").unwrap();
+        assert!(state.paw_visible);
+        assert!(state.paw_expanded);
+    }
+
+    #[cfg(pawko_shell_test)]
+    #[test]
+    fn map_keeps_the_paw_hidden_until_folded_or_answering() {
+        let mut state = ShellState::default();
+        state.apply("test.listen").unwrap();
+        state.apply("map.open").unwrap();
+        assert!(state.map_open);
+        assert!(!state.paw_visible);
+        assert!(!state.paw_expanded);
+
+        state.apply("voice.fold").unwrap();
+        state.apply("map.open").unwrap();
+        assert!(state.paw_visible);
+        assert!(!state.paw_expanded);
+
+        state.apply("test.answer").unwrap();
+        assert!(state.paw_visible);
+        assert!(state.paw_expanded);
+    }
+
+    #[cfg(not(pawko_shell_test))]
+    #[test]
+    fn test_actions_are_absent_in_product_builds() {
+        let mut state = ShellState::default();
+        for action in ["test.listen", "test.answer", "test.idle"] {
+            assert!(state.apply(action).is_err(), "test action accepted: {action}");
+        }
+        assert_eq!(state.voice, VoicePhase::Idle);
     }
 }

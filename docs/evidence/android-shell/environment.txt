@@ -1,19 +1,19 @@
-date_utc=2026-12-31T11:44:44Z
-workspace=/Users/gouzi/orca/workspaces/pawko/pawko-android-shell
+date_utc=2027-01-01T02:11:52Z
+workspace=$WORKSPACE
 branch=gouzil/pawko-android-shell
 base=1ee7e78a141e17cb526718ca765d110f396bc8b6
 merged_main=27c84150584f8252db053b763bea5339e54f6272
 nsh=nsh 0.11.1 (9b9260c)
-nsh_source=9b9260cd8ce04e797729e424c6188f79715bce85
+nsh_source=official NSH 0.11.1 source checkout
 nsh_source_status=0
 rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
 cargo=cargo 1.99.1 (5f94df478 2026-08-27)
-java_home=/Library/Java/JavaVirtualMachines/jdk-17.0.5.jdk/Contents/Home
+java_home=JDK 17 (system; official Android packaging/signing tools only)
 
 [adb devices]
 List of devices attached
 emulator-5598          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:4853
-physical_device_present=yes (serial redacted; not used or touched)
+
 
 [avd]
 pawko_nsh_test
@@ -24,8 +24,9 @@ Physical size: 1080x1920
 Physical density: 420
 
 [avd process]
-67098 Thu Dec 31 15:04:40 2026     /Users/gouzi/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless -avd pawko_nsh_test -port 5598 -read-only -no-snapshot -no-snapshot-save -no-window -no-audio -no-boot-anim -no-metrics -dns-server 127.0.0.1
+67098 Thu Dec 31 15:04:40 2026     ~/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless -avd pawko_nsh_test -port 5598 -read-only -no-snapshot -no-snapshot-save -no-window -no-audio -no-boot-anim -no-metrics -dns-server 127.0.0.1
 
 [post-screenshot cleanup]
-installed_package=
+installed_formal_package=
+installed_test_package=
 remote_xml=absent
