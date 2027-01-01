@@ -1,0 +1,54 @@
+exit=0
+sh tools/android-shell-test.sh
+✓ justfile keeps the macOS and Android shell entry points
+✓ Android shell theme tokens are wired and match the prototype
+Checking pawko-android-native…
+✓ Checked pawko-android-native (28.2s)
+Building the Rust crate pawko-android-native…
+✓ Built the Rust crate pawko-android-native (30.4s)
+✓ No type errors in .
+✓ Checked pawko-android-native (109ms)
+✓ Built the Rust crate pawko-android-native (163ms)
+✓ No type errors in .
+Building the Rust crate pawko-android-native…
+✓ Built the Rust crate pawko-android-native (56.8s)
+Testing pawko-android-native…
+✓ Native/src/lib.rs › shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens
+✓ Native/src/lib.rs › shell::tests::ended_voice_is_terminal_without_resume_or_end_controls
+✓ Native/src/lib.rs › shell::tests::default_snapshot_is_idle_and_has_no_fabricated_data
+✓ Native/src/lib.rs › shell::tests::paw_hide_keeps_voice_answering_and_can_reopen
+✓ Native/src/lib.rs › shell::tests::map_keeps_the_paw_hidden_until_folded_or_answering
+✓ Native/src/lib.rs › shell::tests::folding_voice_exposes_the_collapsed_floating_paw
+✓ Native/src/lib.rs › shell::tests::nav_and_appearance_are_rust_state
+✓ Native/src/lib.rs › shell::tests::idle_voice_has_no_controls_or_floating_paw
+✓ Native/src/lib.rs › shell::tests::removed_demo_actions_are_rejected
+✓ Native/src/lib.rs › shell::tests::test_entry_controls_voice_and_paw_states
+Building the headless runner of pawko-android-native…
+✓ Built the headless runner of pawko-android-native (1m 44s, 3 warnings: -v shows them)
+✓ Bundled App.tsx (42366 B in 5.7 ms)
+✓ App.test.tsx › product entry starts idle, uses shared tokens, and omits demo data (36ms)
+✓ App.test.tsx › idle map has no floating paw or voice controls (15ms)
+✓ Bundled AppTestEntry.tsx (44619 B in 5.8 ms)
+✓ App.test.tsx › test-only entry drives listening, folded, and answering paw states (74ms)
+✓ App.test.tsx › test-only answering state uses shared light and dark tokens (28ms)
+✓ App.test.tsx › test-only folded answering pill uses prototype light and dark tones (24ms)
+✓ App.test.tsx › test-only ended voice shows a static terminal bar without controls (24ms)
+✓ App.test.tsx › brand avatar and paw draw the prototype geometry (0ms)
+✓ 17 tests: 17 passed, 0 failed (2m 14s)
+
+running 6 tests
+test shell::tests::appearance_switches_between_the_shared_light_and_dark_tokens ... ok
+test shell::tests::idle_voice_has_no_controls_or_floating_paw ... ok
+test shell::tests::nav_and_appearance_are_rust_state ... ok
+test shell::tests::removed_demo_actions_are_rejected ... ok
+test shell::tests::test_actions_are_absent_in_product_builds ... ok
+test shell::tests::default_snapshot_is_idle_and_has_no_fabricated_data ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+✓ product-mode Rust tests reject the test-only entry

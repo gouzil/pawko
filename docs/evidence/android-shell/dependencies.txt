@@ -1,0 +1,291 @@
+nsh=nsh 0.11.1 (9b9260c)
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo=cargo 1.99.1 (5f94df478 2026-08-27)
+manifest=android/native/Cargo.toml
+nsh_source=$NSH_SOURCE
+
+[cargo tree]
+pawko-android-native v0.1.0 ($WORKSPACE/android/native)
+└── nsh-core v0.11.1
+    ├── cap-std v4.0.3
+    │   ├── cap-primitives v4.0.3
+    │   │   ├── ambient-authority v0.0.2
+    │   │   ├── fs-set-times v0.20.4
+    │   │   │   ├── io-lifetimes v2.0.4
+    │   │   │   └── rustix v1.1.7
+    │   │   │       ├── bitflags v2.13.4
+    │   │   │       ├── errno v0.3.15
+    │   │   │       │   └── libc v0.2.192
+    │   │   │       └── libc v0.2.192
+    │   │   ├── io-extras v0.19.1
+    │   │   │   └── io-lifetimes v3.0.2
+    │   │   ├── io-lifetimes v3.0.2
+    │   │   ├── ipnet v2.12.3
+    │   │   ├── maybe-owned v0.3.4
+    │   │   └── rustix v1.1.7 (*)
+    │   ├── io-extras v0.19.1 (*)
+    │   ├── io-lifetimes v3.0.2
+    │   └── rustix v1.1.7 (*)
+    ├── crc32fast v1.5.6
+    │   └── cfg-if v1.0.5
+    ├── httpdate v1.0.4
+    ├── imagesize v0.15.0
+    ├── libc v0.2.192
+    ├── log v0.4.35
+    ├── nsh-macros v0.11.1 (proc-macro)
+    │   ├── imagesize v0.15.0
+    │   ├── proc-macro2 v1.0.113
+    │   │   └── unicode-ident v1.0.27
+    │   ├── quote v1.0.47
+    │   │   └── proc-macro2 v1.0.113 (*)
+    │   ├── skrifa v0.50.0
+    │   │   ├── bytemuck v1.25.2
+    │   │   │   └── bytemuck_derive v1.12.1 (proc-macro)
+    │   │   │       ├── proc-macro2 v1.0.113 (*)
+    │   │   │       ├── quote v1.0.47 (*)
+    │   │   │       └── syn v3.0.14
+    │   │   │           ├── proc-macro2 v1.0.113 (*)
+    │   │   │           ├── quote v1.0.47 (*)
+    │   │   │           └── unicode-ident v1.0.27
+    │   │   ├── once_cell v1.21.4
+    │   │   ├── read-fonts v0.47.0
+    │   │   │   ├── bytemuck v1.25.2 (*)
+    │   │   │   ├── foldhash v0.2.0
+    │   │   │   ├── font-types v0.12.7
+    │   │   │   │   └── bytemuck v1.25.2 (*)
+    │   │   │   ├── once_cell v1.21.4
+    │   │   │   ├── smallvec v1.16.7
+    │   │   │   └── yoke v0.8.4
+    │   │   │       ├── stable_deref_trait v1.2.1
+    │   │   │       ├── yoke-derive v0.8.4 (proc-macro)
+    │   │   │       │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │       │   ├── quote v1.0.47 (*)
+    │   │   │       │   ├── syn v3.0.14 (*)
+    │   │   │       │   └── synstructure v0.14.0
+    │   │   │       │       ├── proc-macro2 v1.0.113 (*)
+    │   │   │       │       ├── quote v1.0.47 (*)
+    │   │   │       │       └── syn v3.0.14 (*)
+    │   │   │       └── zerofrom v0.1.8
+    │   │   │           └── zerofrom-derive v0.1.8 (proc-macro)
+    │   │   │               ├── proc-macro2 v1.0.113 (*)
+    │   │   │               ├── quote v1.0.47 (*)
+    │   │   │               ├── syn v3.0.14 (*)
+    │   │   │               └── synstructure v0.14.0 (*)
+    │   │   ├── smallvec v1.16.7
+    │   │   └── yoke v0.8.4 (*)
+    │   ├── syn v2.0.119
+    │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   ├── quote v1.0.47 (*)
+    │   │   └── unicode-ident v1.0.27
+    │   └── wuff v0.2.10
+    │       ├── brotli-decompressor v6.4.2
+    │       │   └── alloc-no-stdlib v3.0.0
+    │       ├── bytes v1.12.2
+    │       └── flate2 v1.2.0
+    │           ├── crc32fast v1.5.6
+    │           │   └── cfg-if v1.0.5
+    │           └── miniz_oxide v0.9.1
+    │               ├── adler2 v2.0.1
+    │               └── simd-adler32 v0.3.10
+    ├── ordered-float v5.5.1
+    │   └── num-traits v0.2.19
+    │       [build-dependencies]
+    │       └── autocfg v1.5.2
+    ├── percent-encoding v2.3.2
+    ├── rust-i18n v4.2.4
+    │   ├── rust-i18n-macro v4.2.4 (proc-macro)
+    │   │   ├── glob v0.3.4
+    │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   ├── quote v1.0.47 (*)
+    │   │   ├── rust-i18n-support v4.2.4
+    │   │   │   ├── arc-swap v1.9.5
+    │   │   │   │   └── rustversion v1.0.23 (proc-macro)
+    │   │   │   ├── base62 v2.3.0
+    │   │   │   ├── foldhash v0.2.0
+    │   │   │   ├── globwalk v0.8.1
+    │   │   │   │   ├── bitflags v1.3.2
+    │   │   │   │   ├── ignore v0.4.35
+    │   │   │   │   │   ├── crossbeam-deque v0.8.8
+    │   │   │   │   │   │   ├── crossbeam-epoch v0.9.21
+    │   │   │   │   │   │   │   └── crossbeam-utils v0.8.23
+    │   │   │   │   │   │   └── crossbeam-utils v0.8.23
+    │   │   │   │   │   ├── globset v0.4.22
+    │   │   │   │   │   │   ├── aho-corasick v1.1.5
+    │   │   │   │   │   │   │   └── memchr v2.8.4
+    │   │   │   │   │   │   ├── bstr v1.14.0
+    │   │   │   │   │   │   │   └── memchr v2.8.4
+    │   │   │   │   │   │   ├── log v0.4.35
+    │   │   │   │   │   │   ├── regex-automata v0.4.19
+    │   │   │   │   │   │   │   ├── aho-corasick v1.1.5 (*)
+    │   │   │   │   │   │   │   ├── memchr v2.8.4
+    │   │   │   │   │   │   │   └── regex-syntax v0.8.12
+    │   │   │   │   │   │   └── regex-syntax v0.8.12
+    │   │   │   │   │   ├── log v0.4.35
+    │   │   │   │   │   ├── memchr v2.8.4
+    │   │   │   │   │   ├── regex-automata v0.4.19 (*)
+    │   │   │   │   │   ├── same-file v1.0.6
+    │   │   │   │   │   └── walkdir v2.5.1
+    │   │   │   │   │       └── same-file v1.0.6
+    │   │   │   │   └── walkdir v2.5.1 (*)
+    │   │   │   ├── itertools v0.11.0
+    │   │   │   │   └── either v1.19.0
+    │   │   │   ├── normpath v1.5.2
+    │   │   │   ├── serde v1.0.230
+    │   │   │   │   ├── serde_core v1.0.230
+    │   │   │   │   └── serde_derive v1.0.230 (proc-macro)
+    │   │   │   │       ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │       ├── quote v1.0.47 (*)
+    │   │   │   │       └── syn v3.0.14 (*)
+    │   │   │   ├── serde-saphyr v1.3.0
+    │   │   │   │   ├── annotate-snippets v0.12.18
+    │   │   │   │   │   ├── anstyle v1.0.15
+    │   │   │   │   │   └── unicode-width v0.2.3
+    │   │   │   │   ├── base64 v0.23.1
+    │   │   │   │   ├── encoding_rs_io v0.1.8
+    │   │   │   │   │   └── encoding_rs v0.8.44
+    │   │   │   │   │       ├── cfg-if v1.0.5
+    │   │   │   │   │       ├── multiversion_no_op v1.0.0 (proc-macro)
+    │   │   │   │   │       ├── scopeguard v1.2.0
+    │   │   │   │   │       └── simdutf8 v0.1.5
+    │   │   │   │   │       [build-dependencies]
+    │   │   │   │   │       └── rustversion v1.0.23 (proc-macro)
+    │   │   │   │   ├── granit-parser v1.3.0
+    │   │   │   │   │   ├── arraydeque v0.5.1
+    │   │   │   │   │   └── smallvec v1.16.7
+    │   │   │   │   ├── nohash-hasher v0.2.0
+    │   │   │   │   ├── num-traits v0.2.19
+    │   │   │   │   │   [build-dependencies]
+    │   │   │   │   │   └── autocfg v1.5.2
+    │   │   │   │   ├── serde_core v1.0.230
+    │   │   │   │   ├── smallvec v1.16.7
+    │   │   │   │   └── zmij v1.0.23
+    │   │   │   ├── serde_json v1.0.158
+    │   │   │   │   ├── itoa v1.0.19
+    │   │   │   │   ├── memchr v2.8.4
+    │   │   │   │   ├── serde_core v1.0.230
+    │   │   │   │   └── zmij v1.0.23
+    │   │   │   ├── siphasher v1.0.6
+    │   │   │   ├── toml v0.8.23
+    │   │   │   │   ├── serde v1.0.230 (*)
+    │   │   │   │   ├── serde_spanned v0.6.9
+    │   │   │   │   │   └── serde v1.0.230 (*)
+    │   │   │   │   ├── toml_datetime v0.6.11
+    │   │   │   │   │   └── serde v1.0.230 (*)
+    │   │   │   │   └── toml_edit v0.22.27
+    │   │   │   │       ├── indexmap v2.15.0
+    │   │   │   │       │   ├── equivalent v1.0.3
+    │   │   │   │       │   └── hashbrown v0.17.2
+    │   │   │   │       ├── serde v1.0.230 (*)
+    │   │   │   │       ├── serde_spanned v0.6.9 (*)
+    │   │   │   │       ├── toml_datetime v0.6.11 (*)
+    │   │   │   │       ├── toml_write v0.1.2
+    │   │   │   │       └── winnow v0.7.15
+    │   │   │   └── triomphe v0.1.17
+    │   │   │       ├── arc-swap v1.9.5 (*)
+    │   │   │       ├── serde v1.0.230 (*)
+    │   │   │       └── stable_deref_trait v1.2.1
+    │   │   ├── serde v1.0.230 (*)
+    │   │   ├── serde_json v1.0.158 (*)
+    │   │   └── syn v2.0.119 (*)
+    │   ├── rust-i18n-support v4.2.4
+    │   │   ├── arc-swap v1.9.5 (*)
+    │   │   ├── base62 v2.3.0
+    │   │   ├── foldhash v0.2.0
+    │   │   ├── siphasher v1.0.6
+    │   │   └── triomphe v0.1.17 (*)
+    │   └── smallvec v1.16.7
+    │   [build-dependencies]
+    │   ├── globwalk v0.8.1 (*)
+    │   └── regex v1.13.2
+    │       ├── aho-corasick v1.1.5 (*)
+    │       ├── memchr v2.8.4
+    │       ├── regex-automata v0.4.19 (*)
+    │       └── regex-syntax v0.8.12
+    ├── rustc-hash v2.1.5
+    ├── serde v1.0.230 (*)
+    ├── serde_json v1.0.158 (*)
+    ├── sha2 v0.11.3
+    │   ├── cfg-if v1.0.5
+    │   ├── cpufeatures v0.3.2
+    │   │   └── libc v0.2.192
+    │   └── digest v0.11.3
+    │       ├── block-buffer v0.12.3
+    │       │   └── hybrid-array v0.4.16
+    │       │       └── typenum v1.20.1
+    │       ├── const-oid v0.10.3
+    │       └── crypto-common v0.2.2
+    │           └── hybrid-array v0.4.16 (*)
+    ├── skrifa v0.50.0 (*)
+    ├── taffy v0.17.0
+    │   └── smallvec v1.16.7
+    ├── tokio v1.55.1
+    │   ├── bytes v1.12.2
+    │   ├── libc v0.2.192
+    │   ├── mio v1.2.6
+    │   │   └── libc v0.2.192
+    │   ├── pin-project-lite v0.2.19
+    │   ├── socket2 v0.6.7
+    │   │   └── libc v0.2.192
+    │   └── tokio-macros v2.7.2 (proc-macro)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       └── syn v3.0.14 (*)
+    ├── unicode-linebreak v0.1.5
+    ├── unicode-properties v0.1.5
+    ├── url v2.5.9
+    │   ├── form_urlencoded v1.2.3
+    │   │   └── percent-encoding v2.3.2
+    │   ├── idna v1.1.0
+    │   │   ├── idna_adapter v1.2.2
+    │   │   │   ├── icu_normalizer v2.4.0
+    │   │   │   │   ├── icu_collections v2.4.0
+    │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro)
+    │   │   │   │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   │   │   │   └── syn v3.0.14 (*)
+    │   │   │   │   │   ├── potential_utf v0.1.6
+    │   │   │   │   │   │   └── zerovec v0.11.9
+    │   │   │   │   │   │       ├── yoke v0.8.4 (*)
+    │   │   │   │   │   │       ├── zerofrom v0.1.8 (*)
+    │   │   │   │   │   │       └── zerovec-derive v0.11.7 (proc-macro)
+    │   │   │   │   │   │           ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │   │   │           ├── quote v1.0.47 (*)
+    │   │   │   │   │   │           └── syn v3.0.14 (*)
+    │   │   │   │   │   ├── utf8_iter v1.1.0
+    │   │   │   │   │   │   └── utf_types v1.0.0
+    │   │   │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   │   │   ├── zerofrom v0.1.8 (*)
+    │   │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   │   ├── icu_normalizer_data v2.4.0
+    │   │   │   │   ├── icu_provider v2.4.0
+    │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   │   ├── icu_locale_core v2.4.0
+    │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   │   │   ├── litemap v0.8.3
+    │   │   │   │   │   │   ├── tinystr v0.8.5
+    │   │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   │   │   │   ├── writeable v0.6.4
+    │   │   │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   │   │   ├── writeable v0.6.4
+    │   │   │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   │   │   ├── zerofrom v0.1.8 (*)
+    │   │   │   │   │   ├── zerotrie v0.2.5
+    │   │   │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   │   │   │   └── zerofrom v0.1.8 (*)
+    │   │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   │   ├── smallvec v1.16.7
+    │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   └── icu_properties v2.4.0
+    │   │   │       ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │       ├── icu_collections v2.4.0 (*)
+    │   │   │       ├── icu_locale_core v2.4.0 (*)
+    │   │   │       ├── icu_properties_data v2.4.0
+    │   │   │       ├── icu_provider v2.4.0 (*)
+    │   │   │       ├── zerotrie v0.2.5 (*)
+    │   │   │       └── zerovec v0.11.9 (*)
+    │   │   ├── smallvec v1.16.7
+    │   │   └── utf8_iter v1.1.0 (*)
+    │   └── percent-encoding v2.3.2
+    └── wuff v0.2.10 (*)

@@ -1,0 +1,78 @@
+nsh=nsh 0.11.1 (9b9260c)
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo=cargo 1.99.1 (5f94df478 2026-08-27)
+android_home=~/Library/Android/sdk
+mode=test
+app_id=local.pawko.android.test
+entry=android/AppTestEntry.tsx
+apk=build/android-shell-test/apk/Pawko.apk
+sha256=f05be65160658269557de3fe65b45d3b8ef12698ec850c827d32e20f790141a8
+test_entry=present
+note=debug-signed APK SHA-256 may change between builds and is not a stable identifier; permissions, ABI, SDK and signature schemes stay the same
+
+[badging]
+package: name='local.pawko.android.test' versionCode='1' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='local.pawko.android.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+application-label:'Pawko'
+application: label='Pawko' icon=''
+launchable-activity: name='com.longbridge.nsh.AppActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+  uses-feature: name='android.hardware.screen.portrait'
+  uses-implied-feature: name='android.hardware.screen.portrait' reason='one or more activities have specified a portrait orientation'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160'
+native-code: 'arm64-v8a'
+
+[permissions]
+package: local.pawko.android.test
+permission: local.pawko.android.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='local.pawko.android.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+
+[signature]
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Pawko Android Shell
+Signer #1 certificate SHA-256 digest: f55714c560fe6838f622ce1929a3c370fdeeec4654bc56c518bcd7b7c1d7f020
+Signer #1 certificate SHA-1 digest: 3c6a53c17bc0d0a924bd11be0b0ed86556a4c255
+Signer #1 certificate MD5 digest: 5169297d22f950e1721fb2932979ec54
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: b230eb3c620ca855a9285397f7029a8d2b3632ab5577fa1a8705e01149d646d8
+Signer #1 public key SHA-1 digest: e7ab44ce0f5e14acb77d08f67eaf7181587292ce
+Signer #1 public key MD5 digest: bd01c458794ed7e5418e2cc13191e367
+
+[contents]
+Archive:  build/android-shell-test/apk/Pawko.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     4172  01-01-1980 00:00   AndroidManifest.xml
+     2292  01-01-1980 00:00   res/xml/nsh_data_extraction_rules.xml
+      600  01-01-1980 00:00   resources.arsc
+   861092  01-01-1980 00:00   classes.dex
+ 25552672  01-01-1980 00:00   lib/arm64-v8a/libnsh.so
+    37102  01-01-1980 00:00   assets/nsh/bundle.nshc
+       33  01-01-1980 00:00   assets/nsh/app.json
+      801  01-01-1980 00:00   META-INF/ANDROIDD.SF
+     1146  01-01-1980 00:00   META-INF/ANDROIDD.RSA
+      674  01-01-1980 00:00   META-INF/MANIFEST.MF
+---------                     -------
+ 26460584                     10 files

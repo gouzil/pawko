@@ -1,4 +1,6 @@
 /build/
+/android/.cargo/
+/android/native/.cargo/
 *.class
 *.apk
 *.jks

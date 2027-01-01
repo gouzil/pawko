@@ -87,3 +87,12 @@ mac-shell-test: build-pawko-main-test build-pawko-companion-test
     "$NSH_BIN" test --offline shared/album-ui
     "$NSH_BIN" test --offline shared/task-ui
     "$NSH_BIN" test --offline shared/conversation-ui
+
+android-shell-test:
+    sh tools/android-shell-test.sh
+
+android-shell-build:
+    sh tools/android-shell-build.sh
+
+android-shell-screenshot:
+    sh tools/android-shell-screenshot.sh
