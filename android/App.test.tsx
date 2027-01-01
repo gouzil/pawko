@@ -49,6 +49,22 @@ class TestPath {
   }
 }
 
+function findLayoutNode(app: any, testID: string): any {
+  const walk = (nodes: any[]): any => {
+    for (const node of nodes) {
+      if (node.testID === testID) return node;
+      const found = walk(node.children);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(app.layoutTree());
+}
+
+function waveBars(app: any, testID: string): any[] {
+  return findLayoutNode(app, testID)?.children ?? [];
+}
+
 const forbiddenPrototypeControls = [
   "模拟开口",
   "模拟断网",
@@ -157,6 +173,10 @@ test("product entry starts idle, uses shared tokens, and omits demo data", async
   expect(app.viewStyle("id:brand-face")!.backgroundColor).toBe("#ffdda5ff");
   expect(app.layout("id:automation-icon")!.width).toBe(21);
   expect(app.shows("id:automation-icon")).toBe(true);
+  expect(app.layout("id:automation-icon-box")!.width).toBe(37);
+  expect(app.layout("id:automation-icon-box")!.height).toBe(39);
+  expect(app.viewStyle("id:automation-icon-box")!.cornerRadii).toEqual([11, 11, 11, 11]);
+  expect(app.viewStyle("id:automation-icon-box")!.backgroundColor).toBe("#ffe9d6ff");
   for (const button of ["id:search-button", "id:appearance-button"]) {
     expect(app.layout(button)!.width).toBe(37);
     expect(app.layout(button)!.height).toBe(37);
@@ -194,10 +214,18 @@ test("idle map has no floating paw or voice controls", async () => {
   for (const forbidden of ["沙坡尾", "厦门大学", "厦门湾", "14 分钟", "960 米", "沿大学路"]) {
     expect(app.shows(`text:${forbidden}`)).toBe(false);
   }
+  expect(app.layout("id:map-search")!.y).toBe(17);
+  expect(app.layout("id:map-search")!.height).toBe(52);
+  expect(app.viewStyle("id:map-search")!.cornerRadii).toEqual([26, 26, 26, 26]);
+  expect(app.viewStyle("id:map-search")!.boxShadow).toEqual([
+    { x: 0, y: 3, blur: 11, spread: 0, color: "#14312217", inset: false },
+  ]);
   expect(app.layout("id:route-disabled")!.height).toBe(46);
   expect(app.viewStyle("id:route-disabled")!.cornerRadii).toEqual([22, 22, 22, 22]);
   expect(app.viewStyle("id:route-disabled")!.backgroundColor).toBe("#147a64ff");
   expect(app.viewStyle("id:route-disabled")!.opacity).toBeCloseTo(0.45, 5);
+  expect(app.spanStyle("text:开始导航").fontSize).toBe(13.5);
+  expect(app.spanStyle("text:开始导航").color).toBe("#ffffffff");
 });
 
 test("test-only entry drives listening, folded, and answering paw states", async () => {
@@ -213,6 +241,10 @@ test("test-only entry drives listening, folded, and answering paw states", async
   expect(app.shows("id:voice-mute")).toBe(true);
   expect(app.shows("id:voice-end")).toBe(true);
   expect(app.shows("id:floating-paw")).toBe(false);
+  expect(waveBars(app, "voice-wave").length).toBe(7);
+  expect(waveBars(app, "voice-wave").map((bar: any) => bar.frame.height)).toEqual([
+    8, 15, 22, 12, 18, 10, 14,
+  ]);
 
   expect(app.layout("id:voice-fold")!.width).toBe(38);
   expect(app.layout("id:voice-fold")!.height).toBe(39);
@@ -233,6 +265,10 @@ test("test-only entry drives listening, folded, and answering paw states", async
 
   await app.press("id:voice-fold");
   await app.waitFor("id:voice-pill");
+  expect(waveBars(app, "pill-wave").length).toBe(7);
+  expect(waveBars(app, "pill-wave").map((bar: any) => bar.frame.height)).toEqual([
+    8, 15, 22, 12, 18, 10, 14,
+  ]);
   await app.press("id:nav-tasks");
   await app.waitFor("text:任务状态尚未同步。");
   await app.press("id:open-map");
@@ -241,8 +277,15 @@ test("test-only entry drives listening, folded, and answering paw states", async
   expect(app.shows("text:打断")).toBe(false);
   const search = app.layout("id:map-search")!;
   const paw = app.layout("id:floating-paw")!;
+  expect(search.y).toBe(17);
+  expect(search.height).toBe(52);
+  expect(paw.y).toBe(80);
   expect(paw.y - (search.y + search.height)).toBe(11);
   expect(paw.height).toBeGreaterThanOrEqual(42);
+  expect(waveBars(app, "paw-wave").length).toBe(7);
+  expect(waveBars(app, "paw-wave").map((bar: any) => bar.frame.height)).toEqual([
+    8, 15, 22, 12, 18, 10, 14,
+  ]);
   expect(app.layout("id:paw-icon")!.width).toBe(19);
   expect(app.viewStyle("id:floating-paw")!.cornerRadii).toEqual([24, 24, 24, 24]);
   expect(app.viewStyle("id:floating-paw")!.backgroundColor).toBe("#26252aff");
@@ -272,6 +315,11 @@ test("test-only entry drives listening, folded, and answering paw states", async
   await app.waitFor("text:正在回答");
   expect(app.shows("id:paw-interrupt")).toBe(true);
   expect(app.layout("id:paw-interrupt")!.height).toBe(42);
+  expect(app.viewStyle("id:paw-interrupt")!.borderWidths).toEqual([0, 0, 0, 1]);
+  expect(app.viewStyle("id:paw-interrupt")!.borderColors?.[3]).toBe("#ffffff36");
+  expect(app.spanStyle("text:打断").fontSize).toBe(13);
+  expect(app.spanStyle("text:打断").color).toBe("#ffffffff");
+  expect(waveBars(app, "paw-wave").length).toBe(7);
   expect(app.shows("text:打断")).toBe(true);
   await app.press("id:paw-interrupt");
   await app.waitFor("text:正在听");
@@ -295,6 +343,10 @@ test("test-only answering state uses shared light and dark tokens", async () => 
   await app.press("id:test-hide");
   await app.waitFor("text:正在回答");
   expect(app.shows("id:test-controls")).toBe(false);
+  expect(app.layout("id:voice-interrupt")!.height).toBe(34);
+  expect(app.spanStyle("text:打断").fontSize).toBe(12.5);
+  expect(app.spanStyle("text:打断").color).toBe("#c9521bff");
+  expect(waveBars(app, "voice-wave").length).toBe(7);
 
   await app.press("id:appearance-button");
   await app.waitUntil(
@@ -306,6 +358,7 @@ test("test-only answering state uses shared light and dark tokens", async () => 
   expect(app.spanStyle("text:静音").color).toBe("#f6f3eeff");
   expect(app.spanStyle("text:首页").color).toBe("#ff9b5fff");
   expect(app.spanStyle("text:正在回答").color).toBe("#79d6a8ff");
+  expect(app.spanStyle("text:打断").color).toBe("#ff9b5fff");
   expect(app.viewStyle("id:brand-face")!.backgroundColor).toBe("#ffdda5ff");
 
   await app.press("id:appearance-button");
@@ -323,6 +376,7 @@ test("test-only folded answering pill uses prototype light and dark tones", asyn
   await app.press("id:voice-fold");
   await app.waitFor("id:voice-pill");
   expect(app.shows("id:voice-bar")).toBe(false);
+  expect(waveBars(app, "pill-wave").length).toBe(7);
   expect(app.layout("id:voice-pill")!.height).toBe(35);
   expect(app.viewStyle("id:voice-pill")!.cornerRadii).toEqual([25, 25, 25, 25]);
   expect(app.viewStyle("id:voice-pill")!.backgroundColor).toBe("#e8f4e9ff");
@@ -392,7 +446,23 @@ test("brand avatar and paw draw the prototype geometry", () => {
     "m3 10 9-7.4 9 7.4v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z",
   );
   expect(ICON_PATHS.tasksCheck).toBe("M8.5 13l2.2 2.2 4.8-5");
-  expect(ICON_PATHS.phone).toContain("M15.7 9h4.6");
+  expect(ICON_PATHS.tasksBody).toBe(
+    "M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z",
+  );
+  expect(ICON_PATHS.tasksClip).toBe("M8 6a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 6v1.5H8z");
+  expect(ICON_PATHS.chat).toBe(
+    "M5 17.8A8.6 8.6 0 0 1 2.7 12C2.7 6.9 6.8 3 12 3s9.3 3.9 9.3 9S17 21 12 21c-1.4 0-2.9-.3-4-.8L3.2 21Z",
+  );
+  expect(ICON_PATHS.chatDots).toBe("M8 12h.1m4 0h.1m4 0h.1");
+  expect(ICON_PATHS.laptop).toBe(
+    "M4 4h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  );
+  expect(ICON_PATHS.laptopStand).toBe("M9 17v3m-4 0h7");
+  expect(ICON_PATHS.phone).toBe(
+    "M15.7 9h4.6a1.7 1.7 0 0 1 1.7 1.7v8.6a1.7 1.7 0 0 1-1.7 1.7h-4.6a1.7 1.7 0 0 1-1.7-1.7v-8.6A1.7 1.7 0 0 1 15.7 9z",
+  );
+  expect(ICON_PATHS.phoneDot).toBe("M17.5 18.5h1");
+  expect(ICON_PATHS.meBody).toBe("M4.4 21v-1.3c0-3.7 3-5.7 7.6-5.7s7.6 2 7.6 5.7V21Z");
   expect(ICON_PATHS.mute).toContain("M3 3l18 18");
 
   const paw = recordingCanvas();

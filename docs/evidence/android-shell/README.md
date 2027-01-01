@@ -76,15 +76,19 @@ brand font size 23), the light and dark button/avatar styles (fold 38x39 /
 11px, mute height 40 / radius 14 / width >= 37 / 13px, end height 34 / radius
 12 / width >= 42 / 13px, folded answering pill height 35 / radius 25 / 13px,
 ended static bar 46px / radius 16), the map action style (height 46 / radius
-22 / `#147a64` / opacity 0.45), the floating paw (11dp below the search box,
-height >= 42, radius 24, shadow, 42-high side buttons with 1px dividers, 19px
-paw icon), the idle state and absence of idle voice controls, the test-only
-entry, and forbid the demo device rows, map/route copy, timers, and prototype
-controls. Padding, gap, margins, Canvas stroke widths/transforms, and wave
-child counts are not readable through NSH 0.11.1's `app.layout` /
-`app.viewStyle` / `app.spanStyle` test API; those are checked by source review
-and visual comparison, not asserted. `ELEMENT-AUDIT.md` lists the exact
-coverage per element.
+22 / `#147a64` / opacity 0.45 / white 13.5px label), the search box (top 17 /
+height 52 / radius 26 / shadow `0 3px 11px #14312217`), the floating paw
+(absolute top 80, 11dp below the search box; height >= 42; radius 24; shadow;
+42-high side buttons with 1px dividers; 19px paw icon), the automation wrapper
+(37x39 / radius 11 / `--tint`), the interrupt buttons, the idle state and
+absence of idle voice controls, the test-only entry, and forbid the demo
+device rows, map/route copy, timers, and prototype controls. `layoutTree`
+assertions count 7 wave bars in the voice bar, folded pill, and floating paw
+(bar heights 8,15,22,12,18,10,14 vs prototype 6,13,19,10,17,23,13 — a known
+non-blocking height difference) and read the automation row container. Padding,
+gap, margins, Canvas stroke widths/transforms, selected-nav stroke/fill, and
+glyph geometry are checked by source review and screenshots only, not
+asserted. `ELEMENT-AUDIT.md` lists the exact coverage per element.
 
 The test script asserts the exact required token values (`#f9f5ef`, `#fffefa`,
 `#302922`, `#c9521b`, `#ef6e2d`, plus the light/dark rose, red, softgreen, and
@@ -116,7 +120,7 @@ JDK 17 is used only by the official Android packaging/signing toolchain
 (`d8`, `keytool`, `apksigner`, and `nsh package`).
 
 - Formal APK: `build/android-shell/apk/Pawko.apk`
-- SHA-256: `6ebe7706289ed14001db14e1858c9397aa138ce1fee59316d5936768f00fd6ab`
+- SHA-256 (this build): `c7ce34a61023fcc259a34f4c268e2083af3417a81506a02f65fbe16f2d1c60ec`
 - Package: `local.pawko.android`; launcher `com.longbridge.nsh.AppActivity`
 - ABI: `arm64-v8a`; minSdk 26; targetSdk 36; debug v2/v3 signature
 - Permissions: `local.pawko.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
@@ -126,13 +130,17 @@ JDK 17 is used only by the official Android packaging/signing toolchain
 - This is a debug-signed shell artifact, not a production-signed APK.
 
 The temporary test-only APK was built with `ANDROID_SHELL_TEST_BUILD=1` and
-`PAWKO_SHELL_TEST=1`, package `local.pawko.android.test`, SHA-256
-`683402dd03b5277f7ab2e8f16d891b375eee7b381aec6694f9b3a0446fd7c31c`, and is
-not shipped as the product APK. Its verification is recorded in
-`verification-test.txt`; `test_entry=present`, and `test.listen`,
-`test.answer`, and `test.idle` are present in both `assets/nsh/bundle.nshc` and
-`lib/arm64-v8a/libnsh.so`. A debug-signed APK's SHA-256 changes on every
-rebuild; its permissions, ABI, SDK, and signature schemes stay the same.
+`PAWKO_SHELL_TEST=1`, package `local.pawko.android.test`, and is not shipped
+as the product APK. Its verification is recorded in `verification-test.txt`
+(this build SHA-256
+`f05be65160658269557de3fe65b45d3b8ef12698ec850c827d32e20f790141a8`);
+`test_entry=present`, and `test.listen`, `test.answer`, and `test.idle` are
+present in both `assets/nsh/bundle.nshc` and `lib/arm64-v8a/libnsh.so`. A
+debug-signed APK's SHA-256 may change between builds and is not a stable
+identifier: the SHA values here identify the specific formal build in
+`verification.txt` and test build in `verification-test.txt`. Permissions,
+ABI, SDK, and signature schemes stay the same; re-packaging with the same
+debug key, runtime, and cache can also reproduce the same SHA.
 
 See `verification.txt` for the full badging, permission, signature, and APK
 contents output; `dependencies.txt` for the offline Cargo dependency tree; and
@@ -176,7 +184,7 @@ and was left running unchanged. All 16 captures were inspected.
 | `screenshots/map-muted-light.png` | Test-only entry; muted paw with resume/end/hide |
 | `screenshots/map-answering-light.png` | Test-only entry; light expanded answering paw |
 | `screenshots/home-folded-answering-light.png` | Test-only entry; folded top pill "正在回答" (light `#e8f4e9` / `#207559`) |
-| `screenshots/home-folded-answering-dark.png` | Test-only entry; folded top pill "正在回答" (dark `#213a30` / `#79d6a8`, 24,395 `#213a30` pixels) |
+| `screenshots/home-folded-answering-dark.png` | Test-only entry; folded top pill "正在回答" (dark `#213a30` / `#79d6a8`, 25,343 `#213a30` pixels) |
 | `screenshots/home-answering-dark.png` | Test-only entry; expanded dark answering bar (`#1d1e1d` card, `#79d6a8` text; 0 `#213a30` pixels — a different state from the folded pill) |
 | `screenshots/map-answering-dark.png` | Test-only entry; dark expanded answering paw |
 | `screenshots/map-muted-dark.png` | Test-only entry; dark muted paw |
@@ -188,8 +196,11 @@ and was left running unchanged. All 16 captures were inspected.
   and the five-item bottom navigation. The map contains the search bar, route
   card, and (only when voice is active) the floating paw, positioned 11dp
   below the search box (`top` 80 after the search box's `top` 17 + height 52).
-  The expanded voice bar has 7 wave bars; the folded pill and floating paw
-  each have 6. The AVD is
+  The expanded voice bar, folded pill, and floating paw each have 7 wave bars
+  (the prototype's `vmark()` uses `wave(7)` in all three places; the two
+  `wave(6)` uses are conversation message labels). Bar heights remain
+  8,15,22,12,18,10,14 vs the prototype's 6,13,19,10,17,23,13 — a known
+  non-blocking difference. The AVD is
   411x731dp rather than the prototype's 390x820dp, so all four groups fit on
   one screen.
 - **Metrics:** The shell uses the required `#f9f5ef` paper, `#fffefa` card,
@@ -231,8 +242,8 @@ and was left running unchanged. All 16 captures were inspected.
   the prototype light `--rose #fce6df` / `--red #c14731` pair (the design image
   is the dark theme, where the same button is `#422824` / `#ff8277` and the
   dark capture matches it). The folded "正在回答" top pill is captured in
-  `screenshots/home-folded-answering-dark.png` (24,395 `#213a30` pixels,
-  2,885 `#79d6a8` pixels) and `screenshots/home-folded-answering-light.png`
+  `screenshots/home-folded-answering-dark.png` (25,343 `#213a30` pixels,
+  3,117 `#79d6a8` pixels) and `screenshots/home-folded-answering-light.png`
   (light `#e8f4e9` / `#207559`). The expanded answering bar in
   `screenshots/home-answering-dark.png` is a different state: dark card
   `#1d1e1d` with `#79d6a8` text and 0 pixels of `#213a30`. The floating paw's
@@ -253,7 +264,10 @@ shared task page is embedded in this shell. The product shows "语音未连接"
 because no microphone/audio or real voice host is connected; test-only
 screenshots demonstrate the active states but are not product behavior. The
 wave bars are static; real audio has not driven them. `--brand` is retained in
-the shared theme with no Android shell consumer (the blush is `#f0794b`).
+the shared theme with no Android shell consumer (the blush is `#f0794b`). The
+wave bar counts match the prototype (7 in the expanded bar, folded pill, and
+floating paw), while bar heights differ (8,15,22,12,18,10,14 vs
+6,13,19,10,17,23,13).
 
 Unverified: physical Android devices, a production-signed APK, real model or
 audio recording/playback, real map routing, notifications/lock screen, and Mac

@@ -6,9 +6,9 @@ mode=product
 app_id=local.pawko.android
 entry=android/App.tsx
 apk=build/android-shell/apk/Pawko.apk
-sha256=6ebe7706289ed14001db14e1858c9397aa138ce1fee59316d5936768f00fd6ab
+sha256=c7ce34a61023fcc259a34f4c268e2083af3417a81506a02f65fbe16f2d1c60ec
 test_entry=absent
-note=debug-signed APK SHA-256 changes on each rebuild; permissions, ABI, SDK and signature schemes stay the same
+note=debug-signed APK SHA-256 may change between builds and is not a stable identifier; permissions, ABI, SDK and signature schemes stay the same
 
 [badging]
 package: name='local.pawko.android' versionCode='1' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
@@ -51,14 +51,14 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Signer #1 certificate DN: CN=Pawko Android Shell
-Signer #1 certificate SHA-256 digest: 6cd31d2f3b856dbc1f02f7460ca3055c4211f15cc1934152d009dc99ca6b969e
-Signer #1 certificate SHA-1 digest: edde6a707774f00089c4a0dbbc96373bfa6eff72
-Signer #1 certificate MD5 digest: 9ef970ecd40b0310e504c2b312dd5a7c
+Signer #1 certificate SHA-256 digest: 366896f84c89ae03a782825c87920098f669b6441fb7eabf631f206218bc7701
+Signer #1 certificate SHA-1 digest: fbd145a26648d8aae1f74a07132371f0f444c906
+Signer #1 certificate MD5 digest: 957678747d3e1b9f82dfa8479fda7b4d
 Signer #1 key algorithm: RSA
 Signer #1 key size (bits): 2048
-Signer #1 public key SHA-256 digest: 26bc4be375131360bb94f02f27106f39772177f5048b94d91b95e638682d283c
-Signer #1 public key SHA-1 digest: bcdb4f3357e68e3a2df3e47d06c08df3fec83ed0
-Signer #1 public key MD5 digest: 9ec34840677cc24c0deedc6fed06819a
+Signer #1 public key SHA-256 digest: 52eddd98de2dc490f182ece11a2e9ebd982d79fb88b098a09c11ba9c3cf9c867
+Signer #1 public key SHA-1 digest: 8d971021665b98e77ac579a56c72ffbff2d27798
+Signer #1 public key MD5 digest: e4bfa84da4a176db110d76b08c016251
 
 [contents]
 Archive:  build/android-shell/apk/Pawko.apk
@@ -68,11 +68,11 @@ Archive:  build/android-shell/apk/Pawko.apk
      2292  01-01-1980 00:00   res/xml/nsh_data_extraction_rules.xml
       600  01-01-1980 00:00   resources.arsc
    861092  01-01-1980 00:00   classes.dex
- 25551648  01-01-1980 00:00   lib/arm64-v8a/libnsh.so
-    35106  01-01-1980 00:00   assets/nsh/bundle.nshc
+ 25552432  01-01-1980 00:00   lib/arm64-v8a/libnsh.so
+    35269  01-01-1980 00:00   assets/nsh/bundle.nshc
        28  01-01-1980 00:00   assets/nsh/app.json
       801  01-01-1980 00:00   META-INF/ANDROIDD.SF
      1144  01-01-1980 00:00   META-INF/ANDROIDD.RSA
       674  01-01-1980 00:00   META-INF/MANIFEST.MF
 ---------                     -------
- 26457529                     10 files
+ 26458476                     10 files

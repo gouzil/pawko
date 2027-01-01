@@ -241,11 +241,12 @@ function BrandFace() {
   );
 }
 
-function Wave(props: { color: string; height?: number; count?: number }) {
+function Wave(props: { color: string; height?: number; count?: number; testID?: string }) {
   const bars = [8, 15, 22, 12, 18, 10, 14];
   const count = props.count ?? bars.length;
   return (
     <View
+      testID={props.testID}
       style={{
         height: props.height ?? 24,
         flexDirection: "row",
@@ -392,7 +393,7 @@ function VoiceBar() {
         {off() ? (
           <Icon name="mic-off" size={18} color={color()} />
         ) : (
-          <Wave color={color()} height={22} count={7} />
+          <Wave testID="voice-wave" color={color()} height={22} count={7} />
         )}
         <Text
           testID={phase() === "answering" ? "voice-answer" : "voice-status"}
@@ -490,7 +491,7 @@ function VoicePill() {
       {phase() === "muted" ? (
         <Icon name="mic-off" size={16} color={color()} />
       ) : (
-        <Wave color={color()} height={22} count={6} />
+        <Wave testID="pill-wave" color={color()} height={22} count={7} />
       )}
       <Text
         testID={phase() === "answering" ? "voice-answer" : "voice-pill-status"}
@@ -616,6 +617,7 @@ function AutomationRow() {
       }}
     >
       <View
+        testID="automation-icon-box"
         style={{
           width: 37,
           height: 39,
@@ -828,7 +830,7 @@ function FloatingPaw() {
         {off() ? (
           <Icon name="mic-off" size={18} color="#fff4e1" />
         ) : (
-          <Wave color="#ffac6a" height={22} count={6} />
+          <Wave testID="paw-wave" color="#ffac6a" height={22} count={7} />
         )}
         <Text
           testID={phase() === "answering" ? "voice-answer" : "paw-status"}
