@@ -136,6 +136,12 @@ tap_node content-desc '打开地图'
 shot map-answering-light.png
 
 prepare_test_voice '测试：进入回答'
+tap_node content-desc '收起语音控制'
+shot home-folded-answering-light.png
+tap_node content-desc '切换到深色外观'
+shot home-folded-answering-dark.png
+
+prepare_test_voice '测试：进入回答'
 tap_node content-desc '切换到深色外观'
 shot home-answering-dark.png
 tap_node content-desc '任务'

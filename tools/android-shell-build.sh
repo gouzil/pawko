@@ -117,6 +117,7 @@ log="$out/verification.txt"
   printf 'sha256='
   shasum -a 256 "$apk" | cut -d' ' -f1
   printf 'test_entry=%s\n' "$test_entry"
+  printf 'note=debug-signed APK SHA-256 changes on each rebuild; permissions, ABI, SDK and signature schemes stay the same\n'
   printf '\n[badging]\n'
   "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk"
   printf '\n[permissions]\n'

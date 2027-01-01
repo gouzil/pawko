@@ -164,7 +164,7 @@ impl ShellState {
                 self.paw_expanded = false;
             }
             "voice.unfold" => {
-                if self.voice == VoicePhase::Idle {
+                if !self.voice.is_connected() {
                     return Err("voice is not connected".into());
                 }
                 self.voice_folded = false;
@@ -188,10 +188,11 @@ impl ShellState {
                 }
             }
             "voice.interrupt" => {
+                if !self.voice.is_connected() {
+                    return Err("voice is not connected".into());
+                }
                 if self.voice == VoicePhase::Answering {
                     self.voice = VoicePhase::Listening;
-                } else if self.voice == VoicePhase::Idle {
-                    return Err("voice is not connected".into());
                 }
             }
             "voice.end" => {
@@ -370,6 +371,32 @@ mod tests {
         assert!(snapshot.voice_folded);
         assert!(snapshot.paw_visible);
         assert!(!snapshot.paw_expanded);
+    }
+
+    #[cfg(pawko_shell_test)]
+    #[test]
+    fn ended_voice_is_terminal_without_resume_or_end_controls() {
+        let mut state = ShellState::default();
+        state.apply("test.listen").unwrap();
+        state.apply("voice.end").unwrap();
+        assert_eq!(state.voice, VoicePhase::Ended);
+        assert!(!state.paw_visible);
+        assert!(!state.paw_expanded);
+        for action in [
+            "voice.resume",
+            "voice.end",
+            "voice.interrupt",
+            "voice.unfold",
+            "voice.fold",
+            "voice.mute",
+            "paw.toggle",
+            "paw.hide",
+        ] {
+            assert!(state.apply(action).is_err(), "ended voice accepted: {action}");
+        }
+        assert_eq!(state.voice, VoicePhase::Ended);
+        state.apply("test.idle").unwrap();
+        assert_eq!(state.voice, VoicePhase::Idle);
     }
 
     #[cfg(pawko_shell_test)]

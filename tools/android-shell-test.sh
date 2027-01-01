@@ -55,12 +55,20 @@ source = "\n".join(
 )
 used = set(re.findall(r'token\("([^"]+)"\)', source))
 declared = set(theme["theme"]) | set(light) | set(dark)
-unused = sorted(declared - used)
+# `brand` stays in the shared theme for future shell reuse. The
+# Android cat blush is the prototype illustration constant #f0794b.
+allowed_unused = {"brand"}
+unused = sorted(declared - used - allowed_unused)
 missing = sorted(used - declared)
 if unused:
     raise SystemExit(f"unused Android shell theme tokens: {unused}")
 if missing:
     raise SystemExit(f"undeclared Android shell theme tokens: {missing}")
+if "brand" in used:
+    raise SystemExit("brand token must stay unused in the Android shell")
+shell_art = (root / "android" / "shell-art.ts").read_text()
+if "#f0794b" not in shell_art:
+    raise SystemExit("shell-art.ts must keep the #f0794b blush illustration constant")
 print("✓ Android shell theme tokens are wired and match the prototype")
 PY
 

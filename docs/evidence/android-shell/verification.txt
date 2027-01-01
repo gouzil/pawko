@@ -6,8 +6,9 @@ mode=product
 app_id=local.pawko.android
 entry=android/App.tsx
 apk=build/android-shell/apk/Pawko.apk
-sha256=e721116ed6f758fbf91e1443bd8b5148cd650b3a482fa1c6a6af372045dba81e
+sha256=6ebe7706289ed14001db14e1858c9397aa138ce1fee59316d5936768f00fd6ab
 test_entry=absent
+note=debug-signed APK SHA-256 changes on each rebuild; permissions, ABI, SDK and signature schemes stay the same
 
 [badging]
 package: name='local.pawko.android' versionCode='1' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
@@ -50,14 +51,14 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
 Signer #1 certificate DN: CN=Pawko Android Shell
-Signer #1 certificate SHA-256 digest: 7ca07c3563d4962bac8ce8668cb4a7793a2d985916159d112554ee3ce081f248
-Signer #1 certificate SHA-1 digest: 3e9dec591dd95fcf8dac428c1b0ab1f0003b6b6c
-Signer #1 certificate MD5 digest: 8ee5f203e3b5633b9f2ce2ac98edb339
+Signer #1 certificate SHA-256 digest: 6cd31d2f3b856dbc1f02f7460ca3055c4211f15cc1934152d009dc99ca6b969e
+Signer #1 certificate SHA-1 digest: edde6a707774f00089c4a0dbbc96373bfa6eff72
+Signer #1 certificate MD5 digest: 9ef970ecd40b0310e504c2b312dd5a7c
 Signer #1 key algorithm: RSA
 Signer #1 key size (bits): 2048
-Signer #1 public key SHA-256 digest: a6815d748051d6a27a3200142baaea7f03231f32f52dfa4c5ffbc40ed6ccf04b
-Signer #1 public key SHA-1 digest: eb6b6023b475f1a69757ac191ed64877699cdb61
-Signer #1 public key MD5 digest: 6c95e03a070c049844d5214ffaf40413
+Signer #1 public key SHA-256 digest: 26bc4be375131360bb94f02f27106f39772177f5048b94d91b95e638682d283c
+Signer #1 public key SHA-1 digest: bcdb4f3357e68e3a2df3e47d06c08df3fec83ed0
+Signer #1 public key MD5 digest: 9ec34840677cc24c0deedc6fed06819a
 
 [contents]
 Archive:  build/android-shell/apk/Pawko.apk
@@ -67,11 +68,11 @@ Archive:  build/android-shell/apk/Pawko.apk
      2292  01-01-1980 00:00   res/xml/nsh_data_extraction_rules.xml
       600  01-01-1980 00:00   resources.arsc
    861092  01-01-1980 00:00   classes.dex
- 25552384  01-01-1980 00:00   lib/arm64-v8a/libnsh.so
-    34935  01-01-1980 00:00   assets/nsh/bundle.nshc
+ 25551648  01-01-1980 00:00   lib/arm64-v8a/libnsh.so
+    35106  01-01-1980 00:00   assets/nsh/bundle.nshc
        28  01-01-1980 00:00   assets/nsh/app.json
       801  01-01-1980 00:00   META-INF/ANDROIDD.SF
-     1146  01-01-1980 00:00   META-INF/ANDROIDD.RSA
+     1144  01-01-1980 00:00   META-INF/ANDROIDD.RSA
       674  01-01-1980 00:00   META-INF/MANIFEST.MF
 ---------                     -------
- 26458096                     10 files
+ 26457529                     10 files

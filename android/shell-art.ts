@@ -21,6 +21,8 @@ export const ICON_PATHS = {
 export const PAW_PAD =
   "M8 20Q16 8 24 20C30 27 25 31 19 29Q16 28 13 29C6 31 2 26 8 20Z";
 
+const BLUSH = "#f0794b";
+
 export const FACE_PATHS = {
   tail:
     "M262 305C308 288 268 232 314 215c22-8 29 18 12 26-14 7 6 50-28 74",
@@ -79,7 +81,6 @@ export function drawPaw(
 
 export function drawBrandFace(
   cx: any,
-  brandColor: string,
   PathCtor: PathCtor,
 ) {
   const path = (key: keyof typeof FACE_PATHS) => new PathCtor(FACE_PATHS[key]);
@@ -139,7 +140,7 @@ export function drawBrandFace(
   cx.fill();
   fill(path("nose"), "#3b291e");
   stroke(path("mouth"), "#452a1e", 2.5);
-  cx.fillStyle = brandColor;
+  cx.fillStyle = BLUSH;
   cx.beginPath();
   cx.ellipse(158, 231, 10.5, 5.5, 0, 0, Math.PI * 2);
   cx.fill();

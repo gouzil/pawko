@@ -1,4 +1,4 @@
-date_utc=2027-01-01T02:11:52Z
+date_utc=2027-01-01T03:51:19Z
 workspace=$WORKSPACE
 branch=gouzil/pawko-android-shell
 base=1ee7e78a141e17cb526718ca765d110f396bc8b6
@@ -10,9 +10,9 @@ rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
 cargo=cargo 1.99.1 (5f94df478 2026-08-27)
 java_home=JDK 17 (system; official Android packaging/signing tools only)
 
-[adb devices]
-List of devices attached
-emulator-5598          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:4853
+[adb target]
+Only emulator-5598 was addressed; physical devices were not used.
+emulator-5598          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a
 
 
 [avd]

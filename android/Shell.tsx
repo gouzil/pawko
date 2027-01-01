@@ -235,7 +235,7 @@ function BrandFace() {
         backgroundColor: "#ffdda5",
       }}
       draw={(cx) => {
-        drawBrandFace(cx, token("brand"), Path2D);
+        drawBrandFace(cx, Path2D);
       }}
     />
   );
@@ -313,10 +313,10 @@ function IconButton(props: {
   );
 }
 
-function VoiceIdleBar() {
+function VoiceStaticBar(props: { testID: string; iconTestID: string; text: string }) {
   return (
     <View
-      testID="voice-bar"
+      testID={props.testID}
       style={{
         height: token("voice-height"),
         marginHorizontal: 15,
@@ -332,9 +332,9 @@ function VoiceIdleBar() {
         gap: 8,
       }}
     >
-      <Icon testID="voice-idle-icon" name="mic-off" size={17} color={token("text2")} />
+      <Icon testID={props.iconTestID} name="mic-off" size={17} color={token("text2")} />
       <Text style={{ fontSize: 13, fontWeight: "550", color: token("text2") }}>
-        语音未连接
+        {props.text}
       </Text>
     </View>
   );
@@ -344,7 +344,7 @@ function VoiceBar() {
   const current = () => state();
   const phase = () => current().voicePhase as VoicePhase;
   const color = () => phaseColor(phase());
-  const off = () => phase() === "muted" || phase() === "ended";
+  const off = () => phase() === "muted";
   return (
     <View
       testID="voice-bar"
@@ -392,7 +392,7 @@ function VoiceBar() {
         {off() ? (
           <Icon name="mic-off" size={18} color={color()} />
         ) : (
-          <Wave color={color()} height={22} count={6} />
+          <Wave color={color()} height={22} count={7} />
         )}
         <Text
           testID={phase() === "answering" ? "voice-answer" : "voice-status"}
@@ -487,10 +487,10 @@ function VoicePill() {
         backgroundColor: phaseTone(phase()),
       }}
     >
-      {phase() === "muted" || phase() === "ended" ? (
+      {phase() === "muted" ? (
         <Icon name="mic-off" size={16} color={color()} />
       ) : (
-        <Wave color={color()} height={22} count={5} />
+        <Wave color={color()} height={22} count={6} />
       )}
       <Text
         testID={phase() === "answering" ? "voice-answer" : "voice-pill-status"}
@@ -649,7 +649,9 @@ function Home() {
     <>
       <TopBar />
       {current().voicePhase === "idle" ? (
-        <VoiceIdleBar />
+        <VoiceStaticBar testID="voice-bar" iconTestID="voice-idle-icon" text="语音未连接" />
+      ) : current().voicePhase === "ended" ? (
+        <VoiceStaticBar testID="voice-ended-bar" iconTestID="voice-ended-icon" text="语音已结束" />
       ) : !current().voiceFolded ? (
         <VoiceBar />
       ) : null}
@@ -788,14 +790,14 @@ function FloatingPaw() {
   const current = () => state();
   const phase = () => current().voicePhase as VoicePhase;
   const expanded = () => current().pawExpanded;
-  const off = () => phase() === "muted" || phase() === "ended";
-  if (phase() === "idle") return null;
+  const off = () => phase() === "muted";
+  if (phase() === "idle" || phase() === "ended") return null;
   return (
     <View
       testID="floating-paw"
       style={{
         position: "absolute",
-        top: 112,
+        top: 80,
         right: 9,
         minHeight: 42,
         borderRadius: 24,
@@ -826,7 +828,7 @@ function FloatingPaw() {
         {off() ? (
           <Icon name="mic-off" size={18} color="#fff4e1" />
         ) : (
-          <Wave color="#ffac6a" height={22} count={5} />
+          <Wave color="#ffac6a" height={22} count={6} />
         )}
         <Text
           testID={phase() === "answering" ? "voice-answer" : "paw-status"}
