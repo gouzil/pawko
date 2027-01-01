@@ -3,6 +3,7 @@
   "id": "local.pawko.album",
   "version": "0.2.0",
   "build": 1,
+  "theme": "../theme/mac.json",
   "entry": "App.tsx",
   "capabilities": { "host": ["album.snapshot", "album.intent"] }
 }
