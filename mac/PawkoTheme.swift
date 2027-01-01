@@ -26,7 +26,6 @@ enum PawkoTheme {
     static let accent = NSColor(pawkoHex: 0xff9b55)
     static let primaryHover = NSColor(pawkoHex: 0xffa45a)
     static let primaryPressed = NSColor(pawkoHex: 0xff8a42)
-    static let brand = NSColor(pawkoHex: 0xef6e2d)
     static let key = NSColor(pawkoHex: 0x2b180b)
     static let green = NSColor(pawkoHex: 0x60d5a0)
     static let danger = NSColor(pawkoHex: 0xff837e)

@@ -4,7 +4,7 @@
 
 | 入口/元素 | 设计图对应物 | 当前实拍 | 仍存在差异 | 归属 |
 | --- | --- | --- | --- | --- |
-| B 左栏品牌猫头像（30pt） | 图 3：橙色圆角方形猫脸，双耳、胡须、微笑、蓝围巾 | 按 Android `drawBrandFace` / `FACE_PATHS` 同几何同配色绘制：`#ffdda5` 35×35 圆角 13 底、双耳粉色内耳、额头纹、深色眼鼻、奶油口鼻、胡须、腮红 `#f0794b`（与原型一致，独立绘制常量 `PawkoCatArt.blush`）、蓝围巾、左爪肉垫、身体与尾巴 | 沿用 Android 背景 `#ffdda5`（原型 CSS 为 `#ffdea4`，单色阶差）；小尺寸光栅化存在细微抗锯齿差异。`PawkoTheme.brand` 当前无使用者 | 壳层自有 `PawkoCatAvatarView` |
+| B 左栏品牌猫头像（30pt） | 图 3：橙色圆角方形猫脸，双耳、胡须、微笑、蓝围巾 | 按 Android `drawBrandFace` / `FACE_PATHS` 同几何同配色绘制：`#ffdda5` 35×35 圆角 13 底、双耳粉色内耳、额头纹、深色眼鼻、奶油口鼻、胡须、腮红 `#f0794b`（与原型一致，独立绘制常量 `PawkoCatArt.blush`）、蓝围巾、左爪肉垫、身体与尾巴 | 沿用 Android 背景 `#ffdda5`（原型 CSS 为 `#ffdea4`，单色阶差）；小尺寸光栅化存在细微抗锯齿差异。`PawkoTheme.brand` 已删除（现无引用） | 壳层自有 `PawkoCatAvatarView` |
 | A/C header 品牌猫头像（25pt） | 图 4/5：同一橙色猫脸缩小版 | 与 B 品牌头像共用 `PawkoCatAvatarView`，同一套 `FACE_PATHS` | 同 B 品牌头像的单色阶与缩放差异 | 壳层自有 `PawkoCatAvatarView` |
 | B 左下个人头像（26pt） | 图 3：左下个人入口头像（原型为带“林”字的用户首字） | 改为中性 `PawkoUserAvatarView`：灰色圆底 + 人形图标，不再是品牌猫或字面“我” | 当前没有真实账户数据，不显示真实首字；接入账户后再显示用户首字 | 壳层自有 `PawkoNavView` |
 | A/B 顶部对话图标按钮 | 图 3/4：对话气泡图标按钮 | `ellipsis.bubble` + 29pt 圆形 `soft` 胶囊，带 hover/pressed | 静态设计图更接近裸图标，本轮按反馈补胶囊底；SF Symbol 线条与设计略有差异 | 壳层自有 `pawkoIconButton` |
