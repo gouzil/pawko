@@ -24,6 +24,8 @@ enum PawkoTheme {
     static let hover = NSColor(pawkoHex: 0xffffff, alpha: 0x12 / 255)
     static let hot = NSColor(pawkoHex: 0xffae72)
     static let accent = NSColor(pawkoHex: 0xff9b55)
+    static let primaryHover = NSColor(pawkoHex: 0xffa45a)
+    static let primaryPressed = NSColor(pawkoHex: 0xff8a42)
     static let brand = NSColor(pawkoHex: 0xef6e2d)
     static let key = NSColor(pawkoHex: 0x2b180b)
     static let green = NSColor(pawkoHex: 0x60d5a0)
@@ -240,6 +242,7 @@ private enum PawkoCatArt {
     static let pawPad = "M98 256c-6-22 9-23 16-23 10-1 16 7 16 17-1 14-29 14-32 6"
     static let pawOutline = "M98 254c-4-22 11-22 16-22 10 0 16 8 16 17"
     static let bodyLine = "M243 289q-3 18 22 19"
+    static let blush = NSColor(pawkoHex: 0xf0794b)
 }
 
 final class PawkoCatAvatarView: NSView {
@@ -318,7 +321,7 @@ final class PawkoCatAvatarView: NSView {
         NSBezierPath(ovalIn: NSRect(x: 243 - 5.2, y: 216 - 7.8, width: 10.4, height: 15.6)).fill()
         fill(PawkoCatArt.nose, ink)
         stroke(PawkoCatArt.mouth, outline, 2.5)
-        PawkoTheme.brand.setFill()
+        PawkoCatArt.blush.setFill()
         NSBezierPath(ovalIn: NSRect(x: 158 - 10.5, y: 231 - 5.5, width: 21, height: 11)).fill()
         NSBezierPath(ovalIn: NSRect(x: 251 - 10.5, y: 231 - 5.5, width: 21, height: 11)).fill()
         stroke(PawkoCatArt.outerWhiskers, outline, 2.3)
@@ -451,7 +454,7 @@ final class PawkoButton: NSButton {
             background = pressed ? PawkoTheme.sel : (hovering ? PawkoTheme.hover : PawkoTheme.soft)
         case .primary:
             textColor = PawkoTheme.key
-            background = pressed ? NSColor(pawkoHex: 0xff8a42) : (hovering ? NSColor(pawkoHex: 0xffad67) : PawkoTheme.accent)
+            background = pressed ? PawkoTheme.primaryPressed : (hovering ? PawkoTheme.primaryHover : PawkoTheme.accent)
         case .selected:
             textColor = PawkoTheme.hot
             background = pressed ? PawkoTheme.hover : PawkoTheme.sel

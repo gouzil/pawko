@@ -80,3 +80,16 @@ test("disabled cover and export buttons dim and stop input", async () => {
   expect(app.enabled("label:确认导出")).toBe(false);
   expect(app.viewStyle("label:选择第 1 张封面")!.effectiveOpacity).toBe(0.5);
 });
+
+test("confirm export button uses the primary hover token", async () => {
+  const snapshot = { task_id: "fixture-task", owner_id: "fixture-user", executing_device: "fixture-device", term: 1, revision: 1,
+    view_id: "fixture-view", status: "review", cover: 1, count: 2, confirmed: false, receipt: null };
+  const app = await open("./App.tsx", { platform: "macos", host: { handlers: {
+    "album.snapshot": () => ({ snapshot, shell_confirm: false }),
+    "album.intent": null,
+  } } });
+  await app.waitFor("label:确认导出");
+
+  await app.hover("label:确认导出");
+  expect(app.viewStyle("label:确认导出")!.backgroundColor).toBe("#ffa45aff");
+});

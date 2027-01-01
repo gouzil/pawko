@@ -585,6 +585,13 @@ final class PawkoMenuContentView: NSView {
 final class PawkoInputBar: PawkoRoundedView {
     let field = NSTextField(string: "")
     let sendButton = PawkoButton(image: pawkoSymbol("arrow.up", size: 15, weight: .semibold), style: .primary)
+    private var focused = false
+
+    func setFocused(_ focused: Bool) {
+        guard self.focused != focused else { return }
+        self.focused = focused
+        layer?.borderColor = (focused ? PawkoTheme.hot : PawkoTheme.line).cgColor
+    }
 
     init() {
         super.init(background: PawkoTheme.soft, radius: 14, border: PawkoTheme.line)
@@ -722,9 +729,27 @@ final class PawkoCompanionContentView: NSView {
     @objc private func searchTapped() { onSearch?() }
 }
 
+final class PawkoMainWindow: NSWindow {
+    var onFirstResponderChange: (() -> Void)?
+
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let changed = super.makeFirstResponder(responder)
+        if changed { DispatchQueue.main.async { [weak self] in self?.onFirstResponderChange?() } }
+        return changed
+    }
+}
+
 final class PawkoFloatingPanel: NSPanel {
+    var onFirstResponderChange: (() -> Void)?
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let changed = super.makeFirstResponder(responder)
+        if changed { DispatchQueue.main.async { [weak self] in self?.onFirstResponderChange?() } }
+        return changed
+    }
 }
 
 final class PawkoFlippedStackView: NSStackView {

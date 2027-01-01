@@ -30,8 +30,8 @@ function Conversation() {
         <Each of={value().sessions}>{(session) =>
           <Button accessibilityLabel={`会话 ${session().title}`} selected={session().id === value().current}
             onPress={() => select(value(), session().id)}
-            class="group rounded-full border border-border bg-secondary px-3 py-1 hover:bg-[#ffffff12] active:bg-[#ff99491f] selected:border-[#ffae72] selected:bg-[#ff99491f] disabled:opacity-50">
-            <Text class="text-[12px] text-foreground group-selected:text-[#ffae72]">{session().title}</Text>
+            class="group rounded-full border border-border bg-secondary px-3 py-1 hover:bg-hover active:bg-sel selected:border-hot selected:bg-sel disabled:opacity-50">
+            <Text class="text-[12px] text-foreground group-selected:text-hot">{session().title}</Text>
           </Button>}
         </Each>
       </View>

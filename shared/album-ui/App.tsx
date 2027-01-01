@@ -82,10 +82,10 @@ function Album() {
               <Button accessibilityLabel={`选择第 ${index()} 张封面`} selected={value().snapshot.cover === index()}
                 disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
                 onPress={() => submit({ type: "select_cover", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id, cover: index() })}
-                class="w-14 h-10 rounded-[11px] border border-border bg-secondary p-0 hover:bg-[#ffffff12] active:bg-[#ff99491f] selected:border-[#ffae72] selected:bg-[#ff99491f] disabled:opacity-50">
+                class="w-14 h-10 rounded-[11px] border border-border bg-secondary p-0 hover:bg-hover active:bg-sel selected:border-hot selected:bg-sel disabled:opacity-50">
                 <View class="w-full h-full items-center justify-center rounded-[11px]">
                   <If when={value().snapshot.cover === index()}>
-                    <Text class="text-[13px] font-semibold text-[#ffae72]">✓</Text>
+                    <Text class="text-[13px] font-semibold text-hot">✓</Text>
                   </If>
                   <If when={value().snapshot.cover !== index()}>
                     <Text class="text-[11px] font-semibold text-foreground">{`${index()}`}</Text>
@@ -98,7 +98,7 @@ function Album() {
           <If when={!value().shell_confirm}>
             <Button accessibilityLabel="确认导出" disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
               onPress={() => submit({ type: "confirm_export", task_id: value().snapshot.task_id, expected_term: value().snapshot.term, expected_revision: value().snapshot.revision, view_id: value().snapshot.view_id })}
-              class="rounded-lg bg-primary px-4 py-3 hover:bg-[#ffad67] active:bg-[#ff8a42] disabled:opacity-50">
+              class="rounded-lg bg-primary px-4 py-3 hover:bg-primary-hover active:bg-primary-pressed disabled:opacity-50">
               <Text class="text-primary-foreground">确认导出</Text>
             </Button>
           </If>
