@@ -232,11 +232,20 @@ def test_production_hygiene(shell_binary, companion_binary, prod_lib):
                   b"synthetic-chat-user", b"isolated-mac", "主对话原话".encode(),
                   "合成迟到转写".encode(), b"pawko_desktop_test_case",
                   b"pawko_desktop_chat_test", b"pawko_services_", b"pawko_nsh_test_interaction",
-                  b"pawko_test_album_entries", b"PAWKO_M03_PHASE", b"m03-private-install"):
+                  b"pawko_test_album_entries", b"PAWKO_M03_PHASE", b"m03-private-install",
+                  b"album.choose_photos", b"supports_photo_picker",
+                  "选择相册图片".encode(), "选择图片".encode(),
+                  "未导入：素材授权暂不可用".encode(), "已取消选择".encode()):
         assert token not in data, token
     companion = Path(companion_binary).read_bytes()
-    for token in (b"test-desktop", b"pawko_desktop_test_case", b"fixture-user"):
+    for token in (b"test-desktop", b"pawko_desktop_test_case", b"fixture-user",
+                  b"album.choose_photos", b"supports_photo_picker"):
         assert token not in companion, token
+    prod = Path(prod_lib).read_bytes()
+    for token in (b"album.choose_photos", b"supports_photo_picker",
+                  "选择相册图片".encode(), "选择图片".encode(),
+                  "未导入：素材授权暂不可用".encode(), "已取消选择".encode()):
+        assert token not in prod, token
 
     exported = subprocess.run(["nm", "-g", prod_lib], capture_output=True, text=True).stdout
     desktop = sorted({line.split()[-1] for line in exported.splitlines()
@@ -256,7 +265,7 @@ def test_production_hygiene(shell_binary, companion_binary, prod_lib):
             assert token not in lowered, (binary, token)
         linked = subprocess.run(["otool", "-L", binary], check=True, capture_output=True, text=True).stdout
         assert "jvm" not in linked.lower() and "java" not in linked.lower(), linked
-    print("PASS production hygiene (no test selectors/fixtures, no JVM/JNI, read-only symbols)")
+    print("PASS production hygiene (no test selectors/fixtures/picker, no JVM/JNI, read-only symbols)")
 
 
 def frame(version, digest=None):
@@ -365,8 +374,12 @@ def run_probe(binary, tmpdir, phase, script, old_callbacks=(0, 0), key=None, hea
     broker = Broker(parent, old_callbacks, key or secrets.token_bytes(32), head or b"\x00" * 41)
     broker.start()
     out, err = process.communicate(timeout=90)
-    parent.close()
     broker.join(timeout=15)
+    if broker.is_alive():
+        parent.close()
+        broker.join(timeout=5)
+        raise AssertionError("broker did not finish after probe exit")
+    parent.close()
     if broker.error is not None:
         raise AssertionError(f"broker failed: {broker.error!r}; stderr={err.decode(errors='replace')}")
     assert process.returncode == 0, (process.returncode, err.decode(errors="replace"))

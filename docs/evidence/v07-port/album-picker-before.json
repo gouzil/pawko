@@ -1,0 +1,10 @@
+{
+  "binary": "build/PawkoMainTest",
+  "page": "album",
+  "button_label_present": true,
+  "button_text_present": false,
+  "failure_notice_present": true,
+  "press_result": "nsh-pressed",
+  "notice_after_press": "未导入：素材授权暂不可用",
+  "confirm_export_present": false
+}

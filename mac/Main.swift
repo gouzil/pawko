@@ -184,7 +184,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
     private var albumPayloads: [String: String] = [:]
-    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { guard view == nshId else { return }; if text == "choose" { nshReply(view, request, false); return }; emit("nsh-action", "\(request)|\(text)") }
+    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { guard view == nshId else { return }; emit("nsh-action", "\(request)|\(text)") }
     #endif
     private var window: PawkoMainWindow!
     private let list = PawkoFlippedStackView(), detail = PawkoFlippedStackView()
