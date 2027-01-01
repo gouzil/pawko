@@ -1,0 +1,1 @@
+{"name":"Synthetic interaction test","id":"local.pawko.test.interaction","version":"0.1.0","build":1,"entry":"App.tsx","capabilities":{"host":["p06.status","p06.switch","p06.album","p06.pause-album","p06.resume-album"]}}

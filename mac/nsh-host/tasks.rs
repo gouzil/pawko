@@ -19,7 +19,7 @@ pub unsafe extern "C" fn pawko_tasks_create(parent:*mut c_void,mode:u32,callback
     bundle.policy.declared=Some(declared);bundle.policy.granted=Some(granted);
     nsh_platform_macos::set_ui_sets(vec![nsh_base::registry()]);
     let id=NEXT.fetch_add(1,Ordering::Relaxed);
-    let data_dir=std::env::temp_dir().join(format!("pawko-task-view-{}-{id}",std::process::id()));
+    let Some(data_dir)=crate::private_view_dir("task",id) else{return 0;};
     let app=AppView::new(mtm,AppOptions{data_dir:Some(data_dir),cache:nsh_engine::CacheOptions::off(),limits:Limits{memory_bytes:64<<20,stack_bytes:2<<20,max_nodes:10000,max_op_values:200000,max_canvas_ops:10000,..Limits::default()},app_id:"local.pawko.tasks".into(),appearance:Appearance::Dark,..AppOptions::default()});
     if app.set_theme_overrides(Some(crate::theme::MAC_THEME)).is_err(){return 0;}
     let state=Arc::new(State{value:Mutex::new(Value::Null),mode,callback,context:context as usize,seen:AtomicBool::new(false)});

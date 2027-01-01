@@ -2,7 +2,7 @@ import { host, mount, Scroll, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 
 type Session = { id: string; title: string };
-type Snapshot = { generation: string; current: string; title: string; history: string; sessions: Session[] };
+type Snapshot = { generation: string; current: string; title: string; history: string; split?: string; sessions: Session[] };
 function Conversation() {
   const state = signal<Snapshot | null>(null);
   const notice = signal("正在读取对话");
@@ -35,6 +35,12 @@ function Conversation() {
           </Button>}
         </Each>
       </View>
+      <If when={value().split}>{(source) =>
+        <Button accessibilityLabel="从最后一句拆出任务" onPress={() => select(value(), "@" + source())}
+          class="self-start rounded-full border border-border bg-secondary px-3 py-1 hover:bg-hover active:bg-sel">
+          <Text class="text-[12px] text-foreground">从最后一句拆出任务</Text>
+        </Button>}
+      </If>
       <Scroll style={{ height: 240 }}><Text accessibilityLabel="对话历史">{value().history || "暂无对话"}</Text></Scroll>
     </View>}</If>
   </View>;

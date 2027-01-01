@@ -5,6 +5,15 @@ import Foundation
 @_silgen_name("pawko_select") func pawkoSelect(_ page: UInt, _ index: UInt)
 @_silgen_name("pawko_selected") func pawkoSelected(_ page: UInt, _ count: UInt) -> UInt
 
+@_silgen_name("pawko_desktop_task_read") func desktopTaskRead(_ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
+@_silgen_name("pawko_desktop_task_invalidate") func desktopTaskInvalidate()
+@_silgen_name("pawko_desktop_chat") func desktopChat(_ op: UnsafePointer<CChar>?, _ generation: UInt64, _ value: UnsafePointer<CChar>?, _ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
+#if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+@_silgen_name("pawko_desktop_test_case") func desktopTestCase(_ which: UInt32) -> Bool
+@_silgen_name("pawko_desktop_test_reads") func desktopTestReads() -> Int
+@_silgen_name("pawko_desktop_chat_test") func desktopChatTest(_ event: UInt32) -> Bool
+#endif
+
 #if PAWKO_NSH
 #if PAWKO_NSH_CHAT
 @_silgen_name("pawko_chat_create") func chatCreate(_ parent: UnsafeMutableRawPointer, _ callback: @escaping @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafePointer<CChar>?) -> Void, _ context: UnsafeMutableRawPointer?) -> UInt64
@@ -212,6 +221,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var companionInput: NSTextField { companionContent.inputBar.field }
     private var contextId = "", contextLabel = "主对话", history = ""
     private var cards: [Card] = [], pending: [Card] = []
+    private var hostDriven = false
     private var selectedTasks: [Int: String] = [:]
     private var page = 0, generation = "", pendingGeneration = ""
     private var updating = false, editable = true, sendPending = ""
@@ -358,6 +368,8 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             }
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(sessionDidResign), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        emitDesktopTask()
         emit("ready", "")
     }
 
@@ -468,6 +480,54 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private func emit(_ kind: String, _ value: String) {
         FileHandle.standardOutput.write(Data("\(kind)\t\(Data(value.utf8).base64EncodedString())\n".utf8))
     }
+    private func readDesktopTask() -> String {
+        var buffer = [UInt8](repeating: 0, count: 16384)
+        let count = desktopTaskRead(&buffer, buffer.count)
+        guard count > 0, count <= buffer.count, let text = String(bytes: buffer[0..<count], encoding: .utf8),
+              let data = text.data(using: .utf8), (try? JSONSerialization.jsonObject(with: data)) != nil else {
+            return "{\"state\":\"unavailable\"}"
+        }
+        return text
+    }
+    private func desktopCards(from text: String) -> (String, [Card])? {
+        guard let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object["state"] as? String == "present",
+              let tasks = object["tasks"] as? [[String: Any]] else { return nil }
+        let cards = tasks.compactMap { task -> Card? in
+            guard let id = task["id"] as? String, let status = task["status"] as? String else { return nil }
+            let label = status == "review" ? "待确认" : status == "running" ? "执行中" : status
+            let progress = task["progress"] as? Int ?? 0
+            let count = task["count"] as? Int ?? 0
+            let cover = task["cover"] as? Int ?? 0
+            return Card(title: "\(label) · 进度 \(progress)/\(count) · 封面第 \(cover) 张", body: id, kind: "task", id: id, actions: [])
+        }
+        return (object["generation"] as? String ?? "", cards)
+    }
+    private func emitDesktopTask() {
+        let text = readDesktopTask()
+        emit("desktop-task", text)
+        if let (hostGeneration, projected) = desktopCards(from: text) {
+            hostDriven = true
+            cards = projected
+            if !hostGeneration.isEmpty { generation = hostGeneration }
+            pending = []
+            render()
+            applyVoice()
+        } else if hostDriven {
+            hostDriven = false
+            cards = []
+            generation = ""
+            pending = []
+            render()
+            applyVoice()
+        }
+    }
+    private func desktopSessionResigned() {
+        desktopTaskInvalidate()
+        emitDesktopTask()
+    }
+    @objc private func sessionDidResign(_ notification: Notification) { desktopSessionResigned() }
 
     private func parseVoice(_ value: String) {
         if let data = value.data(using: .utf8),
@@ -650,6 +710,7 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             if generation != pendingGeneration { albumPayloads.removeAll() }
             #endif
             cards = pending; generation = pendingGeneration
+            hostDriven = false
             if let id = selectedTasks[page] {
                 if let index = cards.firstIndex(where: { $0.id == id }) { pawkoSelect(UInt(page), UInt(index)) }
                 else { selectedTasks.removeValue(forKey: page); pawkoSelect(UInt(page), 0) }
@@ -732,6 +793,35 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             editable = false
             updateSendState()
             emit("yielded", value)
+        case "desktop-task": emitDesktopTask()
+        case "desktop-invalidate": desktopSessionResigned()
+        case "desktop-chat":
+            let parts = value.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 3, let generation = UInt64(parts[1]) {
+                var buffer = [UInt8](repeating: 0, count: 65536)
+                let count = parts[0].withCString { op in
+                    parts[2].withCString { payload in desktopChat(op, generation, payload, &buffer, buffer.count) }
+                }
+                if count > 0, count <= buffer.count, let text = String(bytes: buffer[0..<count], encoding: .utf8) {
+                    emit("desktop-chat", text)
+                } else {
+                    emit("desktop-chat", "")
+                }
+            }
+        #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+        case "test-desktop-case":
+            let which = UInt32(value) ?? 999
+            let ok = desktopTestCase(which)
+            emitDesktopTask()
+            emit("test-report", ok ? "desktop-case-ok" : "desktop-case-failed")
+        case "test-desktop-reads": emit("test-report", "desktop-reads:\(desktopTestReads())")
+        case "test-desktop-chat-test":
+            let event = UInt32(value) ?? 999
+            let ok = desktopChatTest(event)
+            emit("test-report", ok ? "desktop-chat-ok" : "desktop-chat-failed")
+        case "test-desktop-resign":
+            NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        #endif
         #if PAWKO_TESTING
         #if PAWKO_NSH
         #if PAWKO_NSH_PERSONAL_TEST

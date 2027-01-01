@@ -5,5 +5,5 @@
   "build": 1,
   "theme": "../theme/mac.json",
   "entry": "App.tsx",
-  "capabilities": { "host": ["album.snapshot", "album.intent"] }
+  "capabilities": { "host": ["album.snapshot", "album.intent", "album.choose_photos"] }
 }

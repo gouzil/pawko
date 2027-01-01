@@ -5,6 +5,16 @@ pub mod task_intent;
 #[cfg(feature = "task-list")]
 mod tasks;
 mod theme;
+#[cfg(feature = "desktop-view")]
+mod desktop_view;
+#[cfg(feature = "desktop-view")]
+mod desktop_chat;
+#[cfg(feature = "desktop-view-test")]
+mod services_fixture;
+#[cfg(feature = "desktop-view-test")]
+mod interaction_fixture;
+#[cfg(feature = "desktop-view-test")]
+use pawko_album::policy; // The pinned test service imports crate::policy.
 #[cfg(feature = "personal-audit")]
 mod personal_audit;
 #[cfg(feature = "personal65-audit")]
@@ -22,6 +32,12 @@ use pawko_album::{Intent, Snapshot};
 use serde_json::{json, Value};
 
 static NEXT: AtomicU64=AtomicU64::new(1);
+fn private_view_dir(kind:&str,id:u64)->Option<std::path::PathBuf> {
+    use std::os::unix::fs::DirBuilderExt;
+    let time=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+    let path=std::env::temp_dir().join(format!("pawko-{kind}-{}-{id}-{time}",std::process::id()));
+    let mut builder=std::fs::DirBuilder::new();builder.mode(0o700);builder.create(&path).ok()?;Some(path)
+}
 type Callback=extern "C" fn(*mut c_void,u64,u64,*const c_char);
 struct Bridge { snapshot:Mutex<Value>, pending:Mutex<HashMap<u64,HostCall>>, callback:Callback, context:usize, seen:AtomicBool }
 struct View { app:Rc<AppView>, bridge:Arc<Bridge> }
@@ -55,18 +71,31 @@ fn confirm_message(current:&Value)->Option<String> {
 pub unsafe extern "C" fn pawko_nsh_create(parent:*mut c_void, callback:Callback, context:*mut c_void)->u64 {
     if parent.is_null(){return 0;}
     let Some(mtm)=MainThreadMarker::new() else {return 0;};
-    let caps=match nsh_engine::parse_capabilities(r#"{"host":["album.snapshot","album.intent"]}"#){Ok(v)=>v,Err(_)=>return 0};
+    let caps=match nsh_engine::parse_capabilities(r#"{"host":["album.snapshot","album.intent","album.choose_photos"]}"#){Ok(v)=>v,Err(_)=>return 0};
     let mut bundle=Bundle::source(include_str!(env!("PAWKO_NSH_ALBUM_JS")).to_owned());
     bundle.policy.declared=Some(caps.clone());bundle.policy.granted=Some(caps);
     let limits=Limits { memory_bytes:64<<20, stack_bytes:2<<20, max_nodes:10000, max_op_values:200000, max_canvas_ops:10000, ..Limits::default() };
     set_ui_sets(vec![nsh_base::registry()]);
-    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.album".into(),appearance:Appearance::Dark,..AppOptions::default()});
+    let id=NEXT.fetch_add(1,Ordering::Relaxed);
+    let Some(data_dir)=private_view_dir("album",id) else{return 0;};
+    let app=AppView::new(mtm,AppOptions{limits,app_id:"local.pawko.album".into(),data_dir:Some(data_dir),cache:nsh_engine::CacheOptions::off(),appearance:Appearance::Dark,..AppOptions::default()});
     if app.set_theme_overrides(Some(crate::theme::MAC_THEME)).is_err(){return 0;}
     let bridge=Arc::new(Bridge{snapshot:Mutex::new(Value::Null),pending:Mutex::new(HashMap::new()),callback,context:context as usize,seen:AtomicBool::new(false)});
-    let id=NEXT.fetch_add(1,Ordering::Relaxed);
     let host=app.host();let state=bridge.clone();
     host.handle("album.snapshot",move |call|{
-        state.seen.store(true,Ordering::Release);let value=state.snapshot.lock().map(|v|v.clone()).unwrap_or(Value::Null);call.resolve(value);
+        state.seen.store(true,Ordering::Release);let mut value=state.snapshot.lock().map(|v|v.clone()).unwrap_or(Value::Null);
+        if let Some(object)=value.as_object_mut(){object.insert("supports_photo_picker".into(),Value::Bool(true));}call.resolve(value);
+    });
+    let state=bridge.clone();let view_id=id;
+    host.handle("album.choose_photos",move |call|{
+        let allowed = !call.is_post() && state.snapshot.lock().ok().and_then(|v|v.get("snapshot").cloned())
+            .and_then(|v|serde_json::from_value::<Snapshot>(v).ok())
+            .is_some_and(|s| matches!(s.status,pawko_album::Status::Review) && !s.confirmed);
+        if !allowed {call.reject("任务或页面已过期");return;}
+        let request=NEXT.fetch_add(1,Ordering::Relaxed);
+        if let Ok(mut pending)=state.pending.lock(){pending.insert(request,call);}else{return;}
+        let text=c"choose";
+        (state.callback)(state.context as *mut c_void,view_id,request,text.as_ptr());
     });
     let state=bridge.clone();let view_id=id;
     host.handle("album.intent",move |call|{

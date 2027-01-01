@@ -6,7 +6,7 @@ type Snapshot = {
   status: "review" | "running" | "paused" | "pause_pending" | "stop_unconfirmed" | "waiting_transfer" | "authorization_required" | "verifying" | "done" | "cancelled" | "failed";
   cover: number; count: number; confirmed: boolean; receipt: { digest: string } | null;
 };
-type AlbumView = { snapshot: Snapshot; preview_data_uri?: string; result_label?: string; shell_confirm?: boolean };
+type AlbumView = { snapshot: Snapshot; preview_data_uri?: string; result_label?: string; shell_confirm?: boolean; supports_photo_picker?: boolean };
 type Intent =
   | { type: "select_cover"; task_id: string; expected_term: number; expected_revision: number; view_id: string; cover: number }
   | { type: "confirm_export"; task_id: string; expected_term: number; expected_revision: number; view_id: string };
@@ -20,7 +20,8 @@ function valid(value: any): value is AlbumView {
   const s = value?.snapshot;
   return !!s && (value.preview_data_uri == null || typeof value.preview_data_uri === "string") &&
     (value.result_label == null || typeof value.result_label === "string") &&
-    (value.shell_confirm == null || typeof value.shell_confirm === "boolean") && typeof s.task_id === "string" && s.task_id.length > 0 &&
+    (value.shell_confirm == null || typeof value.shell_confirm === "boolean") &&
+    (value.supports_photo_picker == null || typeof value.supports_photo_picker === "boolean") && typeof s.task_id === "string" && s.task_id.length > 0 &&
     typeof s.owner_id === "string" && s.owner_id.length > 0 &&
     typeof s.executing_device === "string" && s.executing_device.length > 0 &&
     Number.isSafeInteger(s.term) && s.term >= 1 && typeof s.view_id === "string" && s.view_id.length > 0 &&
@@ -57,6 +58,13 @@ function Album() {
     catch (_) { notice.set("操作未完成，请刷新后重试"); }
     finally { busy.set(false); }
   }
+  async function choosePhotos() {
+    if (busy()) return;
+    busy.set(true);
+    try { await host.call("album.choose_photos"); notice.set("已取消选择"); }
+    catch (_) { notice.set("未导入：素材授权暂不可用"); }
+    finally { busy.set(false); }
+  }
   function preview(uri?: string) {
     return uri && uri.length <= 3_000_000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(uri) ? uri : "";
   }
@@ -72,6 +80,13 @@ function Album() {
         <View class="flex-1 gap-3">
           <Text>{`执行设备：${value().snapshot.executing_device} · 状态：${labels[value().snapshot.status]}`}</Text>
           <Text>{`当前封面：第 ${value().snapshot.cover} 张`}</Text>
+          <If when={value().supports_photo_picker === true}>
+            <Button accessibilityLabel="选择相册图片" disabled={busy() || value().snapshot.status !== "review" || value().snapshot.confirmed}
+              onPress={() => { void choosePhotos(); }}
+              class="rounded-lg border border-border bg-secondary px-3 py-2 hover:bg-hover active:bg-sel disabled:opacity-50">
+              <Text class="text-foreground">选择图片</Text>
+            </Button>
+          </If>
           <If when={preview(value().preview_data_uri)}>{(src) => (
             <View class="w-full rounded-[11px] overflow-hidden">
               <Image src={src()} accessibilityLabel="当前封面预览" style={{ width: "100%", height: 200 }} />
