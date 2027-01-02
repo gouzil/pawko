@@ -1,0 +1,83 @@
+# 首败与开发中失败记录（照实保留，2027-01-02）
+
+以下为本次把 P03/P04 宿主接线接入现版 Mac 壳过程中，新驱动 `test/mac-v07-host/p03_p04_host_test.py` 与新增 Rust 契约测试的首次失败及处理。它们都是测试/接线缺陷，不是产品通过后的回填；最终结果见 `v09-host.log` 与 `recipes.txt`。
+
+## 1. 首跑 `just v09-p03-p04-host-test`（exit 2）
+
+```
+File "test/mac-v07-host/p03_p04_host_test.py", line 398, in scenario_session_gate
+    check(task_of(state, OTHER_ID)["status"] == "running", "OTHER task missing")
+TypeError: 'NoneType' object is not subscriptable
+error: recipe `v09-p03-p04-host-test` failed on line 119 with exit code 2
+```
+
+原因：驱动里 `OTHER_ID` 与 `mac/nsh-host/album_entries_fixture.rs` 的 `OTHER` 常量不一致，`task_of` 返回 None。
+处理：改为 fixture 中的 `01234567-89ab-cdef-0123-456789abcdee`。
+
+## 2. 第二次运行 `just v09-p03-p04-host-test`（exit 2）
+
+```
+File "test/mac-v07-host/p03_p04_host_test.py", line 407, in scenario_session_gate
+    check(report(shell) == "desktop-chat-ok", "chat open under unlocked session")
+AssertionError: chat open under unlocked session
+```
+
+调试（`/tmp/pawko105-dbg1.log`）：会话已解锁、任务快照 present、绑定票已签发，但 `test-desktop-chat-test 0` 返回 `desktop-chat-failed`，broker 未收到任何连接（`broker ops []`）。
+原因：`Chat::open` 的 `installation()` 以 `O_NOFOLLOW | O_DIRECTORY` 打开 `$TMPDIR/m03-private-install`，驱动没有预先创建该目录（v07 的 `test/mac-m03-restart.py` 会创建）。
+处理：`Shell` 启动前，当 `chat_phase is not None` 时在场景 `TMPDIR` 下创建 `m03-private-install`（0700）。
+
+## 3. P03 `agent-switch` 首次运行失败（exit 1）
+
+```
+AssertionError: p03-switch: host album op 'agent-switch' failed
+STDERR: album control check failed at src/album_control_fixture.rs:180:9
+RAW: NATIVE_M05_SPAWN parent=10785 child=10786 unix_ms=1798870452644
+broker ops ['K','R','R','C','R','R','C','R','R','R','R','R','R','R','R','R','K','R','R'] keys 2 reads 15 writes 2 blocked 0
+```
+
+原因：`album_control_fixture.rs:180` 是 `writer.turn(0, Some("合成访谈第一段")) == Some((1,1,false))`。`InterviewWorker::launch()` 用 `--m05-executor` 拉起新的壳进程；子进程继承 `PAWKO_HOST_SESSION=1`，但 `host_session::State::new()` 让新进程默认处于 `Locked`，`Chat::open` 取不到会话，`pawko_m05_executor` 返回 2 退出，`turn` 收到 EOF。
+处理：仅在宿主会话处于 `Unlocked` 时，`InterviewWorker::launch()` 给被拉起的子进程设置一次性继承令牌 `PAWKO_HOST_SESSION_INHERIT=<generation>`；子进程据此以同一代 `Unlocked` 启动。没有令牌时（包括直接运行 `--m05-executor`）仍以 `Locked` 启动并拒绝（fail-closed）。旧版 `host_test.py` 不设置 `PAWKO_HOST_SESSION`，不受影响。
+
+## 4. P04 `scheduler-offline` 首次运行失败（exit 1）
+
+```
+File "test/mac-v07-host/p03_p04_host_test.py", line 745, in scenario_p04
+    host_album_ok(shell, "resume")
+AssertionError: p04-offline: host album op 'resume' failed
+```
+
+stderr（`/tmp/pawko105-dbg-p04.py` 调试）：
+
+```
+NATIVE_P04_STATE {"head":8,...,"view":"offline-check","scheduler":"priority","status":"running","write":{"state":"submitted",...}}
+NATIVE_P04_CHECK matched=true reads=1 writes=0
+P09 check failed at src/upgrade_fixture.rs:323:13
+```
+
+原因：离线场景要求回执未知且只读核对不匹配（`matched=false`），但驱动进程里输出文件仍可读，`upgrade_fixture::reconcile_pending` 读到匹配结果后按失败处理。v07 历史脚本 `test/mac-m03-restart.py` 是用 `sandbox-exec` 拒绝读取输出文件来模拟"结果端点不可达"（不是任务库不可达）。
+处理：驱动用 `/usr/bin/sandbox-exec` 启动该进程，profile 为 `(version 1)(allow default)` + `(deny file-read-data (literal <输出文件 realpath>))`（offline）与 `(deny file-write* (literal <输出文件 realpath>))`（offline/query/audit）；路径先 `realpath`（本机 `/tmp` → `/private/tmp`）。
+
+## 5. P04 修正 sandbox 后第二次失败（exit 1）
+
+```
+TimeoutError: p04-offline: timed out waiting for desktop state;
+history=[..., ('desktop-task', '{"generation":"3","state":"present","tasks":[{...OTHER rev 3...},{"...":"revision":8,"status":"running","cover":2}]}'), ...]
+stderr=['NATIVE_P04_STATE {...,"head":8,"revision":8,"view":"offline-check",...}', 'NATIVE_P04_CHECK matched=false reads=1 writes=0', 'NATIVE_P04_OFFLINE head=8 checks=1 matches=0 writes=0 receipt=none']
+```
+
+原因：驱动仍按旧假设等待 offline `revision=5`，而 fixture 的 `rebind_view("offline-check")` 会把 revision 推进到 8。
+处理：按 fixture 实际值断言：offline rev 8 / head 8；query done rev 10 / head 10；audit rev 11 / head 11。
+
+## 6. 测试驱动竞态（detail_press / press_nsh）
+
+P04 流程里 `detail_press("操作 回读受保护结果")` 偶尔在 tasks 详情 NSH 视图尚未渲染完成时发送按键，得到 `list-not-found`。处理：`press_nsh` / `detail_press` 改为在超时内轮询直到 `nsh-pressed` / `list-pressed`，不再单次断言。
+
+## 7. 新增 Rust 契约测试首跑失败（`just mac-native-session-test`）
+
+- `Session` 不实现 `Debug`，对 `Session::bind(...)` 使用 `unwrap_err()` 编译失败；改为 `.err().is_some()`。
+- 初版测试里的假 Authority 在会话锁定后仍返回旧 `Evidence`，无法证明门禁；改为直接回读 `host_session::evidence()` / `chat_evidence()` 的 Authority，并断言旧绑定在解锁换代后 `recheck == Err(Denied::Stale)`。
+- `host_session.rs` 内嵌单元测试中，`Expired` 模式下 `chat_evidence` 返回的是已过期 `Evidence`（由 `Session::bind` 拒绝为 `Expired`），不是 `None`；按实际语义修正断言。
+
+## 8. 既有脚本重建依赖缺口（修复前存在）
+
+`justfile` 的 `build-libpawko-nsh-macos-host` 与 `tools/test-mac-v07-host.sh` 原先只检查 `mac/nsh-host/lib.rs` 等少数文件；新增/修改的 `host_session.rs`、`shared/album/src/*.rs` 变更后可能复用旧静态库。处理：把 `mac/nsh-host/*.rs`、`shared/album/src/*.rs`、`shared/album/src/vault/*.rs`、`shared/album/vendor/*.rs` 全部纳入重建依赖。

@@ -12,6 +12,9 @@ import Foundation
 @_silgen_name("pawko_desktop_test_case") func desktopTestCase(_ which: UInt32) -> Bool
 @_silgen_name("pawko_desktop_test_reads") func desktopTestReads() -> Int
 @_silgen_name("pawko_desktop_chat_test") func desktopChatTest(_ event: UInt32) -> Bool
+@_silgen_name("pawko_desktop_session_control") func desktopSessionControl(_ op: UInt32) -> Bool
+@_silgen_name("pawko_test_album_entries") func albumTestCall(_ op: UnsafePointer<CChar>?, _ out: UnsafeMutablePointer<UInt8>?, _ capacity: Int) -> Int
+@_silgen_name("pawko_m05_executor") func desktopExecutor() -> Int32
 #endif
 
 #if PAWKO_NSH
@@ -177,6 +180,12 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             }
         } else if parts[0] == "action", view == detailTasksId, parts.count == 4,
                   index == Int(pawkoSelected(UInt(page), UInt(cards.count))), let action = Int(parts[3]), cards[index].actions.indices.contains(action) {
+            #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+            if hostAlbumMode, cards[index].actions[action] == "回读受保护结果" {
+                hostAlbumResult(index: index)
+                return
+            }
+            #endif
             emit("action", "\(generation),\(index),\(action)")
         }
     }
@@ -184,7 +193,80 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     private var nshId: UInt64 = 0
     private weak var nshContainer: NSView?
     private var albumPayloads: [String: String] = [:]
-    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) { guard view == nshId else { return }; emit("nsh-action", "\(request)|\(text)") }
+    private var hostAlbumMode: Bool {
+        #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+        return !(ProcessInfo.processInfo.environment["PAWKO_M02_PHASE"] ?? "").isEmpty
+        #else
+        return false
+        #endif
+    }
+    func nshIntent(_ view: UInt64, _ request: UInt64, _ text: String) {
+        guard view == nshId else { return }
+        #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+        if hostAlbumMode { hostAlbumIntent(view, request, text); return }
+        #endif
+        emit("nsh-action", "\(request)|\(text)")
+    }
+    #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+    private var hostRevisions: [String: Int] = [:]
+    private func hostAlbumCall(_ op: String) -> [String: Any]? {
+        var buffer = [UInt8](repeating: 0, count: 8192)
+        let count = op.withCString { albumTestCall($0, &buffer, buffer.count) }
+        guard count > 0, count <= buffer.count, let object = try? JSONSerialization.jsonObject(with: Data(buffer[0..<count])) as? [String: Any] else { return nil }
+        return object
+    }
+    private func hostAlbumJSON(_ object: [String: Any]) -> String? {
+        (try? JSONSerialization.data(withJSONObject: object)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+    private func hostAlbumIntent(_ view: UInt64, _ request: UInt64, _ text: String) {
+        let index = Int(pawkoSelected(0, UInt(cards.count)))
+        let key = "\(generation),\(index)"
+        guard let payload = albumPayloads[key], let snapshot = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any],
+              let state = snapshot["snapshot"] as? [String: Any] else { nshReply(view, request, false); return }
+        let fields = text.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        guard fields.count == 6, fields[1] == state["task_id"] as? String,
+              fields[2] == String(state["term"] as? Int ?? -1), fields[3] == String(state["revision"] as? Int ?? -1),
+              fields[4] == state["view_id"] as? String else { nshReply(view, request, false); return }
+        switch fields[0] {
+        case "select":
+            guard fields[5] == "2", let result = hostAlbumCall(text) else { nshReply(view, request, false); return }
+            nshReply(view, request, result["ok"] as? Bool == true)
+            DispatchQueue.main.async { [weak self] in self?.refreshHostAlbum() }
+        case "confirm":
+            guard let bound = hostAlbumCall("bind"), let ticket = (bound["ticket"] as? NSNumber)?.intValue,
+                  let approval = hostAlbumCall("approve:\(ticket)") else { nshReply(view, request, false); return }
+            nshReply(view, request, true)
+            if approval["unknown"] as? Bool == true { status.stringValue = "导出结果未知 · 只可核对" }
+            emit("host-approve", hostAlbumJSON(approval) ?? "{}")
+            DispatchQueue.main.async { [weak self] in self?.refreshHostAlbum() }
+        default:
+            nshReply(view, request, false)
+        }
+    }
+    private func refreshHostAlbum() {
+        let text = readDesktopTask()
+        emit("desktop-task", text)
+        guard let (hostGeneration, projected) = desktopCards(from: text) else { return }
+        hostDriven = true
+        cards = projected
+        if !hostGeneration.isEmpty { generation = hostGeneration }
+        pending = []
+        render()
+        applyVoice()
+    }
+    private func hostAlbumResult(index: Int) {
+        guard cards.indices.contains(index), hostAlbumCall("grant-result")?["ok"] as? Bool == true,
+              let result = hostAlbumCall("result"), let json = hostAlbumJSON(result) else {
+            emit("host-result", "failed")
+            return
+        }
+        albumPayloads["\(generation),\(index)"] = json
+        let card = cards[index]
+        cards[index] = Card(title: card.title, body: card.body, kind: "相册", id: card.id, actions: [])
+        render()
+        emit("host-result", json)
+    }
+    #endif
     #endif
     private var window: PawkoMainWindow!
     private let list = PawkoFlippedStackView(), detail = PawkoFlippedStackView()
@@ -494,14 +576,32 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               object["state"] as? String == "present",
               let tasks = object["tasks"] as? [[String: Any]] else { return nil }
+        #if PAWKO_NSH
+        let albumMode = hostAlbumMode
+        #else
+        let albumMode = false
+        #endif
+        var revisions: [String: Int] = [:]
         let cards = tasks.compactMap { task -> Card? in
             guard let id = task["id"] as? String, let status = task["status"] as? String else { return nil }
-            let label = status == "review" ? "待确认" : status == "running" ? "执行中" : status
             let progress = task["progress"] as? Int ?? 0
             let count = task["count"] as? Int ?? 0
             let cover = task["cover"] as? Int ?? 0
+            if let revision = task["revision"] as? Int { revisions[id] = revision }
+            if albumMode {
+                let label = status == "review" ? "待确认" : status == "running" ? "执行中" : status == "done" ? "已完成" : status
+                let kind = status == "review" ? "相册" : "任务"
+                let actions = status == "done" ? ["回读受保护结果"] : []
+                return Card(title: "\(label) · 进度 \(progress)/\(count) · 封面第 \(cover) 张", body: id, kind: kind, id: id, actions: actions)
+            }
+            let label = status == "review" ? "待确认" : status == "running" ? "执行中" : status
             return Card(title: "\(label) · 进度 \(progress)/\(count) · 封面第 \(cover) 张", body: id, kind: "task", id: id, actions: [])
         }
+        #if PAWKO_NSH
+        #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+        hostRevisions = revisions
+        #endif
+        #endif
         return (object["generation"] as? String ?? "", cards)
     }
     private func emitDesktopTask() {
@@ -821,6 +921,19 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             emit("test-report", ok ? "desktop-chat-ok" : "desktop-chat-failed")
         case "test-desktop-resign":
             NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        case "test-host-session":
+            let op = UInt32(value) ?? 99
+            let ok = desktopSessionControl(op)
+            if ok { emitDesktopTask() }
+            emit("test-report", ok ? "host-session-ok" : "host-session-failed")
+        case "test-host-album":
+            if let result = hostAlbumCall(value), let json = hostAlbumJSON(result) {
+                emit("host-album", json)
+            } else {
+                emit("host-album", "failed")
+            }
+        case "test-host-status":
+            emit("test-report", status.stringValue)
         #endif
         #if PAWKO_TESTING
         #if PAWKO_NSH
@@ -1393,6 +1506,16 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
             let useNSH = true
             #endif
             if useNSH {
+                #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+                if hostAlbumMode {
+                    let key = "\(generation),\(index)"
+                    if let review = hostAlbumCall("review"), let snapshot = review["snapshot"] as? [String: Any],
+                       snapshot["task_id"] as? String == card.id, let revision = snapshot["revision"] as? Int,
+                       hostRevisions[card.id] == revision, let json = hostAlbumJSON(review) {
+                        albumPayloads[key] = json
+                    }
+                }
+                #endif
                 let host = NSView(); detail.addArrangedSubview(host)
                 host.widthAnchor.constraint(equalTo: detail.widthAnchor, constant: -32).isActive = true
                 host.heightAnchor.constraint(equalToConstant: 520).isActive = true
@@ -1451,7 +1574,17 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
     }
     @objc private func navigate(_ sender: NSButton) { navigateTo(sender.tag) }
     @objc private func selectCard(_ sender: NSButton) { pawkoSelect(UInt(page), UInt(sender.tag)); render() }
-    @objc private func performAction(_ sender: NSButton) { emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)") }
+    @objc private func performAction(_ sender: NSButton) {
+        #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+        let selectedIndex = Int(pawkoSelected(UInt(page), UInt(cards.count)))
+        if hostAlbumMode, page == 0, cards.indices.contains(selectedIndex), cards[selectedIndex].actions.indices.contains(sender.tag),
+           cards[selectedIndex].actions[sender.tag] == "回读受保护结果" {
+            hostAlbumResult(index: selectedIndex)
+            return
+        }
+        #endif
+        emit("action", "\(generation),\(pawkoSelected(UInt(page), UInt(cards.count))),\(sender.tag)")
+    }
     @objc private func openCompanion() { showCompanion() }
     @objc private func sendText() {
         let field = companionInput.currentEditor() != nil || (companionPanel?.isVisible == true && companionPanel.isKeyWindow)
@@ -1497,6 +1630,11 @@ final class MainWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTex
 @main
 struct PawkoMainEntry {
     static func main() {
+        #if PAWKO_TESTING && PAWKO_DESKTOP_TEST
+        if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "--m05-executor" {
+            exit(desktopExecutor())
+        }
+        #endif
         let app = NSApplication.shared
         let delegate = MainWindow()
         app.delegate = delegate

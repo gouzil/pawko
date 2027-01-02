@@ -49,17 +49,29 @@ struct CaseHost {
 }
 impl Host for CaseHost {
     fn current_scope(&mut self) -> Result<Scope, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         if self.case == 0 {
             Err(Access::Locked)
         } else {
             Ok(self.scope.clone())
         }
     }
-    fn evidence(&mut self, _: &Scope) -> Result<Evidence, Access> {
+    fn evidence(&mut self, scope: &Scope) -> Result<Evidence, Access> {
+        if crate::host_session::active() {
+            if scope != &self.scope {
+                return Err(Access::Denied);
+            }
+            return crate::host_session::evidence(scope, self.evidence.checkpoint_version);
+        }
         Ok(self.evidence.clone())
     }
     fn read(&mut self, permit: ReadPermit<'_>) -> Result<StoredTask, ()> {
         READS.fetch_add(1, Ordering::Relaxed);
+        if crate::host_session::active() {
+            crate::host_session::gate_discover().map_err(|_| ())?;
+        }
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NOFOLLOW)
@@ -86,6 +98,9 @@ struct CaseSource {
 }
 impl Source for CaseSource {
     fn discover(&mut self) -> Result<Discovery, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         match self.case {
             0 => Err(Access::Locked),
             _ => Ok(Discovery {
@@ -98,6 +113,9 @@ impl Source for CaseSource {
         }
     }
     fn open(&mut self, scope: &Scope) -> Result<Box<dyn Host + Send>, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         if scope != &self.scope {
             return Err(Access::Denied);
         }
@@ -110,6 +128,9 @@ impl Source for CaseSource {
         }))
     }
     fn generation(&mut self) -> Result<u64, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         Ok(1)
     }
 }
@@ -260,6 +281,12 @@ fn fixture_evidence(scope: &Scope, version: u64) -> Evidence {
         checkpoint_version: version,
         trusted_version: version,
     }
+}
+
+/// Drop the open album task, pending approvals and review tickets when the
+/// mock unlock session is locked or revoked.
+pub(crate) fn invalidate_session() {
+    album_entries::session_invalidated();
 }
 
 #[path = "album_entries_fixture.rs"]

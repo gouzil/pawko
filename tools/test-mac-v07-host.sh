@@ -4,15 +4,22 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 mkdir -p build
 
-if [ ! -f build/libpawko_nsh_macos_host.a ] || [ mac/nsh-host/lib.rs -nt build/libpawko_nsh_macos_host.a ] || [ tools/build-nsh-macos.sh -nt build/libpawko_nsh_macos_host.a ]; then
+prod_stale=0
+if [ ! -f build/libpawko_nsh_macos_host.a ]; then prod_stale=1; fi
+for source in mac/nsh-host/*.rs tools/build-nsh-macos.sh shared/album/src/*.rs shared/album/src/vault/*.rs shared/album/vendor/*.rs shared/album-ui/App.tsx shared/task-ui/App.tsx shared/conversation-ui/App.tsx shared/services-ui/App.tsx; do
+    [ -f "$source" ] || continue
+    if [ "$source" -nt build/libpawko_nsh_macos_host.a ]; then prod_stale=1; fi
+done
+if [ "$prod_stale" = 1 ]; then
     sh tools/build-nsh-macos.sh
 fi
-if [ ! -f build/libpawko_nsh_macos_host_test.a ] || [ ! -f build/nsh-host-source-test/Cargo.toml ] \
-    || [ mac/nsh-host/lib.rs -nt build/libpawko_nsh_macos_host_test.a ] \
-    || [ mac/nsh-host/desktop_view.rs -nt build/libpawko_nsh_macos_host_test.a ] \
-    || [ mac/nsh-host/desktop_fixture.rs -nt build/libpawko_nsh_macos_host_test.a ] \
-    || [ mac/nsh-host/desktop_chat_fixture.rs -nt build/libpawko_nsh_macos_host_test.a ] \
-    || [ tools/build-nsh-macos.sh -nt build/libpawko_nsh_macos_host_test.a ]; then
+test_stale=0
+if [ ! -f build/libpawko_nsh_macos_host_test.a ] || [ ! -f build/nsh-host-source-test/Cargo.toml ]; then test_stale=1; fi
+for source in mac/nsh-host/*.rs tools/build-nsh-macos.sh test/mac-interaction/App.tsx shared/album/src/*.rs shared/album/src/vault/*.rs shared/album/vendor/*.rs shared/album-ui/App.tsx shared/task-ui/App.tsx shared/conversation-ui/App.tsx shared/services-ui/App.tsx; do
+    [ -f "$source" ] || continue
+    if [ "$source" -nt build/libpawko_nsh_macos_host_test.a ]; then test_stale=1; fi
+done
+if [ "$test_stale" = 1 ]; then
     PAWKO_DESKTOP_VIEW_TEST=1 sh tools/build-nsh-macos.sh
 fi
 

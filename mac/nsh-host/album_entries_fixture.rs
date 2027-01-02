@@ -352,6 +352,9 @@ struct DiscoveryHost {
 }
 impl DiscoveryHost {
     fn check(&self) -> Result<(), Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         let state = self.auth.lock().map_err(|_| Access::Denied)?;
         if state.locked {
             return Err(Access::Locked);
@@ -379,6 +382,9 @@ impl Host for DiscoveryHost {
         let Head::Current { version, .. } = head.ok_or(Access::Unavailable)? else {
             return Err(Access::Unavailable);
         };
+        if crate::host_session::active() {
+            return crate::host_session::evidence(scope, version);
+        }
         let state = self.auth.lock().map_err(|_| Access::Denied)?;
         if state.locked {
             return Err(Access::Locked);
@@ -401,6 +407,9 @@ impl Host for DiscoveryHost {
     }
     fn read(&mut self, permit: ReadPermit<'_>) -> Result<StoredTask, ()> {
         READS.fetch_add(1, Ordering::Relaxed);
+        if crate::host_session::active() {
+            crate::host_session::gate_discover().map_err(|_| ())?;
+        }
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NOFOLLOW)
@@ -424,6 +433,9 @@ impl DiscoverySource {
 }
 impl Source for DiscoverySource {
     fn discover(&mut self) -> Result<Discovery, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         let (version, tasks) = read_manifest().map_err(|_| Access::Unavailable)?;
         let state = self.auth.lock().map_err(|_| Access::Denied)?;
         if state.locked {
@@ -446,6 +458,9 @@ impl Source for DiscoverySource {
         Ok(Discovery { generation: version, tasks: discovered })
     }
     fn open(&mut self, scope: &Scope) -> Result<Box<dyn Host + Send>, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         let (_, tasks) = read_manifest().map_err(|_| Access::Unavailable)?;
         let (ordinal, task) = tasks
             .iter()
@@ -471,6 +486,9 @@ impl Source for DiscoverySource {
         }))
     }
     fn generation(&mut self) -> Result<u64, Access> {
+        if crate::host_session::active() {
+            crate::host_session::gate_discover()?;
+        }
         let bump = {
             let mut state = self.auth.lock().map_err(|_| Access::Denied)?;
             if state.locked {
@@ -838,7 +856,13 @@ impl Album {
         let ticket = runtime
             .activate_recovery("画册", &self.policy, &auth_scope)
             .ok_or(())?;
-        let mut auth = MockRead(fixture_evidence(&auth_scope, version(ID)?));
+        let checkpoint = version(ID)?;
+        let evidence = if crate::host_session::active() {
+            crate::host_session::evidence(&auth_scope, checkpoint).map_err(|_| ())?
+        } else {
+            fixture_evidence(&auth_scope, checkpoint)
+        };
+        let mut auth = MockRead(evidence);
         let session = Session::bind(&mut auth, &auth_scope).map_err(|_| ())?;
         let s = self.task.snapshot();
         let digest = &s.receipt.as_ref().ok_or(())?.digest;
@@ -912,8 +936,27 @@ struct Trial {
     initialized: bool,
 }
 thread_local! {static TRIAL:RefCell<Trial>=RefCell::new(Trial::default());}
+
+/// The mock unlock session was locked, revoked or lost its storage: drop the
+/// open task, pending approvals and review tickets bound to the old generation.
+pub(crate) fn session_invalidated() {
+    TRIAL.with(|v| {
+        if let Ok(mut trial) = v.try_borrow_mut() {
+            trial.album = None;
+            trial.reviews.clear();
+            trial.pending = None;
+            trial.controls = None;
+            trial.response = None;
+            trial.delay = false;
+        }
+    });
+}
+
 impl Trial {
     fn call(&mut self, op: &str) -> Result<Value, ()> {
+        if crate::host_session::active() && !crate::host_session::unlocked() {
+            return Err(());
+        }
         // Only an explicit first operation in a fresh test process may inject
         // synthetic grants for an existing install. Re-binding the source or
         // operating after setup/revocation must never restore permissions.

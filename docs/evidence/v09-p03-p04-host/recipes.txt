@@ -1,0 +1,69 @@
+# 九条配方运行结果（严格无 Java PATH，2027-01-02）
+
+环境：env -i HOME USER LOGNAME PATH=/tmp/pawko105-nojava/bin（该目录无 java/javac/jar，`command -v java` 为空；
+cargo/rustc/rustdoc 指向 stable-aarch64-apple-darwin 工具链，just/python3/swiftc/git 为符号链接），
+CARGO_HOME=/tmp/pawko105-cargo，TMPDIR=/tmp/pawko105-tmp，PAWKO_OFFLINE_CARGO_HOME=/tmp/pawko105-cargo，
+NSH_BIN=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-official/nsh/bin/nsh，
+NSH_SOURCE=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-mac-source。
+
+## just build-pawko-main  ->  exit 0  (0s)
+
+## just build-pawko-companion  ->  exit 0  (0s)
+
+## just mac-shell-test  ->  exit 0  (9s)
+  ✓ 7 tests: 7 passed, 0 failed (31ms)
+  ✓ 2 tests: 2 passed, 0 failed (231ms)
+
+## just window-test  ->  exit 0  (4s)
+  A04 single use / changed / restored / revoked / off-screen rejected · PASS
+  A04 single use · PASS
+
+## just native-test  ->  exit 0  (16s)
+  test commands::tests::playback_drops_interrupted_round_but_hears_next_round ... ok
+  test checklist::tests::checklist_pause_requires_confirmation_and_resumes_at_next_item ... ok
+  test checklist::tests::checklist_rejects_empty_oversized_and_invalid_state ... ok
+  test commands::tests::parser_is_an_allowlist_and_refuses_destructive_phrases ... ok
+  test commands::tests::stop_notice_is_processed_before_older_queued_commands ... ok
+  test handoff::tests::switching_rejects_old_writer_and_unknown_survives_restart ... ok
+  test discovery::tests::local_and_remote_observations_never_start_or_relocate_services ... ok
+  test interaction::tests::journal_child_process ... ok
+  test interaction::tests::external_revocation_and_regrant_cannot_resurrect_pending_switch ... ok
+  test interaction::tests::journal_child_race ... ok
+
+## just mac-v07-host-test  ->  exit 0  (12s)
+  PASS shell task projection (cases 0-11, repeated reads, invalidate, session resign)
+  PASS production shell locked state and refused chat bridge
+  PASS production hygiene (no test selectors/fixtures/picker, no JVM/JNI, read-only symbols)
+  PASS chat session (same task state, reopen, stale callbacks, revoke, freeze, overflow, locked/expired)
+  V07_HOST_TEST_OK
+
+## just mac-native-session-test  ->  exit 0  (2s)
+  test policy::tests::scope_and_revocation_are_checked_on_every_use ... ok
+  test policy::tests::revoked_scope_does_not_invalidate_unrelated_permit_or_cross_policy ... ok
+  test session::tests::rejects_revocation_expiry_and_old_checkpoint ... ok
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test host_session::tests::session_gate_refuses_lock_revoke_expire_and_storage_loss ... ok
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+## just mac-core-contract-test  ->  exit 0  (26s)
+  test vault::tests::native_process_exit_after_album_write ... ok
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 0.09s
+  test vault::tests::encrypted_output_is_reconciled_after_lost_write_result ... ok
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 0.06s
+  test vault::tests::disabled_runtime_rejects_old_business_confirmation ... ok
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 0.05s
+  test supervisor::tests::disabling_live_child_fences_before_returning_its_handle ... ok
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 0.00s
+  test supervisor::tests::crash_then_failed_initialization_quarantines_and_falls_back ... ok
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 177 filtered out; finished in 0.08s
+
+## just v09-p03-p04-host-test  ->  exit 0  (14s)
+  PASS session_gate: locked/revoked/expired/storage/unavailable/other-user/resign refuse task, album and chat; old tickets stay dead
+  PASS p03_agent_switch: cover2, old approval denied, new confirm, stale dispatch denied, single readback, worker reaped
+  PASS p03_reopen: interview events=3, one result digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20, output unchanged, no write
+  PASS p04_scheduler_switch: digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 head=5 writes=1 status=导出结果未知 · 只可核对 handoff head=7
+  PASS p04_offline: readback mismatch, head=8, still pending, no write, no confirm entry, output unchanged
+  PASS p04_query: one matching read head=10, digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 unchanged, duplicate denied, output unchanged
+  PASS p04_audit: restart readback head=11 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20, late approval denied, output unchanged
+  V09_P03_P04_HOST_OK

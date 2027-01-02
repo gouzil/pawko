@@ -68,6 +68,7 @@ build-libpawko-nsh-macos-host:
       mac/nsh-host/interaction_fixture.rs \
       mac/nsh-host/upgrade_fixture.rs \
       mac/nsh-host/upgrade_bridge.rs \
+      mac/nsh-host/host_session.rs \
       shared/services-ui/App.tsx \
       shared/services-ui/nsh.json \
       test/mac-interaction/App.tsx \
@@ -76,7 +77,16 @@ build-libpawko-nsh-macos-host:
       shared/conversation-ui/nsh.json \
       shared/album/src/lib.rs \
       shared/album/src/services.rs \
-      shared/album/src/handoff.rs; do \
+      shared/album/src/handoff.rs \
+      shared/album/src/session.rs \
+      shared/album/src/task_view.rs \
+      shared/album/src/task.rs \
+      shared/album/src/scheduler.rs \
+      shared/album/src/mock_auth.rs \
+      shared/album/src/vault.rs \
+      shared/album/src/vault/conversation.rs \
+      shared/album/src/vault/task_index.rs \
+      shared/album/vendor/policy.rs; do \
       [ -f "$source" ] || exit 2; \
       if [ "$source" -nt "$target" ]; then rebuild=1; fi; \
     done; \
@@ -104,6 +114,9 @@ mac-shell-test: build-pawko-main-test build-pawko-companion-test
 
 mac-v07-host-test:
     sh tools/test-mac-v07-host.sh
+
+v09-p03-p04-host-test:
+    sh tools/test-v09-p03-p04-host.sh
 
 mac-native-session-test:
     sh tools/test-mac-native-session.sh

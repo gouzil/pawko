@@ -41,6 +41,7 @@ if [ "$test_mode" = 1 ]; then
   cp "$root/mac/nsh-host/interaction_fixture.rs" "$work/src/interaction_fixture.rs"
   cp "$root/mac/nsh-host/album_control_fixture.rs" "$work/src/album_control_fixture.rs"
   cp "$root/mac/nsh-host/upgrade_fixture.rs" "$work/src/upgrade_fixture.rs"
+  cp "$root/mac/nsh-host/host_session.rs" "$work/src/host_session.rs"
   cp "$root/shared/album/src/mock_auth.rs" "$work/src/mock_auth.rs"
   rm -rf "$work/shared"
   mkdir -p "$work/shared"

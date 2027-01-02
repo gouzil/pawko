@@ -1,0 +1,35 @@
+# 发布产物检查（严格无 Java PATH，2027-01-02）
+
+隔离 PATH 中 java/javac/jar：''（均为空）
+
+ls -l 交付产物：
+66560976 Jan 2 14:31 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoCompanion
+66631248 Jan 2 14:32 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoCompanionTest
+66552840 Jan 2 14:31 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMain
+68069000 Jan 2 14:44 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMainDesktopTest
+66624080 Jan 2 14:32 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMainTest
+18719616 Jan 2 12:26 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/libdesktop_state.a
+132083336 Jan 2 14:31 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/libpawko_nsh_macos_host.a
+134630256 Jan 2 14:32 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/libpawko_nsh_macos_host_test.a
+
+PawkoMain pawko_desktop_* 符号：
+00000001000c6f84 T _pawko_desktop_task_invalidate
+00000001000c73f0 T _pawko_desktop_task_read
+00000001000e1ff4 T _pawko_desktop_chat
+
+发布静态库 / PawkoMain / PawkoCompanion 禁用串命中：
+  build/libpawko_nsh_macos_host.a: 132083336 B  hits=[]
+  build/PawkoMain: 66552840 B  hits=[]
+  build/PawkoCompanion: 66560976 B  hits=[]
+  说明：原始字节中 "Java" 仅命中 JavaScript / Javanese / DW_LANG_Java（DWARF 常量），无 JVM/JNI/java.* 符号。
+
+nm 发布静态库 / PawkoMain 可疑符号（host_session|session_control|fixture|mock_auth|test_album|desktop_test|desktop_chat_test）：
+  build/libpawko_nsh_macos_host.a: none
+  build/PawkoMain: none
+
+测试壳 build/PawkoMainDesktopTest 包含的预期测试标记：
+  ['pawko_desktop_session_control', 'mock-auth-host', 'PAWKO_HOST_SESSION', 'test-host-session', '回读受保护结果', 'pawko_test_album_entries', 'NATIVE_P03', 'NATIVE_P04']
+
+构建隔离：tools/build-nsh-macos.sh 仅在 PAWKO_DESKTOP_VIEW_TEST=1 时复制 host_session.rs / mock_auth.rs 并启用 desktop-view-test；
+生产特性为 task-list,chat-ui,desktop-view，mac/nsh-host/lib.rs 用 #[cfg(feature = "desktop-view-test")] 排除 host_session 与全部 fixture；
+mac/Main.swift 的宿主相册接线全部位于 #if PAWKO_TESTING && PAWKO_DESKTOP_TEST（发布构建不含 PAWKO_TESTING）。

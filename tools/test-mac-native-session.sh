@@ -25,3 +25,15 @@ cp "$root/test/mac-native-session/fd.rs" "$work/fd-check.rs"
 RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 \
   "$rustc_bin/rustc" --edition 2021 --test "$work/fd-check.rs" -o "$work/fd-check"
 "$work/fd-check"
+# Revocable mock unlock session (test-only host_session.rs) against the real
+# policy/session modules. Single-threaded: the session is process-global.
+cp "$root/mac/nsh-host/host_session.rs" "$work/host_session.rs"
+cp "$root/test/mac-native-session/revocable_album.rs" "$work/album.rs"
+cp "$root/test/mac-native-session/revocable.rs" "$work/revocable.rs"
+RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 \
+  "$rustc_bin/rustc" --edition 2021 --crate-type=rlib --crate-name pawko_album \
+  "$work/album.rs" -o "$work/libpawko_album.rlib"
+RUSTC_WRAPPER= RUSTC_WORKSPACE_WRAPPER= CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 \
+  "$rustc_bin/rustc" --edition 2021 --test "$work/revocable.rs" \
+  --extern pawko_album="$work/libpawko_album.rlib" -L "dependency=$work" -o "$work/revocable"
+"$work/revocable" --test-threads=1

@@ -317,6 +317,11 @@ pub unsafe extern "C" fn pawko_desktop_task_read(out: *mut u8, capacity: usize) 
 #[no_mangle]
 pub extern "C" fn pawko_desktop_task_invalidate() {
     crate::desktop_chat::invalidate();
+    #[cfg(feature = "desktop-view-test")]
+    {
+        crate::host_session::invalidate();
+        crate::desktop_view::fixture::invalidate_session();
+    }
     if let Ok(mut desktop) = desktop().lock() {
         desktop.bind_source(Box::new(NativeSource));
     }
@@ -324,4 +329,4 @@ pub extern "C" fn pawko_desktop_task_invalidate() {
 
 #[cfg(feature = "desktop-view-test")]
 #[path = "desktop_fixture.rs"]
-mod fixture;
+pub(crate) mod fixture;

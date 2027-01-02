@@ -10,6 +10,8 @@ mod desktop_view;
 #[cfg(feature = "desktop-view")]
 mod desktop_chat;
 #[cfg(feature = "desktop-view-test")]
+mod host_session;
+#[cfg(feature = "desktop-view-test")]
 mod services_fixture;
 #[cfg(feature = "desktop-view-test")]
 mod interaction_fixture;

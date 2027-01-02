@@ -34,6 +34,12 @@ impl Authority for MockSession {
         if !self.active || self.current_user != scope.user || scope.device != DEVICE {
             return None;
         }
+        // When the evidence driver has activated the shared mock unlock session,
+        // every conversation and interview read goes through that revocable
+        // session instead of the isolated per-process authority.
+        if crate::host_session::active() {
+            return crate::host_session::chat_evidence(scope);
+        }
         Some(Evidence {
             scope: scope.clone(),
             session_id: format!("isolated-{}", std::process::id()),
@@ -191,12 +197,18 @@ fn broker() -> Option<&'static (Anchor, [u64; 2])> {
     if let Some(b) = BROKER.get() {
         return Some(b);
     }
-    let fd = unsafe { libc::fcntl(libc::STDIN_FILENO, libc::F_DUPFD_CLOEXEC, 3) };
+    // The supervisor passes one connected Unix socket. The standalone probe
+    // inherits it as stdin; the real shell owns stdin for its text protocol,
+    // so the evidence driver passes the socket as PAWKO_HOST_BROKER_FD instead.
+    let source = std::env::var("PAWKO_HOST_BROKER_FD")
+        .ok()
+        .and_then(|value| value.parse::<libc::c_int>().ok())
+        .filter(|fd| *fd > libc::STDERR_FILENO)
+        .unwrap_or(libc::STDIN_FILENO);
+    let fd = unsafe { libc::fcntl(source, libc::F_DUPFD_CLOEXEC, 3) };
     if fd < 0 {
         return None;
     }
-    // The supervisor passes one connected Unix socket as stdin.
-    // stdin is the private socket inherited from the test supervisor.
     let mut io = unsafe { UnixStream::from_raw_fd(fd) };
     io.set_read_timeout(Some(std::time::Duration::from_secs(5)))
         .ok()?;
@@ -628,11 +640,17 @@ impl InterviewWorker {
         io.set_write_timeout(limit).ok()?;
         let (anchor, _) = broker()?;
         let authority = anchor.0.lock().ok()?.try_clone().ok()?;
-        let process = Command::new(std::env::current_exe().ok()?)
-            .arg("--m05-executor")
+        let mut command = Command::new(std::env::current_exe().ok()?);
+        command.arg("--m05-executor")
             .stdin(Stdio::from(OwnedFd::from(input)))
-            .stdout(Stdio::from(OwnedFd::from(authority)))
-            .spawn().ok()?;
+            .stdout(Stdio::from(OwnedFd::from(authority)));
+        // The worker child is a fresh process; when the host holds an unlocked
+        // mock session it hands that unlocked generation to the child it
+        // spawned. A directly launched helper gets no token and stays locked.
+        if let Some(generation) = crate::host_session::generation() {
+            command.env("PAWKO_HOST_SESSION_INHERIT", generation.to_string());
+        }
+        let process = command.spawn().ok()?;
         println!("NATIVE_M05_SPAWN parent={} child={} unix_ms={}", std::process::id(), process.id(), stamp());
         Some(Self { process, io, receipt: None })
     }
