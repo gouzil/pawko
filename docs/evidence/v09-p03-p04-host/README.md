@@ -2,10 +2,11 @@
 
 ## 基线与范围
 
-- 仓库：`git@github.com:gouzil/pawko.git`，工作树 `/Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04`。
+- 仓库：`git@github.com:gouzil/pawko.git`，工作树 `$WORKSPACE`（指本仓库工作树根，即本分支检出目录；下文同）。
 - 分支：`gouzil/pawko-105-p03-p04`；基线 `origin/main` = `8dc87f18e2f369d9b00307b3db905546c1bc4744`。
 - 提交：本分支 `gouzil/pawko-105-p03-p04` 的提交（`git rev-parse HEAD`；不含合并，未开 PR、未发布）。
-- 环境：`java` / `javac` / `jar` 不在 PATH（`/tmp/pawko105-nojava/bin`，`command -v` 均为空）；隔离 `CARGO_HOME=/tmp/pawko105-cargo`、`TMPDIR=/tmp/pawko105-tmp`；`NSH_BIN=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-official/nsh/bin/nsh`（`nsh 0.11.1 (9b9260c)`）、`NSH_SOURCE=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-mac-source`（HEAD `9b9260cd8ce04e797729e424c6188f79715bce85`，干净）。
+- 环境：`java` / `javac` / `jar` 不在 PATH（`/tmp/pawko105-nojava/bin`，`command -v` 均为空）；隔离 `CARGO_HOME=/tmp/pawko105-cargo`、`TMPDIR=/tmp/pawko105-tmp`；`NSH_BIN=$NSH_BIN`（`nsh 0.11.1 (9b9260c)`）、`NSH_SOURCE=$NSH_SOURCE`（HEAD `9b9260cd8ce04e797729e424c6188f79715bce85`，干净）。
+- 路径占位：`$WORKSPACE` 指本仓库工作树根（本分支检出目录）；`$NSH_BIN` / `$NSH_SOURCE` 指外部 NSH 工具路径；`~/...` 指用户主目录；`/tmp/...` 为临时路径。证据中的命令输出经 `docs/evidence/v09-p03-p04-host/sanitize.sh` 过滤后再写入，重新生成时不会带回本机绝对路径。
 - 约束：只用内置实现和模拟鉴权服务；不开放第三方安装、不引入内置识人、不做账目传输、不引入新依赖；不改 Mac 壳界面与既有八条配方名；不改 `android/`、`personal/`；未触碰 `pawko-mac-desktop-v07` 的未提交内容（仅用 `git show` 只读参考其历史脚本）。
 - 验收原文：「优先验证 P03、P04。切换 Agent 和调度不丢进度、第二张封面、草稿和待确认状态，不扩大授权，不打断并行访谈。旧执行方不可写，回执未知先核对，迟到、重复、离线重连及重启后仍只有一份结果可回读。……只用内置实现和模拟鉴权服务，不开放第三方安装、内置识人或账目传输。不发布或合并。用无 Java 工具链的环境复测，核对构建和进程记录、依赖及交付产物。旧版测试仅作对照。」
 
@@ -169,7 +170,7 @@ PROCESS p04-audit pid=41687 rc=0 sandbox-exec
 
 ## 命令与结果
 
-完整摘要见 `recipes.txt`（由 2027-01-02 严格无 Java PATH 的九次 `just` 运行生成）；驱动原文见 `v09-host.txt`；发布检查见 `release-hygiene.txt`；首败见 `first-failures.txt`。复现：`sh docs/evidence/v09-p03-p04-host/repeat.sh`。
+完整摘要见 `recipes.txt`（由 2027-01-02 严格无 Java PATH 的九次 `just` 运行生成）；驱动原文见 `v09-host.txt`；发布检查见 `release-hygiene.txt`；首败见 `first-failures.txt`。复现：`sh docs/evidence/v09-p03-p04-host/repeat.sh`（其输出经 `docs/evidence/v09-p03-p04-host/sanitize.sh` 过滤，把本机绝对路径替换为 `$WORKSPACE` / `$NSH_BIN` / `$NSH_SOURCE` / `~/...`；重新生成证据时同样应经该脚本过滤）。
 
 严格无 Java PATH 首跑时，`just native-test` 因隔离目录 `/tmp/pawko105-nojava/bin` 缺少 `rustdoc` 而失败（`error: could not execute process rustdoc ... No such file or directory (os error 2)`）；补 `rustdoc` 符号链接（指向 `stable-aarch64-apple-darwin` 工具链 bin，该目录无 `java`/`javac`/`jar`）后，九条配方全部重跑退出 0，记录见 `recipes.txt`。
 

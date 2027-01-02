@@ -3,8 +3,8 @@
 环境：env -i HOME USER LOGNAME PATH=/tmp/pawko105-nojava/bin（该目录无 java/javac/jar，`command -v java` 为空；
 cargo/rustc/rustdoc 指向 stable-aarch64-apple-darwin 工具链，just/python3/swiftc/git 为符号链接），
 CARGO_HOME=/tmp/pawko105-cargo，TMPDIR=/tmp/pawko105-tmp，PAWKO_OFFLINE_CARGO_HOME=/tmp/pawko105-cargo，
-NSH_BIN=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-official/nsh/bin/nsh，
-NSH_SOURCE=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-mac-source。
+NSH_BIN=$NSH_BIN，
+NSH_SOURCE=$NSH_SOURCE。
 
 ## just build-pawko-main  ->  exit 0  (0s)
 

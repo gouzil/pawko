@@ -3,14 +3,14 @@
 隔离 PATH 中 java/javac/jar：''（均为空）
 
 ls -l 交付产物：
-66560976 Jan 2 14:31 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoCompanion
-66631248 Jan 2 14:32 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoCompanionTest
-66552840 Jan 2 14:31 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMain
-68069000 Jan 2 14:44 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMainDesktopTest
-66624080 Jan 2 14:32 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMainTest
-18719616 Jan 2 12:26 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/libdesktop_state.a
-132083336 Jan 2 14:31 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/libpawko_nsh_macos_host.a
-134630256 Jan 2 14:32 /Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/libpawko_nsh_macos_host_test.a
+66560976 Jan 2 14:31 $WORKSPACE/build/PawkoCompanion
+66631248 Jan 2 14:32 $WORKSPACE/build/PawkoCompanionTest
+66552840 Jan 2 14:31 $WORKSPACE/build/PawkoMain
+68069000 Jan 2 14:44 $WORKSPACE/build/PawkoMainDesktopTest
+66624080 Jan 2 14:32 $WORKSPACE/build/PawkoMainTest
+18719616 Jan 2 12:26 $WORKSPACE/build/libdesktop_state.a
+132083336 Jan 2 14:31 $WORKSPACE/build/libpawko_nsh_macos_host.a
+134630256 Jan 2 14:32 $WORKSPACE/build/libpawko_nsh_macos_host_test.a
 
 PawkoMain pawko_desktop_* 符号：
 00000001000c6f84 T _pawko_desktop_task_invalidate

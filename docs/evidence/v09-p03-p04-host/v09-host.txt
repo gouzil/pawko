@@ -1,5 +1,5 @@
 sh tools/test-v09-p03-p04-host.sh
-shell=/Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMainDesktopTest tmp=/tmp/pawko105-tmp/pawko-p03-p04-n_efm8to
+shell=$WORKSPACE/build/PawkoMainDesktopTest tmp=/tmp/pawko105-tmp/pawko-p03-p04-n_efm8to
 PASS session_gate: locked/revoked/expired/storage/unavailable/other-user/resign refuse task, album and chat; old tickets stay dead
 PASS p03_agent_switch: cover2, old approval denied, new confirm, stale dispatch denied, single readback, worker reaped
 PASS p03_reopen: interview events=3, one result digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20, output unchanged, no write

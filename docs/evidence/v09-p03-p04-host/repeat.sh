@@ -10,8 +10,8 @@ cd "$root"
 : "${RUST_TOOLCHAIN_BIN:=$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin}"
 : "${CARGO_HOME:=/tmp/pawko105-cargo}"
 : "${TMPDIR:=/tmp/pawko105-tmp}"
-: "${NSH_BIN:=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-official/nsh/bin/nsh}"
-: "${NSH_SOURCE:=/Users/gouzi/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-mac-source}"
+: "${NSH_BIN:=$HOME/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-official/nsh/bin/nsh}"
+: "${NSH_SOURCE:=$HOME/orca/workspaces/pawko/pawko-android-nsh-v08/build/nsh-mac-source}"
 # 只使用无 Java 的隔离 PATH；工具链 bin 仅在隔离目录缺 rustdoc 时补入（该目录无 java/javac/jar）。
 PATH="$PATH_NOJAVA"
 if ! command -v rustdoc >/dev/null 2>&1 && [ -d "$RUST_TOOLCHAIN_BIN" ]; then
@@ -27,12 +27,24 @@ if command -v java >/dev/null 2>&1 || command -v javac >/dev/null 2>&1 || comman
   exit 2
 fi
 
+# 输出经 sanitize.sh 过滤：把本机绝对路径替换为 $WORKSPACE / $NSH_BIN / $NSH_SOURCE / ~/...，
+# 保证重新生成证据时不会带回绝对路径；命令退出码保持原样。
+sanitize="$root/docs/evidence/v09-p03-p04-host/sanitize.sh"
+run() {
+  log=$(mktemp)
+  rc=0
+  "$@" > "$log" 2>&1 || rc=$?
+  sh "$sanitize" < "$log"
+  rm -f "$log"
+  return "$rc"
+}
+
 mode="${1:-all}"
-just v09-p03-p04-host-test
+run just v09-p03-p04-host-test
 if [ "$mode" = "all" ]; then
   for recipe in build-pawko-main build-pawko-companion mac-shell-test window-test native-test \
                 mac-v07-host-test mac-native-session-test mac-core-contract-test; do
     echo "== just $recipe"
-    just "$recipe"
+    run just "$recipe"
   done
 fi
