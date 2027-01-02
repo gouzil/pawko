@@ -423,8 +423,12 @@ def scenario_session_gate(binary, root):
     try:
         check(first["state"] == "locked",
               f"fresh process must start locked, got {first}")
+        host_album_failed(shell, "init-existing")
         host_album_failed(shell, "setup")
         host_album_failed(shell, "snapshot-bind")
+        host_album_failed(shell, "bind")
+        host_album_failed(shell, "approve:1")
+        host_album_failed(shell, "version")
 
         host_session(shell, "unlock")
         host_album_ok(shell, "setup")
@@ -448,6 +452,7 @@ def scenario_session_gate(binary, root):
         state = request_desktop(shell, state_predicate("locked"), desc="locked after lock")
         check(task_of(state, TASK_ID) is None, "locked state must not carry tasks")
         host_album_failed(shell, "version")
+        host_album_failed(shell, "bind")
         host_album_failed(shell, f"approve:{ticket}")
         shell.send("test-desktop-chat-test", "0")
         check(report(shell) == "desktop-chat-failed", "chat must refuse when locked")
@@ -471,6 +476,7 @@ def scenario_session_gate(binary, root):
         state = wait_desktop(shell, state_predicate("locked"), desc="locked after resign")
         check(task_of(state, TASK_ID) is None, "resign must clear tasks")
         host_album_failed(shell, "version")
+        host_album_failed(shell, "bind")
         host_album_failed(shell, f"approve:{ticket2}")
         shell.send("test-desktop-chat-test", "0")
         check(report(shell) == "desktop-chat-failed", "chat must refuse after resign")

@@ -91,3 +91,16 @@ Caused by: No such file or directory (os error 2)
 
 原因：隔离目录 `/tmp/pawko105-nojava/bin` 只放了 `cargo`/`rustc`/`just`/`python3`/`swiftc`/`git` 等符号链接，没有 `rustdoc`，`cargo test` 的文档测试步骤无法启动。
 处理：在隔离目录补 `rustdoc` 符号链接（指向 `stable-aarch64-apple-darwin` 工具链 bin；该工具链目录无 `java`/`javac`/`jar`，`command -v java` 仍为空）。随后在严格无 Java PATH 下重跑九条配方，全部退出 0（见 `recipes.txt`）。
+
+## 10. 干净重建后严格无 Java PATH 首跑 `just native-test`（exit 2；既有偶发）
+
+```
+test vault::tests::encrypted_checkpoint_reported_error_requires_recovery ... FAILED
+thread 'vault::tests::encrypted_checkpoint_reported_error_requires_recovery' (76656229) panicked at src/vault.rs:547:102:
+called `Result::unwrap()` on an `Err` value: Os { code: 35, kind: WouldBlock, message: "Resource temporarily unavailable" }
+test result: FAILED. 177 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.66s
+error: recipe `native-test` failed on line 18 with exit code 2
+```
+
+原因：`NativeVault::open` 对目录 fd 使用 `flock(LOCK_EX | LOCK_NB)`；`shared/album` 的既有 vault/task_index 测试在 `drop(vault)` 后立刻重新打开同一目录，在多线程并行测试且其他测试派生/运行子进程时偶发 `WouldBlock`。重试 1 又失败于另一条同类测试（`vault::task_index::tests::three_entries_share_only_metadata_across_reopen_and_update`，`src/vault/task_index.rs:386:37`，同样 `WouldBlock`）；重试 2、重试 3 均 exit 0（178 passed + 6 + 1 + 4）。`shared/album` 在本次任务中未修改，属既有偶发，未改代码或测试。
+处理：照实记录首败与重试结果；干净重建后单独复跑 `just native-test` 亦 exit 0（见 `recipes.txt`）。

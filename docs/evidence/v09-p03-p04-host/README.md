@@ -5,7 +5,7 @@
 - 仓库：`git@github.com:gouzil/pawko.git`，工作树 `$WORKSPACE`（指本仓库工作树根，即本分支检出目录；下文同）。
 - 分支：`gouzil/pawko-105-p03-p04`；基线 `origin/main` = `8dc87f18e2f369d9b00307b3db905546c1bc4744`。
 - 提交：本分支 `gouzil/pawko-105-p03-p04` 的提交（`git rev-parse HEAD`；不含合并，未开 PR、未发布）。
-- 环境：`java` / `javac` / `jar` 不在 PATH（`/tmp/pawko105-nojava/bin`，`command -v` 均为空）；隔离 `CARGO_HOME=/tmp/pawko105-cargo`、`TMPDIR=/tmp/pawko105-tmp`；`NSH_BIN=$NSH_BIN`（`nsh 0.11.1 (9b9260c)`）、`NSH_SOURCE=$NSH_SOURCE`（HEAD `9b9260cd8ce04e797729e424c6188f79715bce85`，干净）。
+- 环境：`java` / `javac` / `jar` 不在 PATH（`/tmp/pawko105-nojava/bin`，`command -v` 均为空）；隔离 `CARGO_HOME=/tmp/pawko105-cargo`、`TMPDIR=/tmp/pawko105-tmp`；`NSH_BIN` 指外部 NSH 工具的可执行文件路径（实测 `nsh 0.11.1 (9b9260c)`），`NSH_SOURCE` 指该 NSH 源码检出目录（HEAD `9b9260cd8ce04e797729e424c6188f79715bce85`，干净）；二者在证据输出中均写作占位符，实际路径由运行环境提供。
 - 路径占位：`$WORKSPACE` 指本仓库工作树根（本分支检出目录）；`$NSH_BIN` / `$NSH_SOURCE` 指外部 NSH 工具路径；`~/...` 指用户主目录；`/tmp/...` 为临时路径。证据中的命令输出经 `docs/evidence/v09-p03-p04-host/sanitize.sh` 过滤后再写入，重新生成时不会带回本机绝对路径。
 - 约束：只用内置实现和模拟鉴权服务；不开放第三方安装、不引入内置识人、不做账目传输、不引入新依赖；不改 Mac 壳界面与既有八条配方名；不改 `android/`、`personal/`；未触碰 `pawko-mac-desktop-v07` 的未提交内容（仅用 `git show` 只读参考其历史脚本）。
 - 验收原文：「优先验证 P03、P04。切换 Agent 和调度不丢进度、第二张封面、草稿和待确认状态，不扩大授权，不打断并行访谈。旧执行方不可写，回执未知先核对，迟到、重复、离线重连及重启后仍只有一份结果可回读。……只用内置实现和模拟鉴权服务，不开放第三方安装、内置识人或账目传输。不发布或合并。用无 Java 工具链的环境复测，核对构建和进程记录、依赖及交付产物。旧版测试仅作对照。」
@@ -15,7 +15,7 @@
 - 在「只用内置实现和模拟鉴权服务」的范围内，P03 与 P04 的场景已通过**现版 Mac 壳的真实宿主路径**跑通：驱动真实 `build/PawkoMainDesktopTest` 进程（现版 `mac/Main.swift` + 现版 NSH 桥 `mac/nsh-host/lib.rs` + 内置 `shared/album-ui` 相册页），任务快照经 `pawko_desktop_task_read`，相册页经 `nshCreate`/`nshUpdate`/`nshConfirm` → `nshCallback` → `nshIntent` → `hostAlbumIntent` → fixture C ABI，任务详情动作经 tasks-ui 的「操作 回读受保护结果」回调。
 - 新增可撤销模拟解锁会话 `mac/nsh-host/host_session.rs`（仅 `desktop-view-test` 编译）：进程启动即 `Locked`；锁定、撤权、过期、存储不可用、其他用户、`sessionDidResignActive` 时，任务快照、相册操作与对话/访谈读取全部拒绝；重新解锁会推进会话代际，旧票据与旧回调保持失效。发布构建保持 `Locked`，且不含模拟鉴权符号。
 - P04 换调度：旧执行方票据被拒；写后丢回执时状态为「导出结果未知 · 只可核对」，只读核对 1 读 0 写且不匹配时保持待定、不重发；重连后一次匹配读取完成并拒绝重复；重启后仍只有一份密文输出可回读，输出文件 inode/大小/时间/权限/sha256 全程不变。
-- 九条配方全部退出 0：八条既有配方（`build-pawko-main`、`build-pawko-companion`、`mac-shell-test`、`window-test`、`native-test`、`mac-v07-host-test`、`mac-native-session-test`、`mac-core-contract-test`）与新增 `v09-p03-p04-host-test`。
+- 九条配方全部退出 0：八条既有配方（`build-pawko-main`、`build-pawko-companion`、`mac-shell-test`、`window-test`、`native-test`、`mac-v07-host-test`、`mac-native-session-test`、`mac-core-contract-test`）与新增 `v09-p03-p04-host-test`；先 `rm -rf build` 干净重建后重跑，其中 `native-test` 首跑遇既有 vault flock 偶发失败，重试后通过（见「命令与结果」）。
 - 未验项见文末：真实模型、真实录音/麦克风、真实系统授权/平台解锁、真实断网、物理手机、双端同版、真实密钥托管与防回滚等**未验**；因此不声称 P03/P04 的真机全项验收已完成，仅声称宿主路径在模拟鉴权与内置 fixture 下通过。
 
 ## 路径说明：真实壳宿主路径 vs 仅测试 fixture
@@ -75,15 +75,15 @@ V09_P03_P04_HOST_OK
 进程记录（驱动对每个真实壳进程校验退出码 0，并收集子进程记录）：
 
 ```
-PROCESS session pid=41561 rc=0
-PROCESS p03-switch pid=41577 rc=0
-  NATIVE_M05_SPAWN parent=41577 child=41587 unix_ms=1798872271618
-  NATIVE_M05_REAP child=41587 status=0 unix_ms=1798872271705
-PROCESS p03-audit pid=41658 rc=0
-PROCESS p04-switch pid=41665 rc=0
-PROCESS p04-offline pid=41674 rc=0 sandbox-exec
-PROCESS p04-query pid=41680 rc=0 sandbox-exec
-PROCESS p04-audit pid=41687 rc=0 sandbox-exec
+PROCESS session pid=7336 rc=0
+PROCESS p03-switch pid=7348 rc=0
+  NATIVE_M05_SPAWN parent=7348 child=7358 unix_ms=1798876371126
+  NATIVE_M05_REAP child=7358 status=0 unix_ms=1798876371229
+PROCESS p03-audit pid=7364 rc=0
+PROCESS p04-switch pid=7379 rc=0
+PROCESS p04-offline pid=7471 rc=0 sandbox-exec
+PROCESS p04-query pid=7500 rc=0 sandbox-exec
+PROCESS p04-audit pid=7509 rc=0 sandbox-exec
 ```
 
 （与 `v09-host.txt` 一致；进程号随每次运行变化。）
@@ -92,12 +92,11 @@ PROCESS p04-audit pid=41687 rc=0 sandbox-exec
 
 - 路径：真实壳宿主路径 + 模拟解锁会话（`host_session.rs`）+ 内置 fixture。壳以 `PAWKO_HOST_SESSION=1` 启动，初始 `desktop-task` 为 `{"state":"locked"}`。
 - 步骤与断言：
-  - 未解锁：`init-existing`、`setup`、`snapshot-bind`、`bind`、`approve`、`version` 全部失败；`test-desktop-chat-test 0` 返回 `desktop-chat-failed`。
-  - 解锁（`test-host-session 1`）→ `setup` → `snapshot-bind`：任务快照变为 `present`（ID 任务 `review` 封面 1，OTHER 任务 `running` 封面 1）；`test-desktop-chat-test 0` 返回 `desktop-chat-ok`。
-  - 选中相册卡并经 NSH 按钮「选择第 2 张封面」选封面（`review` 封面 2，`preview_data_uri` 为第 2 张）；签发旧票；旧票 + 未签发票的审批均返回 `{"accepted":false,"unknown":false}`。
-  - 锁定（`2`）：任务快照变 `locked`（任务列表清空），相册 `version`/`bind`/`approve` 失败，对话 `desktop-chat-failed`。重新解锁：推进会话代际；旧票仍被拒；旧 `album` 与旧票据失效；重新 `snapshot-bind` 后快照恢复 `present`（rev 6 封面 2）。
-  - `sessionDidResignActive`（`test-desktop-resign`）：快照变 `locked`、旧票失效、对话失败；重新解锁后原生源保持 `locked` 直到重新 `snapshot-bind`，且代际已推进。
-  - 撤权（`3`）→ 解锁 → `snapshot-bind`：快照 `denied`，相册/对话失败；过期（`4`）：快照 `denied`；存储不可用（`5`）：快照 `unavailable`；其他用户（`7`）：快照 `denied`；每项后解锁+`snapshot-bind` 恢复 `present`。
+  - 初始未解锁：壳以 `PAWKO_HOST_SESSION=1` 启动后快照为 `locked`；`init-existing`、`setup`、`snapshot-bind`、`bind`、`approve:1`、`version` 均失败（`host-album` 返回 `failed`）。此阶段不调用 `test-desktop-chat-test 0`（`Chat::open` 的首次初始化只成功一次，对话在锁定后才首次测试）。
+  - 解锁（`test-host-session 1`）→ `setup` → `snapshot-bind`：任务快照变为 `present`（ID 任务 `review` rev 2 封面 1，OTHER 任务 `running` 封面 1）；选中相册卡后 NSH 显示「当前封面：第 1 张」；经 fixture 操作 `prepare-review` 选第 2 张封面（本场景不走 NSH 按钮；NSH 真实按压见场景 1）；`bind` 签发旧票；`test-desktop-chat-test 0` 返回 `desktop-chat-ok`；`version` 的 `head == 3`。
+  - 锁定（`2`）：任务快照变 `locked`（任务列表清空）；相册 `version`/`bind`/`approve:<旧票>` 失败；对话 `desktop-chat-failed`。重新解锁：快照恢复 `present`（rev 4 封面 2）；`resume` 成功；旧票与未签发票审批均返回 `{"accepted":false,"unknown":false}`；`writes == 0`；重新 `bind` 签发新票 T2。
+  - `sessionDidResignActive`（`test-desktop-resign`）：快照变 `locked`（任务清空）；`version`/`bind`/`approve:T2` 失败；对话 `desktop-chat-failed`。重新解锁后原生源保持 `locked` 直到重新 `snapshot-bind`；重新绑定后快照为 `present`（rev 6 封面 2），代际已推进；旧票 T2 审批与 `bind` 仍失败。
+  - 撤权（`3`）：快照 `denied`；`version`/`snapshot-bind` 失败；对话失败。过期（`4`）：解锁 + `snapshot-bind` 恢复 `present` 后置为过期 → 快照 `denied`、`version` 失败、对话失败。存储不可用（`5`）：同样先恢复 `present` → 快照 `unavailable`、`version` 失败、对话失败。其他用户（`7`）：先恢复 `present` → 快照 `denied`、`version` 失败、对话失败。最后解锁 + `snapshot-bind` 恢复 `present`（review 封面 2）并确认代际推进。
 - 结果：**通过**（`PASS session_gate`）。
 
 ### 1. P03 切换 Agent：`p03_agent_switch`（进程 `p03-switch`）
@@ -170,9 +169,11 @@ PROCESS p04-audit pid=41687 rc=0 sandbox-exec
 
 ## 命令与结果
 
-完整摘要见 `recipes.txt`（由 2027-01-02 严格无 Java PATH 的九次 `just` 运行生成）；驱动原文见 `v09-host.txt`；发布检查见 `release-hygiene.txt`；首败见 `first-failures.txt`。复现：`sh docs/evidence/v09-p03-p04-host/repeat.sh`（其输出经 `docs/evidence/v09-p03-p04-host/sanitize.sh` 过滤，把本机绝对路径替换为 `$WORKSPACE` / `$NSH_BIN` / `$NSH_SOURCE` / `~/...`；重新生成证据时同样应经该脚本过滤）。
+完整摘要见 `recipes.txt`（由 2027-01-02 先 `rm -rf build` 干净重建后、严格无 Java PATH 的九次 `just` 运行生成）；驱动原文见 `v09-host.txt`（干净重建后完整复跑）；发布检查见 `release-hygiene.txt`（干净重建后的产物）；首败见 `first-failures.txt`。复现：`sh docs/evidence/v09-p03-p04-host/repeat.sh`（其输出经 `docs/evidence/v09-p03-p04-host/sanitize.sh` 过滤，把本机绝对路径替换为 `$WORKSPACE` / `$NSH_BIN` / `$NSH_SOURCE` / `~/...`；重新生成证据时同样应经该脚本过滤）。
 
-严格无 Java PATH 首跑时，`just native-test` 因隔离目录 `/tmp/pawko105-nojava/bin` 缺少 `rustdoc` 而失败（`error: could not execute process rustdoc ... No such file or directory (os error 2)`）；补 `rustdoc` 符号链接（指向 `stable-aarch64-apple-darwin` 工具链 bin，该目录无 `java`/`javac`/`jar`）后，九条配方全部重跑退出 0，记录见 `recipes.txt`。
+严格无 Java PATH 首跑时，`just native-test` 因隔离目录 `/tmp/pawko105-nojava/bin` 缺少 `rustdoc` 而失败（`error: could not execute process rustdoc ... No such file or directory (os error 2)`）；补 `rustdoc` 符号链接（指向 `stable-aarch64-apple-darwin` 工具链 bin，该目录无 `java`/`javac`/`jar`）后，九条配方全部重跑退出 0。
+
+随后为排除旧产物复用，先 `rm -rf build` 做干净重建，再在严格无 Java PATH 下重跑九条配方：八条首跑即退出 0；`just native-test` 干净重建后首跑 exit 2，失败于既有 `shared/album` vault flock 测试的并行偶发 `WouldBlock`（`vault::tests::encrypted_checkpoint_reported_error_requires_recovery`，`src/vault.rs:547:102`；重试 1 又失败于同类 `vault::task_index::tests::three_entries_share_only_metadata_across_reopen_and_update`，`src/vault/task_index.rs:386:37`；重试 2、重试 3 均 exit 0，178 passed + 6 + 1 + 4）。`shared/album` 本次未修改，属既有偶发；干净重建后单独复跑 `just native-test` 亦 exit 0。记录见 `recipes.txt` 与 `first-failures.txt` 第 10 条。
 
 | 命令 | 退出码 | 结果摘要 |
 |---|---|---|
@@ -180,23 +181,23 @@ PROCESS p04-audit pid=41687 rc=0 sandbox-exec
 | `just build-pawko-companion` | 0 | `build/PawkoCompanion` 构建成功 |
 | `just mac-shell-test` | 0 | `tools/test-mac-shell.py build/PawkoMainTest`、`--companion` 与三份内置 UI 测试（album-ui 7 项、task-ui 2 项、conversation-ui 1 项）全部通过 |
 | `just window-test` | 0 | `WindowFixtures.app` A04 单次使用/变更/恢复/撤权/离屏拒绝全部 PASS |
-| `just native-test` | 0 | `shared/album` cargo test：178 passed + 6 + 1 + 4 + 1，0 failed |
+| `just native-test` | 0（干净重建后首跑 2，重试通过） | `shared/album` cargo test：178 passed + 6 + 1 + 4 + 1，0 failed；干净重建后首跑遇既有 vault flock 偶发 `WouldBlock`（见上），重试 2 次后通过，单独复跑亦 exit 0 |
 | `just mac-v07-host-test` | 0 | 任务投影 case 0–11、生产壳锁定态与拒绝对话桥、生产卫生（无测试选择器/fixture/选图，无 JVM/JNI，只读符号）、对话会话（同任务状态/重开/旧迟到回调/撤权/冻结/溢出/锁定/过期）全部 PASS；`V07_HOST_TEST_OK` |
 | `just mac-native-session-test` | 0 | `check` 4 passed、`fd-check` 1 passed、新增 `revocable` 2 passed（含 `host_session::tests::session_gate_refuses_lock_revoke_expire_and_storage_loss` 与 `contract::mock_unlock_session_refuses_and_stays_revocable`），无 Java |
 | `just mac-core-contract-test` | 0 | 核心契约（含 vault 写后丢结果核对、重启回读、禁用运行时拒绝旧确认等）全部通过 |
 | `just v09-p03-p04-host-test`（新增） | 0 | 7 条 PASS + `PROCESS` 记录 + `V09_P03_P04_HOST_OK` |
 
-首败记录（照实，详见 `first-failures.txt`）：首跑 `OTHER_ID` 写错（`TypeError`）；二跑缺 `m03-private-install` 目录导致对话打开失败；P03 首次 `agent-switch` 失败于 `album_control_fixture.rs:180`（子进程默认锁定退出 2，改为宿主解锁时向子进程传递会话代际继承值 `PAWKO_HOST_SESSION_INHERIT`，测试专用、非安全令牌）；P04 首次 `scheduler-offline` 失败于 `upgrade_fixture.rs:323`（输出文件仍可读导致核对匹配，改为 `sandbox-exec` 拒绝读输出）；随后驱动 revision 断言与 fixture 实际值不符、NSH 按压竞态；新增 Rust 契约测试首跑因 `Session` 无 `Debug` 与假 Authority 不反映锁定而修正；严格无 Java PATH 首跑 `native-test` 因隔离目录缺 `rustdoc` 失败，补符号链接后九条配方重跑全部退出 0。
+首败记录（照实，详见 `first-failures.txt`）：首跑 `OTHER_ID` 写错（`TypeError`）；二跑缺 `m03-private-install` 目录导致对话打开失败；P03 首次 `agent-switch` 失败于 `album_control_fixture.rs:180`（子进程默认锁定退出 2，改为宿主解锁时向子进程传递会话代际继承值 `PAWKO_HOST_SESSION_INHERIT`，测试专用、非安全令牌）；P04 首次 `scheduler-offline` 失败于 `upgrade_fixture.rs:323`（输出文件仍可读导致核对匹配，改为 `sandbox-exec` 拒绝读输出）；随后驱动 revision 断言与 fixture 实际值不符、NSH 按压竞态；新增 Rust 契约测试首跑因 `Session` 无 `Debug` 与假 Authority 不反映锁定而修正；严格无 Java PATH 首跑 `native-test` 因隔离目录缺 `rustdoc` 失败，补符号链接后九条配方重跑全部退出 0；干净重建后 `native-test` 首跑又遇既有 vault flock 并行偶发 `WouldBlock`（重试 1 仍遇同类，重试 2、3 通过），`shared/album` 未改动。
 
 ## 发布产物检查
 
 详见 `release-hygiene.txt`。要点：
 
 - 隔离 PATH 中 `java`/`javac`/`jar` 均不存在。
-- 发布产物 `build/libpawko_nsh_macos_host.a`（132,083,336 B）、`build/PawkoMain`（66,552,840 B）、`build/PawkoCompanion`（66,560,976 B）不含：`host_session`、`pawko_desktop_session_control`、`mock-auth-host`、`PAWKO_HOST_SESSION`、`PAWKO_HOST_SESSION_INHERIT`、`fixture-user`、`fixture-device`、`synthetic-chat-user`、`isolated-mac`、`test-private-index-draft`、`pawko_test_album_entries`、`NATIVE_P03`、`NATIVE_P04`、`NATIVE_M05`、`test-host-session`、`test-host-album`、`test-desktop`、`host-session-ok`、「回读受保护结果」、`PAWKO_M03_PHASE`、`PAWKO_M02_PHASE`、`m03-private-install`、`mock_auth`、`MockAuth`、`JNI`、`JVM`、`java/lang`、`java/`。
+- 干净重建后的发布产物 `build/libpawko_nsh_macos_host.a`（132,085,592 B）、`build/PawkoMain`（66,552,840 B）、`build/PawkoCompanion`（66,560,976 B）不含：`host_session`、`pawko_desktop_session_control`、`mock-auth-host`、`PAWKO_HOST_SESSION`、`PAWKO_HOST_SESSION_INHERIT`、`fixture-user`、`fixture-device`、`synthetic-chat-user`、`isolated-mac`、`test-private-index-draft`、`pawko_test_album_entries`、`NATIVE_P03`、`NATIVE_P04`、`NATIVE_M05`、`test-host-session`、`test-host-album`、`test-host-status`、`test-desktop`、`host-session-ok`、「回读受保护结果」、`PAWKO_M03_PHASE`、`PAWKO_M02_PHASE`、`m03-private-install`、`mock_auth`、`MockAuth`、`JNI`、`JVM`、`java/lang`、`java/`。
 - 原始字节里的 `Java` 仅命中 `JavaScript`（WebKit/NSH）、`Javanese`（文字名）、`DW_LANG_Java`（DWARF 常量）。
 - `nm` 发布静态库与 `PawkoMain` 无 `host_session|session_control|fixture|mock_auth|test_album|desktop_test|desktop_chat_test` 符号；`PawkoMain` 的 `pawko_desktop_*` 符号仍只有 `_pawko_desktop_task_invalidate`、`_pawko_desktop_task_read`、`_pawko_desktop_chat`。
-- 测试壳 `build/PawkoMainDesktopTest` 含预期测试标记（`pawko_desktop_session_control`、`mock-auth-host`、`PAWKO_HOST_SESSION`、`test-host-session`、`test-host-album`、「回读受保护结果」、`pawko_test_album_entries`、`NATIVE_P03`、`NATIVE_P04`），证明场景确实经测试构建运行。
+- 测试壳 `build/PawkoMainDesktopTest`（干净重建后）含预期测试标记（`pawko_desktop_session_control`、`mock-auth-host`、`PAWKO_HOST_SESSION`、`test-host-session`、`test-host-status`、「回读受保护结果」、`pawko_test_album_entries`、`NATIVE_P03`、`NATIVE_P04`；`test-host-album` 实测不存在，不在列表中），证明场景确实经测试构建运行。
 - 构建隔离：`tools/build-nsh-macos.sh` 仅在 `PAWKO_DESKTOP_VIEW_TEST=1` 时复制 `host_session.rs`/`mock_auth.rs` 并启用 `desktop-view-test`；生产特性为 `task-list,chat-ui,desktop-view`；`mac/nsh-host/lib.rs` 用 `#[cfg(feature = "desktop-view-test")]` 排除 `host_session` 与全部 fixture；`mac/Main.swift` 宿主相册接线全部位于 `#if PAWKO_TESTING && PAWKO_DESKTOP_TEST`。
 - 依赖：未新增任何 Rust/Swift/Python 依赖；`Cargo.lock` 未变；测试驱动仅用 Python 标准库与系统自带 `/usr/bin/sandbox-exec`。
 
