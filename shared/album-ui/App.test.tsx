@@ -93,3 +93,36 @@ test("confirm export button uses the primary hover token", async () => {
   await app.hover("label:确认导出");
   expect(app.viewStyle("label:确认导出")!.backgroundColor).toBe("#ffa45aff");
 });
+
+test("removed photo picker stays hidden and main page output is unchanged", async () => {
+  const snapshot = { task_id: "fixture-task", owner_id: "fixture-user", executing_device: "fixture-device", term: 1, revision: 1,
+    view_id: "fixture-view", status: "review", cover: 1, count: 2, confirmed: false, receipt: null };
+  const withoutFlag = await open("./App.tsx", { platform: "macos", host: { handlers: {
+    "album.snapshot": () => ({ snapshot, shell_confirm: false }),
+    "album.intent": null,
+  } } });
+  await withoutFlag.waitFor("text:当前封面：第 1 张");
+  const mainTexts = ["旅行相册", "", "执行设备：fixture-device · 状态：待确认", "当前封面：第 1 张",
+    "✓", "2", "结果保存在执行设备的私有存档", "确认导出"];
+  expect(withoutFlag.texts()).toEqual(mainTexts);
+  expect(withoutFlag.shows("label:选择相册图片")).toBe(false);
+  expect(withoutFlag.shows("text:选择图片")).toBe(false);
+  expect(withoutFlag.shows("label:确认导出")).toBe(true);
+  expect(withoutFlag.host.calls().map((c: any) => c.name)).toEqual(["album.snapshot"]);
+
+  const flagFalse = await open("./App.tsx", { platform: "macos", host: { handlers: {
+    "album.snapshot": () => ({ snapshot, shell_confirm: false, supports_photo_picker: false }),
+    "album.intent": null,
+  } } });
+  await flagFalse.waitFor("text:当前封面：第 1 张");
+  expect(flagFalse.texts()).toEqual(mainTexts);
+  expect(flagFalse.accessibility()).toEqual(withoutFlag.accessibility());
+  expect(flagFalse.shows("label:选择相册图片")).toBe(false);
+  expect(flagFalse.shows("text:选择图片")).toBe(false);
+  expect(flagFalse.host.calls().map((c: any) => c.name)).toEqual(["album.snapshot"]);
+  for (const text of flagFalse.texts()) {
+    expect(text).not.toContain("选择图片");
+    expect(text).not.toContain("未导入：素材授权暂不可用");
+    expect(text).not.toContain("已取消选择");
+  }
+});

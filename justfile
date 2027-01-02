@@ -58,6 +58,20 @@ build-libpawko-nsh-macos-host:
       shared/task-ui/intent.rs \
       mac/nsh-host/tasks.rs \
       mac/nsh-host/conversation.rs \
+      mac/nsh-host/desktop_chat.rs \
+      mac/nsh-host/desktop_view.rs \
+      mac/nsh-host/desktop_fixture.rs \
+      mac/nsh-host/desktop_chat_fixture.rs \
+      mac/nsh-host/album_entries_fixture.rs \
+      mac/nsh-host/album_control_fixture.rs \
+      mac/nsh-host/services_fixture.rs \
+      mac/nsh-host/interaction_fixture.rs \
+      mac/nsh-host/upgrade_fixture.rs \
+      mac/nsh-host/upgrade_bridge.rs \
+      shared/services-ui/App.tsx \
+      shared/services-ui/nsh.json \
+      test/mac-interaction/App.tsx \
+      test/mac-interaction/nsh.json \
       shared/conversation-ui/App.tsx \
       shared/conversation-ui/nsh.json \
       shared/album/src/lib.rs \
@@ -87,6 +101,15 @@ mac-shell-test: build-pawko-main-test build-pawko-companion-test
     "$NSH_BIN" test --offline shared/album-ui
     "$NSH_BIN" test --offline shared/task-ui
     "$NSH_BIN" test --offline shared/conversation-ui
+
+mac-v07-host-test:
+    sh tools/test-mac-v07-host.sh
+
+mac-native-session-test:
+    sh tools/test-mac-native-session.sh
+
+mac-core-contract-test:
+    PAWKO_OFFLINE_CARGO_HOME="${PAWKO_OFFLINE_CARGO_HOME:-$CARGO_HOME}" sh test/mac-core-contract/run.sh
 
 android-shell-test:
     sh tools/android-shell-test.sh

@@ -1,0 +1,8 @@
+{
+  "binary": "build/PawkoMainTest",
+  "page": "album",
+  "button_label_present": false,
+  "button_text_present": false,
+  "failure_notice_present": false,
+  "confirm_export_present": false
+}

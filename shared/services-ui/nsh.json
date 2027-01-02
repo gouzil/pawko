@@ -1,0 +1,14 @@
+{
+  "name": "Pawko Services",
+  "id": "local.pawko.services",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "capabilities": {
+    "host": [
+      "services.snapshot",
+      "services.view",
+      "services.control"
+    ]
+  }
+}

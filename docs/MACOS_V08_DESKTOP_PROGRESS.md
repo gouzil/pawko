@@ -1,4 +1,13 @@
+## 来源
+
+- 来源：v07 分支 `gouzil/pawko-mac-desktop-v07` 提交 `228206f29912ed920e6b28f5065a76b39372ab0d`（2026-12-29 14:01:50 +0800，该文件最后一次改动）。
+- 文档日期：2026-12-29。
+- 性质：这是旧 AppKit 宿主（`PawkoTest.app` / `mac/Companion.swift`）下的隔离或合成证据，属于历史快照，不代表现版产品壳已通过。
+- 说明：采用 v07 版本（含“旧版历史对照”抬头）；下方旧宿主命令已停用，现行验收与索引见 [MACOS_V09_NATIVE_TASK_VIEW.md](MACOS_V09_NATIVE_TASK_VIEW.md)。
+
 # macOS 三入口隔离回归
+
+> 旧版历史对照。现行 AppKit、NSH 与 Rust 验收、失败和复测见 [v0.9 三入口 M01–M06 索引](MACOS_V09_NATIVE_TASK_VIEW.md)。下方旧宿主命令已停用。
 
 在独立源副本、构建目录、应用标识和测试身份中，以 NSH 0.11.1 官方源码及 CLI、原生 rustup、独立 Cargo target、关闭 rustc 包装器构建。`tools/test-nsh-mac.sh` 构建测试包并运行真实 AppKit 窗口及内置 NSH 相册控件；关闭模型，使用合成数据，不请求麦克风或屏幕权限，不启动配对。测试包成功后以同一隔离数据新开进程解锁；正式配置另行构建和签名检查，未启动。
 

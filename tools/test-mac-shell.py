@@ -181,6 +181,15 @@ def assert_product_source():
     assert "hover:bg-primary-hover" in album and "active:bg-primary-pressed" in album and "disabled:opacity-50" in album
     assert album.count('accessibilityLabel="确认导出"') == 1
     assert "<If when={!value().shell_confirm}>" in album
+    for forbidden in ("选择相册图片", "选择图片", "supports_photo_picker", "choose_photos",
+                      "未导入：素材授权暂不可用", "已取消选择"):
+        assert forbidden not in album, f"album page carries removed picker affordance: {forbidden}"
+    album_config = json.loads((ROOT / "shared/album-ui/nsh.json").read_text())
+    assert album_config["capabilities"]["host"] == ["album.snapshot", "album.intent"], album_config["capabilities"]
+    host_source = (ROOT / "mac/nsh-host/lib.rs").read_text()
+    for forbidden in ("album.choose_photos", "supports_photo_picker"):
+        assert forbidden not in host_source, f"host carries removed picker path: {forbidden}"
+    assert 'text == "choose"' not in (ROOT / "mac/Main.swift").read_text()
     task = (ROOT / "shared/task-ui/App.tsx").read_text()
     assert "rounded-lg" in task and "selected:bg-sel" in task and "group-selected:text-hot" in task
     assert "hover:bg-hover" in task and "active:bg-sel" in task
