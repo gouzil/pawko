@@ -1,0 +1,19 @@
+sh tools/test-v09-p03-p04-host.sh
+shell=/Users/gouzi/orca/workspaces/pawko/pawko-105-p03-p04/build/PawkoMainDesktopTest tmp=/tmp/pawko105-tmp/pawko-p03-p04-n_efm8to
+PASS session_gate: locked/revoked/expired/storage/unavailable/other-user/resign refuse task, album and chat; old tickets stay dead
+PASS p03_agent_switch: cover2, old approval denied, new confirm, stale dispatch denied, single readback, worker reaped
+PASS p03_reopen: interview events=3, one result digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20, output unchanged, no write
+PASS p04_scheduler_switch: digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 head=5 writes=1 status=导出结果未知 · 只可核对 handoff head=7
+PASS p04_offline: readback mismatch, head=8, still pending, no write, no confirm entry, output unchanged
+PASS p04_query: one matching read head=10, digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20 unchanged, duplicate denied, output unchanged
+PASS p04_audit: restart readback head=11 digest=9l3okB0Eu19gP2ctaIlm7dMCBOIH3B8bvGjofiNnL20, late approval denied, output unchanged
+PROCESS session pid=41561 rc=0
+PROCESS p03-switch pid=41577 rc=0
+  NATIVE_M05_SPAWN parent=41577 child=41587 unix_ms=1798872271618
+  NATIVE_M05_REAP child=41587 status=0 unix_ms=1798872271705
+PROCESS p03-audit pid=41658 rc=0
+PROCESS p04-switch pid=41665 rc=0
+PROCESS p04-offline pid=41674 rc=0 sandbox-exec
+PROCESS p04-query pid=41680 rc=0 sandbox-exec
+PROCESS p04-audit pid=41687 rc=0 sandbox-exec
+V09_P03_P04_HOST_OK

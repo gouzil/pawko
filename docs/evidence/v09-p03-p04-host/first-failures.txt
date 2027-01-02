@@ -1,6 +1,6 @@
 # 首败与开发中失败记录（照实保留，2027-01-02）
 
-以下为本次把 P03/P04 宿主接线接入现版 Mac 壳过程中，新驱动 `test/mac-v07-host/p03_p04_host_test.py` 与新增 Rust 契约测试的首次失败及处理。它们都是测试/接线缺陷，不是产品通过后的回填；最终结果见 `v09-host.log` 与 `recipes.txt`。
+以下为本次把 P03/P04 宿主接线接入现版 Mac 壳过程中，新驱动 `test/mac-v07-host/p03_p04_host_test.py` 与新增 Rust 契约测试的首次失败及处理。它们都是测试/接线缺陷，不是产品通过后的回填；最终结果见 `v09-host.txt` 与 `recipes.txt`。
 
 ## 1. 首跑 `just v09-p03-p04-host-test`（exit 2）
 
@@ -36,7 +36,7 @@ broker ops ['K','R','R','C','R','R','C','R','R','R','R','R','R','R','R','R','K',
 ```
 
 原因：`album_control_fixture.rs:180` 是 `writer.turn(0, Some("合成访谈第一段")) == Some((1,1,false))`。`InterviewWorker::launch()` 用 `--m05-executor` 拉起新的壳进程；子进程继承 `PAWKO_HOST_SESSION=1`，但 `host_session::State::new()` 让新进程默认处于 `Locked`，`Chat::open` 取不到会话，`pawko_m05_executor` 返回 2 退出，`turn` 收到 EOF。
-处理：仅在宿主会话处于 `Unlocked` 时，`InterviewWorker::launch()` 给被拉起的子进程设置一次性继承令牌 `PAWKO_HOST_SESSION_INHERIT=<generation>`；子进程据此以同一代 `Unlocked` 启动。没有令牌时（包括直接运行 `--m05-executor`）仍以 `Locked` 启动并拒绝（fail-closed）。旧版 `host_test.py` 不设置 `PAWKO_HOST_SESSION`，不受影响。
+处理：仅在宿主会话处于 `Unlocked` 时，`InterviewWorker::launch()` 给被拉起的子进程设置测试专用的会话代际继承值 `PAWKO_HOST_SESSION_INHERIT=<generation>`；子进程据此以同一代 `Unlocked` 启动。它只是代际数值，不是经独立认证或可跨进程撤销的令牌（限制见 README 未验项第 14 条）。没有该值时（包括直接运行 `--m05-executor`）仍以 `Locked` 启动并拒绝（fail-closed）。旧版 `host_test.py` 不设置 `PAWKO_HOST_SESSION`，不受影响。
 
 ## 4. P04 `scheduler-offline` 首次运行失败（exit 1）
 
@@ -81,3 +81,13 @@ P04 流程里 `detail_press("操作 回读受保护结果")` 偶尔在 tasks 详
 ## 8. 既有脚本重建依赖缺口（修复前存在）
 
 `justfile` 的 `build-libpawko-nsh-macos-host` 与 `tools/test-mac-v07-host.sh` 原先只检查 `mac/nsh-host/lib.rs` 等少数文件；新增/修改的 `host_session.rs`、`shared/album/src/*.rs` 变更后可能复用旧静态库。处理：把 `mac/nsh-host/*.rs`、`shared/album/src/*.rs`、`shared/album/src/vault/*.rs`、`shared/album/vendor/*.rs` 全部纳入重建依赖。
+
+## 9. 严格无 Java PATH 首跑 `just native-test`（exit 1）
+
+```
+error: could not execute process `rustdoc ...` (never executed)
+Caused by: No such file or directory (os error 2)
+```
+
+原因：隔离目录 `/tmp/pawko105-nojava/bin` 只放了 `cargo`/`rustc`/`just`/`python3`/`swiftc`/`git` 等符号链接，没有 `rustdoc`，`cargo test` 的文档测试步骤无法启动。
+处理：在隔离目录补 `rustdoc` 符号链接（指向 `stable-aarch64-apple-darwin` 工具链 bin；该工具链目录无 `java`/`javac`/`jar`，`command -v java` 仍为空）。随后在严格无 Java PATH 下重跑九条配方，全部退出 0（见 `recipes.txt`）。
